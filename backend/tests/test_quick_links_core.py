@@ -24,11 +24,21 @@ def _link(**overrides: Any) -> dict[str, Any]:
 
 class TestParseQuickLinks:
     def test_keeps_http_and_in_app_paths(self):
-        raw = json.dumps([_link(id="a"), _link(id="b", url="/dashboard")])
+        raw = json.dumps([_link(id="a"), _link(id="b", url="/reports")])
         assert [item["url"] for item in parse_quick_links(raw)] == [
             "https://example.com",
-            "/dashboard",
+            "/reports",
         ]
+
+    def test_drops_main_menu_and_seeded_shortcuts(self):
+        raw = json.dumps(
+            [
+                _link(id="seed-dashboard", url="/dashboard"),
+                _link(id="custom-cam", url="/camera"),
+                _link(id="ok", url="https://example.com/tool"),
+            ]
+        )
+        assert [item["id"] for item in parse_quick_links(raw)] == ["ok"]
 
     def test_drops_dangerous_and_relative_schemes(self):
         raw = json.dumps(

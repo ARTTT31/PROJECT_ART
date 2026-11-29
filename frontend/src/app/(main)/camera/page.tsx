@@ -390,6 +390,31 @@ export default function CameraPage() {
     [streams, activeCameraId, selectCamera],
   );
 
+  useEffect(() => {
+    if (viewCount !== 1 || streams.length < 2 || isDialogOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        stepCamera(-1);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        stepCamera(1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [viewCount, streams.length, isDialogOpen, stepCamera]);
+
   /**
    * What a tap on a camera card means: swap the picture in 1-up, and in 2-up or
    * 4-up put that camera on the wall or take it off — never silently replace a
@@ -922,15 +947,21 @@ export default function CameraPage() {
 
               <div
                 ref={videoContainerRef}
-                className={`grid gap-2 ${viewCount === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}
+                className={
+                  isFullscreen
+                    ? 'grid h-screen w-screen grid-cols-1 bg-black'
+                    : `grid gap-2 ${viewCount === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`
+                }
               >
                 {slots.map((cam, index) =>
                   cam ? (
                     <div
                       key={cam.id}
                       className={[
-                        'relative aspect-video overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-black',
-                        viewCount > 1 && activeCamera?.id === cam.id
+                        isFullscreen
+                          ? 'relative h-full w-full overflow-hidden bg-black'
+                          : 'relative aspect-video overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-black',
+                        !isFullscreen && viewCount > 1 && activeCamera?.id === cam.id
                           ? 'ring-2 ring-[var(--accent)]'
                           : '',
                       ].join(' ')}

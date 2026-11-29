@@ -43,7 +43,6 @@ from app.core.security import (
     create_access_token,
     create_refresh_token,
     decode_token,
-    decode_trusted_device_token,
     get_password_hash,
     new_refresh_jti,
 )
@@ -52,7 +51,6 @@ from app.api.dependencies import (
     resolve_user_from_token,
 )
 from app.models.session import UserSession
-from app.models.trusted_device import TrustedDevice
 from app.models.user import User
 from app.schemas.response import ResponseModel
 from app.schemas.user import (

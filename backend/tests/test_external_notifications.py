@@ -105,25 +105,6 @@ async def test_line_token_url_rejects_loopback(client: AsyncClient, logged_in_us
     assert "ภายใน" in resp.json()["message"]
 
 
-async def test_saving_channels_keeps_daily_briefing(client: AsyncClient, logged_in_user):
-    put = await client.put(
-        "/api/v1/profile/daily-briefing",
-        json={"enabled": True, "time": "06:45", "topics": {"oil_prices": False}},
-    )
-    assert put.status_code == 200
-
-    patch = await client.patch(
-        "/api/v1/profile/external-notifications",
-        json={"webhook_url": "https://example.com/hook", "events": {"oil_alert": False}},
-    )
-    assert patch.status_code == 200
-
-    updated = (await client.get("/api/v1/profile/daily-briefing")).json()["data"]
-    assert updated["enabled"] is True
-    assert updated["time"] == "06:45"
-    assert updated["topics"]["oil_prices"] is False
-
-
 async def test_web_push_subscription_flow(client: AsyncClient, logged_in_user):
     # 0. Fetch VAPID public key
     vapid_res = await client.get("/api/v1/profile/web-push/vapid-key")

@@ -21,7 +21,7 @@ async def test_update_quick_links_sanitises_and_returns_what_it_stored(make_user
             {"id": "a", "label": "OK", "url": "https://example.com/a", "icon": "link"},
             {"id": "b", "label": "Bad scheme", "url": "javascript:alert(1)", "icon": "link"},
             {"id": "a", "label": "Duplicate id", "url": "https://example.com/dup", "icon": "link"},
-            {"id": "c", "label": "Relative", "url": "/dashboard", "icon": "home", "color": "#fff"},
+            {"id": "c", "label": "Relative", "url": "/reports", "icon": "home", "color": "#fff"},
             "not-a-dict",
         ]
     )
