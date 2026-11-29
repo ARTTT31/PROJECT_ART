@@ -29,6 +29,26 @@ export function stripCameraCredentials(url: string): string {
 export type CameraStreamType = 'snapshot' | 'mjpeg' | 'hls' | 'simulated';
 
 /**
+ * Turn whatever was typed into something hls.js can actually open.
+ *
+ * `https://host:8889/stream2` (a MediaMTX path, no file) is the most common
+ * entry and hls.js rejects it outright, so the HLS manifest is filled in. URLs
+ * that already end in `.m3u8` are returned untouched.
+ */
+export function normalizeHlsUrl(url: string): string {
+  if (!url) return url;
+  const trimmed = url.trim();
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.pathname.toLowerCase().endsWith('.m3u8')) return trimmed;
+    parsed.pathname = `${parsed.pathname.replace(/\/$/, '')}/index.m3u8`;
+    return parsed.toString();
+  } catch {
+    return trimmed;
+  }
+}
+
+/**
  * Migrate a legacy saved config: drop the removed iframe type and strip any
  * credentials that previous editors stored inside URLs.
  */

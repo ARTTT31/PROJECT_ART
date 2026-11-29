@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   Camera,
   CameraOff,
+  X,
   Maximize2,
   Minimize2,
   Pause,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import HlsPlayer, { type HlsPlayerState } from './HlsPlayer';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { normalizeHlsUrl } from '@/utils/cameraUrl';
 import type { CameraStreamConfig } from '@/types';
 
 interface CameraTileProps {
@@ -33,6 +35,8 @@ interface CameraTileProps {
   onEdit?: () => void;
   /** Clicking the picture focuses this camera (multi-view) or swaps it in (1-up). */
   onFocus?: () => void;
+  /** Grid tile: empty this slot without putting another camera in it. */
+  onRemove?: () => void;
 }
 
 /**
@@ -58,6 +62,7 @@ export default function CameraTile({
   isFullscreen,
   onEdit,
   onFocus,
+  onRemove,
 }: CameraTileProps) {
   const { tr } = useI18n();
   const [snapshotTick, setSnapshotTick] = useState(0);
@@ -85,6 +90,9 @@ export default function CameraTile({
 
   // "LIVE" means a frame is on screen, not just that the tile is allowed to
   // play — a waking or failing stream must not look healthy.
+  // `playing` is what the player is allowed to do; `live` is what it reports.
+  // Feeding `live` back into the player deadlocks the start: it is disabled
+  // until it reports a frame, and a disabled player never reports one.
   const hlsPlaying = camera.streamType === 'hls' && hlsState === 'playing';
   const hlsBusy =
     camera.streamType === 'hls' &&
@@ -92,13 +100,14 @@ export default function CameraTile({
     !failed &&
     (hlsState === 'idle' || hlsState === 'waking' || hlsState === 'connecting');
   const live = !failed && (camera.streamType === 'hls' ? hlsPlaying : playing);
-  const badge = failed
-    ? { text: tr('ออฟไลน์', 'Offline'), tone: 'off' as const }
-    : hlsBusy
-      ? { text: tr('กำลังโหลด', 'Loading'), tone: 'busy' as const }
-      : live
-        ? { text: 'LIVE', tone: 'live' as const }
-        : { text: tr('หยุด', 'Paused'), tone: 'off' as const };
+  const badge =
+    failed || hlsState === 'error'
+      ? { text: tr('ออฟไลน์', 'Offline'), tone: 'off' as const }
+      : hlsBusy
+        ? { text: tr('กำลังโหลด', 'Loading'), tone: 'busy' as const }
+        : live
+          ? { text: 'LIVE', tone: 'live' as const }
+          : { text: tr('หยุด', 'Paused'), tone: 'off' as const };
   const label = camera.name || tr('กล้อง', 'Camera');
 
   return (
@@ -121,6 +130,9 @@ export default function CameraTile({
           <p className="text-[12px] font-semibold text-white/80">
             {tr('เชื่อมต่อกล้องไม่ได้', 'Camera unreachable')}
           </p>
+          {!compact && camera.url && (
+            <p className="max-w-full truncate text-[11px] text-white/45">{camera.url}</p>
+          )}
           {onRefresh && (
             <button
               type="button"
@@ -138,8 +150,8 @@ export default function CameraTile({
       ) : camera.streamType === 'hls' && camera.url ? (
         <HlsPlayer
           key={camera.id}
-          src={camera.url}
-          enabled={live}
+          src={normalizeHlsUrl(camera.url)}
+          enabled={playing && !failed}
           refreshKey={refreshKey}
           label={label}
           compact={compact}
@@ -193,12 +205,14 @@ export default function CameraTile({
       {/* Name plate: grid tiles only — the focused tile names itself in the
           control bar below, so printing it twice would be noise. */}
       <div
-        className={`pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 bg-gradient-to-b from-black/70 to-transparent ${
-          compact ? 'justify-between px-2 py-1.5' : 'justify-end px-3 py-2.5'
+        className={`pointer-events-none absolute inset-x-0 top-0 flex items-center gap-1.5 bg-gradient-to-b from-black/70 to-transparent ${
+          compact ? 'px-2 py-1.5' : 'justify-end px-3 py-2.5'
         }`}
       >
         {compact && (
-          <p className="truncate text-[11.5px] font-semibold text-white drop-shadow">{label}</p>
+          <p className="mr-auto truncate text-[11.5px] font-semibold text-white drop-shadow">
+            {label}
+          </p>
         )}
         <span
           className={`flex shrink-0 items-center gap-1 rounded-full px-1.5 py-[1px] text-[10px] font-bold ${
@@ -217,6 +231,19 @@ export default function CameraTile({
           )}
           {badge.text}
         </span>
+        {compact && onRemove && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onRemove();
+            }}
+            className="pointer-events-auto rounded-full bg-black/40 p-1 text-white/80 transition-colors hover:bg-black/70 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+            aria-label={tr('เอาถกล้องออกจากช่องนี้', 'Remove this camera from the wall')}
+          >
+            <X size={12} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {/* Full controls only for the focused tile: a wall of four keeps one row. */}

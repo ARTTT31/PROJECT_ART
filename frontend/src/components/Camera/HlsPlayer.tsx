@@ -261,24 +261,48 @@ export default function HlsPlayer({
           role="alert"
           className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/75 px-6 text-center backdrop-blur-sm"
         >
-          <WifiOff size={30} className="text-white/70" aria-hidden="true" />
-          <p className="text-[14px] font-semibold text-white">
-            {tr('ไม่สามารถเชื่อมต่อกล้องได้', 'Could not connect to the camera')}
-          </p>
-          <p className="max-w-[360px] text-[12px] leading-relaxed text-white/60">
-            {tr(
-              'ตรวจสอบ URL สตรีม การตั้งค่า CORS ของ MediaMTX หรือสถานะเซิร์ฟเวอร์บน Render',
-              'Check the stream URL, MediaMTX CORS settings, or the Render service status.',
-            )}
-          </p>
-          <button
-            type="button"
-            onClick={() => setRetryKey((key) => key + 1)}
-            className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white active:scale-[0.95]"
-          >
-            <RefreshCw size={13} aria-hidden="true" />
-            {tr('ลองใหม่', 'Try again')}
-          </button>
+          <WifiOff size={compact ? 20 : 30} className="text-white/70" aria-hidden="true" />
+          {/* A grid tile has no room for a paragraph: icon and the two buttons
+              are the whole message there. */}
+          {!compact && (
+            <>
+              <p className="text-[14px] font-semibold text-white">
+                {tr('ไม่สามารถเชื่อมต่อกล้องได้', 'Could not connect to the camera')}
+              </p>
+              <p className="max-w-[360px] text-[12px] leading-relaxed text-white/60">
+                {tr(
+                  'ตรวจสอบ URL สตรีม การตั้งค่า CORS ของ MediaMTX หรือสถานะเซิร์ฟเวอร์บน Render',
+                  'Check the stream URL, MediaMTX CORS settings, or the Render service status.',
+                )}
+              </p>
+            </>
+          )}
+          {!compact && (
+            <p className="max-w-[420px] truncate text-[11px] text-white/40" title={src}>
+              {src}
+            </p>
+          )}
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setRetryKey((key) => key + 1)}
+              className={`inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] font-semibold text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white active:scale-[0.95] ${compact ? 'px-2.5 py-1 text-[10.5px]' : 'px-4 py-2 text-[12px]'}`}
+            >
+              <RefreshCw size={compact ? 11 : 13} aria-hidden="true" />
+              {tr('ลองใหม่', 'Try again')}
+            </button>
+            {/* Opening the manifest directly is the fastest way to tell "the
+                browser/os blocked it" (CSP, CORS, m3u8) from "the camera host is
+                down": the browser shows its own answer. */}
+            <a
+              href={src}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`rounded-full bg-white/15 font-semibold text-white transition-colors hover:bg-white/25 ${compact ? 'px-2.5 py-1 text-[10.5px]' : 'px-4 py-2 text-[12px]'}`}
+            >
+              {tr('เปิดลิงก์สตรีม', 'Open the stream URL')}
+            </a>
+          </div>
         </div>
       )}
     </div>

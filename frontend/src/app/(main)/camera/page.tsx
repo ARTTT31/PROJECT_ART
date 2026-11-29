@@ -108,6 +108,29 @@ function mapManagedCamera(cam: BackendUserCamera): CameraStreamConfig {
  * Keep `count` camera ids in `ids`, topping the list up from `list` in its
  * saved order. Used when the wall grows and when a camera is added.
  */
+const VIEW_PREFS_KEY = 'camera-view';
+
+/**
+ * Remembered wall shape: how many tiles, and whether quality is uncapped.
+ * Kept per account through `scopedStorageKey` so two accounts on one browser do
+ * not inherit each other's layout.
+ */
+function readViewPrefs(): { count: 1 | 2 | 4; sharp: boolean } {
+  const fallback = { count: 1 as const, sharp: false };
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(scopedStorageKey(VIEW_PREFS_KEY));
+    if (!raw) return fallback;
+    const saved = JSON.parse(raw) as { count?: unknown; sharp?: unknown };
+    return {
+      count: saved.count === 2 || saved.count === 4 ? saved.count : 1,
+      sharp: saved.sharp === true,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 function fillWall(ids: string[], list: CameraStreamConfig[], count: number): string[] {
   const kept = ids.filter((id) => list.some((cam) => cam.id === id));
   for (const cam of list) {
@@ -130,11 +153,11 @@ export default function CameraPage() {
   const [hlsStates, setHlsStates] = useState<Record<string, HlsPlayerState>>({});
   // 1 / 2 / 4 pictures at once. The wall is explicit (`wallIds`) so a grid of
   // four shows the four the user picked, not whatever happens to be first.
-  const [viewCount, setViewCount] = useState<1 | 2 | 4>(1);
+  const [viewCount, setViewCount] = useState<1 | 2 | 4>(() => readViewPrefs().count);
   const [wallIds, setWallIds] = useState<string[]>([]);
   // Manual pauses; a stream plays unless its camera is listed here.
   const [pausedIds, setPausedIds] = useState<string[]>([]);
-  const [sharp, setSharp] = useState(false);
+  const [sharp, setSharp] = useState(() => readViewPrefs().sharp);
   const activatedPaths = useRef<Set<string>>(new Set());
 
   // Modal State
@@ -222,7 +245,7 @@ export default function CameraPage() {
         setActiveCameraId((prev) => (combined.some((c) => c.id === prev) ? prev : combined[0].id));
         // The wall fills itself and starts playing, so a picture is on screen
         // before the visitor touches anything.
-        setWallIds((prev) => fillWall(prev, combined, 1));
+        setWallIds((prev) => fillWall(prev, combined, readViewPrefs().count));
       }
     };
 
@@ -321,6 +344,17 @@ export default function CameraPage() {
     [pausedIds, wakeManagedPath],
   );
 
+  /** Free a grid slot without putting another camera in it. */
+  const removeFromWall = useCallback(
+    (cameraId: string) => {
+      setWallIds((prev) => prev.filter((id) => id !== cameraId));
+      setActiveCameraId((current) =>
+        current === cameraId ? (wallIds.find((id) => id !== cameraId) ?? '') : current,
+      );
+    },
+    [wallIds],
+  );
+
   const selectCamera = useCallback(
     (camId: string) => {
       setActiveCameraId(camId);
@@ -335,6 +369,34 @@ export default function CameraPage() {
     [viewCount],
   );
 
+  /**
+   * What a tap on a camera card means: swap the picture in 1-up, and in 2-up or
+   * 4-up put that camera on the wall or take it off — never silently replace a
+   * neighbour.
+   */
+  const pickCamera = useCallback(
+    (cameraId: string) => {
+      if (viewCount === 1) {
+        selectCamera(cameraId);
+        return;
+      }
+      if (wallIds.includes(cameraId)) {
+        removeFromWall(cameraId);
+        return;
+      }
+      if (wallIds.length >= viewCount) {
+        showToast(
+          tr('ช่องเต็มแล้ว — กด ✕ ที่ช่องก่อนเพื่อเอาถกล้องออก', 'The wall is full — remove a tile first'),
+          'info',
+        );
+        return;
+      }
+      setWallIds((prev) => [...prev, cameraId]);
+      setActiveCameraId(cameraId);
+    },
+    [viewCount, wallIds, removeFromWall, selectCamera, tr],
+  );
+
   const applyViewCount = useCallback(
     (next: 1 | 2 | 4) => {
       setViewCount(next);
@@ -342,6 +404,19 @@ export default function CameraPage() {
     },
     [streams],
   );
+
+  // The wall shape is a preference, not session state: reloading must not throw
+  // a four-tile layout back to one.
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        scopedStorageKey(VIEW_PREFS_KEY),
+        JSON.stringify({ count: viewCount, sharp }),
+      );
+    } catch {
+      // Storage full or blocked: the page still works, it just forgets.
+    }
+  }, [viewCount, sharp]);
 
   const markOffline = useCallback((cameraId: string) => {
     setStreams((prev) =>
@@ -782,7 +857,10 @@ export default function CameraPage() {
                         onFullscreen={viewCount === 1 ? toggleFullscreen : undefined}
                         isFullscreen={isFullscreen}
                         onEdit={() => openEditDialog(cam)}
-                        onFocus={() => selectCamera(cam.id)}
+                        onFocus={() =>
+                          viewCount === 1 ? selectCamera(cam.id) : setActiveCameraId(cam.id)
+                        }
+                        onRemove={viewCount > 1 ? () => removeFromWall(cam.id) : undefined}
                       />
                     </div>
                   ) : (
@@ -791,7 +869,7 @@ export default function CameraPage() {
                       className="flex aspect-video flex-col items-center justify-center gap-1 rounded-apple-lg border border-dashed border-[var(--hairline)] bg-[var(--surface)] px-4 text-center text-[12px] font-medium text-[var(--ink-tertiary)]"
                     >
                       <Camera size={18} aria-hidden="true" />
-                      {tr('แตะกล้องด้านล่างเพื่อเพิ่มช่องนี้', 'Tap a camera below to fill this slot')}
+                      {tr('ช่องว่าง — แตะกล้องด้านล่างเพื่อเพิ่ม', 'Empty slot — tap a camera below')}
                     </div>
                   ),
                 )}
@@ -812,114 +890,95 @@ export default function CameraPage() {
                   </h2>
                 </div>
 
-                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" role="list">
+                <p className="mb-2.5 text-[11.5px] text-[var(--ink-muted)]">
+                  {viewCount > 1
+                    ? tr(
+                        'แตะกล้องเพื่อเพิ่มหรือเอาออกจากช่อง',
+                        'Tap a camera to add it to or remove it from the wall',
+                      )
+                    : tr('แตะกล้องเพื่อสลับภาพที่กำลังดู', 'Tap a camera to switch the picture')}
+                </p>
+                <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" role="list">
                   {streams.map((cam) => {
-                    const isSelected = activeCamera?.id === cam.id;
+                    const onWall = wallIds.includes(cam.id);
+                    const selected = viewCount === 1 && activeCamera?.id === cam.id;
                     const camHlsState = cam.streamType === 'hls' ? hlsStates[cam.id] : undefined;
                     const camPaused = !isPlaying(cam.id);
-                    const camConnecting =
-                      isSelected &&
-                      cam.streamType === 'hls' &&
-                      !camPaused &&
-                      (!camHlsState ||
-                        camHlsState === 'idle' ||
-                        camHlsState === 'waking' ||
-                        camHlsState === 'connecting');
                     const camLive = camHlsState === 'playing' || cam.status === 'online';
-                    const camStatusLabel = camPaused
+                    const dotTone = camPaused
+                      ? 'bg-[var(--ink-faint)]'
+                      : camLive
+                        ? 'bg-[var(--success)]'
+                        : 'bg-[var(--danger)]';
+                    const statusText = camPaused
                       ? tr('หยุดชั่วคราว', 'Paused')
-                      : camConnecting
-                        ? tr('กำลังเชื่อมต่อ', 'Connecting')
-                        : camLive
-                          ? cam.streamType === 'hls'
-                            ? 'LIVE'
-                            : tr('ออนไลน์', 'Online')
-                          : tr('ออฟไลน์', 'Offline');
-                    const camStatusTone = camPaused
-                      ? 'bg-[var(--surface-chip)] text-[var(--ink-muted)]'
-                      : camConnecting
-                        ? 'bg-[var(--warning-soft)] text-[var(--warning-ink)]'
-                        : camLive
-                          ? 'bg-[var(--success-soft)] text-[var(--success-ink)]'
-                          : 'bg-[var(--danger-soft)] text-[var(--danger-ink)]';
+                      : camLive
+                        ? cam.streamType === 'hls'
+                          ? 'LIVE'
+                          : tr('ออนไลน์', 'Online')
+                        : tr('ออฟไลน์', 'Offline');
                     return (
                       <li key={cam.id} className="group relative">
-                        <div
+                        <button
+                          type="button"
+                          onClick={() => pickCamera(cam.id)}
+                          aria-pressed={viewCount > 1 ? onWall : selected}
                           className={[
-                            'flex w-full items-center justify-between rounded-apple-widget p-3 text-left transition-all duration-150',
-                            isSelected
-                              ? 'bg-[var(--accent-soft)] ring-1 ring-[var(--accent-ring)]'
-                              : 'bg-[var(--surface-grouped)] hover:bg-[var(--surface)] hover:ring-1 hover:ring-[var(--hairline)]',
+                            'flex w-full items-center gap-2.5 rounded-apple-widget border px-2.5 py-2 pr-14 text-left transition-all duration-150 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
+                            onWall
+                              ? 'border-[var(--accent)] bg-[var(--surface)]'
+                              : 'border-[var(--hairline)] bg-[var(--surface)] hover:bg-[var(--surface-grouped)]',
                           ].join(' ')}
                         >
-                          <button
-                            onClick={() => selectCamera(cam.id)}
-                            className="flex min-w-0 flex-1 items-center gap-3 rounded-apple-widget text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                            aria-label={`${cam.name} — ${camStatusLabel}`}
+                          <span
+                            className={[
+                              'flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md',
+                              onWall
+                                ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-ring)]'
+                                : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)]',
+                            ].join(' ')}
                           >
-                            {/* Icon badge */}
-                            <div
-                              className={[
-                                'flex h-9 w-9 shrink-0 items-center justify-center rounded-apple-md',
-                                camStatusTone,
-                              ].join(' ')}
-                            >
-                              {camLive || camConnecting ? (
-                                <Camera size={15} aria-hidden="true" />
-                              ) : (
-                                <CameraOff size={15} aria-hidden="true" />
-                              )}
-                            </div>
-
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-[13px] font-semibold text-[var(--ink)]">
+                            <Camera size={14} aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-1.5">
+                              <span
+                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotTone}`}
+                                aria-hidden="true"
+                              />
+                              <span className="truncate text-[12.5px] font-semibold text-[var(--ink)]">
                                 {cam.name}
-                              </p>
-                              <p className="mt-0.5 truncate text-[11px] text-[var(--ink-muted)]">
-                                {cam.location}
-                              </p>
-                            </div>
-                          </button>
-
-                          {/* Action buttons / Status pill */}
-                          <div className="flex items-center gap-1.5 pl-2">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openEditDialog(cam);
-                              }}
-                              className="rounded-apple-md p-2 text-[var(--ink-faint)] opacity-0 transition-opacity hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--accent)] [@media(hover:none)]:opacity-100"
-                              aria-label={tr('แก้ไข {name}', 'Edit {name}', { name: cam.name })}
-                            >
-                              <Pencil size={13} />
-                            </button>
-
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteCamera(cam.id, cam.name);
-                              }}
-                              className="rounded-apple-md p-2 text-[var(--ink-faint)] opacity-0 transition-opacity hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--danger)] [@media(hover:none)]:opacity-100"
-                              aria-label={tr('ลบ {name}', 'Delete {name}', { name: cam.name })}
-                            >
-                              <Trash2 size={13} />
-                            </button>
-
-                            <span
-                              className={[
-                                'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold',
-                                camStatusTone,
-                              ].join(' ')}
-                            >
-                              {camLive && cam.streamType === 'hls' && (
-                                <span
-                                  className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-current align-middle"
-                                  aria-hidden="true"
-                                />
-                              )}
-                              {camStatusLabel}
+                              </span>
                             </span>
-                          </div>
+                            <span className="mt-0.5 block truncate text-[11px] text-[var(--ink-muted)]">
+                              {statusText}
+                              {cam.location ? ` · ${cam.location}` : ''}
+                            </span>
+                          </span>
+                        </button>
+                        <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditDialog(cam);
+                            }}
+                            className="rounded-apple-md p-1.5 text-[var(--ink-faint)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                            aria-label={tr('แก้ไข {name}', 'Edit {name}', { name: cam.name })}
+                          >
+                            <Pencil size={12} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteCamera(cam.id, cam.name);
+                            }}
+                            className="rounded-apple-md p-1.5 text-[var(--ink-faint)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
+                            aria-label={tr('ลบ {name}', 'Delete {name}', { name: cam.name })}
+                          >
+                            <Trash2 size={12} aria-hidden="true" />
+                          </button>
                         </div>
                       </li>
                     );

@@ -2819,6 +2819,25 @@ in both colour schemes.
   `capLevelToPlayerSize` (hls.js fetches only what a 300-px tile can show) with 6 s /
   8 s buffers, which is what keeps four simultaneous streams affordable; the *ชัดสุด* switch removes
   the cap for anyone who wants the grid sharp too.
+- **The tile no longer tells the player it is paused.** `CameraTile` fed the player's own
+  reported state back into `enabled` (`enabled={live}`), so a fresh tile started disabled, reported
+  `paused`, and was never allowed to connect — the production symptom was a picture that never
+  loaded and a badge reading "หยุด" while the camera was online. `enabled` now follows the user's
+  intent (`playing`), and the player reports what it actually does.
+- **Camera hosts outside the CSP allow-list were blocked.** `connect-src`/`media-src` pinned
+  `*.onrender.com` plus `NEXT_PUBLIC_CCTV_STREAMS`, but a camera URL is data an operator types in
+  `/profile`; a self-hosted MediaMTX on DDNS therefore failed silently. Both directives now allow
+  `https:` (scripts stay `'self'`-only). A HLS address without a file also gets `index.m3u8`
+  appended (`normalizeHlsUrl`), which is how MediaMTX paths are usually entered.
+- **The tile explains a failure.** The error state shows the resolved URL plus an "เปิดลิงก์สตรีม"
+  link, so "blocked" and "camera host down" can be told apart without guessing.
+- **The picker is a list of cameras, not buttons.** Each camera is one card with a status dot, its
+  name and state, and edit/delete at the right. In 2-up and 4-up a tap toggles the camera on or off
+  the wall (a full wall answers with a hint), instead of silently replacing a neighbour.
+- **The wall remembers its shape.** How many tiles and whether *ชัดสุด* is on are saved in
+  `localStorage` under the account-scoped `camera-view` key, so a reload no longer drops a four-tile
+  layout back to one camera. In 2-up and 4-up each tile carries an ✕ that empties its slot without
+  substituting another camera; the camera stays in the list below and can be tapped back in.
 - **One renderer, fewer moving parts.** The five stream types moved out of the page into
   `CameraTile` (own snapshot timer, own offline state, its own controls), so the focused tile and
   the grid cannot drift. Header lost its duplicate refresh button, the list kept edit/delete, and

@@ -2,7 +2,7 @@
 // The development script uses webpack, not Turbopack. Serwist still emits its
 // Turbopack advisory while loading Next 16's build config, so suppress that
 // false-positive without changing PWA behaviour.
-process.env.SERWIST_SUPPRESS_TURBOPACK_WARNING ??= '1'
+process.env.SERWIST_SUPPRESS_TURBOPACK_WARNING ??= '1';
 
 const nextConfig = {
   ...(process.env.EXPORT_STATIC === 'true' ? { output: 'export' } : {}),
@@ -16,7 +16,11 @@ const nextConfig = {
   },
 
   async rewrites() {
-    const apiBaseUrl = (process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080').replace(/\/$/, '');
+    const apiBaseUrl = (
+      process.env.API_INTERNAL_URL ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      'http://localhost:8080'
+    ).replace(/\/$/, '');
     return [
       {
         source: '/api/:path*',
@@ -70,29 +74,31 @@ const nextConfig = {
         return [];
       }
     })();
+    // A camera URL is account data, not build configuration: an HLS manifest can
+    // live on a DDNS host the operator types into /profile long after the build.
+    // Pinning only onrender.com + NEXT_PUBLIC_CCTV_STREAMS made every such camera
+    // a silent CSP block (the page showed a dead tile and console 503s), so the
+    // scheme is allowed for media and fetches. Scripts stay `'self'`-only, which
+    // is what keeps a widened fetch surface from becoming an exfiltration path.
     const mediaSources = [
       "'self'",
       'blob:',
+      'https:',
       // MediaMTX on Render is the default deployment target; an exact origin
       // from NEXT_PUBLIC_CCTV_STREAMS is added below for other providers.
       'https://*.onrender.com',
-      ...(isDev ? ['http://localhost:*', 'http://127.0.0.1:*'] : []),
+      ...(isDev ? ['http://localhost:*', 'http://127.0.0.1:*', 'http:'] : []),
       ...cctvOrigins,
     ].join(' ');
-    const imgSources = [
-      "'self'",
-      'data:',
-      'blob:',
-      'https:',
-      ...cameraImgOrigins,
-    ].join(' ');
+    const imgSources = ["'self'", 'data:', 'blob:', 'https:', ...cameraImgOrigins].join(' ');
     const connectSources = [
       "'self'",
       ...(apiOrigin ? [apiOrigin, apiOrigin.replace('http', 'ws')] : []),
       'wss://*.onrender.com',
       // HLS manifest and segment requests (hls.js uses fetch/XHR).
+      'https:',
       'https://*.onrender.com',
-      ...(isDev ? ['http://localhost:*', 'http://127.0.0.1:*'] : []),
+      ...(isDev ? ['http://localhost:*', 'http://127.0.0.1:*', 'http:'] : []),
       ...cctvOrigins,
       'https://vitals.vercel-insights.com',
       'https://vercel.live',
@@ -166,8 +172,4 @@ const sentryWebpackOptions = {
   disableLogger: true,
 };
 
-module.exports = withSentryConfig(
-  withSerwist(nextConfig),
-  sentryOptions,
-  sentryWebpackOptions
-);
+module.exports = withSentryConfig(withSerwist(nextConfig), sentryOptions, sentryWebpackOptions);
