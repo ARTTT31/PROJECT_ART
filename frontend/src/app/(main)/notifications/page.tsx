@@ -10,6 +10,7 @@ import {
   CloudRain,
   Fuel,
   Info,
+  Loader2,
   Palmtree,
   ShieldAlert,
   Sparkles,
@@ -144,6 +145,7 @@ export default function NotificationsPage() {
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [source, setSource] = useState<'local' | 'server'>('local');
+  const [loading, setLoading] = useState(true);
 
   const persistRead = useCallback((next: Set<string>) => {
     setReadIds(next);
@@ -159,6 +161,7 @@ export default function NotificationsPage() {
 
     const local = readHistory();
     setEntries(local);
+    if (local.length > 0) setLoading(false);
     try {
       const raw = window.localStorage.getItem(READ_STORAGE_KEY);
       if (raw) setReadIds(new Set(JSON.parse(raw) as string[]));
@@ -167,15 +170,19 @@ export default function NotificationsPage() {
     }
 
     (async () => {
-      // Push what this device has, then read the merged archive back.
-      await syncHistoryToServer(local);
-      const server = await fetchServerHistory();
-      if (cancelled || server === null) return;
-      const mapped = fromServer(server);
-      setEntries(mapped.entries);
-      setSource('server');
-      // Keep a read mark made offline on this device.
-      setReadIds((current) => new Set([...current, ...mapped.readIds]));
+      try {
+        // Push what this device has, then read the merged archive back.
+        await syncHistoryToServer(local);
+        const server = await fetchServerHistory();
+        if (cancelled || server === null) return;
+        const mapped = fromServer(server);
+        setEntries(mapped.entries);
+        setSource('server');
+        // Keep a read mark made offline on this device.
+        setReadIds((current) => new Set([...current, ...mapped.readIds]));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     })();
 
     return () => {
@@ -282,7 +289,14 @@ export default function NotificationsPage() {
         />
       </PageHeader>
 
-      {visible.length === 0 ? (
+      {loading && entries.length === 0 ? (
+        <div
+          className="flex min-h-[220px] items-center justify-center rounded-apple-lg border border-dashed border-[var(--hairline)] bg-[var(--surface)]"
+          role="status"
+        >
+          <Loader2 size={22} className="animate-spin text-[var(--ink-tertiary)]" aria-hidden="true" />
+        </div>
+      ) : visible.length === 0 ? (
         <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-apple-lg border border-dashed border-[var(--hairline)] bg-[var(--surface)] px-6 text-center">
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-grouped)] text-[var(--ink-faint)]">
             <Bell size={20} aria-hidden="true" />

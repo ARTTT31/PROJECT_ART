@@ -26,6 +26,7 @@ const isPageAdminOnly = (page: { id: string; adminOnly?: boolean }) =>
 
 export default function PageAccessCard() {
   const [pages, setPages] = useState<PageSwitch[]>(DEFAULT_PAGE_SWITCHES);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   // The audience of a page lives on each account (`accessible_pages`), so the
   // picker reads the account list once instead of asking the server per row.
@@ -72,6 +73,8 @@ export default function PageAccessCard() {
         }
       } catch {
         // The defaults above keep the card usable.
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     })();
     return () => {
@@ -170,7 +173,11 @@ export default function PageAccessCard() {
       </div>
 
       <div className="divide-y divide-[var(--hairline-soft)]">
-        {visiblePages.map((page) => {
+        {loading ? (
+          <div className="flex min-h-[140px] items-center justify-center" role="status">
+            <Loader2 size={20} className="animate-spin text-[var(--ink-tertiary)]" aria-hidden="true" />
+          </div>
+        ) : visiblePages.map((page) => {
           const locked = page.required;
           const audience = locked ? [] : holders(page.id);
           return (

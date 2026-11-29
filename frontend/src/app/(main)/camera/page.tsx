@@ -18,6 +18,7 @@ import {
   Sparkles,
   Wifi,
   AlertTriangle,
+  Loader2,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import Select from '@/components/ui/Select';
@@ -148,6 +149,7 @@ export default function CameraPage() {
   const [streams, setStreams] = useState<CameraStreamConfig[]>(() => createDefaultStreams());
   const [activeCameraId, setActiveCameraId] = useState<string>('1');
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingCameras, setLoadingCameras] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isClient, setIsClient] = useState(false);
   // HLS has no server-side status endpoint; the player reports what it sees.
@@ -240,6 +242,8 @@ export default function CameraPage() {
         }
       } catch (err) {
         console.error('Failed to fetch managed cameras:', err);
+      } finally {
+        if (!cancelled) setLoadingCameras(false);
       }
       if (cancelled) return;
 
@@ -808,7 +812,14 @@ export default function CameraPage() {
         />
 
         {/* ── Main layout ─────────────────────────────────────────────── */}
-        {streams.length === 0 ? (
+        {loadingCameras && streams.length === 0 ? (
+          <div
+            className="flex min-h-[280px] items-center justify-center rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]"
+            role="status"
+          >
+            <Loader2 size={24} className="animate-spin text-[var(--ink-tertiary)]" aria-hidden="true" />
+          </div>
+        ) : streams.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] px-6 py-16 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--surface-grouped)] text-[var(--ink-muted)]">
               <Camera size={26} aria-hidden="true" />

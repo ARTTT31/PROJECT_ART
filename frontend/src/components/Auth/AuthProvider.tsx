@@ -17,6 +17,8 @@ type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
 interface AuthContextValue {
   status: AuthStatus;
   isAuthenticated: boolean;
+  /** True once the full profile has been hydrated from localStorage or `/api/v1/profile/me`. */
+  profileLoaded: boolean;
   user: AuthUser | null;
   login: (user: AuthUser, sessionId?: string) => void;
   logout: () => void;
@@ -61,6 +63,7 @@ export function AuthProvider({
   const router = useRouter();
   const [status, setStatus] = useState<AuthStatus>(initialUser ? 'authenticated' : 'loading');
   const [user, setUser] = useState<AuthUser | null>(initialUser);
+  const [profileLoaded, setProfileLoaded] = useState(false);
 
   // ── Validate session helper ──
   // Refresh the token first so an expired access token doesn't 401 (and thus
@@ -115,25 +118,41 @@ export function AuthProvider({
     const initializeAuth = async () => {
       // ── Fast-path: use localStorage/cookie for instant display ──
       let localUser = safeParseUser(localStorage.getItem('user'));
+      const hasCachedProfile = localUser !== null;
 
-      // The cookie wins when present: login/refresh just wrote it, while
-      // localStorage can hold a stale copy. Validate it like localStorage data —
-      // the cookie is client-readable, so never trust its shape.
+      // The readable `user` cookie only carries 4 fields (id, role, name, email),
+      // whereas localStorage holds the full hydrated profile (quick_links,
+      // dashboard_layout, camera_config, etc.). Merge instead of overwriting so
+      // reload does not wipe profile fields while /profile/me is in flight.
       const cookieUser = readUserCookie();
       if (cookieUser) {
         const parsedCookie = AuthUserSchema.safeParse(cookieUser);
-        if (parsedCookie.success) localUser = parsedCookie.data;
+        if (parsedCookie.success) {
+          localUser =
+            localUser && localUser.id === parsedCookie.data.id
+              ? {
+                  ...localUser,
+                  ...parsedCookie.data,
+                  profile_version:
+                    localUser.profile_version || parsedCookie.data.profile_version,
+                }
+              : parsedCookie.data;
+        }
       }
 
       if (localUser) {
         setUser(localUser);
         setStatus('authenticated');
+        if (hasCachedProfile && (!cookieUser || localUser.id === (cookieUser as { id?: unknown }).id)) {
+          setProfileLoaded(true);
+        }
       }
 
       // ── Background verify: only run if we have a local user/cookie to validate ──
       // Skip entirely on public pages like /login where no session exists yet.
       if (!localUser) {
         setStatus('anonymous');
+        setProfileLoaded(true);
         return;
       }
 
@@ -148,6 +167,7 @@ export function AuthProvider({
           localStorage.removeItem('user');
           localStorage.removeItem('session_id');
           setStatus('anonymous');
+          setProfileLoaded(true);
           return;
         }
 
@@ -183,6 +203,8 @@ export function AuthProvider({
           localStorage.removeItem('session_id');
           setStatus('anonymous');
         }
+      } finally {
+        setProfileLoaded(true);
       }
     };
 
@@ -287,6 +309,7 @@ export function AuthProvider({
 
     setUser(nextUser);
     setStatus('authenticated');
+    setProfileLoaded(true);
     window.dispatchEvent(new Event('auth-login'));
   }, []);
 
@@ -308,6 +331,7 @@ export function AuthProvider({
 
     setUser(null);
     setStatus('anonymous');
+    setProfileLoaded(false);
     window.dispatchEvent(new Event('auth-logout'));
 
     // T11: purge Cache Storage after logout so no cached (session-scoped)
@@ -345,13 +369,14 @@ export function AuthProvider({
     () => ({
       status,
       isAuthenticated: status === 'authenticated',
+      profileLoaded,
       user,
       login,
       logout,
       updateUser,
       validateSession,
     }),
-    [status, user, login, logout, updateUser, validateSession],
+    [status, profileLoaded, user, login, logout, updateUser, validateSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

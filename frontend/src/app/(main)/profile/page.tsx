@@ -86,7 +86,7 @@ const PROFILE_TABS: {
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user: authUser, updateUser, logout } = useAuth();
+  const { user: authUser, profileLoaded, updateUser, logout } = useAuth();
   const { t } = useI18n();
   const [user, setUser] = useState<AuthUser | null>(authUser);
   const currentUser = user || authUser;
@@ -594,6 +594,7 @@ export default function ProfilePage() {
               menuItems={filteredMenuItems}
               onMoveMenuItem={moveMainMenuItem}
               quickLinks={quickLinks}
+              quickLinksLoading={!profileLoaded}
               onAddQuickLink={openCreateQuickLink}
               onEditQuickLink={openEditQuickLink}
               onDeleteQuickLink={handleDeleteQuickLink}

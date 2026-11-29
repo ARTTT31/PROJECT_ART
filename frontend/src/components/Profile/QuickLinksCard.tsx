@@ -5,6 +5,7 @@ import {
   ChevronUp,
   ExternalLink,
   Link2,
+  Loader2,
   PencilLine,
   Plus,
   Trash2,
@@ -20,6 +21,7 @@ import { useI18n } from '@/lib/i18n/I18nProvider';
 
 interface QuickLinksCardProps {
   links: QuickLink[];
+  loading?: boolean;
   onAdd: () => void;
   onEdit: (link: QuickLink) => void;
   onDelete: (id: string) => void;
@@ -27,7 +29,14 @@ interface QuickLinksCardProps {
 }
 
 /** "ควิกลิ้งค์ (Quick Links)" card: the sidebar shortcuts this user configured. */
-export function QuickLinksCard({ links, onAdd, onEdit, onDelete, onMove }: QuickLinksCardProps) {
+export function QuickLinksCard({
+  links,
+  loading = false,
+  onAdd,
+  onEdit,
+  onDelete,
+  onMove,
+}: QuickLinksCardProps) {
   const { t } = useI18n();
 
   return (
@@ -50,7 +59,14 @@ export function QuickLinksCard({ links, onAdd, onEdit, onDelete, onMove }: Quick
         </button>
       }
     >
-      {links.length === 0 ? (
+      {loading && links.length === 0 ? (
+        <div
+          className="flex min-h-[160px] items-center justify-center rounded-apple-lg border border-dashed border-[var(--hairline)] bg-[var(--surface-grouped)] p-8"
+          role="status"
+        >
+          <Loader2 size={20} className="animate-spin text-[var(--ink-tertiary)]" aria-hidden="true" />
+        </div>
+      ) : links.length === 0 ? (
         <div className="rounded-apple-lg border border-dashed border-[var(--hairline)] bg-[var(--surface-grouped)] p-8 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-apple-lg bg-[var(--surface)] text-[var(--info-ink)] shadow-xs ring-1 ring-[var(--hairline)]">
             <Link2 size={20} aria-hidden="true" />

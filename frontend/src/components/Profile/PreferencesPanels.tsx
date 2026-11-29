@@ -66,6 +66,7 @@ export default function PreferencesPanels({
   menuItems,
   onMoveMenuItem,
   quickLinks,
+  quickLinksLoading = false,
   onAddQuickLink,
   onEditQuickLink,
   onDeleteQuickLink,
@@ -76,6 +77,7 @@ export default function PreferencesPanels({
   menuItems: MainMenuItemConfig[];
   onMoveMenuItem: (id: string, direction: 'up' | 'down') => void;
   quickLinks: QuickLink[];
+  quickLinksLoading?: boolean;
   onAddQuickLink: () => void;
   onEditQuickLink: (link: QuickLink) => void;
   onDeleteQuickLink: (id: string) => void;
@@ -129,6 +131,7 @@ export default function PreferencesPanels({
               <div id="settings-quick-links" className="scroll-mt-24">
                 <QuickLinksCard
                   links={quickLinks}
+                  loading={quickLinksLoading}
                   onAdd={onAddQuickLink}
                   onEdit={onEditQuickLink}
                   onDelete={onDeleteQuickLink}

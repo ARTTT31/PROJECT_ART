@@ -97,6 +97,7 @@ const PremierLeagueWidget = dynamic(() => import('@/components/Widgets/PremierLe
 });
 
 import { useDashboardLayout, widgetNames, widgetDescriptions, DASHBOARD_VIEWS, VIEW_WIDGET_PRESETS } from '@/hooks/useDashboardLayout';
+import { useAuth } from '@/hooks/useAuth';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { WIDGET_DESCRIPTION_KEYS, WIDGET_NAME_KEYS } from '@/lib/i18n/messages';
 import { widgetColSpan } from '@/utils/widgetGrid';
@@ -389,6 +390,7 @@ function SortableWidget({
 // ── Dashboard page ───────────────────────────────────────────────────────────
 
 export default function DashboardPage() {
+  const { profileLoaded } = useAuth();
   const {
     widgets,
     visibleWidgetIds,
@@ -562,7 +564,7 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <GettingStartedCard user={user} />
+      <GettingStartedCard user={user} profileLoaded={profileLoaded} />
 
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-tertiary)]">

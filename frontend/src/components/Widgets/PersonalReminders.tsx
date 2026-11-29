@@ -61,6 +61,7 @@ export default function PersonalReminders() {
   const [date, setDate] = useState(todayISO());
   const [kind, setKind] = useState<ReminderKind>('errand');
   const [status, setStatus] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const flushing = useRef(false);
 
@@ -98,11 +99,16 @@ export default function PersonalReminders() {
     const pending = readPending<{ reminders: PersonalReminder[] }>(CACHE_KEY);
     if (pending?.data?.reminders) {
       setReminders(sortReminders(pending.data.reminders));
+      setLoading(false);
     } else if (cached?.data?.reminders) {
       setReminders(sortReminders(cached.data.reminders));
+      setLoading(false);
     }
 
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setLoading(false);
+      return;
+    }
     try {
       const res = await fetchWithAuth('/api/v1/planner/reminders');
       if (!res.ok) return;
@@ -114,6 +120,8 @@ export default function PersonalReminders() {
       writeCached(CACHE_KEY, { reminders: fromServer });
     } catch {
       // Cached list stays on screen; nothing to report.
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -244,7 +252,9 @@ export default function PersonalReminders() {
         </div>
       )}
 
-      {upcoming.length === 0 ? (
+      {loading && upcoming.length === 0 ? (
+        <p className="mt-2 text-[12px] text-[var(--ink-tertiary)]">กำลังโหลดรายการ...</p>
+      ) : upcoming.length === 0 ? (
         <p className="mt-2 text-[12px] text-[var(--ink-tertiary)]">
           ยังไม่มีรายการที่ต้องเตือน — เพิ่มธุระหรือวันลาของคุณเองได้
         </p>

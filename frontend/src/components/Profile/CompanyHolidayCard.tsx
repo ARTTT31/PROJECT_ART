@@ -46,6 +46,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
   const [year, setYear] = useState(CURRENT_YEAR);
   const [rows, setRows] = useState<HolidayRow[]>([]);
   const [savedYears, setSavedYears] = useState<Record<number, number>>({});
+  const [loading, setLoading] = useState(true);
   const [importing, setImporting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
@@ -68,6 +69,8 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
       setRows(current.map((item) => ({ date: item.date, title: item.title })));
     } catch {
       // The card still works for a fresh import.
+    } finally {
+      setLoading(false);
     }
   }, [year]);
 
@@ -291,7 +294,14 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
           </ul>
         )}
 
-        {rows.length === 0 ? (
+        {loading && rows.length === 0 ? (
+          <div
+            className="flex min-h-[100px] items-center justify-center rounded-apple-widget border border-dashed border-[var(--hairline)] bg-[var(--surface-subtle)]"
+            role="status"
+          >
+            <Loader2 size={18} className="animate-spin text-[var(--ink-tertiary)]" aria-hidden="true" />
+          </div>
+        ) : rows.length === 0 ? (
           <p className="rounded-apple-widget border border-dashed border-[var(--hairline)] bg-[var(--surface-subtle)] px-4 py-6 text-center text-[13px] text-[var(--ink-tertiary)]">
             {canEdit
               ? `ยังไม่มีปฏิทินปี ${year} — อัปโหลด PDF หรือเพิ่มวันเอง แล้วกดบันทึก`

@@ -7,6 +7,7 @@ import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import {
   clearPending,
   isOffline,
+  offlineScope,
   readCached,
   readPending,
   writeCached,
@@ -45,19 +46,8 @@ const NOTES_OFFLINE_KEY = QUICK_NOTES_STORAGE_KEY;
 // background revalidation, even save) the previous account's notes.
 let notesCache: { userId: string; notes: QuickNote[] } | null = null;
 
-function currentUserId(): string {
-  const cookie = readUserCookie();
-  if (cookie && typeof cookie === 'object' && !Array.isArray(cookie)) {
-    const id = (cookie as { id?: unknown }).id;
-    if (typeof id === 'string' && id) return id;
-  }
-  // Before the cookie exists (tests, first paint) a single local bucket is fine;
-  // a real account switch always comes with a different id.
-  return 'local';
-}
-
 function readNotesCache(): QuickNote[] | null {
-  if (notesCache && notesCache.userId === currentUserId()) return notesCache.notes;
+  if (notesCache && notesCache.userId === offlineScope()) return notesCache.notes;
   // The module cache is empty on a fresh page load; localStorage is what keeps
   // the list readable when the page is opened without a connection.
   const cached = readCached<NotesResponse>(NOTES_OFFLINE_KEY);
@@ -65,7 +55,7 @@ function readNotesCache(): QuickNote[] | null {
 }
 
 function writeNotesCache(notes: QuickNote[]) {
-  notesCache = { userId: currentUserId(), notes };
+  notesCache = { userId: offlineScope(), notes };
   writeCached<NotesResponse>(NOTES_OFFLINE_KEY, { notes });
   // The daily digest and the AI Copilot count these notes; they must not keep
   // showing a stale count after a tick, a clear or a delete.

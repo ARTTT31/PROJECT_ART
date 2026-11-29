@@ -27,7 +27,13 @@ function quickLinkCount(raw: string | null | undefined): number {
  * in the app ticks it here. Dismissal is per browser and reversible only by
  * clearing site data — the card never nags a returning user.
  */
-export default function GettingStartedCard({ user }: { user: AuthUser | null }) {
+export default function GettingStartedCard({
+  user,
+  profileLoaded = true,
+}: {
+  user: AuthUser | null;
+  profileLoaded?: boolean;
+}) {
   const [ready, setReady] = useState(false);
   const [dismissed, setDismissed] = useState(true);
   const [paletteTried, setPaletteTried] = useState(false);
@@ -42,7 +48,7 @@ export default function GettingStartedCard({ user }: { user: AuthUser | null }) 
     setReady(true);
   }, []);
 
-  if (!ready || dismissed) return null;
+  if (!ready || dismissed || !profileLoaded) return null;
 
   const linksDone = user ? quickLinkCount(user.quick_links) > 0 : false;
   const steps = [

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
+import { readCached, readPending } from '@/lib/offline/localStore';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { getHolidaysWithDiff, holidayTitle } from '@/utils/holidays';
 
@@ -88,6 +89,35 @@ export default function CalendarWidget({
   // ── Load Holidays and Reminders ──────────────────────────────────────────
   useEffect(() => {
     let isMounted = true;
+
+    const cachedHolidays = readCached<Array<{ date: string; title: string }>>('planner/holidays');
+    if (cachedHolidays?.data?.length) {
+      const holidayMap: Record<string, string> = {};
+      cachedHolidays.data.forEach((item) => {
+        holidayMap[item.date] = item.title;
+      });
+      setCompanyHolidays(holidayMap);
+    }
+
+    const pendingReminders = readPending<{
+      reminders: Array<{ id: string; date: string; title: string; kind?: 'errand' | 'leave' | 'other'; done?: boolean }>;
+    }>('profile/reminders');
+    const cachedReminders = readCached<{
+      reminders: Array<{ id: string; date: string; title: string; kind?: 'errand' | 'leave' | 'other'; done?: boolean }>;
+    }>('profile/reminders');
+    const initialReminders = pendingReminders?.data?.reminders ?? cachedReminders?.data?.reminders;
+    if (Array.isArray(initialReminders)) {
+      setReminders(
+        initialReminders.map((r) => ({
+          id: r.id,
+          date: r.date,
+          title: r.title,
+          type: 'reminder',
+          kind: r.kind || 'errand',
+          done: !!r.done,
+        })),
+      );
+    }
 
     async function loadData() {
       // 1. Load company holidays from API
