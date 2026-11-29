@@ -220,3 +220,93 @@ async def test_dispatch_event_notifications_with_no_subscribers_returns_zero(
     monkeypatch.setattr(dispatcher.httpx, "AsyncClient", _ClientFactory)
 
     assert await dispatcher.dispatch_event_notifications(db_session, "daily_digest", "msg") == 0
+
+
+class _NoNetworkClientFactory:
+    """dispatch_event_notifications always opens a client; these users have no webhook."""
+
+    def __init__(self, *args, **kwargs):
+        self.client = RecordingClient()
+
+    async def __aenter__(self):
+        return self.client
+
+    async def __aexit__(self, *exc_info):
+        return False
+
+
+async def test_event_dispatch_pushes_and_archives_without_external_channels(
+    monkeypatch, make_user, db_session
+):
+    """A phone-only account (Web Push, no Telegram/webhook) still gets the digest."""
+    from sqlalchemy import select
+
+    from app.models.notification_log import NotificationLog
+
+    monkeypatch.setattr(dispatcher.httpx, "AsyncClient", _NoNetworkClientFactory)
+
+    pushed: list[dict] = []
+
+    async def fake_push(db, user, title, body, url="/dashboard"):
+        pushed.append({"user_id": user.id, "title": title, "body": body, "url": url})
+        return True
+
+    monkeypatch.setattr(dispatcher, "send_web_push_to_user", fake_push)
+
+    user = await make_user(email="phone-only@example.com", external_notifications=None)
+
+    sent = await dispatcher.dispatch_event_notifications(db_session, "daily_summary", "สรุปวันนี้")
+
+    assert sent == 0  # no external channel was configured
+    assert pushed == [
+        {
+            "user_id": user.id,
+            "title": "สรุปภาพรวมประจำวัน",
+            "body": "สรุปวันนี้",
+            "url": "/dashboard",
+        }
+    ]
+
+    rows = (
+        await db_session.execute(
+            select(NotificationLog).where(NotificationLog.user_id == user.id)
+        )
+    ).scalars().all()
+    assert len(rows) == 1
+    assert rows[0].type == "system"
+    assert rows[0].client_id.startswith("event-daily_summary-")
+    assert rows[0].title == "สรุปภาพรวมประจำวัน"
+
+
+async def test_event_dispatch_skips_a_topic_the_user_turned_off(
+    monkeypatch, make_user, db_session
+):
+    from sqlalchemy import select
+
+    from app.models.notification_log import NotificationLog
+
+    monkeypatch.setattr(dispatcher.httpx, "AsyncClient", _NoNetworkClientFactory)
+
+    pushed: list[str] = []
+
+    async def fake_push(db, user, title, body, url="/dashboard"):
+        pushed.append(title)
+        return True
+
+    monkeypatch.setattr(dispatcher, "send_web_push_to_user", fake_push)
+
+    user = await make_user(
+        email="opted-out@example.com",
+        external_notifications=json.dumps({"events": {"daily_summary": False}}),
+    )
+
+    sent = await dispatcher.dispatch_event_notifications(db_session, "daily_summary", "สรุปวันนี้")
+
+    assert sent == 0
+    assert pushed == []
+    rows = (
+        await db_session.execute(
+            select(NotificationLog).where(NotificationLog.user_id == user.id)
+        )
+    ).scalars().all()
+    assert rows == []

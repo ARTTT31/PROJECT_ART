@@ -4,7 +4,6 @@ Dispatches scheduled notifications (oil price alerts, market summaries, daily di
 to users who have configured external notifications (LINE, Telegram, Webhook).
 """
 
-import asyncio
 import json
 import logging
 from typing import Any, Dict
@@ -13,13 +12,21 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.url_safety import UnsafeURLError, ensure_public_http_url
+from app.core.utils import utcnow
+from app.models.notification_log import NotificationLog
 from app.models.user import User
+from app.services.web_push_service import send_web_push_to_user
 
 logger = logging.getLogger(__name__)
 
-# One slow webhook must not serialise the whole broadcast: users are dispatched
-# concurrently, bounded so a large audience cannot open hundreds of sockets.
-DISPATCH_CONCURRENCY = 10
+# What the phone shows for a scheduled event: push title, deep link and the
+# archive type the notifications page understands ("system" for the two
+# digests, "oilprice" for fuel).
+EVENT_PRESENTATION: Dict[str, tuple[str, str, str]] = {
+    "oil_alert": ("แจ้งเตือนราคาน้ำมัน", "/dashboard?action=oil-prices", "oilprice"),
+    "market_alert": ("สรุปภาพรวมตลาด", "/dashboard", "system"),
+    "daily_summary": ("สรุปภาพรวมประจำวัน", "/dashboard", "system"),
+}
 
 
 async def send_to_channel(
@@ -112,30 +119,83 @@ async def dispatch_event_notifications(
     event_type: str,
     message: str,
 ) -> int:
-    """Find all active users subscribed to event_type and dispatch to their channels.
+    """Deliver a scheduled event to every active account that wants it.
 
-    Returns the number of successful dispatches.
+    A user who only installed the app (Web Push, no external channel) used to be
+    skipped entirely, and the two digests went out over Telegram/webhook only —
+    nothing reached a phone or the in-app bell. Each subscribed account now gets
+    Web Push plus a durable ``NotificationLog`` row, and external channels when
+    configured. The return value stays the number of external sends.
     """
-    stmt = select(User).where(User.is_active.is_(True), User.external_notifications.is_not(None))
+    title, url, log_type = EVENT_PRESENTATION.get(
+        event_type, ("การแจ้งเตือน", "/dashboard", "system")
+    )
+    stmt = select(User).where(User.is_active.is_(True))
     result = await db.execute(stmt)
     users = result.scalars().all()
 
-    configs: list[Dict[str, Any]] = []
-    for user in users:
-        try:
-            configs.append(json.loads(user.external_notifications or "{}"))
-        except Exception:
-            continue
-
-    semaphore = asyncio.Semaphore(DISPATCH_CONCURRENCY)
-
-    async def _bounded(client: httpx.AsyncClient, config: Dict[str, Any]) -> int:
-        async with semaphore:
-            return await _dispatch_to_user(client, config, event_type, message)
+    now = utcnow()
+    # One archive row per event per day: a retry updates it instead of piling up.
+    client_id = f"event-{event_type}-{now.date().isoformat()}"
+    external_sent = 0
 
     # Redirects are off so an allowed public host cannot bounce the request to
     # an internal address after the SSRF check above.
     async with httpx.AsyncClient(timeout=10.0, follow_redirects=False) as client:
-        results = await asyncio.gather(*(_bounded(client, cfg) for cfg in configs))
+        for user in users:
+            config: Dict[str, Any] = {}
+            if user.external_notifications:
+                try:
+                    parsed = json.loads(user.external_notifications)
+                    if isinstance(parsed, dict):
+                        config = parsed
+                except Exception:
+                    config = {}
 
-    return sum(results)
+            events = config.get("events") or {}
+            if not events.get(event_type, True):
+                continue
+
+            if config:
+                external_sent += await _dispatch_to_user(client, config, event_type, message)
+
+            try:
+                await send_web_push_to_user(db, user, title, message, url)
+            except Exception as exc:
+                logger.warning("Web push for %s failed for user %s: %s", event_type, user.id, exc)
+
+            try:
+                existing = await db.execute(
+                    select(NotificationLog).where(
+                        NotificationLog.user_id == user.id,
+                        NotificationLog.client_id == client_id,
+                    )
+                )
+                row = existing.scalar_one_or_none()
+                if row is not None:
+                    row.title = title
+                    row.body = message
+                    row.occurred_at = now
+                    row.read_at = None
+                else:
+                    db.add(
+                        NotificationLog(
+                            user_id=user.id,
+                            client_id=client_id,
+                            type=log_type,
+                            level="info",
+                            title=title,
+                            body=message,
+                            occurred_at=now,
+                        )
+                    )
+            except Exception as exc:
+                logger.warning("Could not archive %s for user %s: %s", event_type, user.id, exc)
+
+    try:
+        await db.commit()
+    except Exception as exc:
+        logger.warning("Could not commit %s notifications: %s", event_type, exc)
+        await db.rollback()
+
+    return external_sent

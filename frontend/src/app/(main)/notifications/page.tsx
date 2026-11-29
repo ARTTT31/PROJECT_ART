@@ -12,11 +12,13 @@ import {
   Info,
   Loader2,
   Palmtree,
+  Smartphone,
   ShieldAlert,
   Sparkles,
   Trash2,
 } from 'lucide-react';
 import { showDeleteConfirm } from '@/utils/sweetalert';
+import { useWebPush } from '@/hooks/useWebPush';
 import { PageHeader } from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import {
@@ -146,6 +148,7 @@ export default function NotificationsPage() {
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [source, setSource] = useState<'local' | 'server'>('local');
   const [loading, setLoading] = useState(true);
+  const push = useWebPush();
 
   const persistRead = useCallback((next: Set<string>) => {
     setReadIds(next);
@@ -288,6 +291,67 @@ export default function NotificationsPage() {
           ]}
         />
       </PageHeader>
+
+      {/* The scheduled events (oil price, market, daily digest) reach the phone
+          through Web Push, but nothing in the app created a subscription after
+          the old notification cards were removed — so the switch lives here,
+          next to the archive it feeds. */}
+      {push.isSupported && (
+        <section
+          aria-label="การแจ้งเตือนบนอุปกรณ์นี้"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md bg-[var(--accent-soft)] text-[var(--accent-text)]">
+              <Smartphone size={15} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[13px] font-bold text-[var(--ink)]">แจ้งเตือนบนอุปกรณ์นี้</p>
+              <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                {push.isSubscribed
+                  ? 'เปิดอยู่ — ราคาน้ำมัน ตลาด และสรุปประจำวันจะส่งเข้าเครื่องนี้'
+                  : push.permission === 'denied'
+                    ? 'เบราว์เซอร์บล็อกไว้ — เปิดการแจ้งเตือนของเว็บนี้ในการตั้งค่า'
+                    : 'ปิดอยู่ — กดเปิดเพื่อรับแจ้งเตือนแม้ไม่ได้เปิดแอป'}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {push.isSubscribed && (
+              <button
+                type="button"
+                onClick={() => void push.sendTestNotification()}
+                disabled={push.isTesting}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] active:scale-[0.96] disabled:opacity-50"
+              >
+                {push.isTesting ? (
+                  <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <Bell size={12} aria-hidden="true" />
+                )}
+                ทดสอบ
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void (push.isSubscribed ? push.unsubscribe() : push.subscribe())}
+              disabled={push.isLoading || push.permission === 'denied'}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-colors active:scale-[0.96] disabled:opacity-50 ${
+                push.isSubscribed
+                  ? 'bg-[var(--surface-grouped)] text-[var(--ink-secondary)] hover:bg-[var(--surface-chip)]'
+                  : 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]'
+              }`}
+            >
+              {push.isLoading ? (
+                <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+              ) : (
+                <Smartphone size={12} aria-hidden="true" />
+              )}
+              {push.isSubscribed ? 'ปิด' : 'เปิด'}
+            </button>
+          </div>
+        </section>
+      )}
 
       {loading && entries.length === 0 ? (
         <div

@@ -2957,3 +2957,43 @@ only `{channel}`, and asserts the outgoing URL is `…/bot123:ABC/sendMessage` w
 Verified: 9 external-notification tests pass, `flake8`/`mypy` clean, `tsc`/`eslint` clean, and the
 Profile component/page suites (39 tests) pass. The real Telegram call itself was not made — that
 needs the account's bot token and a chat that has started the bot.
+
+## Share a Camera With Another Account (November 29, 2026)
+
+- **`POST /api/v1/cameras/{id}/share` with `{ email }`** copies an owned camera into the recipient's
+  account: a new `user_cameras` row with its own MediaMTX stream key, the same name/location/preset,
+  and the RTSP connection decrypted for the owner and re-encrypted for the recipient. Credentials
+  never appear in the response. Only the owner can share, sharing to yourself is rejected, and the
+  recipient's 20-camera limit is enforced.
+- **A share icon on every saved RTSP camera** (not on local/legacy URLs, which have no credentials to
+  copy) opens a small dialog asking for the recipient's email and explains that each side keeps its
+  own copy — editing or deleting one does not affect the other.
+
+Verified: `tests/test_cameras.py` gained a share test (unknown email 404, self 400, successful copy,
+recipient lists and activates its own row, owner keeps the original) — 5 tests pass; `flake8`/`mypy`
+clean, `tsc`/`eslint` clean, the camera page suite passes. The dialog was not opened in a browser.
+
+## Scheduled Alerts Reach the Phone (November 29, 2026)
+
+- **The two digests only used external channels.** `dispatch_event_notifications` skipped every
+  account whose `external_notifications` was NULL and only called `send_to_channel`, so an account
+  that had enabled Web Push but no Telegram/webhook got nothing from the 08:00 daily digest and the
+  17:00 market summary. Each subscribed account now also receives Web Push and a durable
+  `NotificationLog` row (one per event per day, updated on retry), so the event shows in the bell and
+  the notifications page on every device.
+- **The oil toggle now covers push.** `dispatch_fuel_warning_if_changed` pushed to every subscribed
+  phone before reading `events.oil_alert`; turning the topic off stopped Telegram but not the push.
+  The toggle is checked first, and it also gates the archive row.
+- **There is finally a way to subscribe a device.** `useWebPush` existed with no caller after the
+  old notification cards were removed, so no browser ever registered a subscription and every push
+  was a no-op. The notifications page now shows an "แจ้งเตือนบนอุปกรณ์นี้" row with enable/disable
+  and a test button.
+
+Schedule (Asia/Bangkok, checked every 60 s, claimed once per window in `system_settings`): daily
+digest at 08:00, market summary at 17:00, fuel warning in the 17:00 hour only when tomorrow's
+Bangchak price differs from today's. Web Push still needs the user to enable it on each device, and
+on iOS the app must be added to the Home Screen (16.4+).
+
+Verified: 25 dispatcher/external-notification tests pass (two new: a phone-only account gets push +
+archive; an opted-out topic gets neither), `flake8`/`mypy` clean, `tsc`/`eslint` clean, notifications
+page suite passes. Not verified against a real push service or a sleeping/suspended instance.

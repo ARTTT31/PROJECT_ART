@@ -149,6 +149,22 @@ async def dispatch_fuel_warning_if_changed(
 
     async with httpx.AsyncClient(timeout=10.0) as http_client:
         for user in users:
+            config = {}
+            if user.external_notifications:
+                try:
+                    parsed = json.loads(user.external_notifications)
+                    if isinstance(parsed, dict):
+                        config = parsed
+                except Exception:
+                    config = {}
+
+            # The settings API stores this switch as ``oil_alert``. Reading it
+            # before the push is what makes the toggle mean anything: the push
+            # used to go to every subscribed phone regardless of the setting.
+            events = config.get("events") or {}
+            if not events.get("oil_alert", True):
+                continue
+
             # A) Web Push
             try:
                 sent = await send_web_push_to_user(
@@ -164,23 +180,18 @@ async def dispatch_fuel_warning_if_changed(
                 pass
 
             # B) External Channels (LINE / Telegram / Webhook)
-            if user.external_notifications:
+            if config:
                 try:
-                    config = json.loads(user.external_notifications)
-                    events = config.get("events") or {}
-                    # The settings API stores this switch as ``oil_alert``;
-                    # reading ``oil_prices`` here silently ignored the toggle.
-                    if events.get("oil_alert", True):
-                        msg = f"{title}\n{body}"
-                        if config.get("line_token") or config.get("line_webhook_url"):
-                            if await send_to_channel(http_client, "line", config, msg):
-                                external_count += 1
-                        if config.get("telegram_bot_token") and config.get("telegram_chat_id"):
-                            if await send_to_channel(http_client, "telegram", config, msg):
-                                external_count += 1
-                        if config.get("webhook_url"):
-                            if await send_to_channel(http_client, "webhook", config, msg):
-                                external_count += 1
+                    msg = f"{title}\n{body}"
+                    if config.get("line_token") or config.get("line_webhook_url"):
+                        if await send_to_channel(http_client, "line", config, msg):
+                            external_count += 1
+                    if config.get("telegram_bot_token") and config.get("telegram_chat_id"):
+                        if await send_to_channel(http_client, "telegram", config, msg):
+                            external_count += 1
+                    if config.get("webhook_url"):
+                        if await send_to_channel(http_client, "webhook", config, msg):
+                            external_count += 1
                 except Exception:
                     pass
 
