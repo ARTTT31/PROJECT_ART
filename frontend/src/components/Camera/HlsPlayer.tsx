@@ -254,22 +254,11 @@ export default function HlsPlayer({
         <div
           role="status"
           aria-live="polite"
-          className={[
-            'absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center',
-            compact ? 'text-[var(--ink-muted)]' : 'bg-black/70 backdrop-blur-sm',
-          ].join(' ')}
+          className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 px-6 text-center backdrop-blur-sm"
         >
-          {/* A grid tile fills itself with a shimmering placeholder: a lone
-              spinner inside a black box reads as an empty slot. */}
-          {compact && (
-            <span className="skeleton-shimmer absolute inset-0 opacity-90" aria-hidden="true" />
-          )}
           <Loader2
-            size={compact ? 18 : 30}
-            className={[
-              'animate-spin',
-              compact ? 'relative text-[var(--ink-faint)]' : 'text-white/80',
-            ].join(' ')}
+            size={compact ? 22 : 30}
+            className="animate-spin text-white/80"
             aria-hidden="true"
           />
           <div className={compact ? 'hidden' : undefined}>
