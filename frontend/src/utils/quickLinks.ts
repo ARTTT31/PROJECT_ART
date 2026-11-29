@@ -376,6 +376,14 @@ export function describeQuickLink(url: string) {
   return { tone: 'ภายใน', title: 'เส้นทางภายในระบบ', subtitle: value };
 }
 
+const MAIN_MENU_PATHS = new Set(['/dashboard', '/camera', '/admin', '/profile', '/audit']);
+
+function isMainMenuQuickLink(id: string | null, url: string): boolean {
+  if (id && id.startsWith('seed-')) return true;
+  const trimmed = url.trim().replace(/\/+$/, '');
+  return MAIN_MENU_PATHS.has(trimmed);
+}
+
 function normalizeQuickLink(input: any): QuickLink | null {
   if (!input || typeof input !== 'object') return null;
 
@@ -387,6 +395,7 @@ function normalizeQuickLink(input: any): QuickLink | null {
   const envs = normalizeEnvironments(input.envs);
 
   if (!label || !url) return null;
+  if (isMainMenuQuickLink(id, url)) return null;
   if (!Object.prototype.hasOwnProperty.call(QUICK_LINK_ICON_MAP, icon)) return null;
 
   // ถ้าไม่มี id ให้สร้างแบบเบื้องต้น (ไว้ key ใน React)

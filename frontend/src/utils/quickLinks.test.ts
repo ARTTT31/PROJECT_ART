@@ -103,6 +103,17 @@ describe('parseQuickLinks', () => {
     expect(link.id).toBeTruthy();
     expect(typeof link.id).toBe('string');
   });
+
+  it('excludes main menu items and legacy seeded page shortcuts', () => {
+    const raw = JSON.stringify([
+      { id: 'seed-dashboard', label: 'หน้าหลัก', url: '/dashboard', icon: 'home' },
+      { id: 'seed-camera', label: 'กล้องวงจรปิด', url: '/camera', icon: 'camera' },
+      { id: 'custom-admin', label: 'จัดการระบบ', url: '/admin', icon: 'shield' },
+      { id: 'mail', label: 'Mail', url: 'https://mail.test', icon: 'mail' },
+    ]);
+
+    expect(parseQuickLinks(raw).map((link) => link.id)).toEqual(['mail']);
+  });
 });
 
 describe('serializeQuickLinks', () => {

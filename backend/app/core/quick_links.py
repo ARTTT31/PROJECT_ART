@@ -24,12 +24,7 @@ ENVIRONMENT_KEYS = ("staging", "development")
 # column: an account that predates page permissions gets dashboard + profile.
 DEFAULT_PAGES = ("dashboard", "profile")
 
-# Shortcut seeded into a newly created account, per page it may open.
-_PAGE_SHORTCUTS: dict[str, tuple[str, str, str, str]] = {
-    "dashboard": ("หน้าหลัก", "/dashboard", "home", "#0066cc"),
-    "camera": ("กล้องวงจรปิด", "/camera", "camera", "#5856d6"),
-    "admin": ("จัดการระบบ", "/admin", "shield", "#ff9500"),
-}
+MAIN_MENU_PATHS = {"/dashboard", "/camera", "/admin", "/profile", "/audit"}
 
 
 def _clean_url(raw: Any) -> str | None:
@@ -73,11 +68,13 @@ def _clean_entry(entry: Any) -> dict[str, Any] | None:
 
     if not isinstance(entry_id, str) or not entry_id.strip():
         return None
+    if entry_id.strip().startswith("seed-"):
+        return None
     if not isinstance(label, str) or not label.strip():
         return None
     if not isinstance(icon, str) or not icon.strip():
         return None
-    if not url:
+    if not url or url.rstrip("/") in MAIN_MENU_PATHS:
         return None
 
     cleaned: dict[str, Any] = {
@@ -153,21 +150,5 @@ def _pages_for(role: str, accessible_pages: str | None) -> list[str]:
 
 
 def default_quick_links(role: str, accessible_pages: str | None) -> str:
-    """The starting shortcut list for a freshly created account.
-
-    Only pages the account may actually open are seeded, so a new member never
-    starts with a link the sidebar would hide again — the opposite of the empty
-    list that a browser gives a new profile.
-    """
-    pages = _pages_for(role, accessible_pages)
-    entries: list[dict[str, Any]] = []
-    for page in ("dashboard", "camera", "admin"):
-        if page == "admin" and role != "admin":
-            continue
-        if page not in pages:
-            continue
-        label, url, icon, color = _PAGE_SHORTCUTS[page]
-        entries.append(
-            {"id": f"seed-{page}", "label": label, "url": url, "icon": icon, "color": color}
-        )
-    return json.dumps(entries, ensure_ascii=False, separators=(",", ":"))
+    """New accounts start with an empty Quick Links list; main menu pages live in the main menu."""
+    return "[]"

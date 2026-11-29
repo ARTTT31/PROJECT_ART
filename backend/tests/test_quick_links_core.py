@@ -96,22 +96,7 @@ class TestSerialize:
 
 
 class TestDefaultQuickLinks:
-    def test_seeds_only_pages_the_account_can_open(self):
-        seeded = json.loads(default_quick_links("user", '["dashboard","camera"]'))
-        assert [item["url"] for item in seeded] == ["/dashboard", "/camera"]
-
-    def test_null_pages_fall_back_to_the_documented_default(self):
-        seeded = json.loads(default_quick_links("user", None))
-        assert [item["url"] for item in seeded] == ["/dashboard"]
-
-    def test_admin_also_gets_the_admin_console(self):
-        seeded = json.loads(default_quick_links("admin", None))
-        assert "/admin" in [item["url"] for item in seeded]
-
-    def test_a_user_never_gets_the_admin_console(self):
-        seeded = json.loads(default_quick_links("user", '["dashboard","admin"]'))
-        assert "/admin" not in [item["url"] for item in seeded]
-
-    def test_seeded_entries_survive_the_validator(self):
-        seeded = default_quick_links("admin", None)
-        assert len(parse_quick_links(seeded)) == len(json.loads(seeded))
+    def test_starts_empty_without_seeding_main_menu_items(self):
+        assert default_quick_links("user", '["dashboard","camera"]') == "[]"
+        assert default_quick_links("user", None) == "[]"
+        assert default_quick_links("admin", None) == "[]"

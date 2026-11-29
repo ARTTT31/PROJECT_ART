@@ -99,7 +99,7 @@ export default function PreferencesPanels({
   const appearanceJump: JumpItem[] = [
     { id: 'settings-theme', label: 'card.theme.title' },
     { id: 'settings-date-format', label: 'card.dateTime.title' },
-    ...(isAdmin ? [{ id: 'settings-main-menu', label: 'card.mainMenu.title' as MessageKey }] : []),
+    { id: 'settings-main-menu', label: 'card.mainMenu.title' },
     { id: 'settings-quick-links', label: 'card.quickLinks.title' },
   ];
 
@@ -122,12 +122,10 @@ export default function PreferencesPanels({
             <div id="settings-date-format" className="scroll-mt-24">
               <DateFormatCard />
             </div>
-            <div className={isAdmin ? 'grid gap-5 lg:grid-cols-2' : ''}>
-              {isAdmin && (
-                <div id="settings-main-menu" className="scroll-mt-24">
-                  <MainMenuCard items={menuItems} onMove={onMoveMenuItem} />
-                </div>
-              )}
+            <div className="grid gap-5 lg:grid-cols-2">
+              <div id="settings-main-menu" className="scroll-mt-24">
+                <MainMenuCard items={menuItems} onMove={onMoveMenuItem} />
+              </div>
               <div id="settings-quick-links" className="scroll-mt-24">
                 <QuickLinksCard
                   links={quickLinks}
