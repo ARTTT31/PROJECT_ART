@@ -15,6 +15,10 @@ interface HlsPlayerProps {
   refreshKey: number;
   label: string;
   poster?: string;
+  /** Grid tile: cap the rendition to the tile's pixel size and buffer less. */
+  compact?: boolean;
+  /** Keep the full resolution even in a small tile — sharper, more bandwidth. */
+  sharp?: boolean;
   onStateChange?: (state: HlsPlayerState) => void;
   onStatusChange?: (status: 'online' | 'offline') => void;
 }
@@ -35,6 +39,8 @@ export default function HlsPlayer({
   refreshKey,
   label,
   poster,
+  compact = false,
+  sharp = false,
   onStateChange,
   onStatusChange,
 }: HlsPlayerProps) {
@@ -123,8 +129,18 @@ export default function HlsPlayer({
         hls = new HlsCtor({
           lowLatencyMode: true,
           enableWorker: true,
-          backBufferLength: 30,
-          maxBufferLength: 10,
+          // Four tiles must not mean four full-resolution streams: in a small
+          // tile hls.js picks the smallest rendition that still fills it and
+          // keeps only a few seconds of buffer. The focused tile stays uncapped,
+          // which is where the extra sharpness is actually visible.
+          capLevelToPlayerSize: compact && !sharp,
+          // Start the ABR high instead of crawling up from the worst rendition:
+          // the focused tile is sharp from the first seconds, and the size cap
+          // still limits what a small grid tile is allowed to fetch.
+          startLevel: -1,
+          abrEwmaDefaultEstimate: 8_000_000,
+          backBufferLength: compact ? 8 : 30,
+          maxBufferLength: compact ? 6 : 10,
           manifestLoadingTimeOut: 30_000,
           manifestLoadingMaxRetry: 2,
           manifestLoadingRetryDelay: 2_000,
@@ -184,7 +200,7 @@ export default function HlsPlayer({
       media.removeEventListener('error', onVideoError);
       destroyPlayer();
     };
-  }, [src, enabled, refreshKey, retryKey, emit]);
+  }, [src, enabled, refreshKey, retryKey, compact, sharp, emit]);
 
   const waking = state === 'idle' || state === 'waking';
   const connecting = state === 'connecting';
@@ -208,8 +224,12 @@ export default function HlsPlayer({
           aria-live="polite"
           className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 px-6 text-center backdrop-blur-sm"
         >
-          <Loader2 size={30} className="animate-spin text-white/80" aria-hidden="true" />
-          <div>
+          <Loader2
+            size={compact ? 18 : 30}
+            className="animate-spin text-white/80"
+            aria-hidden="true"
+          />
+          <div className={compact ? 'hidden' : undefined}>
             <p className="text-[14px] font-semibold text-white">
               {waking
                 ? tr('กำลังปลุกเซิร์ฟเวอร์กล้อง...', 'Waking the camera server…')

@@ -79,7 +79,7 @@ export default function UserCreatePanel({
               htmlFor="create-email"
               className="mb-2 block text-[12px] font-bold tracking-wide uppercase text-[var(--ink-muted)]"
             >
-              อีเมล (ไม่บังคับ)
+              อีเมล *
             </label>
             <input
               id="create-email"

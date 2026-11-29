@@ -27,6 +27,8 @@ TEMPLATES = (REPO_ROOT / ".env.example", REPO_ROOT / "backend" / ".env.example")
 NOT_A_SETTINGS_FIELD = {
     "API_INTERNAL_URL",
     "NEXT_PUBLIC_API_URL",
+    # Read by the Next.js build (the CCTV default list), never by the backend.
+    "NEXT_PUBLIC_CCTV_STREAMS",
     "NEXT_PUBLIC_SENTRY_DSN",
     "NEXT_PUBLIC_SITE_URL",
     "NEXT_PUBLIC_TURNSTILE_SITE_KEY",

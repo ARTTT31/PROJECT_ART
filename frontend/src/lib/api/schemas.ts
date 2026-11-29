@@ -37,6 +37,12 @@ export const AuthUserSchema = z.object({
   two_factor_enabled: z.boolean().optional(),
   avatar: z.string().nullish(),
   quick_links: z.string().nullish(),
+  // Zod drops keys it does not declare, so an unparsed `accessible_pages` made
+  // every gate read the "never configured" default: the sidebar hid the pages
+  // this account was actually granted (a /camera shortcut disappeared) while
+  // the profile card — which renders the raw list — still showed it.
+  accessible_pages: z.string().nullish(),
+  main_menu: z.string().nullish(),
   dashboard_layout: z.string().nullish(),
   camera_config: z.string().nullish(),
   profile_version: z.coerce.number().default(0),

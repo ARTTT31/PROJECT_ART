@@ -1,14 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Eye, EyeOff, Loader2, Lock, PanelsTopLeft } from 'lucide-react';
+import { Check, Eye, EyeOff, Loader2, Lock, PanelsTopLeft, Users } from 'lucide-react';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
+import { canAccessPage, parseAccessiblePages } from '@/utils/accessiblePages';
 import { showConfirm, showError, showSuccess } from '@/utils/sweetalert';
 import {
   DEFAULT_PAGE_SWITCHES,
   refreshPageSwitches,
   type PageSwitch,
 } from '@/hooks/useEnabledPages';
+import PageUsersDialog from './PageUsersDialog';
+import type { AdminUser } from './userManagementModel';
 
 /**
  * Workspace-wide page switches.
@@ -24,6 +27,31 @@ const isPageAdminOnly = (page: { id: string; adminOnly?: boolean }) =>
 export default function PageAccessCard() {
   const [pages, setPages] = useState<PageSwitch[]>(DEFAULT_PAGE_SWITCHES);
   const [saving, setSaving] = useState(false);
+  // The audience of a page lives on each account (`accessible_pages`), so the
+  // picker reads the account list once instead of asking the server per row.
+  const [accounts, setAccounts] = useState<AdminUser[]>([]);
+  const [audiencePage, setAudiencePage] = useState<PageSwitch | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetchWithAuth('/api/v1/users/?skip=0&limit=200');
+        if (!res.ok) return;
+        const rows = (await res.json()) as AdminUser[];
+        if (!cancelled && Array.isArray(rows)) setAccounts(rows);
+      } catch {
+        // The picker simply shows no accounts; the switches stay usable.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  /** Accounts that may open `pageId`, admins aside (they bypass the gate). */
+  const holders = (pageId: string) =>
+    accounts.filter((account) => account.role !== 'admin' && canAccessPage(account, pageId));
 
   useEffect(() => {
     let cancelled = false;
@@ -121,7 +149,7 @@ export default function PageAccessCard() {
               เปิด/ปิดหน้าใช้งาน
             </h2>
             <p className="mt-0.5 text-[12px] leading-snug text-[var(--ink-muted)]">
-              มีผลกับทุกคนใน workspace พร้อมกัน — ปิดหน้าที่ไม่ต้องการให้เห็นในเมนู
+              สวิตช์คือเปิด/ปิดทั้ง workspace — กด “ผู้ใช้” เพื่อเลือกว่าใครได้ใช้หน้านั้น
             </p>
           </div>
         </div>
@@ -144,6 +172,7 @@ export default function PageAccessCard() {
       <div className="divide-y divide-[var(--hairline-soft)]">
         {visiblePages.map((page) => {
           const locked = page.required;
+          const audience = locked ? [] : holders(page.id);
           return (
             <div key={page.id} className="flex items-center gap-3 px-5 py-3 sm:px-6">
               <span
@@ -165,11 +194,25 @@ export default function PageAccessCard() {
                 <p className="text-[12px] text-[var(--ink-tertiary)]">
                   {locked
                     ? 'เปิดถาวร — ปิดไม่ได้เพื่อไม่ให้ผู้ใช้ติดค้าง'
-                    : page.enabled
-                      ? 'ทุกคนที่ได้รับสิทธิ์เห็นหน้านี้'
-                      : 'ซ่อนจากทุกคนใน workspace'}
+                    : !page.enabled
+                      ? 'ซ่อนจากทุกคนใน workspace'
+                      : audience.length === 0
+                        ? 'เปิดอยู่ แต่ยังไม่มีใครได้ใช้ — กด “ผู้ใช้” เพื่อเลือก'
+                        : `ใช้ได้ ${audience.length} บัญชี`}
                 </p>
               </div>
+
+              {!locked && (
+                <button
+                  type="button"
+                  onClick={() => setAudiencePage(page)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3 py-1.5 text-[12px] font-bold text-[var(--ink-secondary)] ring-1 ring-[var(--hairline)] transition-all hover:bg-[var(--surface-chip-2)] hover:text-[var(--ink)] active:scale-95"
+                >
+                  <Users size={12} aria-hidden="true" />
+                  ผู้ใช้
+                  <span className="text-[var(--ink-tertiary)]">{audience.length}</span>
+                </button>
+              )}
 
               {locked ? (
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--surface-grouped-2)] px-2.5 py-1 text-[11px] font-bold text-[var(--ink-tertiary)]">
@@ -199,6 +242,35 @@ export default function PageAccessCard() {
           );
         })}
       </div>
+
+      <PageUsersDialog
+        page={audiencePage}
+        open={Boolean(audiencePage)}
+        onOpenChange={(open) => {
+          if (!open) setAudiencePage(null);
+        }}
+        users={accounts}
+        onSaved={(pageId, userIds) => {
+          // Reflect the new audience immediately: the row count is derived from
+          // the account list, so updating it here keeps the card honest without
+          // a second round trip.
+          const ids = new Set(userIds);
+          setAccounts((current) =>
+            current.map((account) => {
+              if (account.role === 'admin') return account;
+              const granted = parseAccessiblePages(account.accessible_pages).filter(
+                (id) => id !== pageId,
+              );
+              if (ids.has(account.id)) granted.push(pageId);
+              return { ...account, accessible_pages: JSON.stringify(granted) };
+            }),
+          );
+          showSuccess(
+            'บันทึกสิทธิ์แล้ว',
+            `เปิดให้ ${userIds.length} บัญชี — ผู้ใช้จะเห็นผลเมื่อโหลดหน้าใหม่`,
+          );
+        }}
+      />
     </section>
   );
 }

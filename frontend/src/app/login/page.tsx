@@ -950,29 +950,33 @@ function LoginContent() {
                   <label htmlFor="login-totp" className="sr-only">
                     รหัสยืนยัน 6 หลัก
                   </label>
-                  <div aria-hidden="true" className="grid grid-cols-6 gap-2">
+                  {/* One trough, six cells: a single soft well with a lifted
+                      cell for the caret reads calmer than six grey boxes with
+                      their own frames. */}
+                  <div
+                    aria-hidden="true"
+                    className={`grid grid-cols-6 gap-1.5 rounded-apple-lg bg-[var(--surface-grouped)] p-1.5 transition-shadow duration-150 ${totpError ? 'ring-1 ring-[var(--danger)]' : ''}`}
+                  >
                     {Array.from({ length: TOTP_CODE_LENGTH }).map((_, index) => {
                       const digit = totpCode[index] ?? '';
                       const isActive =
                         totpFocused && index === Math.min(totpCode.length, TOTP_CODE_LENGTH - 1);
-                      const ring = totpError
-                        ? 'ring-[var(--danger)]'
-                        : isActive
-                          ? 'ring-2 ring-[var(--accent)]'
-                          : digit
-                            ? 'ring-[var(--hairline-strong)]'
-                            : 'ring-[var(--hairline)]';
+                      const skin = isActive
+                        ? 'bg-[var(--surface)] ring-2 ring-[var(--accent)] shadow-2xs'
+                        : digit
+                          ? 'bg-[var(--surface)] ring-1 ring-[var(--hairline-strong)]'
+                          : 'bg-[var(--surface)] ring-1 ring-transparent';
                       return (
                         <div
                           key={index}
-                          className={`flex h-14 items-center justify-center rounded-apple-md bg-[var(--surface-grouped)] text-[22px] font-semibold tabular-nums text-[var(--ink)] ring-1 transition-all duration-150 ${ring}`}
+                          className={`flex h-[52px] items-center justify-center rounded-[10px] text-[21px] font-semibold tabular-nums text-[var(--ink)] transition-all duration-150 ${skin}`}
                         >
                           {digit ? (
                             digit
                           ) : isActive ? (
-                            <span className="h-6 w-[2px] animate-pulse rounded-full bg-[var(--accent)]" />
+                            <span className="h-5 w-[2px] animate-pulse rounded-full bg-[var(--accent)]" />
                           ) : (
-                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--hairline-strong)]" />
+                            <span className="h-1 w-1 rounded-full bg-[var(--ink-faint)]" />
                           )}
                         </div>
                       );
@@ -1048,11 +1052,12 @@ function LoginContent() {
                 </button>
               </div>
 
-              {/* Trust Device Checkbox */}
+              {/* Trust Device — a switch row, because it is a setting that
+                  stays on, not a box to tick before submitting. */}
               <div className="space-y-2.5">
                 <label
                   htmlFor="login-trust-device"
-                  className={`flex cursor-pointer items-start gap-3 rounded-apple-md bg-[var(--surface-grouped)] p-3 transition-colors select-none hover:bg-[var(--surface-grouped-2)] ${trustDevice ? 'ring-1 ring-[var(--accent-border)]' : 'ring-1 ring-transparent'}`}
+                  className={`group flex cursor-pointer items-center gap-3 rounded-apple-lg px-3 py-2.5 transition-colors select-none ${trustDevice ? 'bg-[var(--accent-soft-weak)]' : 'bg-[var(--surface-grouped)] hover:bg-[var(--surface-grouped-2)]'}`}
                 >
                   <input
                     id="login-trust-device"
@@ -1060,15 +1065,30 @@ function LoginContent() {
                     checked={trustDevice}
                     onChange={(event) => setTrustDevice(event.target.checked)}
                     disabled={isSubmitting}
-                    className="mt-[2px] h-4 w-4 shrink-0 accent-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                    className="peer sr-only"
                   />
-                  <span className="min-w-0">
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-apple-md transition-colors ${trustDevice ? 'bg-[var(--accent)] text-white' : 'bg-[var(--surface)] text-[var(--ink-secondary)] ring-1 ring-[var(--hairline)]'}`}
+                  >
+                    <ShieldCheck size={16} />
+                  </span>
+                  <span className="min-w-0 flex-1">
                     <span className="block text-[12.5px] font-semibold leading-snug text-[var(--ink)]">
                       {tr('จดจำอุปกรณ์นี้ 30 วัน', 'Trust this device for 30 days')}
                     </span>
                     <span className="mt-0.5 block text-[11px] leading-snug text-[var(--ink-tertiary)]">
                       {tr('ข้ามการยืนยัน 2FA ในเบราว์เซอร์นี้', 'Skip 2FA in this browser')}
                     </span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`relative inline-flex h-[27px] w-[46px] shrink-0 items-center rounded-full transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--accent)] peer-focus-visible:ring-offset-2 ${trustDevice ? 'bg-[var(--success)]' : 'bg-[var(--surface-chip)]'}`}
+                  >
+                    <span
+                      className="inline-block h-[23px] w-[23px] rounded-full bg-white shadow-xs transition-transform duration-200 ease-out"
+                      style={{ transform: trustDevice ? 'translateX(21px)' : 'translateX(2px)' }}
+                    />
                   </span>
                 </label>
 

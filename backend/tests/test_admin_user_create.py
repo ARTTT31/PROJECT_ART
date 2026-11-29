@@ -74,6 +74,7 @@ async def test_create_user_without_a_page_list_stays_unrestricted(client, db_ses
             "username": "open.user",
             "display_name": "Open User",
             "password": PASSWORD,
+            "email": "open.user@example.com",
         },
     )
 
@@ -127,13 +128,46 @@ async def test_a_trashed_account_does_not_look_like_an_ordinary_duplicate(
     assert "ถังขยะ" not in still_taken.json()["detail"]
 
 
+async def test_an_account_cannot_be_created_without_an_email(client, db_session):
+    """Every account needs an address; username-only rows are not created any
+    more.
+
+    Signing in by username is unaffected — that is about LOGIN, while this is
+    about a row nothing can reach: no password reset, no verification mail, and
+    a blank e-mail wherever the account is listed.
+    """
+    await _make_admin(client, db_session)
+
+    for payload in (
+        {"username": "no.mail", "display_name": "No Mail", "password": PASSWORD},
+        {
+            "username": "blank.mail",
+            "display_name": "Blank Mail",
+            "password": PASSWORD,
+            "email": "   ",
+        },
+    ):
+        resp = await client.post("/api/v1/users/admin-create", json=payload)
+        assert resp.status_code == 422, resp.text
+
+    created = (
+        await db_session.execute(select(User).where(User.username == "no.mail"))
+    ).scalar_one_or_none()
+    assert created is None, "a refused request must not leave a row behind"
+
+
 async def test_a_plain_user_cannot_create_accounts(client, db_session):
     await _seed(db_session, "plain.creator@example.com", "Plain")
     await _login(client, "plain.creator@example.com")
 
     resp = await client.post(
         "/api/v1/users/admin-create",
-        json={"username": "nope", "display_name": "Nope", "password": PASSWORD},
+        json={
+            "username": "nope",
+            "display_name": "Nope",
+            "password": PASSWORD,
+            "email": "nope@example.com",
+        },
     )
 
     assert resp.status_code == 403, resp.text

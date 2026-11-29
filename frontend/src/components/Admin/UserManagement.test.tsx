@@ -304,7 +304,7 @@ describe('UserManagement — create', () => {
     const values = {
       'ชื่อผู้ใช้ (Username) *': 'newbie',
       'ชื่อที่แสดง (Display name) *': 'New Bie',
-      'อีเมล (ไม่บังคับ)': 'newbie@example.com',
+      'อีเมล *': 'newbie@example.com',
       'รหัสผ่าน *': 'SecretPass123',
       ...overrides,
     };
@@ -343,6 +343,20 @@ describe('UserManagement — create', () => {
     });
     expect(JSON.parse(body.accessible_pages)).toEqual(['dashboard', 'profile', 'camera']);
     expect(screen.getByText('สร้างผู้ใช้สำเร็จ')).toBeTruthy();
+  });
+
+  it('refuses to create an account without an e-mail', async () => {
+    // A username-only account has no password reset and no verification link,
+    // and every list that prints its address shows a gap.
+    renderPanel();
+    await screen.findByText(ADMIN.email);
+
+    fireEvent.click(screen.getByRole('button', { name: /เพิ่มผู้ใช้/ }));
+    fillForm({ 'อีเมล *': '   ' });
+    fireEvent.click(screen.getByRole('button', { name: 'สร้างผู้ใช้' }));
+
+    await screen.findByText('กรุณากรอกอีเมลสำหรับบัญชีนี้');
+    expect(calls.some((call) => call.startsWith('POST'))).toBe(false);
   });
 
   it('validates the password before spending a request', async () => {

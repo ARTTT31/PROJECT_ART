@@ -47,7 +47,7 @@ frontend/src/
 │   ├── (main)/            dashboard · profile · admin · audit · camera · notifications · share-target
 │   ├── login · register · verify-email · forgot-password · reset-password · login-success
 │   └── branding-icon/     generated PWA icon route
-├── components/            AICopilot · Admin · Auth · Branding · Dashboard · Layout · Onboarding
+├── components/            AICopilot · Admin · Auth · Branding · Camera · Dashboard · Layout · Onboarding
 │                          PWA · Profile · Toast · Widgets · ui
 ├── hooks/                 useAuth · useDashboardLayout · useEnabledPages · usePreferences
 │                          usePwaInstall · useWebPush · useQuickLinkEnvironment
@@ -98,7 +98,7 @@ backend/app/
 ├── main.py                 app assembly, middleware order, startup/shutdown, scheduler bootstrap
 ├── api/v1/router.py        mounts every endpoint module under /api/v1
 ├── api/v1/endpoints/       auth (+ auth_2fa) · users · profile · audit · oil_prices · market · weather · football
-│                           system · planner · notifications · websockets · ai
+│                           system · planner · notifications · websockets · ai · cameras
 ├── core/                   config · database · security · rate_limit · observability · middleware
 │                           cookies · totp
 │                           secret_box · url_safety · turnstile · disposable_email · utils
@@ -126,7 +126,8 @@ There is no AI service module: provider resolution, prompt building and the mode
 | `/notifications` | notification log / history |
 | `/ws` | `/notifications` WebSocket + admin `broadcast` |
 | `/ai` | `/settings` (get/put/delete), `/settings/test`, `/chat` |
-| `/system` | admin-only health report |
+| `/cameras` | per-account RTSP/HLS cameras: list, probe, create, `POST /{id}/activate` (publishes the MediaMTX path from the stored credentials), delete. Cameras live in `user_cameras`, never in the profile JSON |
+| `/system` | admin-only health report, plus `PUT /pages/{page_id}/audience` — who may open a page (writes `users.accessible_pages`; the workspace switch and this list must both allow it) |
 
 Middleware order is reversed by Starlette — the last added is the outermost — so the effective order
 is **request-id → CORS → CSP → CSRF → rate limiting → routers**: a CSRF rejection still travels back
@@ -141,11 +142,12 @@ out through CSP and CORS (a browser-readable 403) and already carries a correlat
 Two persistence styles coexist:
 
 1. **Relational tables** — `users`, `sessions`, `audit_logs`, `email_tokens`, `system_settings`,
-   `notification_logs`, `weather_cache`, `finance_entries`, `finance_settings` and
-   `finance_deleted_entries`, plus the AI settings columns on `users`.
+   `notification_logs`, `weather_cache`, `finance_entries`, `finance_settings`,
+   `finance_deleted_entries` and `user_cameras` (encrypted camera URLs), plus the AI settings
+   columns on `users`.
 2. **Whole-document JSON columns on `users`** — quick notes, watchlist, dashboard layout, main menu
-   order, quick links, personal reminders, camera config, accessible pages, notification/channel
-   settings, web-push subscriptions.
+   order, quick links, personal reminders, the camera *layout* (which camera, name, colour), accessible
+   pages, notification/channel settings, web-push subscriptions.
 
 The JSON columns are replaced wholesale on write and are last-write-wins between devices; every such
 write bumps `users.profile_version`, so a client that sent `base_version` gets a `409` (with

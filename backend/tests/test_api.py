@@ -2091,6 +2091,7 @@ class TestAuditTrailPersistence:
                 "username": "audituser",
                 "display_name": "Audit User",
                 "password": "SecretPass123",
+                "email": "auditusage@example.com",
             },
         )
         assert resp.status_code == 201, resp.text

@@ -537,6 +537,12 @@ class AuthService:
                 "two_factor_enabled": user.two_factor_enabled,
                 "avatar": user.avatar,
                 "quick_links": user.quick_links,
+                # The page grant travels with the session, not only with
+                # /profile/me: the sidebar gates its menu and quick links on it,
+                # and a fresh login used to render the "never configured"
+                # default until the next reload.
+                "main_menu": getattr(user, "main_menu", None),
+                "accessible_pages": getattr(user, "accessible_pages", None),
             },
         }
 

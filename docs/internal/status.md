@@ -1,9 +1,15 @@
 # Workspace — Current Status
 
-**Verified:** November 28, 2026 · `main` · Windows dev
-machine, Python 3.14.6 local, Node 26 · production TLS/email fail-closed pass
+**Verified:** November 29, 2026 · `main` · Windows dev
+machine, Python 3.14.6 local, Node 26 · camera wall + page audience pass
 
-The 2026-11-28 pass added production TLS/email fail-closed checks and re-ran the backend suite, which now measures 796 passed (+17 against the 779 recorded on 11-27). The 2026-11-27 pass re-ran both suites to check the numbers this file reports and fixed the drift that check exposed. The finance table migration that followed re-ran the backend suite, `flake8`, `mypy` and the Alembic round trip, so those rows are current: backend **796 passed / 85.38%**, frontend **498 passed / 74 files** (untouched by the 11-28 change, still from the 11-23 run). Build and Playwright were not re-run and remain from the 2026-11-22 pass.
+The 2026-11-29 pass re-ran both suites after the camera wall, the page-audience endpoint and the
+admin/2FA work: backend **807 passed**, frontend **509 passed / 76 files**, `tsc`, `eslint` and
+`npm run build` clean. Coverage was not re-measured (the last figure is 85.38%). On the same day the
+`.env.example` guard test started failing over `NEXT_PUBLIC_CCTV_STREAMS` — a frontend build key the
+`Settings` model is right to ignore — so the key joined `NOT_A_SETTINGS_FIELD` with its reason.
+
+The 2026-11-28 pass added production TLS/email fail-closed checks and re-ran the backend suite, which then measured 796 passed (+17 against the 779 recorded on 11-27). The 2026-11-27 pass re-ran both suites to check the numbers this file reports and fixed the drift that check exposed. The finance table migration that followed re-ran the backend suite, `flake8`, `mypy` and the Alembic round trip: backend measured **796 passed / 85.38%**, frontend **498 passed / 74 files** (untouched by the 11-28 change, still from the 11-23 run). Those are history now — the 2026-11-29 run above supersedes the test counts. Build was re-run on 2026-11-29; Playwright has not been re-run since the 2026-11-22 pass.
 
 The 2026-11-22 passes were the AI Copilot prompt/chip change, the Phase 4 session-IP work and a
 small correctness sweep (session expiry from settings, model ranking, `architecture.md` drift) — see
@@ -17,9 +23,11 @@ files, unchanged by the /audit view-and-export logging because it added labels o
 export, the revoke reason, the anchor page lookup and the view/export audit rows, and again for the finance table migration (**779 passed**, coverage **85.00%** at the time; the 11-28 pass measures **796 / 85.38%**); its lint, type and migration rows are current, every deployed check
 is still from the 2026-11-22 pass.
 
-> **Paused (2026-11-24): CCTV.** The camera/CCTV area is parked on purpose: its existing code
-> stays as it is, with no further development, fixes or follow-ups, until it is explicitly
-> unpaused. Do not treat it as a gap to close.
+> **CCTV is active again (2026-11-29).** The 2026-11-24 pause is over: the camera page now plays a
+> stream as soon as a camera is selected (no "play stream" step), shows 1, 2 or 4 cameras at once,
+> and caps the rendition per tile size so four simultaneous HLS streams stay affordable on Render.
+> Cameras themselves live in `user_cameras` and are reached through `/api/v1/cameras`; the pause
+> note that used to sit here is history (see `changelog.md`, 2026-11-29).
 
 > **What this file is.** The single place that states what is true *right now*: verified numbers, what
 > that verification covered, and every known gap with its status. `architecture.md` explains how the
@@ -32,14 +40,14 @@ is still from the 2026-11-22 pass.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **796 passed**; coverage **85.38%** (gate 75%, local Python 3.14.6) |
+| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **807 passed** (2026-11-29 run; coverage not re-measured, last 85.38%) |
 | Backend lint | `./venv/Scripts/python.exe -m flake8 app` | clean |
 | Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 79 source files |
 | Migrations | `alembic upgrade head` + `alembic check` on a throwaway SQLite file | full chain applies, **no drift** |
-| Frontend tests | `cd frontend && npx vitest run` | **498 passed**, 74 files |
+| Frontend tests | `cd frontend && npx vitest run` | **509 passed**, 76 files (2026-11-29) |
 | Frontend types | `npx tsc --noEmit` | clean |
 | Frontend lint | `npx eslint .` | clean (0 errors, 0 warnings) |
-| Frontend build | `npm run build` | succeeds, 17 routes |
+| Frontend build | `npm run build` | succeeds (2026-11-29) |
 | Dependency audit | `pip-audit -r backend/requirements.lock` + `pip-audit -r backend/requirements-dev.lock` + `npm audit --omit=dev` | no known vulnerabilities on either side |
 | Docs links | `python scripts/check_docs_links.py` | 7 files, links and fences OK (also a CI step) |
 
@@ -112,7 +120,7 @@ These are decisions, not defects — recorded so they are not re-litigated as bu
 | Single instance by default | Rate limiting and the WebSocket registry are process-local; Redis paths exist (`SLOWAPI_STORAGE_URI`, `WS_BROADCAST_REDIS_URL`) and startup logs a `[SCALING]` notice. |
 | Third-party market data has no SLA | Yahoo Finance / Frankfurter / Thai Gold / Bangchak / Open-Meteo may throttle; widgets show the last known value or an empty block instead of failing the page. |
 | Partial i18n | A `th`/`en` catalogue exists in `lib/i18n/messages.ts` and drives part of the tree (last counted 34 of 83 component files). Finishing it is a per-screen migration, not a switch. |
-| Partial frontend coverage | 498 unit tests. Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin` and `audit`; `dashboard`, `profile`, `camera`, `notifications`, `verify-email`, `reset-password` and `login-success` have none. |
+| Partial frontend coverage | 509 unit tests. Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin` and `audit`; `dashboard`, `profile`, `camera`, `notifications`, `verify-email`, `reset-password` and `login-success` have none. |
 | Whole-document JSON blobs | Cheapest model that worked for single-user-per-account data; conflict detection is finding P2. |
 | One colour token layer | Components must not use Tailwind palette utilities (`bg-emerald-50`, `text-slate-500`, `dark:`) — those bind to the palette and to `prefers-color-scheme`, not to `data-theme`. Every surface, ink, accent and status colour comes from the semantic tokens in `globals.css` (`--surface*`, `--ink*`, `--danger*`, `--warning*`, `--success*`, `--info*`, `--accent*`), which both themes and the twelve accents override in one place. The ramp re-tone that used to mask this was removed on 2026-11-21. |
 | No password-reset email in CI | Password recovery is shipped, but delivery depends on `EMAIL_BACKEND` being configured on Render — unverified from a local checkout. |

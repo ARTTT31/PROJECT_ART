@@ -20,6 +20,19 @@ describe('AuthUserSchema', () => {
     expect(AuthUserSchema.safeParse({ ...base, email: 'someuser' }).success).toBe(true);
   });
 
+  it('keeps the page grant instead of letting Zod drop it', () => {
+    // The sidebar's page gate reads `accessible_pages` from the parsed user. A
+    // schema without the field returned a user that looked unconfigured, so an
+    // account granted /camera saw the shortcut in the profile card (raw list)
+    // but not in the sidebar.
+    const parsed = AuthUserSchema.parse({
+      ...base,
+      accessible_pages: '["dashboard","profile","camera"]',
+    });
+
+    expect(parsed.accessible_pages).toBe('["dashboard","profile","camera"]');
+  });
+
   it('defaults a missing email to null instead of failing the parse', () => {
     const parsed = AuthUserSchema.safeParse(base);
 

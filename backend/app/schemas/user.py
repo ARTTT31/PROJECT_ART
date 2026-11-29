@@ -355,7 +355,11 @@ class UserAdminCreate(BaseModel):
     username: str = Field(..., min_length=3, max_length=255)
     display_name: str = Field(..., min_length=1, max_length=255)
     password: str = Field(..., min_length=8, max_length=100)
-    email: Optional[EmailStr] = None
+    # Required: an account without an address cannot receive a password reset
+    # or a verification link, and every screen that prints the user's e-mail
+    # shows a gap. Signing in by username is still allowed — that is a login
+    # convenience, not a reason to store a row nobody can reach.
+    email: EmailStr
     role: Optional[str] = "user"
     # Same JSON-as-text shape the admin edit form uses, so the new account can
     # be set up with its page access in one step (NULL means "all pages").

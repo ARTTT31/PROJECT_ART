@@ -4,6 +4,7 @@ System Health & Settings API
 
 import base64
 import io
+import json
 import logging
 import os
 import time
@@ -13,11 +14,11 @@ import psutil
 from PIL import Image
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import RedirectResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import get_current_admin_user
+from app.api.dependencies import get_current_admin_user, parse_accessible_pages
 from app.api.v1.endpoints.profile import AVATAR_MAX_BYTES
 from app.core.brand_logo import (
     LOGO_ALLOWED_EXTENSIONS,
@@ -35,7 +36,9 @@ from app.core.branding import (
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.page_settings import (
+    LOCKED_PAGE_IDS,
     PAGE_CATALOGUE,
+    PAGE_IDS,
     get_enabled_pages,
     normalise_enabled_pages,
     serialize_enabled_pages,
@@ -43,6 +46,7 @@ from app.core.page_settings import (
 from app.core.rate_limit import get_real_client_ip, limiter
 from app.core.utils import utcnow
 from app.models.system_setting import SystemSetting
+from app.models.user import User
 from app.schemas.system import BrandingResponse, BrandingUpdate
 from app.services.audit_service import AuditService
 from app.services.registration_policy import get_effective_registration_mode
@@ -215,6 +219,81 @@ async def update_page_access(
     await db.commit()
 
     return _page_access_response(enabled, current_time.isoformat())
+
+
+class PageAudienceUpdate(BaseModel):
+    """Accounts that may open one page (`users.accessible_pages`)."""
+
+    user_ids: list[int] = Field(default_factory=list, max_length=500)
+
+
+@router.put("/pages/{page_id}/audience")
+async def update_page_audience(
+    page_id: str,
+    payload: PageAudienceUpdate,
+    request: Request,
+    current_admin=Depends(get_current_admin_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Admin-only: which accounts may open one page.
+
+    The workspace switch answers "is this page open at all"; this answers "who
+    gets it". Both must pass — closing the page still hides it from everybody.
+    Admins bypass the page gate, so they are neither listed nor edited here.
+    """
+    page = next((item for item in PAGE_CATALOGUE if item["id"] == page_id), None)
+    if page is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบหน้าที่ระบุ")
+    if page_id in LOCKED_PAGE_IDS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="หน้านี้เปิดให้ทุกบัญชีเสมอ กำหนดรายคนไม่ได้",
+        )
+
+    accounts = (
+        (
+            await db.execute(
+                select(User).where(User.deleted_at.is_(None), User.role != "admin")
+            )
+        )
+        .scalars()
+        .all()
+    )
+    wanted = set(payload.user_ids)
+    unknown = wanted - {user.id for user in accounts}
+    if unknown:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="มีบัญชีที่เลือกไว้ไม่พบหรือเป็นผู้ดูแลระบบ",
+        )
+
+    changed = 0
+    for user in accounts:
+        current = parse_accessible_pages(user.accessible_pages)
+        should_have = user.id in wanted
+        if (page_id in current) == should_have:
+            continue
+        pages = [item for item in current if item != page_id]
+        if should_have:
+            pages.append(page_id)
+        # Catalogue order first, then any id this build does not know about, so
+        # an unrecognised grant survives the round trip.
+        ordered = [item for item in PAGE_IDS if item in set(pages)]
+        ordered += [item for item in pages if item not in PAGE_IDS]
+        user.accessible_pages = json.dumps(ordered, separators=(",", ":"))
+        user.updated_at = utcnow()
+        changed += 1
+
+    await AuditService(db).log_action(
+        action="UPDATE_PAGE_AUDIENCE",
+        user_id=current_admin.id,
+        details=f"ตั้งสิทธิ์หน้า {page['label']} ให้ {len(wanted)} บัญชี (เปลี่ยน {changed})",
+        ip_address=get_real_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
+    )
+    await db.commit()
+
+    return {"page_id": page_id, "user_ids": sorted(wanted), "changed": changed}
 
 
 @router.get("/branding", response_model=BrandingResponse)

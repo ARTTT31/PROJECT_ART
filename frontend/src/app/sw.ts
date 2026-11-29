@@ -126,7 +126,12 @@ serwist.setCatchHandler(async ({ request }) => {
       return offlineResponse();
     }
   }
-  return Response.error();
+  // Anything else — an RSC fetch the router aborted, an API call while the
+  // origin is unreachable — gets an ordinary error status instead of
+  // `Response.error()`. Both tell the app the request failed, but an error-typed
+  // Response is exactly what makes the browser print
+  // `FetchEvent ... resulted in a network error response` in the console.
+  return new Response(null, { status: 503, statusText: 'Service Unavailable' });
 });
 
 serwist.addEventListeners();

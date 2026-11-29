@@ -726,10 +726,24 @@ class TestUserServiceAdminPaths:
         from app.schemas.user import UserAdminCreate
 
         await user_service.admin_create_user(UserAdminCreate(
-            username="admin1", display_name="Admin One", password="Pass1234"))
+            username="admin1", display_name="Admin One",
+            password="Pass1234", email="admin1@example.com"))
         with pytest.raises(ValueError):
             await user_service.admin_create_user(UserAdminCreate(
-                username="admin1", display_name="Admin One Again", password="Pass1234"))
+                username="admin1", display_name="Admin One Again",
+                password="Pass1234", email="admin1.again@example.com"))
+
+    async def test_admin_create_user_refuses_a_missing_email(self, user_service):
+        """Defence in depth: the schema already refuses it, but the service is
+        what the scripts and any future caller go through."""
+        from app.schemas.user import UserAdminCreate
+
+        payload = UserAdminCreate.model_construct(
+            username="no.mail", display_name="No Mail",
+            password="Pass1234", email=None, role=None, accessible_pages=None,
+        )
+        with pytest.raises(ValueError, match="อีเมล"):
+            await user_service.admin_create_user(payload)
 
     async def test_admin_create_user_rejects_duplicate_email(self, user_service):
         from app.schemas.user import UserAdminCreate

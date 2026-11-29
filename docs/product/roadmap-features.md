@@ -1,6 +1,6 @@
 # Roadmap & Feature Inventory
 
-**Last updated:** November 21, 2026
+**Last updated:** November 29, 2026
 
 > **Sources of truth.** This file inventories what exists and what is planned. It must not
 > restate or contradict the documents that own those decisions:
@@ -30,11 +30,11 @@
 | `/register`, `/verify-email` | Registration policy and email verification |
 | `/forgot-password`, `/reset-password` | Self-service password recovery — single-use emailed link, 30-minute TTL, clears lockout and revokes every session on success |
 | `/dashboard` | Widget grid — rearrange, resize (S/M/L), show/hide |
-| `/profile` | Name/email/password, 2FA, own devices, Quick Links, main-menu config, camera config, per-account branding, AI provider, data export |
+| `/profile` | Name/email/password, 2FA, own devices, Quick Links, main-menu config, per-account branding, AI provider, data export |
 | `/notifications` | Full alert archive with read/dismissed state |
-| `/admin` | Admin console — registration policy, pending approvals, user management |
+| `/admin` | Admin console — registration policy, pending approvals, user management, per-page audience (which accounts may open a page) |
 | `/audit` | Searchable/filterable activity log (admin only) |
-| `/camera` | CCTV monitor — permission-gated per user |
+| `/camera` | CCTV wall — 1, 2 or 4 cameras side by side, the picture starts as soon as a camera is selected, quality capped per tile size (opt out with *ชัดสุด*), permission-gated per user |
 | `/share-target` | PWA share target — inbox for links and text shared from other apps |
 
 ### Dashboard widgets
@@ -114,7 +114,7 @@
 | Single instance by default | The WebSocket registry can fan out through Redis (`WS_BROADCAST_REDIS_URL`) and the rate limiter can use Redis (`SLOWAPI_STORAGE_URI`), but both default to process-local and startup logs a `[SCALING]` notice. See README -> *Horizontal scaling*. |
 | Third-party market data | Yahoo Finance / Frankfurter / Thai Gold API have no SLA; the widget shows the last known value (or an empty block) rather than failing the whole page. |
 | Partial i18n | A `th`/`en` message catalogue (`lib/i18n`) exists and drives 34 of the 83 component files; the rest still hardcode Thai copy. Adding a language means migrating a screen at a time, not flipping a switch. |
-| Partial frontend coverage | 498 Vitest tests across 74 files; 796 backend tests at 85.38% coverage (Python 3.14, verified 2026-11-28). Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin` and `audit`, so `npm run test:coverage` remains the honest number. Playwright runs axe checks on the auth pages and a live register → login E2E against the backend in CI. |
+| Partial frontend coverage | 509 Vitest tests across 76 files; 807 backend tests (Python 3.14, verified 2026-11-29; coverage last measured at 85.38%). Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin` and `audit`, so `npm run test:coverage` remains the honest number. Playwright runs axe checks on the auth pages and a live register → login E2E against the backend in CI. |
 | CSP `script-src` | The frontend CSP keeps `'unsafe-inline'` for scripts because Next emits its RSC payload as inline scripts and the theme bootstrap is inline; a nonce needs middleware plus a deploy-verified pass over Google GSI and the service worker. Image sources are already an explicit allow-list (`NEXT_PUBLIC_CAMERA_IMG_ORIGINS`). |
 
 ---

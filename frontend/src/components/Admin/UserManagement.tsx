@@ -344,6 +344,7 @@ export default function UserManagement() {
   const handleCreate = async () => {
     const username = createForm.username.trim();
     const displayName = createForm.display_name.trim();
+    const email = createForm.email.trim();
 
     // Validate here so the admin gets a sentence instead of a bare 422, and so
     // the round trip is only spent on a request that can succeed.
@@ -359,7 +360,15 @@ export default function UserManagement() {
       showError('ข้อมูลไม่ครบถ้วน', 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');
       return;
     }
-    if (createForm.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(createForm.email.trim())) {
+    // An address is mandatory: without one the account cannot receive a
+    // password reset or a verification link, and every list that prints the
+    // user's e-mail shows a gap. Signing in by username still works — this is
+    // about the row being reachable, not about how the person logs in.
+    if (!email) {
+      showError('ข้อมูลไม่ครบถ้วน', 'กรุณากรอกอีเมลสำหรับบัญชีนี้');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       showError('อีเมลไม่ถูกต้อง', 'กรุณาตรวจสอบรูปแบบอีเมลอีกครั้ง');
       return;
     }
@@ -372,7 +381,7 @@ export default function UserManagement() {
           username,
           display_name: displayName,
           password: createForm.password,
-          email: createForm.email.trim() || null,
+          email,
           role: createForm.role,
           accessible_pages: JSON.stringify(createForm.pages),
         }),

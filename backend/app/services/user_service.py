@@ -404,16 +404,23 @@ class UserService:
         """
         Create new user by administrator
         """
+        # Every account needs an address. Refusing an empty one here (rather
+        # than trusting the request schema alone) keeps the row reachable no
+        # matter who calls this — an e-mail-less account has no password reset
+        # and prints a gap everywhere its address is shown.
+        email = (user_create.email or "").strip().lower()
+        if not email:
+            raise ValueError("ต้องระบุอีเมลสำหรับบัญชีใหม่")
+
         # Check if username already exists
         existing_username = await self.get_user_by_username(user_create.username)
         if existing_username:
             raise ValueError(_taken_message("ชื่อผู้ใช้นี้ถูกใช้งานแล้ว", existing_username))
 
         # Check if email already exists
-        if user_create.email:
-            existing_email = await self.get_user_by_email(user_create.email)
-            if existing_email:
-                raise ValueError(_taken_message("อีเมลนี้ถูกใช้งานแล้ว", existing_email))
+        existing_email = await self.get_user_by_email(email)
+        if existing_email:
+            raise ValueError(_taken_message("อีเมลนี้ถูกใช้งานแล้ว", existing_email))
 
         hashed_password = get_password_hash(user_create.password)
 
@@ -421,7 +428,7 @@ class UserService:
             username=user_create.username,
             display_name=user_create.display_name,
             name=user_create.display_name,  # Set name to display_name as well for backward compatibility
-            email=user_create.email.lower() if user_create.email else None,
+            email=email,
             hashed_password=hashed_password,
             role=user_create.role or "user",
             accessible_pages=user_create.accessible_pages,

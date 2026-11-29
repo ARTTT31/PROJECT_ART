@@ -2774,3 +2774,58 @@ Verified locally: `pytest -q` **796 passed / 85.38%** (gate 75%), `flake8 app te
 `mypy app` clean (79 files), `alembic upgrade head` + `alembic check` on a throwaway SQLite file,
 and `check_docs_links.py` (12 files). The frontend was not changed, so `vitest`, `tsc` and `eslint`
 were not re-run.
+## Page Audience, Quick-Link Parity and the 2FA Dialog Polish (November 29, 2026)
+
+- **Pages can be assigned per account.** `PUT /api/v1/system/pages/{page_id}/audience` (admin-only)
+  writes `users.accessible_pages` for the selected accounts in one transaction and audit-logs the
+  decision. The workspace switch still answers "is the page open at all"; this answers "who gets
+  it", and both gates must pass. Required pages (`dashboard`, `profile`) are refused with 400 and
+  admins — who bypass the page gate — are never part of the list. The admin card now shows
+  "ใช้ได้ N บัญชี" plus a "ผู้ใช้" button per switchable page, opening a searchable account picker
+  (`PageUsersDialog`).
+- **Quick links no longer disagree with the profile card.** `AuthUserSchema` did not declare
+  `accessible_pages` (or `main_menu`), and Zod drops undeclared keys, so every page gate read the
+  "never configured" default: the sidebar hid a granted `/camera` shortcut the profile card still
+  listed. The login payload in `auth_service.py` also omitted both fields, so a fresh sign-in
+  rendered the default until the next reload; it now carries them.
+- **2FA dialog.** The six cells became one trough with a lifted active cell (no six grey frames),
+  and "จดจำอุปกรณ์นี้ 30 วัน" became a switch row with an icon instead of a grey checkbox panel.
+- **Service worker.** The catch handler answers non-navigation requests with `503` instead of
+  `Response.error()`, which is what made Chrome print
+  `FetchEvent ... resulted in a network error response` for router-aborted RSC fetches.
+- **Admin-created accounts require an email.** `UserAdminCreate.email` is mandatory and
+  `admin_create_user()` refuses an empty one; an account with `email = NULL` cannot be created any
+  more, while signing in by username still works for rows that already have none.
+
+Verified locally: backend `pytest tests/test_page_audience.py` **4 passed** plus the
+login/auth/user subset **216 passed**; frontend `vitest` (login, Admin, quick links) **84 passed**,
+`tsc --noEmit` and `eslint` clean. The dialog and the picker were checked in a production build and
+in dev with a seeded account (camera granted to two accounts through the UI, confirmed in SQLite),
+in both colour schemes.
+
+## Camera wall (November 29, 2026)
+
+- **The picture starts on its own.** The camera page opened on a black "สตรีมหยุดอยู่ /
+  กดเล่นเพื่อประหยัดแบนด์วิดท์" placeholder with a *เล่นสตรีม* button, so a visitor saw nothing until
+  they clicked. Selecting a camera now publishes its MediaMTX path (`POST /cameras/{id}/activate`,
+  once per camera per session) and plays immediately; pause is a control on the picture, not the
+  default state.
+- **1 / 2 / 4 cameras at once.** `singleViewMode: boolean` became a wall of one, two or four tiles
+  with an Apple segmented control above the grid. The visible set is explicit (`wallIds`), so the
+  2-up and 4-up views show the cameras the user picked instead of the first rows of the list;
+  clicking a tile focuses it, and in 1-up clicking a camera in the list swaps the picture.
+- **Sharper, without a heavier Render.** The single tile keeps the full rendition and starts the ABR
+  at a high estimate instead of ramping up from the worst level. Grid tiles set
+  `capLevelToPlayerSize` (hls.js fetches only what a 300-px tile can show) with 6 s /
+  8 s buffers, which is what keeps four simultaneous streams affordable; the *ชัดสุด* switch removes
+  the cap for anyone who wants the grid sharp too.
+- **One renderer, fewer moving parts.** The five stream types moved out of the page into
+  `CameraTile` (own snapshot timer, own offline state, its own controls), so the focused tile and
+  the grid cannot drift. Header lost its duplicate refresh button, the list kept edit/delete, and
+  the "โหมด: ดูทีละกล้อง" pill is gone.
+
+Verified locally in dev against a seeded account with four cameras: 1-up, 2-up and 4-up render,
+clicking a row swaps the focused picture, the live/paused/loading badge follows the real player
+state; `tsc --noEmit`, `eslint` and `prettier --check` clean. The real MediaMTX feed was not
+available from this machine, so the HLS tiles were exercised with an unreachable URL (retry, then
+the offline state) plus simulated cameras — stream playback itself is unverified.
