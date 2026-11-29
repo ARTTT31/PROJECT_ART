@@ -162,6 +162,30 @@
   box-shadow: 0 0 0 3.5px var(--accent-ring);
 }
 
+/* 2FA code field: the six drawn cells are the focus indicator, so the real
+   input sitting over them must not paint the global focus halo (a 3px accent
+   ring + 1px primary border from the base input rules) across the cells. */
+.login-otp-input:focus,
+.login-otp-input:focus-visible {
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Recovery-code mode keeps a plain field, so it gets one deliberate focus
+   treatment instead of the base border + halo + outline stacked together. */
+.login-otp-recovery {
+  border: 1px solid var(--hairline);
+}
+
+.login-otp-recovery:focus,
+.login-otp-recovery:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
 .login-input-wrap input {
   width: 100%;
   min-width: 0;

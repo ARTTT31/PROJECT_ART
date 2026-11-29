@@ -166,6 +166,7 @@ function LoginContent() {
   // backoff; this only stops a wrong code from being hammered from the dialog.
   const [totpCooldown, setTotpCooldown] = useState(0);
   const totpRef = useRef<HTMLInputElement>(null);
+  const [totpFocused, setTotpFocused] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isClient, setIsClient] = useState(false);
   const [now, setNow] = useState(() => new Date());
@@ -875,28 +876,28 @@ function LoginContent() {
         <DialogContent
           // The panel itself is not the focused control; only the code field
           // needs a focus ring, so the dialog's default one is turned off.
-          className="max-w-md focus:ring-0!"
+          className="max-w-[420px] focus:ring-0!"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             totpRef.current?.focus();
           }}
         >
-          <DialogHeader>
-            <div className="flex items-start gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-apple-widget bg-[var(--accent-soft)] text-[var(--accent-text)]">
+          <DialogHeader className="gap-0 border-b-0 px-6 pb-2 pt-6">
+            <div className="flex items-start gap-3.5">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-apple-widget bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-border)]">
                 {isRecoveryMode ? (
                   <KeyRound size={22} aria-hidden="true" />
                 ) : (
                   <ShieldCheck size={22} aria-hidden="true" />
                 )}
               </span>
-              <div className="min-w-0">
-                <DialogTitle className="text-[18px]">
+              <div className="min-w-0 pt-0.5">
+                <DialogTitle className="text-[19px] font-bold tracking-[-0.01em]">
                   {isRecoveryMode
                     ? tr('เข้าสู่ระบบด้วยรหัสสำรอง', 'Sign in with recovery code')
                     : tr('ยืนยันตัวตน 2 ขั้นตอน', 'Two-step verification')}
                 </DialogTitle>
-                <DialogDescription className="mt-1 text-[12.5px] leading-relaxed">
+                <DialogDescription className="mt-1.5 text-[12.5px] leading-relaxed">
                   {isRecoveryMode
                     ? tr(
                         'กรอกรหัสกู้คืน 10 ตัวอักษรของคุณ (เช่น ABCDE-12345)',
@@ -912,46 +913,96 @@ function LoginContent() {
           </DialogHeader>
 
           <form onSubmit={handleTotpSubmit}>
-            <DialogBody className="space-y-3">
-              <label htmlFor="login-totp" className="sr-only">
-                {isRecoveryMode
-                  ? tr('รหัสกู้คืน', 'Recovery code')
-                  : tr('รหัสยืนยัน 6 หลัก', '6-digit verification code')}
-              </label>
-              <input
-                id="login-totp"
-                ref={totpRef}
-                name="one-time-code"
-                type="text"
-                inputMode={isRecoveryMode ? 'text' : 'numeric'}
-                autoCapitalize={isRecoveryMode ? 'characters' : 'off'}
-                autoComplete="one-time-code"
-                maxLength={isRecoveryMode ? 11 : 6}
-                value={totpCode}
-                onChange={(event) => {
-                  const val = event.target.value;
-                  if (isRecoveryMode) {
-                    setTotpCode(normalizeRecoveryCode(val));
-                    return;
-                  }
-                  // Six digits is the whole code, so there is nothing left to
-                  // type: submit it instead of making the user hit a button
-                  // that is already the only sensible next step.
-                  const digits = val.replace(/\D/g, '').slice(0, 6);
-                  setTotpCode(digits);
-                  if (digits.length === 6 && !isSubmitting && totpCooldown === 0) {
-                    void submitLogin(digits, trustDevice);
-                  }
-                }}
-                placeholder={isRecoveryMode ? 'ABCDE-12345' : '123456'}
-                disabled={isSubmitting}
-                aria-invalid={Boolean(totpError)}
-                className={`w-full rounded-apple-widget bg-[var(--surface-grouped)] px-4 py-3 text-center text-[20px] font-bold text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-60 ${
-                  isRecoveryMode
-                    ? 'tracking-[0.15em] uppercase font-mono'
-                    : 'tracking-[0.35em] placeholder:tracking-[0.35em]'
-                }`}
-              />
+            <DialogBody className="space-y-4 px-6 pb-1 pt-3">
+              {isRecoveryMode ? (
+                <>
+                  <label htmlFor="login-totp" className="sr-only">
+                    รหัสกู้คืน
+                  </label>
+                  <input
+                    id="login-totp"
+                    ref={totpRef}
+                    name="one-time-code"
+                    type="text"
+                    inputMode="text"
+                    autoCapitalize="characters"
+                    autoComplete="one-time-code"
+                    maxLength={11}
+                    value={totpCode}
+                    onChange={(event) => setTotpCode(normalizeRecoveryCode(event.target.value))}
+                    placeholder="ABCDE-12345"
+                    disabled={isSubmitting}
+                    aria-invalid={Boolean(totpError)}
+                    className="login-otp-recovery w-full rounded-apple-md bg-[var(--surface-grouped)] px-4 py-3.5 text-center font-mono text-[18px] font-semibold uppercase tracking-[0.18em] text-[var(--ink)] placeholder:font-sans placeholder:text-[13px] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-[var(--ink-tertiary)] disabled:opacity-60"
+                  />
+                </>
+              ) : (
+                // One real input, six drawn cells: the field keeps native typing,
+                // paste and autofill while the code reads as a segmented OTP.
+                <div className="relative">
+                  <label htmlFor="login-totp" className="sr-only">
+                    รหัสยืนยัน 6 หลัก
+                  </label>
+                  <div aria-hidden="true" className="grid grid-cols-6 gap-2">
+                    {Array.from({ length: TOTP_CODE_LENGTH }).map((_, index) => {
+                      const digit = totpCode[index] ?? '';
+                      const isActive =
+                        totpFocused && index === Math.min(totpCode.length, TOTP_CODE_LENGTH - 1);
+                      const ring = totpError
+                        ? 'ring-[var(--danger)]'
+                        : isActive
+                          ? 'ring-2 ring-[var(--accent)]'
+                          : digit
+                            ? 'ring-[var(--hairline-strong)]'
+                            : 'ring-[var(--hairline)]';
+                      return (
+                        <div
+                          key={index}
+                          className={`flex h-14 items-center justify-center rounded-apple-md bg-[var(--surface-grouped)] text-[22px] font-semibold tabular-nums text-[var(--ink)] ring-1 transition-all duration-150 ${ring}`}
+                        >
+                          {digit ? (
+                            digit
+                          ) : isActive ? (
+                            <span className="h-6 w-[2px] animate-pulse rounded-full bg-[var(--accent)]" />
+                          ) : (
+                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--hairline-strong)]" />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <input
+                    id="login-totp"
+                    ref={totpRef}
+                    name="one-time-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoCapitalize="off"
+                    autoComplete="one-time-code"
+                    maxLength={TOTP_CODE_LENGTH}
+                    value={totpCode}
+                    onChange={(event) => {
+                      const digits = event.target.value
+                        .replace(/\D/g, '')
+                        .slice(0, TOTP_CODE_LENGTH);
+                      setTotpCode(digits);
+                      // Six digits is the whole code, so there is nothing left to
+                      // type: submit it instead of making the user hit a button
+                      // that is already the only sensible next step.
+                      if (digits.length === TOTP_CODE_LENGTH && !isSubmitting && totpCooldown === 0) {
+                        void submitLogin(digits, trustDevice);
+                      }
+                    }}
+                    onFocus={() => setTotpFocused(true)}
+                    onBlur={() => setTotpFocused(false)}
+                    disabled={isSubmitting}
+                    aria-invalid={Boolean(totpError)}
+                    // The drawn cells are the focus indicator; the real input stays
+                    // invisible, so the page-wide focus outline is suppressed here.
+                    className="login-otp-input absolute inset-0 z-10 h-full w-full cursor-text rounded-apple-md bg-transparent text-transparent caret-transparent outline-none disabled:cursor-not-allowed"
+                  />
+                </div>
+              )}
 
               {totpError && (
                 <p
@@ -974,7 +1025,7 @@ function LoginContent() {
                     setTimeout(() => totpRef.current?.focus(), 50);
                   }}
                   disabled={isSubmitting}
-                  className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--accent)] hover:underline active:scale-[0.98]"
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[var(--accent)] transition-colors hover:bg-[var(--accent-soft-weak)] active:scale-[0.98] disabled:opacity-50"
                 >
                   {isRecoveryMode ? (
                     <>
@@ -991,10 +1042,10 @@ function LoginContent() {
               </div>
 
               {/* Trust Device Checkbox */}
-              <div className="space-y-2 border-t border-[var(--hairline)] pt-3">
+              <div className="space-y-2.5">
                 <label
                   htmlFor="login-trust-device"
-                  className="flex cursor-pointer items-start gap-2.5 select-none"
+                  className={`flex cursor-pointer items-start gap-3 rounded-apple-md bg-[var(--surface-grouped)] p-3 transition-colors select-none hover:bg-[var(--surface-grouped-2)] ${trustDevice ? 'ring-1 ring-[var(--accent-border)]' : 'ring-1 ring-transparent'}`}
                 >
                   <input
                     id="login-trust-device"
@@ -1014,37 +1065,31 @@ function LoginContent() {
                   </span>
                 </label>
 
-                <p className="pl-[calc(1rem+0.625rem)] text-[11px] leading-snug text-[var(--ink-tertiary)]">
-                  {totpCooldown > 0
-                    ? tr(
-                        'ลองใหม่ได้ในอีก {seconds} วินาที',
-                        'You can try again in {seconds}s',
-                        { seconds: totpCooldown },
-                      )
-                    : isRecoveryMode
-                      ? tr('รหัสสำรองแต่ละชุดสามารถใช้งานได้เพียงครั้งเดียว', 'Each recovery code can be used only once')
-                      : tr('รหัสจะเปลี่ยนทุก 30 วินาที', 'The code changes every 30 seconds')}
+                <p className="flex items-center justify-center gap-1.5 text-center text-[11px] leading-snug text-[var(--ink-tertiary)]">
+                  <Clock size={12} aria-hidden="true" className="shrink-0" />
+                  <span>
+                    {totpCooldown > 0
+                      ? tr(
+                          'ลองใหม่ได้ในอีก {seconds} วินาที',
+                          'You can try again in {seconds}s',
+                          { seconds: totpCooldown },
+                        )
+                      : isRecoveryMode
+                        ? tr(
+                            'รหัสสำรองแต่ละชุดสามารถใช้งานได้เพียงครั้งเดียว',
+                            'Each recovery code can be used only once',
+                          )
+                        : tr('รหัสจะเปลี่ยนทุก 30 วินาที', 'The code changes every 30 seconds')}
+                  </span>
                 </p>
               </div>
             </DialogBody>
 
-            <DialogFooter>
-              <button
-                type="button"
-                onClick={() => {
-                  setTotpRequired(false);
-                  setTotpCode('');
-                  setTotpError('');
-                }}
-                disabled={isSubmitting}
-                className="rounded-full px-4 py-2 text-[13px] font-semibold text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.97] disabled:opacity-50"
-              >
-                {tr('ยกเลิก', 'Cancel')}
-              </button>
+            <DialogFooter className="flex flex-col gap-1.5 border-t-0 px-6 pb-6 pt-1">
               <button
                 type="submit"
                 disabled={isSubmitting || totpCooldown > 0 || totpCode.trim().length < 6}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-[13px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] active:scale-[0.97] disabled:opacity-50"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] text-[14px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] active:scale-[0.98] disabled:opacity-40"
               >
                 {isSubmitting ? (
                   <>
@@ -1057,6 +1102,18 @@ function LoginContent() {
                     <ArrowRight size={16} aria-hidden="true" />
                   </>
                 )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTotpRequired(false);
+                  setTotpCode('');
+                  setTotpError('');
+                }}
+                disabled={isSubmitting}
+                className="h-10 w-full rounded-full text-[13px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.98] disabled:opacity-40"
+              >
+                {tr('ยกเลิก', 'Cancel')}
               </button>
             </DialogFooter>
           </form>
@@ -1075,6 +1132,9 @@ function LoginContent() {
 }
 
 const TOTP_RETRY_COOLDOWN_SECONDS = 5;
+
+/** Digits in an authenticator code, and cells in the segmented field. */
+const TOTP_CODE_LENGTH = 6;
 
 /**
  * Normalise a recovery code while it is typed or pasted.
