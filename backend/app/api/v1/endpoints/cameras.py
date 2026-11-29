@@ -4,7 +4,7 @@ import secrets
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import require_page_access
@@ -16,6 +16,7 @@ from app.models.user_camera import UserCamera
 from app.schemas.camera import (
     CameraCreateRequest,
     CameraProbeResponse,
+    CameraShareRequest,
     RtspConnectionInput,
     UserCameraResponse,
 )
@@ -190,6 +191,93 @@ async def activate_camera(
         "data": {
             "camera": _to_response(camera, mediamtx_ready=ready),
         }
+    }
+
+
+@router.post("/{camera_id}/share", response_model=dict)
+async def share_camera(
+    camera_id: int,
+    payload: CameraShareRequest,
+    current_user: CameraUserDep,
+    db: DbDep,
+):
+    """Copy this camera into another account by email.
+
+    The recipient gets their own row (fresh MediaMTX stream key) holding the
+    same encrypted connection, so they can watch the same camera without
+    re-typing host/credentials. The owner keeps theirs; later edits do not
+    propagate, which matches "add it for me once" rather than a live share.
+    """
+    result = await db.execute(
+        select(UserCamera).where(
+            UserCamera.id == camera_id,
+            UserCamera.user_id == current_user.id,
+        )
+    )
+    camera = result.scalar_one_or_none()
+    if camera is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบกล้องนี้")
+
+    email = payload.email.strip().lower()
+    target_result = await db.execute(
+        select(User).where(
+            func.lower(User.email) == email,
+            User.is_active.is_(True),
+        )
+    )
+    target = target_result.scalar_one_or_none()
+    if target is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="ไม่พบผู้ใช้ที่ใช้อีเมลนี้",
+        )
+    if target.id == current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="ไม่สามารถแชร์กล้องให้บัญชีของตัวเองได้",
+        )
+
+    target_count = (
+        await db.execute(select(UserCamera.id).where(UserCamera.user_id == target.id))
+    ).scalars().all()
+    if len(target_count) >= _MAX_CAMERAS_PER_USER:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"บัญชีปลายทางมีกล้องครบ {_MAX_CAMERAS_PER_USER} ตัวแล้ว",
+        )
+
+    rtsp_url = decrypt_secret(camera.rtsp_url_encrypted)
+    if not rtsp_url:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="ไม่สามารถถอดรหัสการเชื่อมต่อกล้องได้ กรุณาลบแล้วเพิ่มใหม่",
+        )
+
+    stream_key = f"cam_{secrets.token_hex(12)}"
+    shared = UserCamera(
+        user_id=target.id,
+        stream_key=stream_key,
+        name=camera.name,
+        location=camera.location,
+        preset=camera.preset,
+        rtsp_url_encrypted=encrypt_secret(rtsp_url),
+        masked_host=camera.masked_host,
+        codec=camera.codec,
+        resolution=camera.resolution,
+        fps=camera.fps,
+    )
+    db.add(shared)
+    await db.commit()
+    await db.refresh(shared)
+
+    await sync_mediamtx_path(stream_key, rtsp_url)
+    return {
+        "message": f"แชร์กล้อง \"{camera.name}\" ให้ {target.email} เรียบร้อย",
+        "data": {
+            "email": target.email,
+            "name": target.display_name or target.username or target.email,
+            "camera_id": shared.id,
+        },
     }
 
 

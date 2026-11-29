@@ -35,6 +35,12 @@ class CameraCreateRequest(RtspConnectionInput):
     fps: int | None = Field(default=25, ge=1, le=120)
 
 
+class CameraShareRequest(BaseModel):
+    """Share a camera with another account, identified by the email they sign in with."""
+
+    email: str = Field(..., min_length=3, max_length=255)
+
+
 class CameraProbeResponse(BaseModel):
     """Result of probing an RTSP camera."""
 

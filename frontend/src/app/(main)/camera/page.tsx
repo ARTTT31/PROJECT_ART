@@ -188,6 +188,11 @@ export default function CameraPage() {
   const [formResolution, setFormResolution] = useState<string>('1280x720');
   const [isSaving, setIsSaving] = useState(false);
 
+  // Share the camera's saved connection with another account by email.
+  const [shareCamera, setShareCamera] = useState<CameraStreamConfig | null>(null);
+  const [shareEmail, setShareEmail] = useState('');
+  const [isSharing, setIsSharing] = useState(false);
+
   const videoContainerRef = useRef<HTMLDivElement>(null);
 
   // ── Load streams from user.camera_config or localStorage ──
@@ -709,6 +714,38 @@ export default function CameraPage() {
     }
   };
 
+  const handleShareCamera = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const camera = shareCamera;
+    const email = shareEmail.trim();
+    if (!camera?.managedId) return;
+    if (!email) {
+      showToast(tr('กรุณากรอกอีเมลผู้ใช้', 'Enter the user\u2019s email'), 'warning');
+      return;
+    }
+
+    setIsSharing(true);
+    try {
+      const res = await fetchWithAuth(`/api/v1/cameras/${camera.managedId}/share`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(body?.detail || tr('แชร์กล้องไม่สำเร็จ', 'Could not share the camera'), 'error');
+        return;
+      }
+      showToast(body?.message || tr('แชร์กล้องสำเร็จ', 'Camera shared'), 'success');
+      setShareCamera(null);
+      setShareEmail('');
+    } catch {
+      showToast(tr('แชร์กล้องไม่สำเร็จ', 'Could not share the camera'), 'error');
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
   const handleDeleteCamera = async (camId: string, camName: string) => {
     const confirm = await showDeleteConfirm(
       tr('ต้องการลบกล้องนี้หรือไม่?', 'Delete this camera?'),
@@ -789,6 +826,7 @@ export default function CameraPage() {
               ? 'LIVE'
               : tr('ออนไลน์', 'Online')
             : tr('ออฟไลน์', 'Offline'),
+      canShare: Boolean(cam.managedId),
       dotClass: paused
         ? 'bg-[var(--ink-faint)]'
         : loading
@@ -1060,6 +1098,13 @@ export default function CameraPage() {
                   onDelete={(cameraId) => {
                     const cam = streams.find((c) => c.id === cameraId);
                     if (cam) handleDeleteCamera(cam.id, cam.name);
+                  }}
+                  onShare={(cameraId) => {
+                    const cam = streams.find((c) => c.id === cameraId);
+                    if (cam?.managedId) {
+                      setShareCamera(cam);
+                      setShareEmail('');
+                    }
                   }}
                   onReorder={reorderCameras}
                 />
@@ -1439,6 +1484,81 @@ export default function CameraPage() {
                   {editingCameraId
                     ? tr('บันทึกการแก้ไข', 'Save changes')
                     : tr('เพิ่มกล้อง', 'Add camera')}
+                </button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        {/* ── Share Camera Dialog ───────────────────────────────────────── */}
+        <Dialog
+          open={Boolean(shareCamera)}
+          onOpenChange={(open) => {
+            if (!open) {
+              setShareCamera(null);
+              setShareEmail('');
+            }
+          }}
+        >
+          <DialogContent className="sm:max-w-[420px]">
+            <DialogHeader>
+              <DialogTitle>{tr('แชร์กล้องให้ผู้ใช้อื่น', 'Share this camera')}</DialogTitle>
+              <DialogDescription>
+                {tr(
+                  'เพิ่มกล้อง “{name}” พร้อมข้อมูลเชื่อมต่อให้บัญชีของผู้รับ โดยไม่ต้องกรอกใหม่',
+                  'Add “{name}” and its connection to the recipient\u2019s account, with nothing to re-enter',
+                  { name: shareCamera?.name ?? '' },
+                )}
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleShareCamera}>
+              <DialogBody className="space-y-3">
+                <div>
+                  <label
+                    htmlFor="share-camera-email"
+                    className="mb-1.5 block text-[12px] font-semibold text-[var(--ink-secondary)]"
+                  >
+                    {tr('อีเมลผู้ใช้ปลายทาง', 'Recipient email')}
+                  </label>
+                  <input
+                    id="share-camera-email"
+                    type="email"
+                    required
+                    value={shareEmail}
+                    onChange={(e) => setShareEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] shadow-2xs placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+                  />
+                </div>
+                <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                  {tr(
+                    'ผู้รับจะได้กล้องคนละชุดกับคุณ แก้ไขหรือลบฝั่งหนึ่งไม่กระทบอีกฝั่ง',
+                    'They get their own copy; editing or deleting one does not affect the other.',
+                  )}
+                </p>
+              </DialogBody>
+              <DialogFooter>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShareCamera(null);
+                    setShareEmail('');
+                  }}
+                  className="rounded-full px-4 py-2 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--surface-chip)]"
+                >
+                  {tr('ยกเลิก', 'Cancel')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSharing || !shareEmail.trim()}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                >
+                  {isSharing ? (
+                    <RefreshCw size={13} className="animate-spin" />
+                  ) : (
+                    <Check size={14} />
+                  )}
+                  {isSharing ? tr('กำลังแชร์…', 'Sharing…') : tr('แชร์กล้อง', 'Share')}
                 </button>
               </DialogFooter>
             </form>

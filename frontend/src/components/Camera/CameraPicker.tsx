@@ -17,7 +17,7 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Camera, Pencil, Trash2 } from 'lucide-react';
+import { Camera, Pencil, Share2, Trash2 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 
 export interface CameraPickerItem {
@@ -32,6 +32,8 @@ export interface CameraPickerItem {
   onWall: boolean;
   /** The 1-up view is showing this camera. */
   selected: boolean;
+  /** A saved RTSP camera: it has credentials, so it can be copied to another account. */
+  canShare?: boolean;
 }
 
 interface CameraPickerProps {
@@ -40,6 +42,8 @@ interface CameraPickerProps {
   onPick: (id: string) => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
+  /** Copy this camera's connection to another account. */
+  onShare?: (id: string) => void;
   /** Fired once per drop, with the new order of every id. */
   onReorder: (ids: string[]) => void;
 }
@@ -57,6 +61,7 @@ export default function CameraPicker({
   onPick,
   onEdit,
   onDelete,
+  onShare,
   onReorder,
 }: CameraPickerProps) {
   const { tr } = useI18n();
@@ -85,6 +90,7 @@ export default function CameraPicker({
               onPick={onPick}
               onEdit={onEdit}
               onDelete={onDelete}
+              onShare={onShare}
               moveLabel={tr('ลากเพื่อสลับตำแหน่ง', 'Drag to reorder')}
             />
           ))}
@@ -99,12 +105,14 @@ function SortableCameraCard({
   onPick,
   onEdit,
   onDelete,
+  onShare,
   moveLabel,
 }: {
   item: CameraPickerItem;
   onPick: (id: string) => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
+  onShare?: (id: string) => void;
   moveLabel: string;
 }) {
   const { tr } = useI18n();
@@ -128,7 +136,7 @@ function SortableCameraCard({
         onClick={() => onPick(item.id)}
         aria-pressed={item.onWall || item.selected}
         className={[
-          'flex w-full items-center gap-2.5 rounded-apple-widget border px-2.5 py-2 pr-14 text-left transition-all duration-150 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
+          'flex w-full items-center gap-2.5 rounded-apple-widget border px-2.5 py-2 pr-20 text-left transition-all duration-150 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
           item.onWall
             ? 'border-[var(--accent)] bg-[var(--surface)]'
             : 'border-[var(--hairline)] bg-[var(--surface)] hover:bg-[var(--surface-grouped)]',
@@ -168,6 +176,21 @@ function SortableCameraCard({
         </span>
       </button>
       <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
+        {item.canShare && onShare && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onShare(item.id);
+            }}
+            className="rounded-apple-md p-1.5 text-[var(--ink-faint)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            aria-label={tr('แชร์ {name} ให้ผู้ใช้อื่น', 'Share {name} with another user', {
+              name: item.name,
+            })}
+          >
+            <Share2 size={12} aria-hidden="true" />
+          </button>
+        )}
         <button
           type="button"
           onClick={(event) => {

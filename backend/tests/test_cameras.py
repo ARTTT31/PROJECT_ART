@@ -145,3 +145,76 @@ async def test_probe_reports_h265_warning(client, db_session, monkeypatch) -> No
     data = res.json()["data"]
     assert data["codec"] == "H265"
     assert "H.265" in data["warning"]
+
+
+@pytest.mark.asyncio
+async def test_share_camera_copies_connection_to_recipient(client, db_session, monkeypatch) -> None:
+    owner = await seed_account(db_session, email=TEST_USER_EMAIL)
+    friend = await seed_account(db_session, email="friend@example.com")
+
+    monkeypatch.setattr(settings, "CCTV_MEDIAMTX_URL", "https://cctv.example.com")
+    monkeypatch.setattr(settings, "CCTV_CONTROL_SECRET", "top-secret-control")
+
+    async def fake_probe(rtsp_url: str, timeout: float = 8.0) -> RtspProbeResult:
+        return RtspProbeResult(reachable=True, authenticated=True, codec="H264")
+
+    synced: list[str] = []
+
+    async def fake_sync(stream_key: str, rtsp_url: str) -> bool:
+        synced.append(stream_key)
+        return True
+
+    monkeypatch.setattr("app.api.v1.endpoints.cameras.probe_rtsp_stream", fake_probe)
+    monkeypatch.setattr("app.api.v1.endpoints.cameras.sync_mediamtx_path", fake_sync)
+
+    await _login(client, owner.email, TEST_USER_PASSWORD)
+    create_res = await client.post(
+        "/api/v1/cameras",
+        json={
+            "name": "หน้าร้าน",
+            "location": "ประตูหน้า",
+            "preset": "tapo",
+            "host": "58.9.110.55",
+            "port": 49110,
+            "username": "ART@IOT31",
+            "password": "secret@password",
+            "path": "/stream2",
+        },
+    )
+    assert create_res.status_code == 201
+    created = create_res.json()["data"]["camera"]
+
+    unknown = await client.post(
+        f"/api/v1/cameras/{created['id']}/share",
+        json={"email": "nobody@example.com"},
+    )
+    assert unknown.status_code == 404
+
+    itself = await client.post(
+        f"/api/v1/cameras/{created['id']}/share",
+        json={"email": owner.email.upper()},
+    )
+    assert itself.status_code == 400
+
+    shared = await client.post(
+        f"/api/v1/cameras/{created['id']}/share",
+        json={"email": " Friend@Example.com "},
+    )
+    assert shared.status_code == 200, shared.text
+    assert shared.json()["data"]["email"] == friend.email
+    assert "secret" not in shared.text
+    assert len(synced) == 2
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="https://testserver.local") as client_b:
+        await _login(client_b, friend.email, TEST_USER_PASSWORD)
+        listed = (await client_b.get("/api/v1/cameras")).json()["data"]["cameras"]
+        assert len(listed) == 1
+        assert listed[0]["name"] == "หน้าร้าน"
+        assert listed[0]["id"] != created["id"]
+        assert listed[0]["stream_key"] != created["stream_key"]
+        # The copied row holds a decryptable connection of its own.
+        assert (await client_b.post(f"/api/v1/cameras/{listed[0]['id']}/activate")).status_code == 200
+
+    # The owner keeps the original.
+    owner_list = (await client.get("/api/v1/cameras")).json()["data"]["cameras"]
+    assert [cam["id"] for cam in owner_list] == [created["id"]]
