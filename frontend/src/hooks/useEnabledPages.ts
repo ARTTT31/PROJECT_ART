@@ -23,10 +23,10 @@ export interface PageSwitch {
 
 export const DEFAULT_PAGE_SWITCHES: PageSwitch[] = [
   { id: 'dashboard', label: 'หน้าหลัก', required: true, enabled: true },
-  { id: 'camera', label: 'กล้องวงจรปิด', required: false, enabled: true },
   { id: 'admin', label: 'จัดการระบบ', required: false, adminOnly: true, enabled: true },
   { id: 'audit', label: 'บันทึกกิจกรรม', required: false, adminOnly: true, enabled: true },
   { id: 'profile', label: 'โปรไฟล์', required: true, enabled: true },
+  { id: 'camera', label: 'กล้องวงจรปิด', required: false, enabled: true },
 ];
 
 /**

@@ -52,14 +52,6 @@ export const DEFAULT_MAIN_MENU_ITEMS: MainMenuItemConfig[] = [
     description: 'ศูนย์รวมแดชบอร์ด วิดเจ็ต และข้อมูลประจำวัน',
   },
   {
-    id: 'camera',
-    name: 'กล้องวงจรปิด',
-    href: '/camera',
-    icon: 'camera',
-    enabled: true,
-    description: 'ระบบมอนิเตอร์กล้อง CCTV สดและ Snapshot',
-  },
-  {
     id: 'admin',
     name: 'จัดการระบบ',
     href: '/admin',
@@ -78,6 +70,14 @@ export const DEFAULT_MAIN_MENU_ITEMS: MainMenuItemConfig[] = [
     // account that hid it, so it stays on like the dashboard.
     required: true,
     description: 'จัดการข้อมูลส่วนตัว ความปลอดภัย และการตั้งค่า',
+  },
+  {
+    id: 'camera',
+    name: 'กล้องวงจรปิด',
+    href: '/camera',
+    icon: 'camera',
+    enabled: true,
+    description: 'ระบบมอนิเตอร์กล้อง CCTV สดและ Snapshot',
   },
 ];
 

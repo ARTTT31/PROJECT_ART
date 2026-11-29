@@ -27,10 +27,10 @@ SETTING_KEY = "enabled_pages"
 
 PAGE_CATALOGUE: tuple[dict[str, Any], ...] = (
     {"id": "dashboard", "label": "หน้าหลัก", "required": True, "admin_only": False},
-    {"id": "camera", "label": "กล้องวงจรปิด", "required": False, "admin_only": False},
     {"id": "admin", "label": "จัดการระบบ", "required": False, "admin_only": True},
     {"id": "audit", "label": "บันทึกกิจกรรม", "required": False, "admin_only": True},
     {"id": "profile", "label": "โปรไฟล์", "required": True, "admin_only": False},
+    {"id": "camera", "label": "กล้องวงจรปิด", "required": False, "admin_only": False},
 )
 
 PAGE_IDS: tuple[str, ...] = tuple(page["id"] for page in PAGE_CATALOGUE)

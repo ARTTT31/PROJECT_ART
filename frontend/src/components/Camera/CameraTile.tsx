@@ -115,7 +115,7 @@ export default function CameraTile({
 
   return (
     <div
-      className={`group relative overflow-hidden bg-black ${compact ? 'rounded-apple-md' : 'h-full w-full'}`}
+      className={`group relative h-full w-full overflow-hidden bg-black ${compact ? 'rounded-apple-md' : ''}`}
       onClick={onFocus}
       role={onFocus ? 'button' : undefined}
       tabIndex={onFocus ? 0 : undefined}

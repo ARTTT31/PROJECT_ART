@@ -43,8 +43,8 @@ describe('parseMainMenuConfig', () => {
     expect(parseMainMenuConfig(raw).map((item) => item.id)).toEqual([
       'profile',
       'dashboard',
-      'camera',
       'admin',
+      'camera',
     ]);
   });
 
@@ -98,9 +98,9 @@ describe('serializeMainMenuConfig', () => {
   it('persists only the id and enabled flag', () => {
     expect(JSON.parse(serializeMainMenuConfig(DEFAULT_MAIN_MENU_ITEMS))).toEqual([
       { id: 'dashboard', enabled: true },
-      { id: 'camera', enabled: true },
       { id: 'admin', enabled: true },
       { id: 'profile', enabled: true },
+      { id: 'camera', enabled: true },
     ]);
   });
 
