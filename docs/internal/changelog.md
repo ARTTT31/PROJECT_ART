@@ -2997,3 +2997,34 @@ on iOS the app must be added to the Home Screen (16.4+).
 Verified: 25 dispatcher/external-notification tests pass (two new: a phone-only account gets push +
 archive; an opted-out topic gets neither), `flake8`/`mypy` clean, `tsc`/`eslint` clean, notifications
 page suite passes. Not verified against a real push service or a sleeping/suspended instance.
+
+## Camera Share Picker, Username-Only Accounts (November 29, 2026)
+
+- **`GET /api/v1/cameras/share-targets?q=`** returns up to 20 active accounts as
+  `{id, username, name}` — the signed-in account is excluded, no email is exposed, and `q` matches
+  username, name or email so a typed address still finds the person.
+- **Sharing takes `user_id`** (`CameraShareRequest` now accepts `user_id` or `email`, one required).
+  Accounts registered with only a username have no email to match, so the id is the reliable
+  identifier; the email path stays for manually typed addresses.
+- **The share dialog is a picker**: type to filter, click a person, then share. A typed email still
+  works when the person is not in the list.
+
+Verified: `tests/test_cameras.py` (7 tests) covers target listing (excludes self and inactive
+accounts, no email in the body, `q` filter) and sharing to a username-only account by id;
+`flake8`/`mypy` clean, `tsc`/`eslint` clean, camera page suite passes. The picker was not opened in
+a browser.
+
+## Holiday Widget Shows Only the Uploaded Calendar (November 29, 2026)
+
+- The วันหยุดนักขัตฤกษ์ widget merged the bundled public calendar with the company calendar, so every
+  account saw public holidays even when HR had not published a PDF (or observed a different list).
+  It now renders **only** the company calendar imported from the PDF; a year with no saved calendar
+  is an empty state, not a fallback to `THAI_HOLIDAYS_*`.
+- The empty state gained an **เพิ่มไฟล์ PDF** button that links to the company-holiday card
+  (`/profile?tab=workspace#settings-holidays`), so the widget itself can lead the user to the upload.
+- `companyHolidayItems(year, items)` in `utils/holidays.ts` builds the company-only list;
+  `mergeHolidayItems` is still used by the month calendar.
+
+Verified: HolidayWidget tests rewritten (empty state + link, company-only rendering, filter, offline
+failure) — 4 pass; `tsc`/`eslint` clean; the calendar widget and holiday utils suites still pass.
+Not viewed in a browser.

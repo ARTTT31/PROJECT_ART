@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
+import Link from 'next/link';
 import {
   CalendarDays,
   Palmtree,
@@ -8,10 +9,11 @@ import {
   CheckCircle2,
   CalendarHeart,
   Building2,
+  FileUp,
 } from 'lucide-react';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import PersonalReminders from './PersonalReminders';
-import { buildHolidayDiff, mergeHolidayItems } from '@/utils/holidays';
+import { buildHolidayDiff, companyHolidayItems } from '@/utils/holidays';
 import type { CompanyHolidayInput } from '@/utils/holidays';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { readCached, writeCached } from '@/lib/offline/localStore';
@@ -85,8 +87,11 @@ export default function HolidayWidget({
     };
   }, []);
 
+  // Only the calendar HR imported is shown. The bundled public list painted
+  // holidays this workplace does not observe, so a year with no uploaded PDF is
+  // an empty widget with a way to add one, not a fallback calendar.
   const holidaysWithDiff = useMemo(() => {
-    return buildHolidayDiff(mergeHolidayItems(today.getFullYear(), companyHolidays), today);
+    return buildHolidayDiff(companyHolidayItems(today.getFullYear(), companyHolidays), today);
   }, [today, companyHolidays]);
   const calendarYear = today.getFullYear();
   const hasCalendar = holidaysWithDiff.length > 0;
@@ -145,7 +150,7 @@ export default function HolidayWidget({
                   <Building2 size={10} aria-hidden="true" /> ปฏิทินบริษัท
                 </span>
               ) : (
-                'ปฏิทินวันหยุดราชการและประเพณี'
+                'ยังไม่มีปฏิทินบริษัท'
               )}
             </p>
           </div>
@@ -161,8 +166,15 @@ export default function HolidayWidget({
             ยังไม่มีปฏิทินวันหยุดปี {formatYear(calendarYear, preferences)}
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--ink-tertiary)]">
-            จะแสดงข้อมูลเมื่อเพิ่มปฏิทินที่ยืนยันแล้ว
+            เพิ่มไฟล์ PDF ประกาศวันหยุดของบริษัท แล้ววันหยุดจะแสดงที่นี่
           </p>
+          <Link
+            href="/profile?tab=workspace#settings-holidays"
+            className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-1.5 text-[11.5px] font-bold text-white transition-colors hover:bg-[var(--accent-hover)] active:scale-[0.96]"
+          >
+            <FileUp size={12} aria-hidden="true" />
+            เพิ่มไฟล์ PDF
+          </Link>
         </div>
       )}
 

@@ -188,6 +188,22 @@ export function mergeHolidayItems(
     .map(toHolidayItem);
 }
 
+/**
+ * The company calendar on its own, for surfaces that must not fall back to the
+ * bundled public holidays (the holiday widget shows only what HR imported).
+ */
+export function companyHolidayItems(
+  year: number,
+  company: CompanyHolidayInput[] = [],
+): HolidayItem[] {
+  return company
+    .filter((item) => Boolean(item?.date && item?.title) && item.date.startsWith(`${year}-`))
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((item) =>
+      toHolidayItem({ date: item.date, title: item.title, description: item.description }),
+    );
+}
+
 /** Add countdown fields to an already-built list (bundled, company or both). */
 export function buildHolidayDiff(
   items: HolidayItem[],
