@@ -80,7 +80,6 @@ const PROFILE_TABS: {
     icon: Building2,
     label: 'profile.tab.workspace',
     desc: 'profile.tab.workspace.desc',
-    adminOnly: true,
   },
 ];
 

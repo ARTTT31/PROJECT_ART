@@ -19,13 +19,14 @@ from PIL import Image, ImageOps
 
 logger = logging.getLogger(__name__)
 
-# Rendered at 34px in the sidebar and 192–512px as an app launcher icon. The
-# stored copy must reach the largest icon size on its own: a 128px mark serving
-# a 512px launcher slot was upscaled and read as a blurry icon. Slightly higher
-# quality than avatars: logos are flat colour and line art, where compression
-# artefacts are easy to see.
-LOGO_MAX_DIMENSION = 512
-LOGO_WEBP_QUALITY = 90
+# Rendered at 34px in the sidebar and 512px as an app launcher icon, but shown
+# on 2x/3x phone screens (the 72px sign-in mark needs ~216 device pixels) and
+# re-served as a 512px PNG icon. Storing the largest sensible square means the
+# browser downsamples instead of the server upscaling, which is what made a
+# small upload look soft on a phone. Higher quality than avatars too: logos are
+# flat colour and line art, where compression artefacts are easy to see.
+LOGO_MAX_DIMENSION = 1024
+LOGO_WEBP_QUALITY = 95
 
 # Sizes a favicon / apple-touch-icon / PWA manifest may ask for.
 LOGO_ICON_MIN_SIZE = 32

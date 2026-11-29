@@ -5,7 +5,7 @@ log into this app: the token audience must match the configured
 GOOGLE_VALID_CLIENT_IDS, and an unconfigured client-ID list must fail closed.
 """
 
-import app.api.v1.endpoints.auth as auth_mod
+import app.api.v1.endpoints.auth_google as auth_mod
 from app.core.config import settings
 
 

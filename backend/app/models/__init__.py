@@ -10,6 +10,11 @@ from app.models.ai_usage import AiUsage
 from app.models.finance import FinanceDeletedEntry, FinanceEntry, FinanceSettings
 from app.models.trusted_device import TrustedDevice
 from app.models.user_camera import UserCamera
+from app.models.personal_items import (
+    PersonalReminderRow,
+    QuickNoteRow,
+    WatchlistRow,
+)
 
 __all__ = [
     "User",
@@ -25,4 +30,7 @@ __all__ = [
     "FinanceDeletedEntry",
     "TrustedDevice",
     "UserCamera",
+    "QuickNoteRow",
+    "PersonalReminderRow",
+    "WatchlistRow",
 ]

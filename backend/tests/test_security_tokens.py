@@ -8,7 +8,7 @@ Guarantees that:
   token so logout/revoke works for them too.
 """
 
-import app.api.v1.endpoints.auth as auth_mod
+import app.api.v1.endpoints.auth_google as auth_mod
 from sqlalchemy.future import select
 
 from conftest import seed_account

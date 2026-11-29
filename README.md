@@ -249,8 +249,10 @@ PROJECT_ART/
 │       └── utils/               # quickLinks, mainMenu, sweetalert, userAgent
 ├── backend/                     # FastAPI
 │   └── app/
-│       ├── api/v1/endpoints/    # auth (+ auth_2fa), profile, users, audit, system, market,
-│       │                        # weather, oil_prices, football, notifications, planner, websockets, ai
+│       ├── api/v1/endpoints/    # auth (+ auth_shared/account/session/google, auth_2fa),
+│       │                        # profile (+ profile_shared/media/widgets/alerts), users, audit,
+│       │                        # system, market, weather, oil_prices, football, notifications,
+│       │                        # planner, websockets, ai, cameras
 │       └── core/                # config, database, security, rate_limit, middleware, cookies,
 │                                # totp, secret_box, observability
 ├── design-system/workspace/ # MASTER.md + page overrides

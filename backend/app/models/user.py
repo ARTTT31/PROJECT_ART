@@ -167,6 +167,18 @@ class User(Base, TimestampMixin):
     finance_deleted_rows = relationship(
         "FinanceDeletedEntry", back_populates="user", cascade="all, delete-orphan"
     )
+    # Quick notes, planner reminders and the watchlist. Their legacy JSON
+    # columns above stay as the rollback target; these rows are what the API
+    # reads and writes (see ``models/personal_items.py``).
+    quick_note_rows = relationship(
+        "QuickNoteRow", back_populates="user", cascade="all, delete-orphan"
+    )
+    reminder_rows = relationship(
+        "PersonalReminderRow", back_populates="user", cascade="all, delete-orphan"
+    )
+    watchlist_rows = relationship(
+        "WatchlistRow", back_populates="user", cascade="all, delete-orphan"
+    )
 
     def __repr__(self):
         return f"<User(id={self.id}, email='{self.email}', name='{self.name}')>"

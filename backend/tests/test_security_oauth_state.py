@@ -10,7 +10,7 @@ import pytest
 
 from app.core.config import settings
 
-import app.api.v1.endpoints.auth as auth_mod
+import app.api.v1.endpoints.auth_google as auth_mod
 
 
 @pytest.fixture

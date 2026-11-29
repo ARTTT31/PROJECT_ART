@@ -2865,3 +2865,95 @@ clicking a row swaps the focused picture, the live/paused/loading badge follows 
 state; `tsc --noEmit`, `eslint` and `prettier --check` clean. The real MediaMTX feed was not
 available from this machine, so the HLS tiles were exercised with an unreachable URL (retry, then
 the offline state) plus simulated cameras — stream playback itself is unverified.
+
+## Auth/Profile Split, Personal-Items Tables and Route Tests (November 29, 2026, later pass)
+
+Three follow-ups from the project analysis shipped together.
+
+1. **The two largest endpoint modules were split.** `auth.py` was 1,660 lines and held login,
+   registration, password recovery, email verification, CSRF/refresh/session/logout and the whole
+   Google OAuth flow. It is now four modules plus a shared one: `auth.py` (login + registration,
+   ~420), `auth_account.py` (password reset, verification, registration mode, ~200),
+   `auth_session.py` (CSRF, refresh, session, logout, ~310), `auth_google.py` (consent redirect,
+   id_token exchange, code callback, ~690) and `auth_shared.py` (rate-limit strings, user-facing
+   messages, the masked audit identifier and the session/email helpers). `profile.py` was 1,459
+   lines; it is now `profile.py` (account row, password, avatar, sessions, export, branding, ~690),
+   `profile_widgets.py` (quick links, layout, camera config, notification state, notes, finance,
+   watchlist, ~410), `profile_alerts.py` (external channels + Web Push, ~290),
+   `profile_media.py` (avatar limits/sniff/re-encode) and `profile_shared.py`
+   (`_claim_profile_version` + the rate-limit strings). Each module owns a router mounted by the
+   original one, so **every public path is unchanged**; `profile.py` re-exports the avatar names
+   the tests import. The only test change is the Google patch target (`auth_mod` now points at
+   `auth_google`), because the monkeypatched globals moved with the endpoints.
+
+2. **The last three whole-document widget lists became tables.** Quick notes, planner reminders and
+   the watchlist still lived in `users.quick_notes` / `users.personal_reminders` / `users.watchlist`,
+   where every save replaced the whole list — the same lost-row problem finance had before
+   2026-11-27. They are now `user_quick_notes`, `user_reminders` and `user_watchlist`, one row per
+   entry with `position` preserving the widget's order and a unique key per account
+   (`client_id`, `client_id`, `symbol`). `PersonalItemsService` is the only reader/writer; the API
+   contract (whole-list replace, validated by the same serialisers as before, malformed rows
+   dropped, duplicate ids collapsed) is unchanged. The migration is additive: the legacy columns
+   stay as the rollback target, `backfill_personal_items_from_json` copies what the old parsers
+   accepted (re-runnable; an account with rows is skipped), and `downgrade()` rebuilds the columns
+   from the tables before dropping them. The PDPA export now reads the tables, and its payload
+   gained a `lists` object so the export stays a copy of the real data.
+
+3. **Route-level frontend tests for the four pages that had none.** `dashboard`, `profile`,
+   `camera` and `notifications` now have page tests: the dashboard renders only the visible widgets
+   in saved order and counts them, the profile page renders the four account tabs and adds the
+   workspace tab only for an admin, the camera page stays inside `PageAccessGuard`, shows the empty
+   state and asks `/api/v1/cameras` on mount, and the notifications page shows the empty state and
+   renders a server archive with its unread count.
+
+Verified on this machine (Python 3.14.6, Node 26): backend **794 passed**, coverage **84.64%**,
+`flake8` clean, `mypy` clean (92 source files), `alembic upgrade head` + `alembic check` clean with
+no drift; frontend **534 passed / 81 files**, `tsc --noEmit`, `eslint .` and `npm run build` clean.
+The new backend tests cover row storage, order, replacement, the reminder date sort and the
+backfill (including re-run safety); the new page tests mock the children so they exercise page
+logic only. Not re-run: Playwright and the deployed-only checks in `status.md` §5.
+
+## Workspace Tab for Everyone, Brand Logo on Every Mobile Surface (November 29, 2026)
+
+- **`โปรไฟล์ › พื้นที่ทำงาน` is no longer admin-only.** The tab held three cards for every account
+  (personal name/logo, the read-only company holiday calendar and the personal backup), but the tab
+  itself was filtered out unless `role === 'admin'`, so a normal user could not reach any of them.
+  The admin gate stays inside the cards that need it (`BrandingCard` switches to the workspace copy,
+  `CompanyHolidayCard` is read-only); nothing in the tab calls an admin-only endpoint.
+- **The sign-in block now shows the uploaded logo, not the bundled mark.** `AuthPageShell` (login,
+  forgot-password, reset-password, verify-email) read `companyName` from the branding context but
+  rendered `/workspace-mark.svg` unconditionally, so a logo change updated the title and left the
+  picture — most obvious on a phone, where that block is the first screen. It now renders
+  `brandLogoUrl` (a data URL as stored, otherwise `/branding-icon?size=512&v=…`) at 512×512 so the
+  72px mark is sharp on a high-density screen.
+- **The install banner follows a new logo immediately.** `PwaInstallPrompt` hard-coded
+  `/branding-icon?size=192` with no version tag, so the mobile banner kept the cached old icon.
+  It now uses the branding context at `size=512` with the same version tag as the manifest/favicon.
+- **Logos are stored at the highest useful resolution.** `LOGO_MAX_DIMENSION` went 512 → 1024 and
+  the WebP quality 90 → 95, so the sidebar, the sign-in mark and the re-served 512px PWA icon are
+  all downsampled from a larger original instead of being upscaled. The 1 MB upload limit and the
+  square, alpha-preserving normalisation are unchanged.
+
+Verified: profile page test updated (five tabs for a normal account), `vitest` for the profile page
+and PWA prompt passes, `tsc --noEmit`, `eslint .`, `flake8 app` and `mypy app` clean, and the
+branding/normalisation backend suites (31 tests) pass. Not viewed on a real phone: the sign-in
+screen, the drawer and the install banner were checked by reading the code, not by screenshot.
+
+## Telegram Test Fixed, Self-Service Badge Removed (November 29, 2026)
+
+- **"ทดสอบ Telegram" answered 400 for every correctly saved bot.** The card posted only
+  `{ channel }`, while `POST /profile/external-notifications/test` required `telegram_bot_token`
+  and `telegram_chat_id` in the request body and raised "กรุณาระบุ Telegram Bot Token และ Chat ID"
+  when they were absent — so a saved token/chat id could never be tested. The endpoint now merges
+  the request body over the account's stored `external_notifications` (a value typed in the form
+  still wins, so an unsaved edit is testable), and the card sends the fields on screen too.
+- **Telegram's own error is shown.** A non-2xx answer used to read only "Telegram API ตอบกลับสถานะ
+  400"; it now includes Telegram's `description` ("chat not found" for a chat that never started
+  the bot, "Unauthorized" for a bad token), which is the only way to tell those cases apart.
+- **The `Self-Service` badge is gone** from the External Notifications card header.
+
+Regression test added (`test_telegram_test_uses_saved_credentials`): saves a token/chat id, posts
+only `{channel}`, and asserts the outgoing URL is `…/bot123:ABC/sendMessage` with the saved chat id.
+Verified: 9 external-notification tests pass, `flake8`/`mypy` clean, `tsc`/`eslint` clean, and the
+Profile component/page suites (39 tests) pass. The real Telegram call itself was not made — that
+needs the account's bot token and a chat that has started the bot.

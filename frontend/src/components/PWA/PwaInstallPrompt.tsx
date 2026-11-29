@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { Download, Share, PlusSquare, X, Smartphone, Check } from 'lucide-react';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
+import { useBranding } from '@/context/BrandingContext';
+import { brandingVersion } from '@/lib/branding/serverBranding';
 import {
   Dialog,
   DialogContent,
@@ -14,9 +16,19 @@ import {
 
 export function PwaInstallPrompt() {
   const { isInstallable, isIOS, promptInstall, dismiss } = usePwaInstall();
+  const { brandLogoUrl } = useBranding();
   const [showIosGuide, setShowIosGuide] = useState(false);
 
   if (!isInstallable) return null;
+
+  // The banner is the first logo a phone shows, and the old URL had no version
+  // tag, so it kept the logo from before the upload until the cache expired.
+  // Ask for the largest icon the route serves; the box scales it down.
+  const logoSrc = brandLogoUrl
+    ? brandLogoUrl.startsWith('data:')
+      ? brandLogoUrl
+      : `/branding-icon?size=512&v=${brandingVersion(brandLogoUrl)}`
+    : '/workspace-mark.svg';
 
   const handleInstallClick = async () => {
     const outcome = await promptInstall();
@@ -36,10 +48,10 @@ export function PwaInstallPrompt() {
           <div className="flex items-center gap-3 min-w-0">
             <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-apple-md bg-[var(--surface-grouped)] ring-1 ring-[var(--hairline)]">
               <Image
-                src="/branding-icon?size=192"
+                src={logoSrc}
                 alt=""
-                width={44}
-                height={44}
+                width={512}
+                height={512}
                 className="h-full w-full object-cover"
                 unoptimized
               />

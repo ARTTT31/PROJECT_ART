@@ -1,14 +1,16 @@
 # Workspace — Current Status
 
-**Verified:** November 29, 2026 · `main` · Windows dev
-machine, Python 3.14.6 local, Node 26 · camera wall + page audience pass
+**Verified:** November 29, 2026 (later pass) · `main` · Windows dev
+machine, Python 3.14.6 local, Node 26 · auth/profile split + personal-items migration + route tests
 
-The 2026-11-29 pass re-ran both suites after the camera wall, the page-audience endpoint and the
-admin/2FA work: backend **807 passed**, frontend **526 passed / 78 files** (`CameraTile` enabled
-regression + `normalizeHlsUrl`), `tsc`, `eslint` and
-`npm run build` clean. Coverage was not re-measured (the last figure is 85.38%). On the same day the
-`.env.example` guard test started failing over `NEXT_PUBLIC_CCTV_STREAMS` — a frontend build key the
-`Settings` model is right to ignore — so the key joined `NOT_A_SETTINGS_FIELD` with its reason.
+The later 2026-11-29 pass split `auth.py` (1,660 lines) and `profile.py` (1,459) into focused
+modules, moved quick notes, planner reminders and the watchlist out of the legacy JSON columns into
+`user_quick_notes` / `user_reminders` / `user_watchlist` (additive migration + backfill), and added
+route-level tests for `dashboard`, `profile`, `camera` and `notifications`: backend **794 passed /
+84.64%**, frontend **534 passed / 81 files**, `flake8`, `mypy` (92 files), `tsc`, `eslint`,
+`alembic upgrade head` + `alembic check` and `npm run build` all clean. The earlier 2026-11-29 pass
+(camera wall + page audience) re-ran both suites after the admin/2FA work: backend **807 passed**,
+frontend **526 passed / 78 files**, coverage not re-measured then (85.38% from the finance pass).
 
 The 2026-11-28 pass added production TLS/email fail-closed checks and re-ran the backend suite, which then measured 796 passed (+17 against the 779 recorded on 11-27). The 2026-11-27 pass re-ran both suites to check the numbers this file reports and fixed the drift that check exposed. The finance table migration that followed re-ran the backend suite, `flake8`, `mypy` and the Alembic round trip: backend measured **796 passed / 85.38%**, frontend **498 passed / 74 files** (untouched by the 11-28 change, still from the 11-23 run). Those are history now — the 2026-11-29 run above supersedes the test counts. Build was re-run on 2026-11-29; Playwright has not been re-run since the 2026-11-22 pass.
 
@@ -41,11 +43,11 @@ is still from the 2026-11-22 pass.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **807 passed** (2026-11-29 run; coverage not re-measured, last 85.38%) |
+| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **794 passed / 84.64%** (later 2026-11-29 run) |
 | Backend lint | `./venv/Scripts/python.exe -m flake8 app` | clean |
-| Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 79 source files |
+| Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 92 source files |
 | Migrations | `alembic upgrade head` + `alembic check` on a throwaway SQLite file | full chain applies, **no drift** |
-| Frontend tests | `cd frontend && npx vitest run` | **526 passed**, 78 files (2026-11-29) |
+| Frontend tests | `cd frontend && npx vitest run` | **534 passed**, 81 files (later 2026-11-29) |
 | Frontend types | `npx tsc --noEmit` | clean |
 | Frontend lint | `npx eslint .` | clean (0 errors, 0 warnings) |
 | Frontend build | `npm run build` | succeeds (2026-11-29) |
@@ -79,7 +81,7 @@ no longer exists.
 | ID | Finding | Severity | Status |
 |---|---|---|---|
 | P1 | Auth/admin paths read `request.client.host` (the Render proxy), so the `(email, IP)` login backoff collapses to per-email — anyone can lock a known account out — and audit rows, session rows and "new device" mails record the proxy IP | High | **Closed** — all auth, user, profile, system and planner paths read `get_real_client_ip(request)` behind trusted proxies |
-| P2 | Notes, finance, reminders, watchlist, menu and layout are whole-document JSON columns replaced on every write; concurrent devices silently lose rows. Finance is the only one with tombstones | High | **Closed** — `users.profile_version` bumps on every blob write. Frontend widgets (`QuickNotesWidget`, `FinanceWidget`) send `base_version` and handle 409 + `X-Profile-Version` optimistic concurrency conflicts. Finance left the blob on 2026-11-27 (`finance_entries` / `finance_settings` / `finance_deleted_entries`, `FinanceService`); notes, reminders, watchlist, menu and layout are still whole-document columns |
+| P2 | Notes, finance, reminders, watchlist, menu and layout are whole-document JSON columns replaced on every write; concurrent devices silently lose rows. Finance is the only one with tombstones | High | **Closed** — `users.profile_version` bumps on every blob write. Frontend widgets (`QuickNotesWidget`, `FinanceWidget`) send `base_version` and handle 409 + `X-Profile-Version` optimistic concurrency conflicts. Finance left the blob on 2026-11-27 (`finance_entries` / `finance_settings` / `finance_deleted_entries`, `FinanceService`); quick notes, planner reminders and the watchlist left it on 2026-11-29 (`user_quick_notes` / `user_reminders` / `user_watchlist`, `PersonalItemsService`). Menu, layout, quick links and notification state are still whole-document columns |
 | P3 | `/ai/chat` is limited per IP only (30/min); a deployment key has no per-account daily budget | Medium | **Closed** — `ai_usage` table + `AI_DAILY_MESSAGE_LIMIT` (default 50/day/account, 0 = off); only paid calls are counted, the built-in intent engine is free |
 | P4 | Frontend CSP keeps `script-src 'unsafe-inline'` (inline theme bootstrap and Next's RSC payload scripts) and a blanket `img-src http:` | Medium | **Closed (img-src) / accepted (script-src, camera fetch)** — the blanket `http:` fallback is gone, so `img-src` is `https:` plus exactly the `NEXT_PUBLIC_CAMERA_IMG_ORIGINS` allow-list. `connect-src`/`media-src` now allow `https:` (2026-11-29): a camera URL is account data typed into `/profile`, so an exact build-time allow-list blocked every self-hosted camera (manifest refused, dead tile). Scripts remain `'self'`-only, which is what keeps the wider fetch surface from becoming an exfiltration path. `script-src 'unsafe-inline'` remains and is recorded as an accepted constraint in §4: Next writes the RSC payload as inline scripts on every server-rendered page, so replacing it needs a middleware nonce plus a deploy-verified pass over Google GSI and the service worker |
 | P5 | `backend/scripts/admin/*` ship default admin credentials (`admin@art.com` / `Admin@123`) | Medium | **Closed** — `check_password.py` deleted; the create scripts prompt (no defaults) or demand `ADMIN_EMAIL`/`ADMIN_PASSWORD`, and never echo the password |
@@ -121,8 +123,8 @@ These are decisions, not defects — recorded so they are not re-litigated as bu
 | Single instance by default | Rate limiting and the WebSocket registry are process-local; Redis paths exist (`SLOWAPI_STORAGE_URI`, `WS_BROADCAST_REDIS_URL`) and startup logs a `[SCALING]` notice. |
 | Third-party market data has no SLA | Yahoo Finance / Frankfurter / Thai Gold / Bangchak / Open-Meteo may throttle; widgets show the last known value or an empty block instead of failing the page. |
 | Partial i18n | A `th`/`en` catalogue exists in `lib/i18n/messages.ts` and drives part of the tree (last counted 34 of 83 component files). Finishing it is a per-screen migration, not a switch. |
-| Partial frontend coverage | 526 unit tests. Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin` and `audit`; `dashboard`, `profile`, `camera`, `notifications`, `verify-email`, `reset-password` and `login-success` have none. |
-| Whole-document JSON blobs | Cheapest model that worked for single-user-per-account data; conflict detection is finding P2. |
+| Partial frontend coverage | 534 unit tests across 81 files. Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin`, `audit`, and since the later 2026-11-29 pass `dashboard`, `profile`, `camera` and `notifications`; `verify-email`, `reset-password` and `login-success` have none. |
+| Whole-document JSON blobs | Menu, dashboard layout, quick links and notification state are still whole-document columns; conflict detection is `profile_version`. Quick notes, finance, reminders and the watchlist are real tables now. The legacy JSON columns stay for one release as each migration's rollback target. |
 | One colour token layer | Components must not use Tailwind palette utilities (`bg-emerald-50`, `text-slate-500`, `dark:`) — those bind to the palette and to `prefers-color-scheme`, not to `data-theme`. Every surface, ink, accent and status colour comes from the semantic tokens in `globals.css` (`--surface*`, `--ink*`, `--danger*`, `--warning*`, `--success*`, `--info*`, `--accent*`), which both themes and the twelve accents override in one place. The ramp re-tone that used to mask this was removed on 2026-11-21. |
 | No password-reset email in CI | Password recovery is shipped, but delivery depends on `EMAIL_BACKEND` being configured on Render — unverified from a local checkout. |
 | Inline scripts in the frontend CSP (`script-src 'unsafe-inline'`) | Next writes the RSC payload as inline `<script>` tags on every server-rendered page, and the static theme bootstrap is inline too. Removing `'unsafe-inline'` needs a per-request nonce issued in middleware, which also has to keep Google GSI and the Serwist service worker working; that is a separate, deploy-verified change. Every other CSP directive is pinned. |

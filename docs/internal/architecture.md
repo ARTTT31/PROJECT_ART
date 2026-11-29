@@ -97,8 +97,10 @@ rest hardcodes Thai copy. See `status.md` for the current split.
 backend/app/
 ├── main.py                 app assembly, middleware order, startup/shutdown, scheduler bootstrap
 ├── api/v1/router.py        mounts every endpoint module under /api/v1
-├── api/v1/endpoints/       auth (+ auth_2fa) · users · profile · audit · oil_prices · market · weather · football
-│                           system · planner · notifications · websockets · ai · cameras
+├── api/v1/endpoints/       auth (+ auth_shared/account/session/google, auth_2fa) · users
+│                           profile (+ profile_shared/media/widgets/alerts) · audit · oil_prices
+│                           market · weather · football · system · planner · notifications
+│                           websockets · ai · cameras
 ├── core/                   config · database · security · rate_limit · observability · middleware
 │                           cookies · totp
 │                           secret_box · url_safety · turnstile · disposable_email · utils
@@ -108,7 +110,7 @@ backend/app/
 ├── schemas/                Pydantic v2 request/response models
 ├── services/               auth · user · session_cleanup · scheduler_state · email
 │                           notification_dispatcher · web_push · fuel_warning · weather_cache · ws_bus
-│                           registration_policy
+│                           registration_policy · finance · personal_items
 └── alembic/versions/       the only schema authority
 ```
 
@@ -143,11 +145,12 @@ Two persistence styles coexist:
 
 1. **Relational tables** — `users`, `sessions`, `audit_logs`, `email_tokens`, `system_settings`,
    `notification_logs`, `weather_cache`, `finance_entries`, `finance_settings`,
-   `finance_deleted_entries` and `user_cameras` (encrypted camera URLs), plus the AI settings
-   columns on `users`.
-2. **Whole-document JSON columns on `users`** — quick notes, watchlist, dashboard layout, main menu
-   order, quick links, personal reminders, the camera *layout* (which camera, name, colour), accessible
-   pages, notification/channel settings, web-push subscriptions.
+   `finance_deleted_entries`, `user_quick_notes`, `user_reminders`, `user_watchlist` and
+   `user_cameras` (encrypted camera URLs), plus the AI settings columns on `users`.
+2. **Whole-document JSON columns on `users`** — dashboard layout, main menu order, quick links, the
+   camera *layout* (which camera, name, colour), accessible pages, notification/channel settings,
+   notification read/dismissed state and web-push subscriptions. Quick notes, planner reminders and
+   the watchlist left this set on 2026-11-29.
 
 The JSON columns are replaced wholesale on write and are last-write-wins between devices; every such
 write bumps `users.profile_version`, so a client that sent `base_version` gets a `409` (with
@@ -158,6 +161,16 @@ contract but its entries, budget and tombstones are real tables since 2026-11-27
 `app/services/finance_service.py`. Its old `users.finance_*` columns stay for one release as the
 rollback target and nothing reads or writes them; `alembic downgrade` rebuilds them from the tables
 before dropping the revision.
+
+Quick notes, planner reminders and the watchlist followed the same path on 2026-11-29:
+`user_quick_notes` (client id + text + done), `user_reminders` (dated entry with kind/note) and
+`user_watchlist` (normalised symbol + optional label), each with `position` and a per-account
+unique key, all read and written by `app/services/personal_items_service.py`. Their legacy
+`users.*` columns are the rollback target in the same way, and the PDPA export reads the tables.
+The module split is layout-only: `auth.py` keeps login/registration and mounts `auth_account.py`,
+`auth_session.py` and `auth_google.py`; `profile.py` keeps the core account endpoints and mounts
+`profile_widgets.py` and `profile_alerts.py`, with `profile_media.py` and `profile_shared.py`
+holding the helpers. Public paths are unchanged.
 
 Every schema change is an Alembic revision; the suite builds its schema from the models, so CI runs
 `alembic upgrade head` **and** `alembic check` to catch drift. Startup never creates columns in

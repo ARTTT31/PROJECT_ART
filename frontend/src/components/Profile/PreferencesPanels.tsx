@@ -155,7 +155,7 @@ export default function PreferencesPanels({
         {mounted('ai') && <AISettingsCard />}
       </div>
 
-      {/* ── Workspace (Admin) ── */}
+      {/* ── Workspace (every account; the cards inside gate their own edits) ── */}
       <div hidden={section !== 'workspace'} className="space-y-5">
         {mounted('workspace') && (
           <>

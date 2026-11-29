@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useBranding } from '@/context/BrandingContext';
+import { brandingVersion } from '@/lib/branding/serverBranding';
 
 /**
  * Shared chrome for the account-email screens (forgot / reset / verify).
@@ -17,9 +18,18 @@ export default function AuthPageShell({
   tagline: string;
   children: React.ReactNode;
 }) {
-  // The account can rename the workspace, so these screens show that name
-  // instead of a fixed product brand.
-  const { companyName } = useBranding();
+  // These screens show the workspace's own name *and* logo. The logo used to be
+  // the bundled mark, so renaming changed the title while the picture stayed the
+  // old one — most visible on a phone, where the sign-in block is the first
+  // screen. A data URL (this account's logo) is used as stored; the workspace
+  // logo is requested at the largest icon size so the 72px mark stays sharp on
+  // a high-density screen.
+  const { companyName, brandLogoUrl } = useBranding();
+  const logoSrc = brandLogoUrl
+    ? brandLogoUrl.startsWith('data:')
+      ? brandLogoUrl
+      : `/branding-icon?size=512&v=${brandingVersion(brandLogoUrl)}`
+    : '/workspace-mark.svg';
 
   return (
     <main className="login-page">
@@ -27,11 +37,12 @@ export default function AuthPageShell({
         <div className="login-panel">
           <header className="login-brand">
             <Image
-              src="/workspace-mark.svg"
+              src={logoSrc}
               alt=""
-              width={72}
-              height={72}
+              width={512}
+              height={512}
               priority
+              unoptimized
               draggable={false}
               className="login-mark"
             />

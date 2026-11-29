@@ -18,7 +18,6 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_admin_user, get_current_user
@@ -37,9 +36,8 @@ from app.core.database import get_db
 from app.core.personal_reminders import (
     MAX_NOTE,
     MAX_REMINDERS,
-    parse_personal_reminders,
-    serialize_personal_reminders,
 )
+from app.services.personal_items_service import PersonalItemsService
 from app.core.rate_limit import get_real_client_ip, limiter
 from app.core.utils import utcnow
 from app.models.system_setting import SystemSetting
@@ -304,12 +302,6 @@ class RemindersResponse(BaseModel):
     reminders: list[ReminderItem] = Field(default_factory=list)
 
 
-async def _stored_reminders(db: AsyncSession, user_id: int) -> str | None:
-    """Re-select the column on purpose: it is deferred on auth lookups."""
-    result = await db.execute(select(User.personal_reminders).where(User.id == user_id))
-    return result.scalar_one_or_none()
-
-
 @router.get("/reminders", response_model=RemindersResponse)
 @limiter.limit(_GENERAL_LIMIT)
 async def get_reminders(
@@ -317,10 +309,9 @@ async def get_reminders(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    raw = await _stored_reminders(db, current_user.id)
-    return RemindersResponse(
-        reminders=[ReminderItem(**item) for item in parse_personal_reminders(raw)]
-    )
+    """This account's reminders, ordered by date (rows live in ``user_reminders``)."""
+    reminders = await PersonalItemsService(db).read_reminders(current_user.id)
+    return RemindersResponse(reminders=[ReminderItem(**item) for item in reminders])
 
 
 @router.put("/reminders", response_model=RemindersResponse)
@@ -332,16 +323,8 @@ async def save_reminders(
     db: AsyncSession = Depends(get_db),
 ):
     """Replace this account's reminder list; last write wins."""
-    stored = serialize_personal_reminders(payload.reminders)
-    user = await db.get(User, current_user.id)
-    if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบบัญชีผู้ใช้นี้"
-        )
-    user.personal_reminders = stored
-    await db.commit()
-    # Commit expires ORM attributes; answer from the value just written rather
-    # than triggering a lazy load outside the async session.
-    return RemindersResponse(
-        reminders=[ReminderItem(**item) for item in parse_personal_reminders(stored)]
+    saved = await PersonalItemsService(db).replace_reminders(
+        current_user.id, payload.reminders
     )
+    await db.commit()
+    return RemindersResponse(reminders=[ReminderItem(**item) for item in saved])

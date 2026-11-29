@@ -10,7 +10,7 @@ say, and the assertions below would pass for the wrong reason.
 
 import pytest
 
-import app.api.v1.endpoints.auth as auth_mod
+import app.api.v1.endpoints.auth_google as auth_mod
 from sqlalchemy.future import select
 
 from app.core.config import settings

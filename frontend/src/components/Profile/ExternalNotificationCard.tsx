@@ -119,7 +119,15 @@ export default function ExternalNotificationCard() {
       const res = await fetchWithAuth('/api/v1/profile/external-notifications/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ channel }),
+        // Send the values on screen as well as the channel: a token typed but
+        // not yet saved must be testable, and the backend falls back to the
+        // saved settings when a field is null.
+        body: JSON.stringify({
+          channel,
+          telegram_bot_token: config.telegram_bot_token.trim() || null,
+          telegram_chat_id: config.telegram_chat_id.trim() || null,
+          webhook_url: config.webhook_url.trim() || null,
+        }),
       });
 
       const data = await res.json();
@@ -164,7 +172,6 @@ export default function ExternalNotificationCard() {
       iconRing="ring-[var(--hairline-strong)]"
       title="การแจ้งเตือนภายนอก (External Notifications)"
       subtitle="ส่งการแจ้งเตือนของบัญชีนี้ไปทาง Telegram หรือ Webhook ที่คุณตั้งไว้"
-      badge="Self-Service"
       action={
         <button
           type="button"

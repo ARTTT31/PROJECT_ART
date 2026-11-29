@@ -155,3 +155,49 @@ async def test_web_push_subscription_flow(client: AsyncClient, logged_in_user):
     final_res = await client.get("/api/v1/profile/web-push")
     assert final_res.status_code == 200
     assert final_res.json()["has_subscription"] is False
+
+
+async def test_telegram_test_uses_saved_credentials(client: AsyncClient, logged_in_user, monkeypatch):
+    """The card's Test button posts only `{channel}`; the endpoint must read the
+    saved bot token and chat id instead of answering 400."""
+    saved = await client.patch(
+        "/api/v1/profile/external-notifications",
+        json={"telegram_bot_token": "123:ABC", "telegram_chat_id": "999"},
+    )
+    assert saved.status_code == 200
+
+    calls: dict = {}
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {"ok": True}
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, **kwargs):
+            calls["url"] = url
+            calls["json"] = kwargs.get("json")
+            return FakeResponse()
+
+    import httpx
+
+    monkeypatch.setattr(httpx, "AsyncClient", FakeClient)
+
+    resp = await client.post(
+        "/api/v1/profile/external-notifications/test",
+        json={"channel": "telegram"},
+    )
+
+    assert resp.status_code == 200, resp.text
+    assert calls["url"] == "https://api.telegram.org/bot123:ABC/sendMessage"
+    assert calls["json"]["chat_id"] == "999"
