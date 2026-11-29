@@ -223,7 +223,7 @@ class TestTrustedDevicesApi:
         ).scalar_one()
         assert still_there.revoked_at is None
 
-    async def test_logout_forgets_the_browser(self, client, db_session):
+    async def test_logout_keeps_trusted_device_for_next_login(self, client, db_session):
         from conftest import seed_account
 
         user = await seed_account(db_session, "trustlogout@example.com", "Password123!")
@@ -235,14 +235,21 @@ class TestTrustedDevicesApi:
         _arm_csrf(client)
         logged_out = await client.post("/api/v1/auth/logout", json={})
         assert logged_out.status_code == 200
-        assert "trusted_device" not in client.cookies
+        assert "trusted_device" in client.cookies
 
         row = (
             await db_session.execute(
                 select(TrustedDevice).where(TrustedDevice.user_id == user.id)
             )
         ).scalar_one()
-        assert row.revoked_at is not None
+        assert row.revoked_at is None
+
+        relogin = await client.post(
+            "/api/v1/auth/login",
+            json={"email": "trustlogout@example.com", "password": "Password123!"},
+        )
+        assert relogin.status_code == 200
+        assert relogin.json()["result"] == "success"
 
     async def test_trusting_a_browser_sends_a_notice(
         self, client, db_session, monkeypatch

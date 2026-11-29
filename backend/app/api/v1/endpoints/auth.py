@@ -1621,34 +1621,12 @@ async def logout(
     # Drop the CSRF token too so the next login starts from a clean state.
     response.delete_cookie("csrf_token", **COOKIE_OPTIONS)
 
-    # Forget this browser. A trusted device that survived the login session was
-    # the point of the feature, but it must not survive an explicit sign-out: on
-    # a shared machine the next person would otherwise get a 2FA-free session
-    # from a cookie its owner believed they had left behind. The row goes too,
-    # so Profile → Security never lists a browser that can no longer be used.
-    response.delete_cookie("trusted_device", **COOKIE_OPTIONS)
     # The step-up proof is scoped to this session and minutes-long; a sign-out
     # must not leave it behind for whatever runs next in this browser.
+    # (`trusted_device` is intentionally preserved across sign-out so the
+    # 30-day "Trust this device" preference works on the next login; users can
+    # still revoke any trusted browser from Profile → Security.)
     response.delete_cookie("step_up", **COOKIE_OPTIONS)
-    trusted_payload = decode_trusted_device_token(
-        request.cookies.get("trusted_device")
-    )
-    if trusted_payload and caller_id is not None:
-        if trusted_payload.get("sub") == str(caller_id):
-            token_id = trusted_payload.get("jti")
-            if isinstance(token_id, str) and token_id:
-                try:
-                    await db.execute(
-                        update(TrustedDevice)
-                        .where(
-                            TrustedDevice.token_id == token_id,
-                            TrustedDevice.user_id == caller_id,
-                        )
-                        .values(revoked_at=utils_utcnow())
-                    )
-                    await db.commit()
-                except Exception:
-                    logger.exception("Failed to revoke trusted device on logout")
 
     # Invalidate session in DB if session_id is provided
     try:

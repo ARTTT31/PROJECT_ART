@@ -921,6 +921,45 @@ function LoginContent() {
 
           <form onSubmit={handleTotpSubmit}>
             <DialogBody className="space-y-4 px-6 pb-1 pt-3">
+              {/* Trust Device — placed above the OTP box because the 6th digit
+                  auto-submits immediately. */}
+              <label
+                htmlFor="login-trust-device"
+                className={`group flex cursor-pointer items-center gap-3 rounded-apple-lg px-3 py-2.5 transition-colors select-none ${trustDevice ? 'bg-[var(--accent-soft-weak)]' : 'bg-[var(--surface-grouped)] hover:bg-[var(--surface-grouped-2)]'}`}
+              >
+                <input
+                  id="login-trust-device"
+                  type="checkbox"
+                  checked={trustDevice}
+                  onChange={(event) => setTrustDevice(event.target.checked)}
+                  disabled={isSubmitting}
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-apple-md transition-colors ${trustDevice ? 'bg-[var(--accent)] text-white' : 'bg-[var(--surface)] text-[var(--ink-secondary)] ring-1 ring-[var(--hairline)]'}`}
+                >
+                  <ShieldCheck size={16} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[12.5px] font-semibold leading-snug text-[var(--ink)]">
+                    {tr('จดจำอุปกรณ์นี้ 30 วัน', 'Trust this device for 30 days')}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] leading-snug text-[var(--ink-tertiary)]">
+                    {tr('ข้ามการยืนยัน 2FA ในเบราว์เซอร์นี้', 'Skip 2FA in this browser')}
+                  </span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`relative inline-flex h-[27px] w-[46px] shrink-0 items-center rounded-full transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--accent)] peer-focus-visible:ring-offset-2 ${trustDevice ? 'bg-[var(--success)]' : 'bg-[var(--surface-chip)]'}`}
+                >
+                  <span
+                    className="inline-block h-[23px] w-[23px] rounded-full bg-white shadow-xs transition-transform duration-200 ease-out"
+                    style={{ transform: trustDevice ? 'translateX(21px)' : 'translateX(2px)' }}
+                  />
+                </span>
+              </label>
+
               {isRecoveryMode ? (
                 <>
                   <label htmlFor="login-totp" className="sr-only">
@@ -1052,46 +1091,8 @@ function LoginContent() {
                 </button>
               </div>
 
-              {/* Trust Device — a switch row, because it is a setting that
-                  stays on, not a box to tick before submitting. */}
+              {/* Cooldown / hint line */}
               <div className="space-y-2.5">
-                <label
-                  htmlFor="login-trust-device"
-                  className={`group flex cursor-pointer items-center gap-3 rounded-apple-lg px-3 py-2.5 transition-colors select-none ${trustDevice ? 'bg-[var(--accent-soft-weak)]' : 'bg-[var(--surface-grouped)] hover:bg-[var(--surface-grouped-2)]'}`}
-                >
-                  <input
-                    id="login-trust-device"
-                    type="checkbox"
-                    checked={trustDevice}
-                    onChange={(event) => setTrustDevice(event.target.checked)}
-                    disabled={isSubmitting}
-                    className="peer sr-only"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-apple-md transition-colors ${trustDevice ? 'bg-[var(--accent)] text-white' : 'bg-[var(--surface)] text-[var(--ink-secondary)] ring-1 ring-[var(--hairline)]'}`}
-                  >
-                    <ShieldCheck size={16} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[12.5px] font-semibold leading-snug text-[var(--ink)]">
-                      {tr('จดจำอุปกรณ์นี้ 30 วัน', 'Trust this device for 30 days')}
-                    </span>
-                    <span className="mt-0.5 block text-[11px] leading-snug text-[var(--ink-tertiary)]">
-                      {tr('ข้ามการยืนยัน 2FA ในเบราว์เซอร์นี้', 'Skip 2FA in this browser')}
-                    </span>
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className={`relative inline-flex h-[27px] w-[46px] shrink-0 items-center rounded-full transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--accent)] peer-focus-visible:ring-offset-2 ${trustDevice ? 'bg-[var(--success)]' : 'bg-[var(--surface-chip)]'}`}
-                  >
-                    <span
-                      className="inline-block h-[23px] w-[23px] rounded-full bg-white shadow-xs transition-transform duration-200 ease-out"
-                      style={{ transform: trustDevice ? 'translateX(21px)' : 'translateX(2px)' }}
-                    />
-                  </span>
-                </label>
-
                 <p className="flex items-center justify-center gap-1.5 text-center text-[11px] leading-snug text-[var(--ink-tertiary)]">
                   <Clock size={12} aria-hidden="true" className="shrink-0" />
                   <span>

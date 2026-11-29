@@ -5,6 +5,8 @@ import PageAccessGuard from '@/components/Auth/PageAccessGuard';
 import {
   Camera,
   CameraOff,
+  ChevronLeft,
+  ChevronRight,
   Maximize2,
   Minimize2,
   Pause,
@@ -375,6 +377,17 @@ export default function CameraPage() {
       });
     },
     [viewCount],
+  );
+
+  const stepCamera = useCallback(
+    (delta: -1 | 1) => {
+      if (streams.length < 2) return;
+      const currentIndex = streams.findIndex((c) => c.id === activeCameraId);
+      const baseIndex = currentIndex === -1 ? 0 : currentIndex;
+      const nextIndex = (baseIndex + delta + streams.length) % streams.length;
+      selectCamera(streams[nextIndex].id);
+    },
+    [streams, activeCameraId, selectCamera],
   );
 
   /**
@@ -944,6 +957,32 @@ export default function CameraPage() {
                         }
                         onRemove={viewCount > 1 ? () => removeFromWall(cam.id) : undefined}
                       />
+                      {viewCount === 1 && streams.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              stepCamera(-1);
+                            }}
+                            aria-label={tr('กล้องก่อนหน้า', 'Previous camera')}
+                            className="absolute left-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/15 backdrop-blur-sm transition-all duration-150 hover:bg-black/75 active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+                          >
+                            <ChevronLeft size={20} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              stepCamera(1);
+                            }}
+                            aria-label={tr('กล้องถัดไป', 'Next camera')}
+                            className="absolute right-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/15 backdrop-blur-sm transition-all duration-150 hover:bg-black/75 active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+                          >
+                            <ChevronRight size={20} aria-hidden="true" />
+                          </button>
+                        </>
+                      )}
                     </div>
                   ) : (
                     <div
