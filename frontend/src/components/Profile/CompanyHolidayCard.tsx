@@ -31,13 +31,14 @@ function formatThaiDate(value: string): string {
 }
 
 /**
- * Company holiday calendar, imported from the PDF HR publishes.
+ * Company holiday calendar, imported from the year's PDF.
  *
- * It lives in general settings rather than the admin console: every member can
- * read the calendar, and only an admin gets the import and edit controls
- * (`canEdit`), matching the admin-only write endpoints.
+ * It lives in general settings rather than the admin console: every signed-in
+ * member can import, edit and publish the shared calendar, matching the write
+ * endpoints that no longer require an admin. `canEdit` remains for read-only
+ * embeds elsewhere.
  *
- * Nothing is saved until the admin confirms the preview: PDF extraction is
+ * Nothing is saved until the preview is confirmed: PDF extraction is
  * best-effort, so the draft is editable and a bad parse cannot silently replace
  * a calendar that is already in use.
  */

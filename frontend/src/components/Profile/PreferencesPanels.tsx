@@ -163,10 +163,10 @@ export default function PreferencesPanels({
             <div id="settings-branding" className="scroll-mt-24">
               <BrandingCard isAdmin={isAdmin} />
             </div>
-            {/* Company holidays live in general settings, not the admin console:
-                every member can read the calendar, only an admin can change it. */}
+            {/* Company holidays live in general settings: any member may publish
+                the year's PDF, and everyone reads the same calendar. */}
             <div id="settings-holidays" className="scroll-mt-24">
-              <CompanyHolidayCard canEdit={isAdmin} />
+              <CompanyHolidayCard />
             </div>
             <div id="settings-backup" className="scroll-mt-24">
               <WorkspaceBackupCard />

@@ -92,7 +92,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   }, []);
 
   const handleLogout = async () => {
-    const result = await showConfirm('ต้องการออกจากระบบหรือไม่?', 'กดยืนยันเพื่อออกจากระบบ');
+    const result = await showConfirm(
+      'ต้องการออกจากระบบหรือไม่?',
+      'กดยืนยันเพื่อออกจากระบบ',
+      { danger: true },
+    );
     if (!result.isConfirmed) return;
 
     // Hold the overlay on screen for a beat before the session is cleared, so

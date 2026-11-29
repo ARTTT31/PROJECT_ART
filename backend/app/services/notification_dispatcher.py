@@ -162,7 +162,13 @@ async def dispatch_event_notifications(
             try:
                 await send_web_push_to_user(db, user, title, message, url)
             except Exception as exc:
-                logger.warning("Web push for %s failed for user %s: %s", event_type, user.id, exc)
+                logger.warning(
+                    "Web push for %s failed for user %s: %s",
+                    event_type,
+                    user.id,
+                    exc,
+                    exc_info=True,
+                )
 
             try:
                 existing = await db.execute(
@@ -190,7 +196,13 @@ async def dispatch_event_notifications(
                         )
                     )
             except Exception as exc:
-                logger.warning("Could not archive %s for user %s: %s", event_type, user.id, exc)
+                logger.warning(
+                    "Could not archive %s for user %s: %s",
+                    event_type,
+                    user.id,
+                    exc,
+                    exc_info=True,
+                )
 
     try:
         await db.commit()

@@ -3028,3 +3028,54 @@ a browser.
 Verified: HolidayWidget tests rewritten (empty state + link, company-only rendering, filter, offline
 failure) — 4 pass; `tsc`/`eslint` clean; the calendar widget and holiday utils suites still pass.
 Not viewed in a browser.
+
+## Camera shares need acceptance, and members publish the holiday PDF (November 29, 2026)
+
+- Sharing a camera now creates a **pending** copy: the recipient sees it in
+  "คำขอแชร์กล้อง" on the camera page and must accept before anything appears on
+  their wall. Declining deletes the offer. Accepting provisions the MediaMTX
+  path once, and the resulting camera is marked `shared_by` — the list shows only
+  its general details (name, owner, location), with edit and re-share hidden.
+  A camera received from someone else cannot be shared onwards.
+- `GET /cameras` ignores pending rows, and `activate`/`delete` only act on
+  active ones. Sending a share no longer provisions a stream, so an unaccepted
+  camera never publishes; the target's 20-camera cap counts pending offers too.
+- The share response no longer echoes the recipient's email address.
+- Company holidays are workspace data: any signed-in member can import the PDF,
+  save a year and delete it (the audit row records who did). The profile card no
+  longer gates its upload controls on the admin role.
+- The sign-out confirm button uses the destructive style.
+
+Migration: `20261129_camera_shares` adds `user_cameras.status` (default `active`)
+and `user_cameras.shared_by_name`.
+
+Verified: backend camera + holiday tests (29 pass), full suite/cov below; frontend
+`tsc`, `eslint`, camera/HolidayWidget/CameraTile tests pass. Not viewed in a
+browser.
+
+## Hardening pass from the review (November 29, 2026)
+
+- **Camera directory no longer enumerable.** `GET /cameras/share-targets` requires
+  the caller to own an active camera (or be an admin), stops matching on email
+  (it was an oracle for "does this account exist?"), ignores single-character
+  searches, and is limited to 60 requests/min.
+- **Shares are traced and announced.** Sending a share writes an
+  `SHARE_CAMERA` audit row plus an in-app notification for the recipient;
+  accepting and declining write `ACCEPT_CAMERA_SHARE` /
+  `DECLINE_CAMERA_SHARE`. The owner can no longer pass on a received camera.
+- **One holiday source everywhere.** The month calendar and the notification
+  bell now read only the workspace calendar (the PDF import); the bundled Thai
+  public list is not merged into either. `mergeHolidayItems` was removed.
+- **Notification channel changes are audited** (`UPDATE_EXTERNAL_NOTIFICATIONS`,
+  field names only — never tokens). Dispatcher failures log their traceback.
+- **Shared-state assumptions are explicit** in `render.yaml`: single-instance
+  rate limiting and WebSocket state stay the default, with the Redis variables
+  and `REQUIRE_SHARED_STATE=true` documented for scaling.
+- **Smaller files:** the login second-factor dialog moved to
+  `components/Auth/LoginSecondFactorDialog.tsx` and the camera share dialog to
+  `components/Camera/CameraShareDialog.tsx`.
+- New `tests/test_cctv_service.py` covers the MediaMTX add/patch/delete/fallback
+  branches, and the share-directory privacy rules have their own tests.
+
+Verified: backend 813 passed / 85.62% (flake8, mypy clean); frontend 535
+passed, `tsc`/`eslint` clean. Not viewed in a browser.

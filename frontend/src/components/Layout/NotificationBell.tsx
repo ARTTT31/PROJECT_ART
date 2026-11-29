@@ -41,7 +41,7 @@ export function pushNotifications(items: Notification[]) {
   listeners.forEach((fn) => fn([...store]));
 }
 
-import { getHolidaysWithDiff } from '@/utils/holidays';
+import { buildHolidayDiff, companyHolidayItems, type CompanyHolidayInput } from '@/utils/holidays';
 import { readPreferences } from '@/hooks/usePreferences';
 import { playBellSound } from '@/utils/sound';
 import { appendHistory, syncHistoryToServer } from '@/lib/notifications/history';
@@ -187,6 +187,31 @@ export default function NotificationBell() {
   });
   const panelRef = useRef<HTMLDivElement>(null);
 
+  // Workspace holidays, read from the shared calendar the PDF import writes.
+  // The bundled public list is not used here either, so the bell never warns
+  // about a day this workplace did not publish.
+  const [companyHolidays, setCompanyHolidays] = useState<CompanyHolidayInput[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetchWithAuth('/api/v1/planner/holidays');
+        if (!res.ok) return;
+        const body = await res.json();
+        const years = (body?.years ?? {}) as Record<string, CompanyHolidayInput[]>;
+        const flat = Object.values(years).flatMap((items) =>
+          Array.isArray(items) ? items : [],
+        );
+        if (!cancelled) setCompanyHolidays(flat);
+      } catch {
+        // Offline: the bell simply has no holiday alerts this session.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // ── Smart Notifications Generator ──────────────────────────────────────────
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -201,9 +226,11 @@ export default function NotificationBell() {
       if (dismissedRaw) dismissedSet = new Set(JSON.parse(dismissedRaw));
     } catch {}
 
-    // 1. Check Thai Holidays Alert — skipped when the account muted holidays
-    // in the notification settings card.
-    const holidaysWithDiff = readPreferences().holidayAlerts ? getHolidaysWithDiff(today) : [];
+    // 1. Workspace holiday alert — skipped when the account muted holidays in
+    // the notification settings card.
+    const holidaysWithDiff = readPreferences().holidayAlerts
+      ? buildHolidayDiff(companyHolidayItems(today.getFullYear(), companyHolidays), today)
+      : [];
 
     const nextHoliday = holidaysWithDiff.find((h) => h.daysLeft >= 0);
     if (nextHoliday) {
@@ -352,7 +379,7 @@ export default function NotificationBell() {
     if (smartAlerts.length > 0) {
       pushNotifications(smartAlerts);
     }
-  }, []);
+  }, [companyHolidays]);
 
   // Server-side events: an admin opening the app should see sign-up requests
   // waiting for a decision, even before the next WebSocket broadcast.

@@ -103,9 +103,19 @@ export const showInfo = (title: string, text?: string) => {
 };
 
 // Confirm dialog
-export const showConfirm = (title: string, text?: string) => {
+//
+// ``danger`` styles the confirm button with the destructive tint, for actions
+// like signing out that leave the current screen.
+export const showConfirm = (
+  title: string,
+  text?: string,
+  options: { danger?: boolean } = {},
+) => {
   return Swal.fire({
     ...modalDefaults,
+    customClass: options.danger
+      ? { ...sweetAlertClasses, confirmButton: 'art-swal-confirm art-swal-danger' }
+      : sweetAlertClasses,
     icon: 'question',
     title,
     text,

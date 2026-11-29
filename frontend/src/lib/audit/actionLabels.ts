@@ -50,6 +50,13 @@ export const ACTION_LABELS: Record<string, AuditActionLabel> = {
   ADMIN_USER_APPROVE: { th: 'อนุมัติสมาชิก', en: 'Member approved' },
   ADMIN_USER_REJECT: { th: 'ปฏิเสธสมาชิก', en: 'Member rejected' },
   UPDATE_COMPANY_HOLIDAYS: { th: 'บันทึกวันหยุดบริษัท', en: 'Company holidays saved' },
+  SHARE_CAMERA: { th: 'ส่งคำขอแชร์กล้อง', en: 'Camera share offered' },
+  ACCEPT_CAMERA_SHARE: { th: 'รับกล้องที่ถูกแชร์', en: 'Camera share accepted' },
+  DECLINE_CAMERA_SHARE: { th: 'ปฏิเสธคำขอแชร์กล้อง', en: 'Camera share declined' },
+  UPDATE_EXTERNAL_NOTIFICATIONS: {
+    th: 'แก้ไขช่องทางแจ้งเตือนภายนอก',
+    en: 'External notification channels updated',
+  },
   DELETE_COMPANY_HOLIDAYS: { th: 'ลบปฏิทินวันหยุดบริษัท', en: 'Company holidays deleted' },
   UPDATE_PAGE_ACCESS: { th: 'ตั้งค่าหน้าที่เปิดใช้งาน', en: 'Page access updated' },
   UPDATE_PAGE_AUDIENCE: { th: 'ตั้งค่าผู้ใช้ที่เข้าหน้านี้ได้', en: 'Page audience updated' },

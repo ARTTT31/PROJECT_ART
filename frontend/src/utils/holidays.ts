@@ -161,34 +161,6 @@ export interface CompanyHolidayInput {
 }
 
 /**
- * Merge the workspace calendar HR imported over the confirmed public list.
- *
- * The company document wins on a shared date: it is the one that says whether
- * this workplace is actually closed, and HR sometimes relabels a public day.
- */
-export function mergeHolidayItems(
-  year: number,
-  company: CompanyHolidayInput[] = [],
-): HolidayItem[] {
-  const merged = new Map<string, HolidayDefinition>();
-  for (const definition of THAI_HOLIDAY_CALENDARS[year] ?? []) {
-    merged.set(definition.date, definition);
-  }
-  for (const item of company) {
-    if (!item?.date || !item?.title) continue;
-    if (!item.date.startsWith(`${year}-`)) continue;
-    merged.set(item.date, {
-      date: item.date,
-      title: item.title,
-      description: item.description,
-    });
-  }
-  return Array.from(merged.values())
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .map(toHolidayItem);
-}
-
-/**
  * The company calendar on its own, for surfaces that must not fall back to the
  * bundled public holidays (the holiday widget shows only what HR imported).
  */

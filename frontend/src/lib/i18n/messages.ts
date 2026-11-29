@@ -107,7 +107,7 @@ const th = {
   'card.companyHolidays.subtitle.edit':
     'อัปโหลด PDF ประกาศวันหยุดของบริษัท ระบบจะอ่านวันที่ให้ตรวจสอบก่อนบันทึก',
   'card.companyHolidays.subtitle.read':
-    'ปฏิทินวันหยุดที่บริษัทประกาศ — ดูได้ทุกคน แก้ไขได้เฉพาะแอดมิน',
+    'ปฏิทินวันหยุดที่บริษัทประกาศ — สมาชิกทุกคนดูและอัปโหลด PDF ได้',
 
   'dashboard.moveWidget': 'ย้ายวิดเจ็ต {name}',
   'dashboard.toggleWidget': 'สลับวิดเจ็ต {name}',
@@ -238,7 +238,7 @@ const en: Record<keyof typeof th, string> = {
   'card.companyHolidays.subtitle.edit':
     'Upload the company holiday PDF; the dates are read for you to review before saving',
   'card.companyHolidays.subtitle.read':
-    'The company holiday calendar — everyone can read it, only an admin can change it',
+    'The company holiday calendar — every member can read it and upload the PDF',
 
   'dashboard.moveWidget': 'Move widget {name}',
   'dashboard.toggleWidget': 'Toggle widget {name}',

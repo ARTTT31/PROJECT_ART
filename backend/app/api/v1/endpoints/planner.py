@@ -2,7 +2,7 @@
 
 Two surfaces that belong together because the dashboard shows them side by side:
 
-- ``/planner/holidays`` — the workspace calendar HR publishes. Admins import the
+- ``/planner/holidays`` — the workspace calendar. Any signed-in account imports
   PDF, the extracted dates come back as a *draft*, and only the reviewed list is
   saved. Everyone signed in can read it.
 - ``/planner/reminders`` — personal entries (ธุระ, ลาหยุด, อื่น ๆ) stored in the
@@ -20,7 +20,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import get_current_admin_user, get_current_user
+from app.api.dependencies import get_current_user
 from app.core.company_holidays import (
     MAX_HOLIDAYS_PER_YEAR,
     MAX_PDF_BYTES,
@@ -116,14 +116,15 @@ async def get_company_calendar(
 async def import_company_holidays(
     request: Request,
     file: UploadFile = File(...),
-    current_admin: User = Depends(get_current_admin_user),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """Read a holiday PDF into a draft list. Nothing is saved here.
 
-    The admin edits and confirms the draft through ``PUT /planner/holidays``;
-    extraction is best-effort, so a preview keeps a bad parse from silently
-    replacing a good calendar.
+    Any signed-in account may import: the calendar is shared workspace data, so
+    whoever has the year's PDF can publish it. The draft is confirmed through
+    ``PUT /planner/holidays``; extraction is best-effort, so a preview keeps a
+    bad parse from silently replacing a good calendar.
     """
     name = (file.filename or "").lower()
     if not name.endswith(".pdf"):
@@ -166,11 +167,11 @@ async def import_company_holidays(
         items = [item for item in items if item["date"].startswith(f"{year}-")]
 
     logger.info(
-        "holiday PDF import: %s page text %s chars, %s dates, admin %s",
+        "holiday PDF import: %s page text %s chars, %s dates, user %s",
         file.filename,
         len(text),
         len(items),
-        current_admin.id,
+        current_user.id,
     )
     return HolidayImportResponse(
         year=year,
@@ -185,7 +186,7 @@ async def import_company_holidays(
 async def save_company_calendar_year(
     request: Request,
     payload: CalendarYearUpdate,
-    current_admin: User = Depends(get_current_admin_user),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """Replace one year of the workspace calendar with the confirmed list."""
@@ -217,7 +218,7 @@ async def save_company_calendar_year(
 
     await AuditService(db).log_action(
         action="UPDATE_COMPANY_HOLIDAYS",
-        user_id=current_admin.id,
+        user_id=current_user.id,
         details=f"บันทึกปฏิทินวันหยุดปี {payload.year} จำนวน {len(payload.items)} วัน",
         ip_address=get_real_client_ip(request),
         user_agent=request.headers.get("user-agent"),
@@ -239,10 +240,10 @@ async def save_company_calendar_year(
 async def delete_company_calendar_year(
     year: int,
     request: Request,
-    current_admin: User = Depends(get_current_admin_user),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Drop one year so the widget falls back to the public holiday list."""
+    """Drop one year from the workspace calendar."""
     setting, calendar = await _read_calendar(db)
     if setting is None or year not in calendar:
         raise HTTPException(
@@ -257,7 +258,7 @@ async def delete_company_calendar_year(
 
     await AuditService(db).log_action(
         action="DELETE_COMPANY_HOLIDAYS",
-        user_id=current_admin.id,
+        user_id=current_user.id,
         details=f"ลบปฏิทินวันหยุดปี {year}",
         ip_address=get_real_client_ip(request),
         user_agent=request.headers.get("user-agent"),

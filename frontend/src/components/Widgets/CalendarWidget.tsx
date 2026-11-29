@@ -16,7 +16,7 @@ import WidgetSizeToggle from './WidgetSizeToggle';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { readCached, readPending } from '@/lib/offline/localStore';
 import { useI18n } from '@/lib/i18n/I18nProvider';
-import { getHolidaysWithDiff, holidayTitle } from '@/utils/holidays';
+import { holidayTitle } from '@/utils/holidays';
 
 export interface CalendarEvent {
   id: string;
@@ -204,33 +204,12 @@ export default function CalendarWidget({
   const eventsByDate = useMemo(() => {
     const map: Record<string, CalendarEvent[]> = {};
 
-    // 1. Static fallback holidays (including overhang years for leading/trailing days)
-    const staticHolidays = [
-      ...getHolidaysWithDiff(new Date(currentYear - 1, 0, 1)),
-      ...getHolidaysWithDiff(new Date(currentYear, 0, 1)),
-      ...getHolidaysWithDiff(new Date(currentYear + 1, 0, 1)),
-    ];
-    staticHolidays.forEach((h) => {
-      const dStr = `${h.year}-${String(h.month).padStart(2, '0')}-${String(h.day).padStart(2, '0')}`;
-      if (!map[dStr]) map[dStr] = [];
-      map[dStr].push({
-        id: `h-${dStr}`,
-        date: dStr,
-        title: h.title,
-        type: 'holiday',
-      });
-    });
-
-    // 2. Company holiday overrides
+    // Holidays come only from the workspace calendar imported from the PDF.
+    // The bundled public list is deliberately not merged here: a workplace may
+    // not observe it, and an empty calendar should read as empty.
     Object.entries(companyHolidays).forEach(([dateStr, title]) => {
       if (!map[dateStr]) map[dateStr] = [];
-      // Replace or add
-      const idx = map[dateStr].findIndex((e) => e.type === 'holiday');
-      if (idx >= 0) {
-        map[dateStr][idx].title = title;
-      } else {
-        map[dateStr].push({ id: `ch-${dateStr}`, date: dateStr, title, type: 'holiday' });
-      }
+      map[dateStr].push({ id: `ch-${dateStr}`, date: dateStr, title, type: 'holiday' });
     });
 
     // 3. Personal reminders
@@ -240,7 +219,7 @@ export default function CalendarWidget({
     });
 
     return map;
-  }, [currentYear, companyHolidays, reminders]);
+  }, [companyHolidays, reminders]);
 
   // ── Calendar Grid Computation ────────────────────────────────────────────
   const calendarDays = useMemo(() => {

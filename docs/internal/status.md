@@ -6,8 +6,8 @@ machine, Python 3.14.6 local, Node 26 · auth/profile split + personal-items mig
 The later 2026-11-29 pass split `auth.py` (1,660 lines) and `profile.py` (1,459) into focused
 modules, moved quick notes, planner reminders and the watchlist out of the legacy JSON columns into
 `user_quick_notes` / `user_reminders` / `user_watchlist` (additive migration + backfill), and added
-route-level tests for `dashboard`, `profile`, `camera` and `notifications`: backend **794 passed /
-84.64%**, frontend **534 passed / 81 files**, `flake8`, `mypy` (92 files), `tsc`, `eslint`,
+route-level tests for `dashboard`, `profile`, `camera` and `notifications`: backend **813 passed /
+85.62%**, frontend **535 passed / 81 files**, `flake8`, `mypy` (92 files), `tsc`, `eslint`,
 `alembic upgrade head` + `alembic check` and `npm run build` all clean. The earlier 2026-11-29 pass
 (camera wall + page audience) re-ran both suites after the admin/2FA work: backend **807 passed**,
 frontend **526 passed / 78 files**, coverage not re-measured then (85.38% from the finance pass).
@@ -43,11 +43,11 @@ is still from the 2026-11-22 pass.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **794 passed / 84.64%** (later 2026-11-29 run) |
+| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **813 passed / 85.62%** (later 2026-11-29 run) |
 | Backend lint | `./venv/Scripts/python.exe -m flake8 app` | clean |
 | Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 92 source files |
 | Migrations | `alembic upgrade head` + `alembic check` on a throwaway SQLite file | full chain applies, **no drift** |
-| Frontend tests | `cd frontend && npx vitest run` | **534 passed**, 81 files (later 2026-11-29) |
+| Frontend tests | `cd frontend && npx vitest run` | **535 passed**, 81 files (later 2026-11-29) |
 | Frontend types | `npx tsc --noEmit` | clean |
 | Frontend lint | `npx eslint .` | clean (0 errors, 0 warnings) |
 | Frontend build | `npm run build` | succeeds (2026-11-29) |
@@ -123,7 +123,7 @@ These are decisions, not defects — recorded so they are not re-litigated as bu
 | Single instance by default | Rate limiting and the WebSocket registry are process-local; Redis paths exist (`SLOWAPI_STORAGE_URI`, `WS_BROADCAST_REDIS_URL`) and startup logs a `[SCALING]` notice. |
 | Third-party market data has no SLA | Yahoo Finance / Frankfurter / Thai Gold / Bangchak / Open-Meteo may throttle; widgets show the last known value or an empty block instead of failing the page. |
 | Partial i18n | A `th`/`en` catalogue exists in `lib/i18n/messages.ts` and drives part of the tree (last counted 34 of 83 component files). Finishing it is a per-screen migration, not a switch. |
-| Partial frontend coverage | 534 unit tests across 81 files. Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin`, `audit`, and since the later 2026-11-29 pass `dashboard`, `profile`, `camera` and `notifications`; `verify-email`, `reset-password` and `login-success` have none. |
+| Partial frontend coverage | 535 unit tests across 81 files. Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin`, `audit`, and since the later 2026-11-29 pass `dashboard`, `profile`, `camera` and `notifications`; `verify-email`, `reset-password` and `login-success` have none. |
 | Whole-document JSON blobs | Menu, dashboard layout, quick links and notification state are still whole-document columns; conflict detection is `profile_version`. Quick notes, finance, reminders and the watchlist are real tables now. The legacy JSON columns stay for one release as each migration's rollback target. |
 | One colour token layer | Components must not use Tailwind palette utilities (`bg-emerald-50`, `text-slate-500`, `dark:`) — those bind to the palette and to `prefers-color-scheme`, not to `data-theme`. Every surface, ink, accent and status colour comes from the semantic tokens in `globals.css` (`--surface*`, `--ink*`, `--danger*`, `--warning*`, `--success*`, `--info*`, `--accent*`), which both themes and the twelve accents override in one place. The ramp re-tone that used to mask this was removed on 2026-11-21. |
 | No password-reset email in CI | Password recovery is shipped, but delivery depends on `EMAIL_BACKEND` being configured on Render — unverified from a local checkout. |

@@ -37,6 +37,13 @@ services:
         value: "true"
       - key: COOKIE_SAMESITE
         value: "none"
+      # Single instance only: the rate limiter defaults to memory:// and the
+      # WebSocket registry/tickets are per process. Before running more than one
+      # instance, set SLOWAPI_STORAGE_URI and WS_BROADCAST_REDIS_URL to a shared
+      # Redis, then set REQUIRE_SHARED_STATE=true so a missing binding fails
+      # fast at boot instead of splitting notifications silently.
+      - key: REQUIRE_SHARED_STATE
+        value: "false"
       - key: REGISTRATION_MODE
         value: approval
       # Secure default: Google account creation follows REGISTRATION_MODE.

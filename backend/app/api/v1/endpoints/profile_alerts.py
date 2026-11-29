@@ -14,9 +14,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.dependencies import get_current_admin_user, get_current_user
 from app.api.v1.endpoints.profile_shared import _GENERAL_LIMIT
 from app.core.database import get_db
-from app.core.rate_limit import limiter
+from app.core.rate_limit import get_real_client_ip, limiter
 from app.core.url_safety import UnsafeURLError, ensure_public_http_url
 from app.models.user import User
+from app.services.audit_service import AuditService
 from app.schemas.user import (
     ExternalNotificationDispatchRequest,
     ExternalNotificationTestRequest,
@@ -101,6 +102,26 @@ async def update_external_notifications(
 
     current_user.external_notifications = json.dumps(data, ensure_ascii=False)
     db.add(current_user)
+    # Record which channel fields changed — never the token values themselves.
+    changed = sorted(
+        field
+        for field in (
+            "line_token",
+            "line_webhook_url",
+            "telegram_bot_token",
+            "telegram_chat_id",
+            "webhook_url",
+            "events",
+        )
+        if field in supplied or (field == "events" and payload.events is not None)
+    )
+    await AuditService(db).log_action(
+        action="UPDATE_EXTERNAL_NOTIFICATIONS",
+        user_id=current_user.id,
+        details=f"channels changed: {', '.join(changed) or 'none'}",
+        ip_address=get_real_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
+    )
     await db.commit()
     await db.refresh(current_user)
     return {
