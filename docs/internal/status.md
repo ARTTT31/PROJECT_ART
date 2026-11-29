@@ -4,7 +4,8 @@
 machine, Python 3.14.6 local, Node 26 · camera wall + page audience pass
 
 The 2026-11-29 pass re-ran both suites after the camera wall, the page-audience endpoint and the
-admin/2FA work: backend **807 passed**, frontend **509 passed / 76 files**, `tsc`, `eslint` and
+admin/2FA work: backend **807 passed**, frontend **526 passed / 78 files** (`CameraTile` enabled
+regression + `normalizeHlsUrl`), `tsc`, `eslint` and
 `npm run build` clean. Coverage was not re-measured (the last figure is 85.38%). On the same day the
 `.env.example` guard test started failing over `NEXT_PUBLIC_CCTV_STREAMS` — a frontend build key the
 `Settings` model is right to ignore — so the key joined `NOT_A_SETTINGS_FIELD` with its reason.
@@ -44,7 +45,7 @@ is still from the 2026-11-22 pass.
 | Backend lint | `./venv/Scripts/python.exe -m flake8 app` | clean |
 | Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 79 source files |
 | Migrations | `alembic upgrade head` + `alembic check` on a throwaway SQLite file | full chain applies, **no drift** |
-| Frontend tests | `cd frontend && npx vitest run` | **509 passed**, 76 files (2026-11-29) |
+| Frontend tests | `cd frontend && npx vitest run` | **526 passed**, 78 files (2026-11-29) |
 | Frontend types | `npx tsc --noEmit` | clean |
 | Frontend lint | `npx eslint .` | clean (0 errors, 0 warnings) |
 | Frontend build | `npm run build` | succeeds (2026-11-29) |
@@ -120,7 +121,7 @@ These are decisions, not defects — recorded so they are not re-litigated as bu
 | Single instance by default | Rate limiting and the WebSocket registry are process-local; Redis paths exist (`SLOWAPI_STORAGE_URI`, `WS_BROADCAST_REDIS_URL`) and startup logs a `[SCALING]` notice. |
 | Third-party market data has no SLA | Yahoo Finance / Frankfurter / Thai Gold / Bangchak / Open-Meteo may throttle; widgets show the last known value or an empty block instead of failing the page. |
 | Partial i18n | A `th`/`en` catalogue exists in `lib/i18n/messages.ts` and drives part of the tree (last counted 34 of 83 component files). Finishing it is a per-screen migration, not a switch. |
-| Partial frontend coverage | 509 unit tests. Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin` and `audit`; `dashboard`, `profile`, `camera`, `notifications`, `verify-email`, `reset-password` and `login-success` have none. |
+| Partial frontend coverage | 526 unit tests. Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin` and `audit`; `dashboard`, `profile`, `camera`, `notifications`, `verify-email`, `reset-password` and `login-success` have none. |
 | Whole-document JSON blobs | Cheapest model that worked for single-user-per-account data; conflict detection is finding P2. |
 | One colour token layer | Components must not use Tailwind palette utilities (`bg-emerald-50`, `text-slate-500`, `dark:`) — those bind to the palette and to `prefers-color-scheme`, not to `data-theme`. Every surface, ink, accent and status colour comes from the semantic tokens in `globals.css` (`--surface*`, `--ink*`, `--danger*`, `--warning*`, `--success*`, `--info*`, `--accent*`), which both themes and the twelve accents override in one place. The ramp re-tone that used to mask this was removed on 2026-11-21. |
 | No password-reset email in CI | Password recovery is shipped, but delivery depends on `EMAIL_BACKEND` being configured on Render — unverified from a local checkout. |

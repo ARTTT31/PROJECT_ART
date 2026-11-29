@@ -2823,12 +2823,29 @@ in both colour schemes.
   reported state back into `enabled` (`enabled={live}`), so a fresh tile started disabled, reported
   `paused`, and was never allowed to connect — the production symptom was a picture that never
   loaded and a badge reading "หยุด" while the camera was online. `enabled` now follows the user's
-  intent (`playing`), and the player reports what it actually does.
+  intent (`playing`), and the player reports what it actually does. Pinned by
+  `CameraTile.test.tsx`: the stub player asserts it is enabled before it reports anything and stays
+  enabled after reporting "paused".
 - **Camera hosts outside the CSP allow-list were blocked.** `connect-src`/`media-src` pinned
   `*.onrender.com` plus `NEXT_PUBLIC_CCTV_STREAMS`, but a camera URL is data an operator types in
   `/profile`; a self-hosted MediaMTX on DDNS therefore failed silently. Both directives now allow
   `https:` (scripts stay `'self'`-only). A HLS address without a file also gets `index.m3u8`
-  appended (`normalizeHlsUrl`), which is how MediaMTX paths are usually entered.
+  appended (`normalizeHlsUrl`), which is how MediaMTX paths are usually entered. Covered in
+  `cameraUrl.test.ts` (bare path, trailing slash, existing manifest with a query string).
+- **The camera list is sortable.** Each card's icon block is a drag handle (`@dnd-kit`, distance-gated
+  so a tap stays a tap, keyboard sorting included); a drop becomes the saved camera order, so the
+  wall tiles and the list follow the same arrangement after a reload.
+- **The quality switch says when it has nothing to do.** It is hidden in 1-up (a focused tile is
+  never capped) and disabled — with a title explaining why — when every visible camera publishes a
+  single rendition, which is the usual MediaMTX case; `isSingleRenditionWall` decides, and a camera
+  whose manifest has not parsed yet does not count as single.
+- **A stream that never starts ends in an error, not an endless spinner.** hls.js can sit in
+  "connecting" forever when MediaMTX never publishes the path (camera offline) while the manifest
+  itself answers, so the tile spun with no way forward. `HlsPlayer` now calls it failed after
+  `FIRST_FRAME_TIMEOUT_MS` (45 s, long enough for a Render cold start) and shows the retry panel.
+- **The picker no longer claims LIVE for a buffering camera.** Its state came from `camera.status`,
+  the value stored when the camera was configured; it now follows the player (`playing`, loading,
+  offline) and shows an amber dot while a stream is still coming up.
 - **The tile explains a failure.** The error state shows the resolved URL plus an "เปิดลิงก์สตรีม"
   link, so "blocked" and "camera host down" can be told apart without guessing.
 - **The picker is a list of cameras, not buttons.** Each camera is one card with a status dot, its

@@ -28,6 +28,8 @@ interface CameraTileProps {
   sharp?: boolean;
   onHlsState?: (cameraId: string, state: HlsPlayerState) => void;
   onOffline?: (cameraId: string) => void;
+  /** Number of renditions the manifest offers, for the quality switch. */
+  onLevels?: (cameraId: string, count: number) => void;
   onTogglePlay?: () => void;
   onRefresh?: () => void;
   onFullscreen?: () => void;
@@ -56,6 +58,7 @@ export default function CameraTile({
   sharp = false,
   onHlsState,
   onOffline,
+  onLevels,
   onTogglePlay,
   onRefresh,
   onFullscreen,
@@ -163,6 +166,7 @@ export default function CameraTile({
           onStatusChange={(status) => {
             if (status === 'offline') onOffline?.(camera.id);
           }}
+          onLevels={(count) => onLevels?.(camera.id, count)}
         />
       ) : camera.streamType === 'snapshot' && snapshotUrl ? (
         // eslint-disable-next-line @next/next/no-img-element

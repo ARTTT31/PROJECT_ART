@@ -21,9 +21,19 @@ interface HlsPlayerProps {
   sharp?: boolean;
   onStateChange?: (state: HlsPlayerState) => void;
   onStatusChange?: (status: 'online' | 'offline') => void;
+  /** How many renditions the manifest offers (1 = nothing left to trade for). */
+  onLevels?: (count: number) => void;
 }
 
 const RETRY_DELAYS_MS = [3_000, 6_000, 12_000] as const;
+
+/**
+ * How long a stream may go without a first frame before the tile calls it
+ * failed. A waking Render instance can legitimately take most of this, but
+ * hls.js also sits in "connecting" forever when MediaMTX never publishes the
+ * path (the camera is offline), and an endless spinner hides that.
+ */
+const FIRST_FRAME_TIMEOUT_MS = 45_000;
 
 /**
  * Low-latency HLS viewer with a cold-start retry loop.
@@ -43,16 +53,17 @@ export default function HlsPlayer({
   sharp = false,
   onStateChange,
   onStatusChange,
+  onLevels,
 }: HlsPlayerProps) {
   const { tr } = useI18n();
   const videoRef = useRef<HTMLVideoElement>(null);
-  const callbacks = useRef({ onStateChange, onStatusChange });
+  const callbacks = useRef({ onStateChange, onStatusChange, onLevels });
   const [state, setState] = useState<HlsPlayerState>('idle');
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
-    callbacks.current = { onStateChange, onStatusChange };
-  }, [onStateChange, onStatusChange]);
+    callbacks.current = { onStateChange, onStatusChange, onLevels };
+  }, [onStateChange, onStatusChange, onLevels]);
 
   const emit = useCallback((next: HlsPlayerState) => {
     setState(next);
@@ -74,6 +85,7 @@ export default function HlsPlayer({
     let attempt = 0;
     let failing = false;
     let retryTimer: number | undefined;
+    let frameTimer: number | undefined;
 
     const destroyPlayer = () => {
       if (hls) {
@@ -82,6 +94,22 @@ export default function HlsPlayer({
       }
       media.removeAttribute('src');
       media.load();
+    };
+
+    const stopFrameTimer = () => {
+      window.clearTimeout(frameTimer);
+      frameTimer = undefined;
+    };
+
+    const startFrameTimer = () => {
+      stopFrameTimer();
+      frameTimer = window.setTimeout(() => {
+        if (disposed) return;
+        // No frame in the whole budget: stop pretending it is still connecting.
+        destroyPlayer();
+        emit('error');
+        callbacks.current.onStatusChange?.('offline');
+      }, FIRST_FRAME_TIMEOUT_MS);
     };
 
     function fail() {
@@ -107,6 +135,7 @@ export default function HlsPlayer({
     async function start() {
       if (disposed) return;
       emit('waking');
+      startFrameTimer();
 
       // Safari/iOS play HLS natively; hls.js is only loaded when needed.
       if (media.canPlayType('application/vnd.apple.mpegurl') !== '') {
@@ -150,6 +179,7 @@ export default function HlsPlayer({
 
         hls.on(HlsCtor.Events.MANIFEST_PARSED, () => {
           if (disposed) return;
+          callbacks.current.onLevels?.(hls?.levels.length ?? 0);
           emit('connecting');
           const playback = media.play();
           if (playback) void playback.catch(() => {});
@@ -181,6 +211,7 @@ export default function HlsPlayer({
     };
     const onPlaying = () => {
       if (disposed) return;
+      stopFrameTimer();
       emit('playing');
       callbacks.current.onStatusChange?.('online');
     };
@@ -195,6 +226,7 @@ export default function HlsPlayer({
     return () => {
       disposed = true;
       window.clearTimeout(retryTimer);
+      stopFrameTimer();
       media.removeEventListener('loadedmetadata', onLoadedMetadata);
       media.removeEventListener('playing', onPlaying);
       media.removeEventListener('error', onVideoError);
@@ -271,8 +303,8 @@ export default function HlsPlayer({
               </p>
               <p className="max-w-[360px] text-[12px] leading-relaxed text-white/60">
                 {tr(
-                  'ตรวจสอบ URL สตรีม การตั้งค่า CORS ของ MediaMTX หรือสถานะเซิร์ฟเวอร์บน Render',
-                  'Check the stream URL, MediaMTX CORS settings, or the Render service status.',
+                  'ตรวจสอบ URL สตรีม การตั้งค่า CORS ของ MediaMTX หรือสถานะเซิร์ฟเวอร์บน Render — ถ้าลิงก์เปิดได้แต่ยังไม่มีภาพ กล้องอาจไม่ได้ส่งสัญญาณเข้า MediaMTX',
+                  'Check the stream URL, MediaMTX CORS settings, or the Render service status. If the link opens but there is still no picture, the camera is probably not publishing to MediaMTX.',
                 )}
               </p>
             </>
