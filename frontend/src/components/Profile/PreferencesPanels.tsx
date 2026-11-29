@@ -4,11 +4,9 @@ import { useEffect, useState } from 'react';
 import BrandingCard from './BrandingCard';
 import AISettingsCard from './AISettingsCard';
 import CompanyHolidayCard from './CompanyHolidayCard';
-import DailyBriefingCard from './DailyBriefingCard';
 import DateFormatCard from './DateFormatCard';
 import ExternalNotificationCard from './ExternalNotificationCard';
 import MainMenuCard from './MainMenuCard';
-import NotificationSettingsCard from './NotificationSettingsCard';
 import QuickLinksCard from './QuickLinksCard';
 import ThemeCard from './ThemeCard';
 import WorkspaceBackupCard from './WorkspaceBackupCard';
@@ -103,12 +101,6 @@ export default function PreferencesPanels({
     { id: 'settings-quick-links', label: 'card.quickLinks.title' },
   ];
 
-  const notificationJump: JumpItem[] = [
-    { id: 'settings-notifications', label: 'card.notifications.title' },
-    { id: 'settings-daily-briefing', label: 'สรุปประจำวัน', literal: true },
-    { id: 'settings-external', label: 'Telegram / Webhook', literal: true },
-  ];
-
   const workspaceJump: JumpItem[] = [
     { id: 'settings-branding', label: 'แบรนด์องค์กร', literal: true },
     { id: 'settings-holidays', label: 'วันหยุดบริษัท', literal: true },
@@ -151,18 +143,9 @@ export default function PreferencesPanels({
       {/* ── Notifications ── */}
       <div hidden={section !== 'notifications' && section !== 'alerts'} className="space-y-5">
         {mounted('notifications', 'alerts') && (
-          <>
-            <QuickJump items={notificationJump} />
-            <div id="settings-notifications" className="scroll-mt-24">
-              <NotificationSettingsCard />
-            </div>
-            <div id="settings-daily-briefing" className="scroll-mt-24">
-              <DailyBriefingCard />
-            </div>
-            <div id="settings-external" className="scroll-mt-24">
-              <ExternalNotificationCard />
-            </div>
-          </>
+          <div id="settings-external" className="scroll-mt-24">
+            <ExternalNotificationCard />
+          </div>
         )}
       </div>
 
