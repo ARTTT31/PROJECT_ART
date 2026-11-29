@@ -210,8 +210,15 @@ function LoginContent() {
   // The hand-off starts as soon as the session exists: the old 750ms success
   // beat was pure waiting, and the overlay below already covers the swap.
   useEffect(() => {
-    if (status !== 'authenticated') return;
-    router.replace(redirectTarget);
+    if (status === 'authenticated') {
+      router.replace(redirectTarget);
+      return;
+    }
+    // The sign-in succeeded but the session did not stick (the API rejected the
+    // refresh, or the navigation away was interrupted). The success overlay has
+    // no controls of its own, so leaving it up traps the visitor on a dead
+    // screen — put the form back instead.
+    if (status === 'anonymous') setSignInDone(false);
   }, [status, router, redirectTarget]);
 
   // Warm the destination while the form is on screen, so signing in ends in a

@@ -72,8 +72,16 @@ const navigationRoute: RuntimeCaching = {
     plugins: [
       new ExpirationPlugin({ maxEntries: 32, maxAgeSeconds: 24 * 60 * 60 }),
       {
-        handlerDidError: async () =>
-          (await serwist.matchPrecache('/offline.html')) ?? offlineResponse(),
+        // The precache read itself can throw (a half-populated manifest, a
+        // storage error). That would replace our shell with the strategy's own
+        // `no-response` rejection, so the lookup is wrapped as well.
+        handlerDidError: async () => {
+          try {
+            return (await serwist.matchPrecache('/offline.html')) ?? offlineResponse();
+          } catch {
+            return offlineResponse();
+          }
+        },
       },
     ],
   }),
@@ -102,6 +110,23 @@ const serwist = new Serwist({
       },
     ],
   },
+});
+
+// Last line of defence: a navigation request that every route declined (a
+// rejected navigation preload, a handler that threw before its plugins ran)
+// used to reject the FetchEvent, which the browser reports as
+// `FetchEvent ... resulted in a network error response` and then shows its own
+// error page. Registrations happen before the listeners so this handler is in
+// place for the very first fetch.
+serwist.setCatchHandler(async ({ request }) => {
+  if (request.mode === 'navigate') {
+    try {
+      return (await serwist.matchPrecache('/offline.html')) ?? offlineResponse();
+    } catch {
+      return offlineResponse();
+    }
+  }
+  return Response.error();
 });
 
 serwist.addEventListeners();

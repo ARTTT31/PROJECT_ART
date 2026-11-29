@@ -17,7 +17,12 @@ export const AuthRoleSchema = z.union([z.literal('admin'), z.literal('user'), z.
 
 export const AuthUserSchema = z.object({
   id: z.coerce.number(),
-  email: z.string().email().or(z.string().trim().min(1)), // allow non-email logins too
+  // `users.email` is nullable in the database (an account can exist with only a
+  // username) and the API serialises it as `null`. Requiring a string here made
+  // every parse of such an account fail, which dropped a freshly signed-in
+  // session straight back to "anonymous". A non-email login string is allowed
+  // too — the column also holds usernames.
+  email: z.string().nullable().default(null),
   // Optional on the wire: a profile without `name` used to fail the whole
   // parse, which dropped an otherwise valid session to "anonymous".
   name: z.string().default(''),

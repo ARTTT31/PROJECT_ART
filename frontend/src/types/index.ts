@@ -9,7 +9,8 @@ export type AuthRole = 'admin' | 'user' | string;
 /** Canonical user data shape — used by Auth system, API, and all components */
 export interface AuthUser {
   id: number;
-  email: string;
+  /** Null for an account that only ever had a username (the column is nullable). */
+  email: string | null;
   name: string;
   role: AuthRole;
   /** Whether the account has a second factor; undefined until the profile loads. */
