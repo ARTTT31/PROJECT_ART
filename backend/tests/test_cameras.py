@@ -218,3 +218,85 @@ async def test_share_camera_copies_connection_to_recipient(client, db_session, m
     # The owner keeps the original.
     owner_list = (await client.get("/api/v1/cameras")).json()["data"]["cameras"]
     assert [cam["id"] for cam in owner_list] == [created["id"]]
+
+
+@pytest.mark.asyncio
+async def test_share_targets_lists_accounts_without_exposing_email(client, db_session) -> None:
+    owner = await seed_account(db_session, email=TEST_USER_EMAIL)
+    friend = await seed_account(
+        db_session, email="friend@example.com", name="เพื่อนสนิท", username="frienduser"
+    )
+    await seed_account(db_session, email="gone@example.com", is_active=False)
+
+    await _login(client, owner.email, TEST_USER_PASSWORD)
+
+    res = await client.get("/api/v1/cameras/share-targets")
+    assert res.status_code == 200
+    users = res.json()["data"]["users"]
+    ids = [user["id"] for user in users]
+
+    assert friend.id in ids
+    assert owner.id not in ids  # never offer yourself
+    listed = next(user for user in users if user["id"] == friend.id)
+    assert listed == {"id": friend.id, "username": "frienduser", "name": "เพื่อนสนิท"}
+    assert "friend@example.com" not in res.text
+
+    filtered = await client.get("/api/v1/cameras/share-targets?q=frienduser")
+    assert [user["id"] for user in filtered.json()["data"]["users"]] == [friend.id]
+
+    missing = await client.get("/api/v1/cameras/share-targets?q=nobody-here")
+    assert missing.json()["data"]["users"] == []
+
+
+@pytest.mark.asyncio
+async def test_share_uses_user_id_so_a_username_only_account_can_receive(
+    client, db_session, monkeypatch
+) -> None:
+    owner = await seed_account(db_session, email=TEST_USER_EMAIL)
+    # Registered without an email: username is the only identifier.
+    friend = await seed_account(
+        db_session, email="", name="เพื่อนยูสเซอร์", username="onlyusername"
+    )
+
+    monkeypatch.setattr(settings, "CCTV_MEDIAMTX_URL", "https://cctv.example.com")
+    monkeypatch.setattr(settings, "CCTV_CONTROL_SECRET", "top-secret-control")
+
+    async def fake_probe(rtsp_url: str, timeout: float = 8.0) -> RtspProbeResult:
+        return RtspProbeResult(reachable=True, authenticated=True, codec="H264")
+
+    async def fake_sync(stream_key: str, rtsp_url: str) -> bool:
+        return True
+
+    monkeypatch.setattr("app.api.v1.endpoints.cameras.probe_rtsp_stream", fake_probe)
+    monkeypatch.setattr("app.api.v1.endpoints.cameras.sync_mediamtx_path", fake_sync)
+
+    await _login(client, owner.email, TEST_USER_PASSWORD)
+    created = (
+        await client.post(
+            "/api/v1/cameras",
+            json={
+                "name": "หน้าบ้าน",
+                "preset": "custom",
+                "rtsp_url": "rtsp://58.9.110.55:49110/stream2",
+            },
+        )
+    ).json()["data"]["camera"]
+
+    shared = await client.post(
+        f"/api/v1/cameras/{created['id']}/share",
+        json={"user_id": friend.id},
+    )
+    assert shared.status_code == 200, shared.text
+    assert shared.json()["data"]["username"] == "onlyusername"
+    assert "เพื่อนยูสเซอร์" in shared.json()["message"]
+
+    # Read the recipient's row back through the database: one client cannot be
+    # signed in as two accounts at once.
+    from sqlalchemy import select
+
+    from app.models.user_camera import UserCamera
+
+    rows = (
+        await db_session.execute(select(UserCamera).where(UserCamera.user_id == friend.id))
+    ).scalars().all()
+    assert [row.name for row in rows] == ["หน้าบ้าน"]

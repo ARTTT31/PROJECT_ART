@@ -188,10 +188,47 @@ export default function CameraPage() {
   const [formResolution, setFormResolution] = useState<string>('1280x720');
   const [isSaving, setIsSaving] = useState(false);
 
-  // Share the camera's saved connection with another account by email.
+  // Share the camera's saved connection with another account. The picker lists
+  // accounts by username/name, so an account registered without an email is just
+  // as selectable as one with an email.
   const [shareCamera, setShareCamera] = useState<CameraStreamConfig | null>(null);
-  const [shareEmail, setShareEmail] = useState('');
+  const [shareQuery, setShareQuery] = useState('');
+  const [shareOptions, setShareOptions] = useState<
+    { id: number; username: string; name: string }[]
+  >([]);
+  const [shareTarget, setShareTarget] = useState<{
+    id: number;
+    username: string;
+    name: string;
+  } | null>(null);
+  const [isSearchingTargets, setIsSearchingTargets] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
+
+  useEffect(() => {
+    if (!shareCamera || shareTarget) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setIsSearchingTargets(true);
+      try {
+        const q = shareQuery.trim();
+        const res = await fetchWithAuth(
+          `/api/v1/cameras/share-targets${q ? `?q=${encodeURIComponent(q)}` : ''}`,
+        );
+        if (!res.ok) return;
+        const body = await res.json();
+        const users = body?.data?.users;
+        if (!cancelled && Array.isArray(users)) setShareOptions(users);
+      } catch {
+        // Offline: the manual email field still works.
+      } finally {
+        if (!cancelled) setIsSearchingTargets(false);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [shareCamera, shareQuery, shareTarget]);
 
   const videoContainerRef = useRef<HTMLDivElement>(null);
 
@@ -714,13 +751,23 @@ export default function CameraPage() {
     }
   };
 
+  const closeShareDialog = () => {
+    setShareCamera(null);
+    setShareQuery('');
+    setShareTarget(null);
+    setShareOptions([]);
+  };
+
   const handleShareCamera = async (e: React.FormEvent) => {
     e.preventDefault();
     const camera = shareCamera;
-    const email = shareEmail.trim();
+    const typed = shareQuery.trim();
     if (!camera?.managedId) return;
-    if (!email) {
-      showToast(tr('กรุณากรอกอีเมลผู้ใช้', 'Enter the user\u2019s email'), 'warning');
+    if (!shareTarget && !typed.includes('@')) {
+      showToast(
+        tr('เลือกผู้ใช้จากรายการ หรือกรอกอีเมล', 'Pick a user from the list or type an email'),
+        'warning',
+      );
       return;
     }
 
@@ -729,7 +776,7 @@ export default function CameraPage() {
       const res = await fetchWithAuth(`/api/v1/cameras/${camera.managedId}/share`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify(shareTarget ? { user_id: shareTarget.id } : { email: typed }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -737,8 +784,7 @@ export default function CameraPage() {
         return;
       }
       showToast(body?.message || tr('แชร์กล้องสำเร็จ', 'Camera shared'), 'success');
-      setShareCamera(null);
-      setShareEmail('');
+      closeShareDialog();
     } catch {
       showToast(tr('แชร์กล้องไม่สำเร็จ', 'Could not share the camera'), 'error');
     } finally {
@@ -1103,7 +1149,9 @@ export default function CameraPage() {
                     const cam = streams.find((c) => c.id === cameraId);
                     if (cam?.managedId) {
                       setShareCamera(cam);
-                      setShareEmail('');
+                      setShareQuery('');
+                      setShareTarget(null);
+                      setShareOptions([]);
                     }
                   }}
                   onReorder={reorderCameras}
@@ -1494,10 +1542,7 @@ export default function CameraPage() {
         <Dialog
           open={Boolean(shareCamera)}
           onOpenChange={(open) => {
-            if (!open) {
-              setShareCamera(null);
-              setShareEmail('');
-            }
+            if (!open) closeShareDialog();
           }}
         >
           <DialogContent className="sm:max-w-[420px]">
@@ -1515,21 +1560,94 @@ export default function CameraPage() {
               <DialogBody className="space-y-3">
                 <div>
                   <label
-                    htmlFor="share-camera-email"
+                    htmlFor="share-camera-user"
                     className="mb-1.5 block text-[12px] font-semibold text-[var(--ink-secondary)]"
                   >
-                    {tr('อีเมลผู้ใช้ปลายทาง', 'Recipient email')}
+                    {tr('ค้นหาผู้ใช้', 'Find a user')}
                   </label>
                   <input
-                    id="share-camera-email"
-                    type="email"
-                    required
-                    value={shareEmail}
-                    onChange={(e) => setShareEmail(e.target.value)}
-                    placeholder="name@example.com"
+                    id="share-camera-user"
+                    type="text"
+                    value={shareQuery}
+                    onChange={(e) => {
+                      setShareQuery(e.target.value);
+                      setShareTarget(null);
+                    }}
+                    placeholder={tr('ชื่อ, username หรืออีเมล', 'Name, username or email')}
+                    autoComplete="off"
                     className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] shadow-2xs placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
                   />
                 </div>
+
+                {shareTarget ? (
+                  <div className="flex items-center justify-between gap-2 rounded-apple-widget border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2">
+                    <span className="min-w-0">
+                      <span className="block truncate text-[13px] font-bold text-[var(--ink)]">
+                        {shareTarget.name}
+                      </span>
+                      {shareTarget.username && (
+                        <span className="block truncate text-[11px] text-[var(--ink-muted)]">
+                          @{shareTarget.username}
+                        </span>
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShareTarget(null);
+                        setShareQuery('');
+                      }}
+                      className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold text-[var(--accent-text)] hover:bg-[var(--surface-chip)]"
+                    >
+                      {tr('เปลี่ยน', 'Change')}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="max-h-48 overflow-y-auto rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)]">
+                    {isSearchingTargets ? (
+                      <div className="flex items-center justify-center py-4">
+                        <Loader2 size={16} className="animate-spin text-[var(--ink-tertiary)]" aria-hidden="true" />
+                      </div>
+                    ) : shareOptions.length === 0 ? (
+                      <p className="px-3 py-4 text-center text-[12px] text-[var(--ink-muted)]">
+                        {tr(
+                          'ไม่พบผู้ใช้ — พิมพ์อีเมลแล้วกดแชร์แทนได้',
+                          'No user found — type an email and share instead',
+                        )}
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-[var(--hairline)]">
+                        {shareOptions.map((user) => (
+                          <li key={user.id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShareTarget(user);
+                                setShareQuery(user.username || user.name);
+                              }}
+                              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition-colors hover:bg-[var(--surface-grouped)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
+                            >
+                              <span className="min-w-0">
+                                <span className="block truncate text-[13px] font-semibold text-[var(--ink)]">
+                                  {user.name}
+                                </span>
+                                {user.username && (
+                                  <span className="block truncate text-[11px] text-[var(--ink-muted)]">
+                                    @{user.username}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="shrink-0 text-[11px] font-bold text-[var(--accent-text)]">
+                                {tr('เลือก', 'Select')}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+
                 <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
                   {tr(
                     'ผู้รับจะได้กล้องคนละชุดกับคุณ แก้ไขหรือลบฝั่งหนึ่งไม่กระทบอีกฝั่ง',
@@ -1540,17 +1658,14 @@ export default function CameraPage() {
               <DialogFooter>
                 <button
                   type="button"
-                  onClick={() => {
-                    setShareCamera(null);
-                    setShareEmail('');
-                  }}
+                  onClick={closeShareDialog}
                   className="rounded-full px-4 py-2 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--surface-chip)]"
                 >
                   {tr('ยกเลิก', 'Cancel')}
                 </button>
                 <button
                   type="submit"
-                  disabled={isSharing || !shareEmail.trim()}
+                  disabled={isSharing || (!shareTarget && !shareQuery.trim().includes('@'))}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
                 >
                   {isSharing ? (

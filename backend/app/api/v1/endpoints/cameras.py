@@ -4,7 +4,7 @@ import secrets
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import require_page_access
@@ -88,6 +88,42 @@ async def list_cameras(current_user: CameraUserDep, db: DbDep):
         "data": {
             "cameras": [_to_response(cam) for cam in rows],
             "mediamtx_configured": mediamtx_configured(),
+        }
+    }
+
+
+@router.get("/share-targets", response_model=dict)
+async def list_share_targets(current_user: CameraUserDep, db: DbDep, q: str = ""):
+    """Accounts a camera can be shared with (id, username, display name).
+
+    Deliberately small and identifier-free: no email address is returned, and an
+    account registered with only a username is just as selectable as one with an
+    email, because the share call takes the id.
+    """
+    stmt = select(User).where(User.is_active.is_(True), User.id != current_user.id)
+    needle = q.strip().lower()
+    if needle:
+        pattern = f"%{needle}%"
+        stmt = stmt.where(
+            or_(
+                func.lower(User.username).like(pattern),
+                func.lower(User.name).like(pattern),
+                func.lower(func.coalesce(User.display_name, "")).like(pattern),
+                func.lower(func.coalesce(User.email, "")).like(pattern),
+            )
+        )
+    stmt = stmt.order_by(func.lower(func.coalesce(User.username, User.name)).asc()).limit(20)
+    rows = (await db.execute(stmt)).scalars().all()
+    return {
+        "data": {
+            "users": [
+                {
+                    "id": user.id,
+                    "username": user.username or "",
+                    "name": user.display_name or user.name or user.username or "ผู้ใช้",
+                }
+                for user in rows
+            ]
         }
     }
 
@@ -201,7 +237,7 @@ async def share_camera(
     current_user: CameraUserDep,
     db: DbDep,
 ):
-    """Copy this camera into another account by email.
+    """Copy this camera into another account (picked user or typed email).
 
     The recipient gets their own row (fresh MediaMTX stream key) holding the
     same encrypted connection, so they can watch the same camera without
@@ -218,18 +254,26 @@ async def share_camera(
     if camera is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบกล้องนี้")
 
-    email = payload.email.strip().lower()
-    target_result = await db.execute(
-        select(User).where(
-            func.lower(User.email) == email,
-            User.is_active.is_(True),
+    if payload.user_id is not None:
+        target = await db.get(User, payload.user_id)
+        if target is not None and not target.is_active:
+            target = None
+        missing_detail = "ไม่พบผู้ใช้ที่เลือก"
+    else:
+        email = (payload.email or "").strip().lower()
+        target_result = await db.execute(
+            select(User).where(
+                func.lower(User.email) == email,
+                User.is_active.is_(True),
+            )
         )
-    )
-    target = target_result.scalar_one_or_none()
+        target = target_result.scalar_one_or_none()
+        missing_detail = "ไม่พบผู้ใช้ที่ใช้อีเมลนี้"
+
     if target is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="ไม่พบผู้ใช้ที่ใช้อีเมลนี้",
+            detail=missing_detail,
         )
     if target.id == current_user.id:
         raise HTTPException(
@@ -272,10 +316,14 @@ async def share_camera(
 
     await sync_mediamtx_path(stream_key, rtsp_url)
     return {
-        "message": f"แชร์กล้อง \"{camera.name}\" ให้ {target.email} เรียบร้อย",
+        "message": (
+            f"แชร์กล้อง \"{camera.name}\" ให้ "
+            f"{target.display_name or target.name or target.username or target.email} เรียบร้อย"
+        ),
         "data": {
-            "email": target.email,
-            "name": target.display_name or target.username or target.email,
+            "email": target.email or "",
+            "username": target.username or "",
+            "name": target.display_name or target.name or target.username or "ผู้ใช้",
             "camera_id": shared.id,
         },
     }

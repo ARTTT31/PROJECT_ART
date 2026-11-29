@@ -36,9 +36,20 @@ class CameraCreateRequest(RtspConnectionInput):
 
 
 class CameraShareRequest(BaseModel):
-    """Share a camera with another account, identified by the email they sign in with."""
+    """Share a camera with another account.
 
-    email: str = Field(..., min_length=3, max_length=255)
+    ``user_id`` is what the picker sends (it works for accounts registered
+    without an email); ``email`` stays for a manually typed address.
+    """
+
+    user_id: int | None = Field(default=None, ge=1)
+    email: str | None = Field(default=None, min_length=3, max_length=255)
+
+    @model_validator(mode="after")
+    def require_a_target(self) -> "CameraShareRequest":
+        if self.user_id is None and not (self.email or "").strip():
+            raise ValueError("กรุณาเลือกผู้ใช้หรือระบุอีเมล")
+        return self
 
 
 class CameraProbeResponse(BaseModel):
