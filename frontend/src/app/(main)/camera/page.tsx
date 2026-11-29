@@ -21,6 +21,8 @@ import {
   Wifi,
   AlertTriangle,
   Loader2,
+  Share2,
+  X,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import Select from '@/components/ui/Select';
@@ -29,6 +31,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import HlsPlayer, { type HlsPlayerState } from '@/components/Camera/HlsPlayer';
 import CameraTile from '@/components/Camera/CameraTile';
 import CameraPicker, { type CameraPickerItem } from '@/components/Camera/CameraPicker';
+import CameraShareDialog from '@/components/Camera/CameraShareDialog';
 import { isSingleRenditionWall } from '@/utils/cameraQuality';
 import { configuredCctvStreams } from '@/config/cctvStreams';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
@@ -74,6 +77,15 @@ interface BackendUserCamera {
   codec?: string | null;
   resolution?: string | null;
   fps?: number | null;
+  shared_by?: string | null;
+}
+
+interface CameraShareInvite {
+  id: number;
+  name: string;
+  location: string;
+  shared_by: string;
+  created_at: string | null;
 }
 
 interface ProbeResult {
@@ -106,6 +118,7 @@ function mapManagedCamera(cam: BackendUserCamera): CameraStreamConfig {
     resolution: cam.resolution ?? '1280x720',
     maskedHost: cam.masked_host,
     codec: cam.codec ?? null,
+    sharedBy: cam.shared_by ?? undefined,
   };
 }
 
@@ -203,6 +216,29 @@ export default function CameraPage() {
   } | null>(null);
   const [isSearchingTargets, setIsSearchingTargets] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
+
+  // Camera shares offered to this account. They stay out of `streams` until the
+  // recipient accepts, so an unwanted camera never reaches the wall.
+  const [shareInvites, setShareInvites] = useState<CameraShareInvite[]>([]);
+  const [respondingShareId, setRespondingShareId] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetchWithAuth('/api/v1/cameras/shares');
+        if (!res.ok) return;
+        const body = await res.json();
+        const list = body?.data?.shares;
+        if (!cancelled && Array.isArray(list)) setShareInvites(list);
+      } catch {
+        // Offline: the invitation reappears on the next visit.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!shareCamera || shareTarget) return;
@@ -585,6 +621,13 @@ export default function CameraPage() {
   };
 
   const openEditDialog = (cam: CameraStreamConfig) => {
+    if (cam.sharedBy) {
+      showToast(
+        tr('กล้องที่ถูกแชร์แก้ไขไม่ได้ แสดงข้อมูลทั่วไปเท่านั้น', 'Shared cameras are view only'),
+        'info',
+      );
+      return;
+    }
     setEditingCameraId(cam.id);
     setFormName(cam.name);
     setFormLocation(cam.location);
@@ -761,13 +804,9 @@ export default function CameraPage() {
   const handleShareCamera = async (e: React.FormEvent) => {
     e.preventDefault();
     const camera = shareCamera;
-    const typed = shareQuery.trim();
     if (!camera?.managedId) return;
-    if (!shareTarget && !typed.includes('@')) {
-      showToast(
-        tr('เลือกผู้ใช้จากรายการ หรือกรอกอีเมล', 'Pick a user from the list or type an email'),
-        'warning',
-      );
+    if (!shareTarget) {
+      showToast(tr('เลือกผู้ใช้จากรายการ', 'Pick a user from the list'), 'warning');
       return;
     }
 
@@ -776,7 +815,7 @@ export default function CameraPage() {
       const res = await fetchWithAuth(`/api/v1/cameras/${camera.managedId}/share`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(shareTarget ? { user_id: shareTarget.id } : { email: typed }),
+        body: JSON.stringify({ user_id: shareTarget.id }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -789,6 +828,49 @@ export default function CameraPage() {
       showToast(tr('แชร์กล้องไม่สำเร็จ', 'Could not share the camera'), 'error');
     } finally {
       setIsSharing(false);
+    }
+  };
+
+  const handleAcceptShare = async (invite: CameraShareInvite) => {
+    setRespondingShareId(invite.id);
+    try {
+      const res = await fetchWithAuth(`/api/v1/cameras/shares/${invite.id}/accept`, {
+        method: 'POST',
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(body?.detail || tr('รับกล้องไม่สำเร็จ', 'Could not accept the camera'), 'error');
+        return;
+      }
+      const cam = mapManagedCamera(body.data.camera as BackendUserCamera);
+      setStreams((prev) => (prev.some((item) => item.id === cam.id) ? prev : [cam, ...prev]));
+      setActiveCameraId(cam.id);
+      setWallIds((prev) => fillWall(prev, [cam], readViewPrefs().count));
+      setShareInvites((prev) => prev.filter((item) => item.id !== invite.id));
+      showToast(body?.message || tr('รับกล้องแล้ว', 'Camera added'), 'success');
+    } catch {
+      showToast(tr('รับกล้องไม่สำเร็จ', 'Could not accept the camera'), 'error');
+    } finally {
+      setRespondingShareId(null);
+    }
+  };
+
+  const handleDeclineShare = async (invite: CameraShareInvite) => {
+    setRespondingShareId(invite.id);
+    try {
+      const res = await fetchWithAuth(`/api/v1/cameras/shares/${invite.id}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        showToast(tr('ปฏิเสธคำขอไม่สำเร็จ', 'Could not decline the share'), 'error');
+        return;
+      }
+      setShareInvites((prev) => prev.filter((item) => item.id !== invite.id));
+      showToast(tr('ปฏิเสธคำขอแชร์แล้ว', 'Share declined'), 'success');
+    } catch {
+      showToast(tr('ปฏิเสธคำขอไม่สำเร็จ', 'Could not decline the share'), 'error');
+    } finally {
+      setRespondingShareId(null);
     }
   };
 
@@ -872,7 +954,8 @@ export default function CameraPage() {
               ? 'LIVE'
               : tr('ออนไลน์', 'Online')
             : tr('ออฟไลน์', 'Offline'),
-      canShare: Boolean(cam.managedId),
+      canShare: Boolean(cam.managedId) && !cam.sharedBy,
+      sharedBy: cam.sharedBy,
       dotClass: paused
         ? 'bg-[var(--ink-faint)]'
         : loading
@@ -932,6 +1015,60 @@ export default function CameraPage() {
             </button>
           }
         />
+
+        {shareInvites.length > 0 && (
+          <section
+            aria-label={tr('คำขอแชร์กล้อง', 'Camera share requests')}
+            className="rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-5"
+          >
+            <h2 className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--ink)]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-apple-md bg-[var(--accent-soft)] text-[var(--accent-text)]">
+                <Share2 size={15} aria-hidden="true" />
+              </span>
+              {tr('คำขอแชร์กล้อง ({count})', 'Camera share requests ({count})', {
+                count: shareInvites.length,
+              })}
+            </h2>
+            <ul className="mt-3 flex flex-col gap-2">
+              {shareInvites.map((invite) => (
+                <li
+                  key={invite.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-apple-widget border border-[var(--hairline-soft)] bg-[var(--surface-grouped)] px-3 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-semibold text-[var(--ink)]">
+                      {invite.name}
+                    </p>
+                    <p className="truncate text-[11.5px] text-[var(--ink-muted)]">
+                      {tr('แชร์โดย {name}', 'Shared by {name}', { name: invite.shared_by })}
+                      {invite.location ? ` · ${invite.location}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleAcceptShare(invite)}
+                      disabled={respondingShareId === invite.id}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                    >
+                      <Check size={13} aria-hidden="true" />
+                      {tr('รับกล้อง', 'Accept')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeclineShare(invite)}
+                      disabled={respondingShareId === invite.id}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-chip)] px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] disabled:opacity-50"
+                    >
+                      <X size={13} aria-hidden="true" />
+                      {tr('ปฏิเสธ', 'Decline')}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* ── Main layout ─────────────────────────────────────────────── */}
         {loadingCameras && streams.length === 0 ? (
@@ -1538,147 +1675,29 @@ export default function CameraPage() {
           </DialogContent>
         </Dialog>
 
-        {/* ── Share Camera Dialog ───────────────────────────────────────── */}
-        <Dialog
+        <CameraShareDialog
           open={Boolean(shareCamera)}
-          onOpenChange={(open) => {
-            if (!open) closeShareDialog();
+          cameraName={shareCamera?.name ?? ''}
+          query={shareQuery}
+          options={shareOptions}
+          target={shareTarget}
+          isSearching={isSearchingTargets}
+          isSharing={isSharing}
+          onQueryChange={(value) => {
+            setShareQuery(value);
+            setShareTarget(null);
           }}
-        >
-          <DialogContent className="sm:max-w-[420px]">
-            <DialogHeader>
-              <DialogTitle>{tr('แชร์กล้องให้ผู้ใช้อื่น', 'Share this camera')}</DialogTitle>
-              <DialogDescription>
-                {tr(
-                  'เพิ่มกล้อง “{name}” พร้อมข้อมูลเชื่อมต่อให้บัญชีของผู้รับ โดยไม่ต้องกรอกใหม่',
-                  'Add “{name}” and its connection to the recipient\u2019s account, with nothing to re-enter',
-                  { name: shareCamera?.name ?? '' },
-                )}
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleShareCamera}>
-              <DialogBody className="space-y-3">
-                <div>
-                  <label
-                    htmlFor="share-camera-user"
-                    className="mb-1.5 block text-[12px] font-semibold text-[var(--ink-secondary)]"
-                  >
-                    {tr('ค้นหาผู้ใช้', 'Find a user')}
-                  </label>
-                  <input
-                    id="share-camera-user"
-                    type="text"
-                    value={shareQuery}
-                    onChange={(e) => {
-                      setShareQuery(e.target.value);
-                      setShareTarget(null);
-                    }}
-                    placeholder={tr('ชื่อ, username หรืออีเมล', 'Name, username or email')}
-                    autoComplete="off"
-                    className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] shadow-2xs placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
-                  />
-                </div>
-
-                {shareTarget ? (
-                  <div className="flex items-center justify-between gap-2 rounded-apple-widget border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2">
-                    <span className="min-w-0">
-                      <span className="block truncate text-[13px] font-bold text-[var(--ink)]">
-                        {shareTarget.name}
-                      </span>
-                      {shareTarget.username && (
-                        <span className="block truncate text-[11px] text-[var(--ink-muted)]">
-                          @{shareTarget.username}
-                        </span>
-                      )}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShareTarget(null);
-                        setShareQuery('');
-                      }}
-                      className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold text-[var(--accent-text)] hover:bg-[var(--surface-chip)]"
-                    >
-                      {tr('เปลี่ยน', 'Change')}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="max-h-48 overflow-y-auto rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)]">
-                    {isSearchingTargets ? (
-                      <div className="flex items-center justify-center py-4">
-                        <Loader2 size={16} className="animate-spin text-[var(--ink-tertiary)]" aria-hidden="true" />
-                      </div>
-                    ) : shareOptions.length === 0 ? (
-                      <p className="px-3 py-4 text-center text-[12px] text-[var(--ink-muted)]">
-                        {tr(
-                          'ไม่พบผู้ใช้ — พิมพ์อีเมลแล้วกดแชร์แทนได้',
-                          'No user found — type an email and share instead',
-                        )}
-                      </p>
-                    ) : (
-                      <ul className="divide-y divide-[var(--hairline)]">
-                        {shareOptions.map((user) => (
-                          <li key={user.id}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setShareTarget(user);
-                                setShareQuery(user.username || user.name);
-                              }}
-                              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition-colors hover:bg-[var(--surface-grouped)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
-                            >
-                              <span className="min-w-0">
-                                <span className="block truncate text-[13px] font-semibold text-[var(--ink)]">
-                                  {user.name}
-                                </span>
-                                {user.username && (
-                                  <span className="block truncate text-[11px] text-[var(--ink-muted)]">
-                                    @{user.username}
-                                  </span>
-                                )}
-                              </span>
-                              <span className="shrink-0 text-[11px] font-bold text-[var(--accent-text)]">
-                                {tr('เลือก', 'Select')}
-                              </span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-
-                <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
-                  {tr(
-                    'ผู้รับจะได้กล้องคนละชุดกับคุณ แก้ไขหรือลบฝั่งหนึ่งไม่กระทบอีกฝั่ง',
-                    'They get their own copy; editing or deleting one does not affect the other.',
-                  )}
-                </p>
-              </DialogBody>
-              <DialogFooter>
-                <button
-                  type="button"
-                  onClick={closeShareDialog}
-                  className="rounded-full px-4 py-2 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--surface-chip)]"
-                >
-                  {tr('ยกเลิก', 'Cancel')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSharing || (!shareTarget && !shareQuery.trim().includes('@'))}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
-                >
-                  {isSharing ? (
-                    <RefreshCw size={13} className="animate-spin" />
-                  ) : (
-                    <Check size={14} />
-                  )}
-                  {isSharing ? tr('กำลังแชร์…', 'Sharing…') : tr('แชร์กล้อง', 'Share')}
-                </button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+          onSelect={(user) => {
+            setShareTarget(user);
+            setShareQuery(user.username || user.name);
+          }}
+          onClearTarget={() => {
+            setShareTarget(null);
+            setShareQuery('');
+          }}
+          onCancel={closeShareDialog}
+          onSubmit={handleShareCamera}
+        />
       </div>
     </PageAccessGuard>
   );

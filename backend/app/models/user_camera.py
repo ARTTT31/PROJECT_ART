@@ -25,6 +25,14 @@ class UserCamera(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     location: Mapped[str] = mapped_column(String(120), nullable=False, default="")
     preset: Mapped[str] = mapped_column(String(32), nullable=False, default="custom")
+    # A share lands as ``pending`` and only becomes a camera on the wall once the
+    # recipient accepts it; the sender keeps the only editable copy.
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="active", server_default="active"
+    )
+    # Who offered the camera, when it was not added by this account. Present
+    # means "shared with me": the UI shows the general fields only.
+    shared_by_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     rtsp_url_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
     masked_host: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     codec: Mapped[str | None] = mapped_column(String(16), nullable=True)

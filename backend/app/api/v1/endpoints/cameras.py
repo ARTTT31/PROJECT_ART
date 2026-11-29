@@ -3,13 +3,17 @@
 import secrets
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import require_page_access
 from app.core.database import get_db
+from app.core.rate_limit import get_real_client_ip, limiter
 from app.core.secret_box import decrypt_secret, encrypt_secret
+from app.core.utils import utcnow
+from app.models.notification_log import NotificationLog
+from app.services.audit_service import AuditService
 from app.core.url_safety import UnsafeURLError, ensure_public_rtsp_url
 from app.models.user import User
 from app.models.user_camera import UserCamera
@@ -72,15 +76,16 @@ def _to_response(camera: UserCamera, mediamtx_ready: bool = False) -> UserCamera
         resolution=camera.resolution,
         fps=camera.fps,
         mediamtx_ready=mediamtx_ready,
+        shared_by=camera.shared_by_name,
     )
 
 
 @router.get("", response_model=dict)
 async def list_cameras(current_user: CameraUserDep, db: DbDep):
-    """List only the signed-in user's RTSP cameras."""
+    """List the signed-in user's cameras; a pending share is not one yet."""
     result = await db.execute(
         select(UserCamera)
-        .where(UserCamera.user_id == current_user.id)
+        .where(UserCamera.user_id == current_user.id, UserCamera.status == "active")
         .order_by(UserCamera.id.asc())
     )
     rows = result.scalars().all()
@@ -93,15 +98,34 @@ async def list_cameras(current_user: CameraUserDep, db: DbDep):
 
 
 @router.get("/share-targets", response_model=dict)
-async def list_share_targets(current_user: CameraUserDep, db: DbDep, q: str = ""):
+@limiter.limit("60/minute")
+async def list_share_targets(
+    request: Request, current_user: CameraUserDep, db: DbDep, q: str = ""
+):
     """Accounts a camera can be shared with (id, username, display name).
 
-    Deliberately small and identifier-free: no email address is returned, and an
-    account registered with only a username is just as selectable as one with an
-    email, because the share call takes the id.
+    Only an account that already owns a camera (or an admin) may browse the
+    directory, and never by email: searching addresses turned this list into an
+    oracle for "does this person have an account?". Two characters are required
+    so the full directory cannot be harvested one letter at a time.
     """
+    owns_camera = (
+        await db.execute(
+            select(UserCamera.id)
+            .where(UserCamera.user_id == current_user.id, UserCamera.status == "active")
+            .limit(1)
+        )
+    ).first()
+    if owns_camera is None and current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="ต้องมีกล้องในบัญชีก่อนจึงจะแชร์ให้ผู้อื่นได้",
+        )
+
     stmt = select(User).where(User.is_active.is_(True), User.id != current_user.id)
     needle = q.strip().lower()
+    if needle and len(needle) < 2:
+        return {"data": {"users": []}}
     if needle:
         pattern = f"%{needle}%"
         stmt = stmt.where(
@@ -109,7 +133,6 @@ async def list_share_targets(current_user: CameraUserDep, db: DbDep, q: str = ""
                 func.lower(User.username).like(pattern),
                 func.lower(User.name).like(pattern),
                 func.lower(func.coalesce(User.display_name, "")).like(pattern),
-                func.lower(func.coalesce(User.email, "")).like(pattern),
             )
         )
     stmt = stmt.order_by(func.lower(func.coalesce(User.username, User.name)).asc()).limit(20)
@@ -156,7 +179,11 @@ async def create_camera(
     rtsp_url = await _resolve_and_validate_rtsp(payload)
 
     existing_count = (
-        await db.execute(select(UserCamera.id).where(UserCamera.user_id == current_user.id))
+        await db.execute(
+            select(UserCamera.id).where(
+                UserCamera.user_id == current_user.id, UserCamera.status == "active"
+            )
+        )
     ).scalars().all()
     if len(existing_count) >= _MAX_CAMERAS_PER_USER:
         raise HTTPException(
@@ -209,6 +236,7 @@ async def activate_camera(
         select(UserCamera).where(
             UserCamera.id == camera_id,
             UserCamera.user_id == current_user.id,
+            UserCamera.status == "active",
         )
     )
     camera = result.scalar_one_or_none()
@@ -234,15 +262,16 @@ async def activate_camera(
 async def share_camera(
     camera_id: int,
     payload: CameraShareRequest,
+    request: Request,
     current_user: CameraUserDep,
     db: DbDep,
 ):
-    """Copy this camera into another account (picked user or typed email).
+    """Offer this camera to another account (picked user or typed email).
 
-    The recipient gets their own row (fresh MediaMTX stream key) holding the
-    same encrypted connection, so they can watch the same camera without
-    re-typing host/credentials. The owner keeps theirs; later edits do not
-    propagate, which matches "add it for me once" rather than a live share.
+    Nothing appears on the recipient's wall until they accept: the row is
+    created as ``pending`` and only ``POST /shares/{id}/accept`` provisions its
+    MediaMTX path and makes it active. The recipient then holds their own copy
+    (fresh stream key) for viewing; it is not editable or re-shareable.
     """
     result = await db.execute(
         select(UserCamera).where(
@@ -280,14 +309,33 @@ async def share_camera(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="ไม่สามารถแชร์กล้องให้บัญชีของตัวเองได้",
         )
-
-    target_count = (
-        await db.execute(select(UserCamera.id).where(UserCamera.user_id == target.id))
-    ).scalars().all()
-    if len(target_count) >= _MAX_CAMERAS_PER_USER:
+    if camera.shared_by_name:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"บัญชีปลายทางมีกล้องครบ {_MAX_CAMERAS_PER_USER} ตัวแล้ว",
+            detail="กล้องที่ได้รับแชร์มาไม่สามารถแชร์ต่อได้",
+        )
+
+    target_count = (
+        await db.execute(
+            select(UserCamera.id).where(
+                UserCamera.user_id == target.id, UserCamera.status == "active"
+            )
+        )
+    ).scalars().all()
+    pending_count = (
+        await db.execute(
+            select(UserCamera.id).where(
+                UserCamera.user_id == target.id, UserCamera.status == "pending"
+            )
+        )
+    ).scalars().all()
+    if len(target_count) + len(pending_count) >= _MAX_CAMERAS_PER_USER:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"บัญชีปลายทางมีกล้องครบ {_MAX_CAMERAS_PER_USER} ตัวแล้ว "
+                "หรือมีคำขอแชร์ที่ยังไม่ตอบรับเต็มจำนวน"
+            ),
         )
 
     rtsp_url = decrypt_secret(camera.rtsp_url_encrypted)
@@ -309,24 +357,151 @@ async def share_camera(
         codec=camera.codec,
         resolution=camera.resolution,
         fps=camera.fps,
+        status="pending",
+        shared_by_name=current_user.display_name
+        or current_user.name
+        or current_user.username
+        or "ผู้ใช้",
     )
     db.add(shared)
+    await db.flush()
+    await AuditService(db).log_action(
+        action="SHARE_CAMERA",
+        user_id=current_user.id,
+        target_user_id=target.id,
+        details=f"ส่งคำขอแชร์กล้อง id={camera.id} \"{camera.name}\" (รอผู้รับตอบรับ)",
+        ip_address=get_real_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
+    )
+    db.add(
+        NotificationLog(
+            user_id=target.id,
+            client_id=f"camera-share-{shared.id}",
+            type="system",
+            level="info",
+            title="มีคำขอแชร์กล้อง",
+            body=(
+                f"{shared.shared_by_name} แชร์กล้อง \"{camera.name}\" ให้คุณ "
+                "— เปิดหน้ากล้องเพื่อกดรับหรือปฏิเสธ"
+            ),
+            occurred_at=utcnow(),
+        )
+    )
     await db.commit()
     await db.refresh(shared)
 
-    await sync_mediamtx_path(stream_key, rtsp_url)
     return {
         "message": (
-            f"แชร์กล้อง \"{camera.name}\" ให้ "
-            f"{target.display_name or target.name or target.username or target.email} เรียบร้อย"
+            f"ส่งคำขอแชร์กล้อง \"{camera.name}\" ให้ "
+            f"{target.display_name or target.name or target.username or 'ผู้ใช้'} แล้ว "
+            "รอผู้รับกดรับ"
         ),
         "data": {
-            "email": target.email or "",
+            "share_id": shared.id,
             "username": target.username or "",
             "name": target.display_name or target.name or target.username or "ผู้ใช้",
-            "camera_id": shared.id,
         },
     }
+
+
+@router.get("/shares", response_model=dict)
+async def list_camera_shares(current_user: CameraUserDep, db: DbDep):
+    """Camera shares waiting for this account to accept or decline."""
+    result = await db.execute(
+        select(UserCamera)
+        .where(UserCamera.user_id == current_user.id, UserCamera.status == "pending")
+        .order_by(UserCamera.id.asc())
+    )
+    rows = result.scalars().all()
+    return {
+        "data": {
+            "shares": [
+                {
+                    "id": row.id,
+                    "name": row.name,
+                    "location": row.location,
+                    "shared_by": row.shared_by_name or "ผู้ใช้",
+                    "created_at": row.created_at.isoformat() if row.created_at else None,
+                }
+                for row in rows
+            ]
+        }
+    }
+
+
+@router.post("/shares/{share_id}/accept", response_model=dict)
+async def accept_camera_share(
+    share_id: int, request: Request, current_user: CameraUserDep, db: DbDep
+):
+    """Turn a pending share into a working camera for this account."""
+    result = await db.execute(
+        select(UserCamera).where(
+            UserCamera.id == share_id,
+            UserCamera.user_id == current_user.id,
+            UserCamera.status == "pending",
+        )
+    )
+    share = result.scalar_one_or_none()
+    if share is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบคำขอแชร์นี้"
+        )
+
+    rtsp_url = decrypt_secret(share.rtsp_url_encrypted)
+    if not rtsp_url:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="ไม่สามารถถอดรหัสการเชื่อมต่อกล้องได้ กรุณาปฏิเสธแล้วขอใหม่",
+        )
+
+    share.status = "active"
+    await AuditService(db).log_action(
+        action="ACCEPT_CAMERA_SHARE",
+        user_id=current_user.id,
+        details=f"รับกล้องที่แชร์ให้ id={share.id} \"{share.name}\"",
+        ip_address=get_real_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
+    )
+    await db.commit()
+    await db.refresh(share)
+
+    # Provision after the row is usable: a MediaMTX hiccup leaves an active
+    # camera the page can wake later instead of a share that never accepts.
+    ready = await sync_mediamtx_path(share.stream_key, rtsp_url)
+    return {
+        "message": f"รับกล้อง \"{share.name}\" เรียบร้อย",
+        "data": {"camera": _to_response(share, mediamtx_ready=ready)},
+    }
+
+
+@router.delete("/shares/{share_id}", response_model=dict)
+async def decline_camera_share(
+    share_id: int, request: Request, current_user: CameraUserDep, db: DbDep
+):
+    """Discard a share this account does not want."""
+    result = await db.execute(
+        select(UserCamera).where(
+            UserCamera.id == share_id,
+            UserCamera.user_id == current_user.id,
+            UserCamera.status == "pending",
+        )
+    )
+    share = result.scalar_one_or_none()
+    if share is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบคำขอแชร์นี้"
+        )
+
+    await AuditService(db).log_action(
+        action="DECLINE_CAMERA_SHARE",
+        user_id=current_user.id,
+        details=f"ปฏิเสธคำขอแชร์กล้อง id={share.id} \"{share.name}\"",
+        ip_address=get_real_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
+    )
+    await db.delete(share)
+    await db.commit()
+    return {"message": "ปฏิเสธคำขอแชร์แล้ว"}
 
 
 @router.delete("/{camera_id}", response_model=dict)
@@ -340,6 +515,7 @@ async def delete_camera(
         select(UserCamera).where(
             UserCamera.id == camera_id,
             UserCamera.user_id == current_user.id,
+            UserCamera.status == "active",
         )
     )
     camera = result.scalar_one_or_none()

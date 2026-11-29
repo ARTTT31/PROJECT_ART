@@ -47,6 +47,8 @@ export interface CameraStreamConfig {
   managedId?: number;
   maskedHost?: string;
   codec?: string | null;
+  /** Set when another account shared this camera: view only. */
+  sharedBy?: string;
 }
 
 /** Widget configuration stored in localStorage and synced to backend */

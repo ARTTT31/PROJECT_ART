@@ -34,6 +34,8 @@ export interface CameraPickerItem {
   selected: boolean;
   /** A saved RTSP camera: it has credentials, so it can be copied to another account. */
   canShare?: boolean;
+  /** Another account shared this camera; it is view only and shows general info. */
+  sharedBy?: string;
 }
 
 interface CameraPickerProps {
@@ -170,13 +172,15 @@ function SortableCameraCard({
             </span>
           </span>
           <span className="mt-0.5 block truncate text-[11px] text-[var(--ink-muted)]">
-            {item.statusText}
-            {item.location ? ` · ${item.location}` : ''}
+            {item.sharedBy
+              ? tr('แชร์โดย {name}', 'Shared by {name}', { name: item.sharedBy })
+              : item.statusText}
+            {!item.sharedBy && item.location ? ` · ${item.location}` : ''}
           </span>
         </span>
       </button>
       <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
-        {item.canShare && onShare && (
+        {item.canShare && !item.sharedBy && onShare && (
           <button
             type="button"
             onClick={(event) => {
@@ -191,17 +195,19 @@ function SortableCameraCard({
             <Share2 size={12} aria-hidden="true" />
           </button>
         )}
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            onEdit(item.id);
-          }}
-          className="rounded-apple-md p-1.5 text-[var(--ink-faint)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-          aria-label={tr('แก้ไข {name}', 'Edit {name}', { name: item.name })}
-        >
-          <Pencil size={12} aria-hidden="true" />
-        </button>
+        {!item.sharedBy && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onEdit(item.id);
+            }}
+            className="rounded-apple-md p-1.5 text-[var(--ink-faint)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            aria-label={tr('แก้ไข {name}', 'Edit {name}', { name: item.name })}
+          >
+            <Pencil size={12} aria-hidden="true" />
+          </button>
+        )}
         <button
           type="button"
           onClick={(event) => {

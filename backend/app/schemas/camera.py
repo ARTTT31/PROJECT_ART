@@ -77,3 +77,6 @@ class UserCameraResponse(BaseModel):
     resolution: str | None = None
     fps: int | None = None
     mediamtx_ready: bool = False
+    # Set when another account shared this camera: the UI shows the general
+    # details only and hides the edit/share actions.
+    shared_by: str | None = None

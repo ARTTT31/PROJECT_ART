@@ -3,9 +3,14 @@
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from sqlalchemy import select
+
 from app.core.config import settings
+from app.core.secret_box import encrypt_secret
 from app.core.url_safety import UnsafeURLError, ensure_public_rtsp_url
 from app.main import app
+from app.models.notification_log import NotificationLog
+from app.models.user_camera import UserCamera
 from app.services.cctv_service import RtspProbeResult, build_rtsp_url, mask_rtsp_host
 from tests.conftest import TEST_USER_EMAIL, TEST_USER_PASSWORD, _login, seed_account
 
@@ -148,9 +153,12 @@ async def test_probe_reports_h265_warning(client, db_session, monkeypatch) -> No
 
 
 @pytest.mark.asyncio
-async def test_share_camera_copies_connection_to_recipient(client, db_session, monkeypatch) -> None:
+async def test_share_waits_for_acceptance_then_becomes_a_view_only_camera(
+    client, db_session, monkeypatch
+) -> None:
     owner = await seed_account(db_session, email=TEST_USER_EMAIL)
     friend = await seed_account(db_session, email="friend@example.com")
+    await seed_account(db_session, email="third@example.com")
 
     monkeypatch.setattr(settings, "CCTV_MEDIAMTX_URL", "https://cctv.example.com")
     monkeypatch.setattr(settings, "CCTV_CONTROL_SECRET", "top-secret-control")
@@ -201,23 +209,67 @@ async def test_share_camera_copies_connection_to_recipient(client, db_session, m
         json={"email": " Friend@Example.com "},
     )
     assert shared.status_code == 200, shared.text
-    assert shared.json()["data"]["email"] == friend.email
+    assert shared.json()["data"]["share_id"]
+    # The sender picked a username; the recipient's email is never echoed back.
+    assert friend.email not in shared.text
     assert "secret" not in shared.text
-    assert len(synced) == 2
+    # Only the owner's camera is provisioned until the recipient accepts.
+    assert len(synced) == 1
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="https://testserver.local") as client_b:
         await _login(client_b, friend.email, TEST_USER_PASSWORD)
+        # Nothing is on the wall before the recipient says yes.
+        assert (await client_b.get("/api/v1/cameras")).json()["data"]["cameras"] == []
+        invites = (await client_b.get("/api/v1/cameras/shares")).json()["data"]["shares"]
+        assert [invite["name"] for invite in invites] == ["หน้าร้าน"]
+        assert invites[0]["shared_by"] == "Test User"
+        share_id = invites[0]["id"]
+        # A pending row cannot be activated like a camera.
+        assert (await client_b.post(f"/api/v1/cameras/{share_id}/activate")).status_code == 404
+
+        accepted = await client_b.post(f"/api/v1/cameras/shares/{share_id}/accept")
+        assert accepted.status_code == 200, accepted.text
+        camera = accepted.json()["data"]["camera"]
+        assert camera["shared_by"] == "Test User"
+        assert camera["id"] != created["id"]
+        assert camera["stream_key"] != created["stream_key"]
+        assert len(synced) == 2
+
+        # The offer leaves an in-app notification and an audit trail.
+        notice = (
+            await db_session.execute(
+                select(NotificationLog).where(NotificationLog.user_id == friend.id)
+            )
+        ).scalars().all()
+        assert [row.title for row in notice] == ["มีคำขอแชร์กล้อง"]
+
         listed = (await client_b.get("/api/v1/cameras")).json()["data"]["cameras"]
-        assert len(listed) == 1
-        assert listed[0]["name"] == "หน้าร้าน"
-        assert listed[0]["id"] != created["id"]
-        assert listed[0]["stream_key"] != created["stream_key"]
-        # The copied row holds a decryptable connection of its own.
-        assert (await client_b.post(f"/api/v1/cameras/{listed[0]['id']}/activate")).status_code == 200
+        assert [cam["name"] for cam in listed] == ["หน้าร้าน"]
+        assert (await client_b.get("/api/v1/cameras/shares")).json()["data"]["shares"] == []
+        # The copy holds a decryptable connection of its own.
+        assert (await client_b.post(f"/api/v1/cameras/{camera['id']}/activate")).status_code == 200
+        # A camera received from someone else cannot be passed on.
+        again = await client_b.post(
+            f"/api/v1/cameras/{camera['id']}/share", json={"email": "third@example.com"}
+        )
+        assert again.status_code == 400
 
     # The owner keeps the original.
     owner_list = (await client.get("/api/v1/cameras")).json()["data"]["cameras"]
     assert [cam["id"] for cam in owner_list] == [created["id"]]
+
+    # Declining removes the offer without leaving a camera behind.
+    second = await client.post(
+        f"/api/v1/cameras/{created['id']}/share", json={"email": friend.email}
+    )
+    assert second.status_code == 200, second.text
+    second_id = second.json()["data"]["share_id"]
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="https://testserver.local") as client_c:
+        await _login(client_c, friend.email, TEST_USER_PASSWORD)
+        assert (await client_c.delete(f"/api/v1/cameras/shares/{second_id}")).status_code == 200
+        assert (await client_c.get("/api/v1/cameras/shares")).json()["data"]["shares"] == []
+        names = (await client_c.get("/api/v1/cameras")).json()["data"]["cameras"]
+        assert [cam["name"] for cam in names] == ["หน้าร้าน"]
 
 
 @pytest.mark.asyncio
@@ -227,6 +279,18 @@ async def test_share_targets_lists_accounts_without_exposing_email(client, db_se
         db_session, email="friend@example.com", name="เพื่อนสนิท", username="frienduser"
     )
     await seed_account(db_session, email="gone@example.com", is_active=False)
+    # Browsing the directory now requires a camera of your own.
+    db_session.add(
+        UserCamera(
+            user_id=owner.id,
+            stream_key="cam_seed",
+            name="seed",
+            rtsp_url_encrypted=encrypt_secret("rtsp://203.0.113.10:554/stream2"),
+            masked_host="203.0.113.10:554/stream2",
+            status="active",
+        )
+    )
+    await db_session.commit()
 
     await _login(client, owner.email, TEST_USER_PASSWORD)
 
@@ -246,6 +310,23 @@ async def test_share_targets_lists_accounts_without_exposing_email(client, db_se
 
     missing = await client.get("/api/v1/cameras/share-targets?q=nobody-here")
     assert missing.json()["data"]["users"] == []
+
+    # Email is no longer a search key: it must not confirm an account exists.
+    by_email = await client.get("/api/v1/cameras/share-targets?q=friend@example.com")
+    assert by_email.json()["data"]["users"] == []
+    # One letter would let a caller walk the whole directory.
+    assert (await client.get("/api/v1/cameras/share-targets?q=f")).json()["data"]["users"] == []
+
+
+@pytest.mark.asyncio
+async def test_share_targets_require_owning_a_camera(client, db_session) -> None:
+    await seed_account(db_session, email=TEST_USER_EMAIL)
+    await seed_account(db_session, email="friend@example.com")
+    await _login(client, TEST_USER_EMAIL, TEST_USER_PASSWORD)
+
+    res = await client.get("/api/v1/cameras/share-targets")
+    assert res.status_code == 403
+    assert "กล้อง" in res.json()["detail"]
 
 
 @pytest.mark.asyncio
@@ -299,4 +380,6 @@ async def test_share_uses_user_id_so_a_username_only_account_can_receive(
     rows = (
         await db_session.execute(select(UserCamera).where(UserCamera.user_id == friend.id))
     ).scalars().all()
-    assert [row.name for row in rows] == ["หน้าบ้าน"]
+    assert [(row.name, row.status, row.shared_by_name) for row in rows] == [
+        ("หน้าบ้าน", "pending", "Test User")
+    ]

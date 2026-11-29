@@ -1,15 +1,20 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import CameraPage from './page';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
+import { showToast } from '@/utils/sweetalert';
 
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 1, name: 'สมชาย' }, updateUser: vi.fn() }),
 }));
 
 vi.mock('@/lib/i18n/I18nProvider', () => ({
-  useI18n: () => ({ tr: (th: string) => th, t: (key: string) => key }),
+  useI18n: () => ({
+    tr: (th: string, _en?: string, vars?: Record<string, string | number>) =>
+      th.replace(/\{(\w+)\}/g, (match, key: string) => String(vars?.[key] ?? match)),
+    t: (key: string) => key,
+  }),
 }));
 
 vi.mock('@/components/Auth/PageAccessGuard', () => ({
@@ -45,11 +50,17 @@ vi.mock('@/lib/api/fetchWithAuth', () => ({ fetchWithAuth: vi.fn() }));
 
 beforeEach(() => {
   window.localStorage.clear();
-  vi.mocked(fetchWithAuth).mockResolvedValue({
-    ok: true,
-    status: 200,
-    json: async () => ({ data: { cameras: [] } }),
-  } as unknown as Response);
+  vi.mocked(fetchWithAuth).mockImplementation(async (input) => {
+    const url = String(input);
+    const body = url.includes('/api/v1/cameras/shares')
+      ? { data: { shares: [] } }
+      : { data: { cameras: [] } };
+    return {
+      ok: true,
+      status: 200,
+      json: async () => body,
+    } as unknown as Response;
+  });
 });
 
 describe('/camera', () => {
@@ -66,5 +77,64 @@ describe('/camera', () => {
 
     await screen.findByText('ยังไม่มีกล้องในบัญชีนี้');
     expect(fetchWithAuth).toHaveBeenCalledWith('/api/v1/cameras');
+  });
+
+  it('shows a pending share and accepts it', async () => {
+    vi.mocked(fetchWithAuth).mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === '/api/v1/cameras/shares') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: {
+              shares: [
+                { id: 9, name: 'กล้องหน้าโรงงาน', location: 'ประตู 1', shared_by: 'สมหญิง' },
+              ],
+            },
+          }),
+        } as unknown as Response;
+      }
+      if (url === '/api/v1/cameras/shares/9/accept') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            message: 'รับกล้องเรียบร้อย',
+            data: {
+              camera: {
+                id: 31,
+                stream_key: 'cam_shared',
+                name: 'กล้องหน้าโรงงาน',
+                location: 'ประตู 1',
+                preset: 'custom',
+                masked_host: '203.0.113.9:554/stream2',
+                hls_url: 'https://cctv.example.com/cam_shared/index.m3u8',
+                shared_by: 'สมหญิง',
+              },
+            },
+          }),
+        } as unknown as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { cameras: [] } }),
+      } as unknown as Response;
+    });
+
+    render(<CameraPage />);
+
+    expect(await screen.findByText('กล้องหน้าโรงงาน')).toBeDefined();
+    expect(screen.getByText(/แชร์โดย/).textContent).toContain('สมหญิง');
+    fireEvent.click(screen.getByRole('button', { name: 'รับกล้อง' }));
+
+    expect(fetchWithAuth).toHaveBeenCalledWith('/api/v1/cameras/shares/9/accept', {
+      method: 'POST',
+    });
+    await waitFor(() =>
+      expect(vi.mocked(showToast)).toHaveBeenCalledWith('รับกล้องเรียบร้อย', 'success'),
+    );
+    expect(screen.queryByText('กล้องหน้าโรงงาน')).toBeNull();
   });
 });
