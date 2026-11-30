@@ -1105,7 +1105,7 @@ export default function CameraPage() {
           <div className="flex flex-col gap-5">
             {/* ── Camera wall ──────────────────────────────────────────────
               The first picture starts on its own: no "play stream" step. */}
-            <section className="mx-auto w-full max-w-5xl">
+            <section className="w-full">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <SegmentedControl
@@ -1250,7 +1250,7 @@ export default function CameraPage() {
             </section>
 
             {/* Camera List Sidebar */}
-            <div className="mx-auto w-full max-w-5xl">
+            <div className="w-full">
               <div className="rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-5">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--ink)]">
