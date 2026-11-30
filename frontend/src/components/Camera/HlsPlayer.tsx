@@ -158,10 +158,10 @@ export default function HlsPlayer({
         hls = new HlsCtor({
           lowLatencyMode: true,
           enableWorker: true,
-          // Four tiles must not mean four full-resolution streams: in a small
-          // tile hls.js picks the smallest rendition that still fills it and
-          // keeps only a few seconds of buffer. The focused tile stays uncapped,
-          // which is where the extra sharpness is actually visible.
+          // A grid tile must not pull a rendition larger than the box it is
+          // drawn in: hls.js picks the smallest rendition that still fills it,
+          // and the "sharp" switch turns that cap off. One camera plays at full
+          // resolution by default, so the cap never applies in 1-up.
           capLevelToPlayerSize: compact && !sharp,
           // Start the ABR high instead of crawling up from the worst rendition:
           // the focused tile is sharp from the first seconds, and the size cap

@@ -1119,17 +1119,21 @@ export default function CameraPage() {
                       { value: '4', label: tr('4 กล้อง', '4 cams') },
                     ]}
                   />
-                  {/* Only meaningful when the stream offers more than one rendition, so the
-                      switch is absent in 1-up (never capped) and says why it is off when there
-                      is nothing to trade. */}
-                  {viewCount > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => setSharp((value) => !value)}
-                      aria-pressed={sharp}
-                      disabled={singleRendition}
-                      title={
-                        singleRendition
+                  {/* Only the grid tiles are capped to their box, so the switch has
+                      nothing to trade in 1-up (it stays visible but explains that),
+                      and says the same when the manifest offers one rendition. */}
+                  <button
+                    type="button"
+                    onClick={() => setSharp((value) => !value)}
+                    aria-pressed={sharp}
+                    disabled={viewCount === 1 || singleRendition}
+                    title={
+                      viewCount === 1
+                        ? tr(
+                            '1 กล้องเล่นที่ความละเอียดเต็มอยู่แล้ว ปุ่มนี้ใช้ในโหมด 2/4 กล้อง',
+                            'One camera already plays at full resolution; this switch applies in the 2 and 4 camera views',
+                          )
+                        : singleRendition
                           ? tr(
                               'สตรีมนี้ส่งความละเอียดระดับเดียว จึงไม่มีระดับให้สลับ',
                               'This stream publishes a single rendition, so there is nothing to switch',
@@ -1138,18 +1142,17 @@ export default function CameraPage() {
                               'ปิดการลดความละเอียดตามขนาดช่อง เพื่อภาพที่คมที่สุด (ใช้เน็ตมากขึ้น)',
                               'Keep the full resolution instead of matching the tile size (uses more bandwidth)',
                             )
-                      }
-                      className={[
-                        'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-                        sharp && !singleRendition
-                          ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-ring)]'
-                          : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)] hover:text-[var(--ink)]',
-                      ].join(' ')}
-                    >
-                      <Sparkles size={12} aria-hidden="true" />
-                      {tr('ชัดสุด', 'Sharp')}
-                    </button>
-                  )}
+                    }
+                    className={[
+                      'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+                      sharp && viewCount > 1 && !singleRendition
+                        ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-ring)]'
+                        : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)] hover:text-[var(--ink)]',
+                    ].join(' ')}
+                  >
+                    <Sparkles size={12} aria-hidden="true" />
+                    {tr('ชัดสุด', 'Sharp')}
+                  </button>
                 </div>
                 <button
                   type="button"
@@ -1181,7 +1184,13 @@ export default function CameraPage() {
                       className={[
                         isFullscreen
                           ? 'relative h-full w-full overflow-hidden bg-black'
-                          : 'relative aspect-video overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-black',
+                          : viewCount === 1
+                            ? // One picture is as wide as the page, so on a laptop it would
+                              // be taller than the window. Cap the height at what is left
+                              // below the header and keep 16:9 by capping the width too;
+                              // the frame then centres instead of overflowing.
+                              'relative mx-auto aspect-video max-h-[calc(100dvh-16rem)] w-full max-w-[calc((100dvh-16rem)*16/9)] overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-black'
+                            : 'relative aspect-video overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-black',
                         !isFullscreen && viewCount > 1 && activeCamera?.id === cam.id
                           ? 'ring-2 ring-[var(--accent)]'
                           : '',
