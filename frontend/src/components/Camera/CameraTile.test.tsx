@@ -15,6 +15,9 @@ import type { CameraStreamConfig } from '@/types';
 interface PlayerProps {
   src: string;
   enabled: boolean;
+  sharp?: boolean;
+  fit?: 'fit' | 'fill';
+  zoomed?: boolean;
   onStateChange?: (state: HlsPlayerState) => void;
 }
 
@@ -75,5 +78,24 @@ describe('CameraTile → HlsPlayer', () => {
     render(<CameraTile camera={CAMERA} playing refreshKey={0} />);
 
     expect(lastPlayer()?.src).toBe('https://camera.example:8888/stream2/index.m3u8');
+  });
+
+  it('keeps the selected compact camera at uncapped quality', () => {
+    render(<CameraTile camera={CAMERA} playing refreshKey={0} compact focused />);
+
+    expect(lastPlayer()?.sharp).toBe(true);
+  });
+
+  it('keeps an unselected compact camera size-capped by default', () => {
+    render(<CameraTile camera={CAMERA} playing refreshKey={0} compact focused={false} />);
+
+    expect(lastPlayer()?.sharp).toBe(false);
+  });
+
+  it('passes the selected framing and zoom state to HLS media', () => {
+    render(<CameraTile camera={CAMERA} playing refreshKey={0} fit="fill" zoomed />);
+
+    expect(lastPlayer()?.fit).toBe('fill');
+    expect(lastPlayer()?.zoomed).toBe(true);
   });
 });

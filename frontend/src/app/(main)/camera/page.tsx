@@ -21,14 +21,21 @@ import {
   Wifi,
   AlertTriangle,
   Loader2,
+  LayoutGrid,
+  Scan,
   Share2,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import Select from '@/components/ui/Select';
 import { PageHeader } from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import HlsPlayer, { type HlsPlayerState } from '@/components/Camera/HlsPlayer';
+import HlsPlayer, {
+  type CameraFrameMode,
+  type HlsPlayerState,
+} from '@/components/Camera/HlsPlayer';
 import CameraTile from '@/components/Camera/CameraTile';
 import CameraPicker, { type CameraPickerItem } from '@/components/Camera/CameraPicker';
 import CameraShareDialog from '@/components/Camera/CameraShareDialog';
@@ -179,6 +186,8 @@ export default function CameraPage() {
   const [sharp, setSharp] = useState(() => readViewPrefs().sharp);
   // Renditions per camera, reported by the player once its manifest is parsed.
   const [levelCounts, setLevelCounts] = useState<Record<string, number>>({});
+  const [cameraFrames, setCameraFrames] = useState<Record<string, CameraFrameMode>>({});
+  const [zoomedCameraIds, setZoomedCameraIds] = useState<string[]>([]);
   const activatedPaths = useRef<Set<string>>(new Set());
 
   // Modal State
@@ -431,6 +440,19 @@ export default function CameraPage() {
     },
     [pausedIds, wakeManagedPath],
   );
+
+  const toggleCameraFrame = useCallback((cameraId: string) => {
+    setCameraFrames((prev) => ({
+      ...prev,
+      [cameraId]: prev[cameraId] === 'fill' ? 'fit' : 'fill',
+    }));
+  }, []);
+
+  const toggleCameraZoom = useCallback((cameraId: string) => {
+    setZoomedCameraIds((prev) =>
+      prev.includes(cameraId) ? prev.filter((id) => id !== cameraId) : [...prev, cameraId],
+    );
+  }, []);
 
   /** Free a grid slot without putting another camera in it. */
   const removeFromWall = useCallback(
@@ -934,6 +956,16 @@ export default function CameraPage() {
     { length: viewCount },
     (_, index) => wallCameras[index] ?? null,
   );
+  // A four-up wall is too dense to inspect on a phone. The selected wall
+  // camera spans the mobile grid, while its three neighbours remain visible as
+  // thumbnails. At `sm` the order/span modifiers reset to the existing 2×2
+  // wall, so desktop monitoring keeps its full overview.
+  const focusedWallCameraId =
+    viewCount > 1
+      ? (wallCameras.find((cam) => cam.id === activeCameraId)?.id ?? wallCameras[0]?.id)
+      : undefined;
+  const activeCameraFrame = activeCamera ? (cameraFrames[activeCamera.id] ?? 'fit') : 'fit';
+  const activeCameraZoomed = Boolean(activeCamera && zoomedCameraIds.includes(activeCamera.id));
   const pickerItems: CameraPickerItem[] = streams.map((cam) => {
     const hlsState = cam.streamType === 'hls' ? hlsStates[cam.id] : undefined;
     const paused = pausedIds.includes(cam.id);
@@ -1174,7 +1206,13 @@ export default function CameraPage() {
                 className={
                   isFullscreen
                     ? 'grid h-screen w-screen grid-cols-1 bg-black'
-                    : `grid gap-2 ${viewCount === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`
+                    : `grid gap-2 ${
+                        viewCount === 1
+                          ? 'grid-cols-1'
+                          : viewCount === 4
+                            ? 'grid-cols-3 sm:grid-cols-2'
+                            : 'grid-cols-1 sm:grid-cols-2'
+                      }`
                 }
               >
                 {slots.map((cam, index) =>
@@ -1190,7 +1228,14 @@ export default function CameraPage() {
                               // below the header and keep 16:9 by capping the width too;
                               // the frame then centres instead of overflowing.
                               'relative mx-auto aspect-video max-h-[calc(100dvh-16rem)] w-full max-w-[calc((100dvh-16rem)*16/9)] overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-black'
-                            : 'relative aspect-video overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-black',
+                            : [
+                                'relative aspect-video overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-black',
+                                viewCount === 4 && cam.id === focusedWallCameraId
+                                  ? 'order-first col-span-3 sm:order-none sm:col-span-1'
+                                  : viewCount === 4
+                                    ? 'order-last col-span-1 sm:order-none'
+                                    : '',
+                              ].join(' '),
                         !isFullscreen && viewCount > 1 && activeCamera?.id === cam.id
                           ? 'ring-2 ring-[var(--accent)]'
                           : '',
@@ -1202,6 +1247,10 @@ export default function CameraPage() {
                         refreshKey={streamRefreshKeys[cam.id] ?? 0}
                         compact={viewCount > 1}
                         sharp={sharp}
+                        focused={cam.id === focusedWallCameraId}
+                        fit={cameraFrames[cam.id] ?? 'fit'}
+                        zoomed={zoomedCameraIds.includes(cam.id)}
+                        onZoomToggle={() => toggleCameraZoom(cam.id)}
                         onHlsState={handleHlsState}
                         onOffline={markOffline}
                         onLevels={handleLevels}
@@ -1248,13 +1297,108 @@ export default function CameraPage() {
                   ) : (
                     <div
                       key={`empty-slot-${index}`}
-                      className="flex aspect-video flex-col items-center justify-center gap-1 rounded-apple-lg border border-dashed border-[var(--hairline)] bg-[var(--surface)] px-4 text-center text-[12px] font-medium text-[var(--ink-tertiary)]"
+                      className={[
+                        'flex aspect-video flex-col items-center justify-center gap-1 rounded-apple-lg border border-dashed border-[var(--hairline)] bg-[var(--surface)] px-4 text-center text-[12px] font-medium text-[var(--ink-tertiary)]',
+                        viewCount === 4 ? 'order-last col-span-1 sm:order-none' : '',
+                      ].join(' ')}
                     >
                       <Camera size={18} aria-hidden="true" />
                       {tr('ช่องว่าง — แตะกล้องด้านล่างเพื่อเพิ่ม', 'Empty slot — tap a camera below')}
                     </div>
                   ),
                 )}
+              </div>
+              <div
+                className="mt-2 grid grid-cols-3 gap-2 sm:hidden"
+                aria-label={tr('แถบควบคุมกล้องที่เลือก', 'Selected camera controls')}
+              >
+                <button
+                  type="button"
+                  onClick={() => applyViewCount(viewCount === 1 ? 2 : viewCount === 2 ? 4 : 1)}
+                  className="inline-flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-apple-md bg-[var(--surface-grouped)] px-2 text-[11px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95]"
+                  aria-label={tr('เปลี่ยนจำนวนกล้องที่แสดง', 'Change camera view')}
+                >
+                  <LayoutGrid size={18} aria-hidden="true" />
+                  {tr('{count} กล้อง', '{count} cams', { count: viewCount })}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => activeCamera && toggleStream(activeCamera.id)}
+                  disabled={!activeCamera || activeCamera.streamType !== 'hls'}
+                  className="inline-flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-apple-md bg-[var(--surface-grouped)] px-2 text-[11px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label={
+                    activeCamera && isPlaying(activeCamera.id)
+                      ? tr('หยุดสตรีม', 'Pause stream')
+                      : tr('เล่นสตรีม', 'Resume stream')
+                  }
+                >
+                  {activeCamera && isPlaying(activeCamera.id) ? (
+                    <Pause size={18} aria-hidden="true" />
+                  ) : (
+                    <Play size={18} aria-hidden="true" />
+                  )}
+                  {tr('เล่น', 'Play')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!activeCamera) return;
+                    refreshCamera(activeCamera.id);
+                    wakeManagedPath(activeCamera.id);
+                  }}
+                  disabled={!activeCamera || refreshing}
+                  className="inline-flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-apple-md bg-[var(--surface-grouped)] px-2 text-[11px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label={tr('รีเฟรชกล้องที่เลือก', 'Refresh selected camera')}
+                >
+                  <RefreshCw size={18} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
+                  {tr('รีเฟรช', 'Refresh')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => activeCamera && toggleCameraFrame(activeCamera.id)}
+                  disabled={!activeCamera}
+                  aria-pressed={activeCameraFrame === 'fill'}
+                  className="inline-flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-apple-md bg-[var(--surface-grouped)] px-2 text-[11px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label={
+                    activeCameraFrame === 'fit'
+                      ? tr('เติมภาพให้เต็มกรอบ', 'Fill picture')
+                      : tr('แสดงภาพเต็ม', 'Fit picture')
+                  }
+                >
+                  <Scan size={18} aria-hidden="true" />
+                  {activeCameraFrame === 'fit' ? tr('เต็มกรอบ', 'Fill') : tr('เต็มภาพ', 'Fit')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => activeCamera && toggleCameraZoom(activeCamera.id)}
+                  disabled={!activeCamera}
+                  aria-pressed={activeCameraZoomed}
+                  className="inline-flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-apple-md bg-[var(--surface-grouped)] px-2 text-[11px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label={activeCameraZoomed ? tr('ซูมออก', 'Zoom out') : tr('ซูมเข้า', 'Zoom in')}
+                >
+                  {activeCameraZoomed ? (
+                    <ZoomOut size={18} aria-hidden="true" />
+                  ) : (
+                    <ZoomIn size={18} aria-hidden="true" />
+                  )}
+                  {activeCameraZoomed ? tr('ซูมออก', 'Zoom out') : tr('ซูม', 'Zoom')}
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  disabled={viewCount !== 1}
+                  className="inline-flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-apple-md bg-[var(--surface-grouped)] px-2 text-[11px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label={
+                    isFullscreen ? tr('ย่อหน้าจอ', 'Exit full screen') : tr('ขยายเต็มจอ', 'Full screen')
+                  }
+                >
+                  {isFullscreen ? (
+                    <Minimize2 size={18} aria-hidden="true" />
+                  ) : (
+                    <Maximize2 size={18} aria-hidden="true" />
+                  )}
+                  {tr('เต็มจอ', 'Full')}
+                </button>
               </div>
             </section>
 

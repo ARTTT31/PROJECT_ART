@@ -6,6 +6,7 @@ import type Hls from 'hls.js';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 
 export type HlsPlayerState = 'idle' | 'waking' | 'connecting' | 'playing' | 'error' | 'paused';
+export type CameraFrameMode = 'fit' | 'fill';
 
 interface HlsPlayerProps {
   /** MediaMTX HLS manifest, e.g. https://host/camera/index.m3u8 */
@@ -19,6 +20,12 @@ interface HlsPlayerProps {
   compact?: boolean;
   /** Keep the full resolution even in a small tile — sharper, more bandwidth. */
   sharp?: boolean;
+  /** Preserve the full picture or crop its edges to fill the tile. */
+  fit?: CameraFrameMode;
+  /** Enlarges the media inside its clipped tile. */
+  zoomed?: boolean;
+  /** Bounded translation supplied by the tile's drag gesture. */
+  mediaTransform?: string;
   onStateChange?: (state: HlsPlayerState) => void;
   onStatusChange?: (status: 'online' | 'offline') => void;
   /** How many renditions the manifest offers (1 = nothing left to trade for). */
@@ -51,6 +58,9 @@ export default function HlsPlayer({
   poster,
   compact = false,
   sharp = false,
+  fit = 'fit',
+  zoomed = false,
+  mediaTransform,
   onStateChange,
   onStatusChange,
   onLevels,
@@ -241,7 +251,10 @@ export default function HlsPlayer({
     <div className="relative h-full w-full bg-black">
       <video
         ref={videoRef}
-        className="h-full w-full object-contain"
+        className={`h-full w-full ${fit === 'fill' ? 'object-cover' : 'object-contain'} ${
+          zoomed ? 'transition-transform duration-apple-2 ease-apple' : ''
+        }`}
+        style={{ transform: mediaTransform }}
         muted
         playsInline
         autoPlay

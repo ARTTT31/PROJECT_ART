@@ -5,6 +5,17 @@ import CameraPage from './page';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { showToast } from '@/utils/sweetalert';
 
+interface MockCameraTileProps {
+  camera: { id: string; name: string };
+  compact?: boolean;
+  focused?: boolean;
+  fit?: 'fit' | 'fill';
+  zoomed?: boolean;
+  onFocus?: () => void;
+}
+
+const renderedTiles = vi.hoisted(() => ({ value: [] as MockCameraTileProps[] }));
+
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 1, name: 'สมชาย' }, updateUser: vi.fn() }),
 }));
@@ -31,7 +42,23 @@ vi.mock('@/components/ui/PageHeader', () => ({
 }));
 
 vi.mock('@/components/Camera/HlsPlayer', () => ({ default: () => null }));
-vi.mock('@/components/Camera/CameraTile', () => ({ default: () => null }));
+vi.mock('@/components/Camera/CameraTile', () => ({
+  default: (props: MockCameraTileProps) => {
+    renderedTiles.value.push(props);
+    return (
+      <button
+        type="button"
+        data-testid={`camera-tile-${props.camera.id}`}
+        data-compact={String(Boolean(props.compact))}
+        data-focused={String(Boolean(props.focused))}
+        data-fit={props.fit ?? 'fit'}
+        data-zoomed={String(Boolean(props.zoomed))}
+        aria-label={props.camera.name}
+        onClick={props.onFocus}
+      />
+    );
+  },
+}));
 vi.mock('@/components/Camera/CameraPicker', () => ({ default: () => null }));
 
 vi.mock('@/config/cctvStreams', () => ({ configuredCctvStreams: () => [] }));
@@ -50,6 +77,7 @@ vi.mock('@/lib/api/fetchWithAuth', () => ({ fetchWithAuth: vi.fn() }));
 
 beforeEach(() => {
   window.localStorage.clear();
+  renderedTiles.value = [];
   vi.mocked(fetchWithAuth).mockImplementation(async (input) => {
     const url = String(input);
     const body = url.includes('/api/v1/cameras/shares')
@@ -136,5 +164,139 @@ describe('/camera', () => {
       expect(vi.mocked(showToast)).toHaveBeenCalledWith('รับกล้องเรียบร้อย', 'success'),
     );
     expect(screen.queryByText('กล้องหน้าโรงงาน')).toBeNull();
+  });
+
+  it('promotes the selected camera without changing the four-camera wall', async () => {
+    vi.mocked(fetchWithAuth).mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === '/api/v1/cameras') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: {
+              cameras: [
+                {
+                  id: 1,
+                  stream_key: 'front',
+                  name: 'ประตูหน้า',
+                  location: 'ประตู',
+                  preset: 'tapo',
+                  masked_host: 'front',
+                  hls_url: 'https://camera.example/front/index.m3u8',
+                },
+                {
+                  id: 2,
+                  stream_key: 'back',
+                  name: 'ประตูหลัง',
+                  location: 'หลังอาคาร',
+                  preset: 'tapo',
+                  masked_host: 'back',
+                  hls_url: 'https://camera.example/back/index.m3u8',
+                },
+                {
+                  id: 3,
+                  stream_key: 'parking',
+                  name: 'ลานจอด',
+                  location: 'ลานจอด',
+                  preset: 'tapo',
+                  masked_host: 'parking',
+                  hls_url: 'https://camera.example/parking/index.m3u8',
+                },
+                {
+                  id: 4,
+                  stream_key: 'store',
+                  name: 'คลังสินค้า',
+                  location: 'คลัง',
+                  preset: 'tapo',
+                  masked_host: 'store',
+                  hls_url: 'https://camera.example/store/index.m3u8',
+                },
+              ],
+            },
+          }),
+        } as unknown as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { shares: [] } }),
+      } as unknown as Response;
+    });
+
+    render(<CameraPage />);
+
+    await screen.findByTestId('camera-tile-rtsp:1');
+    fireEvent.click(screen.getByRole('radio', { name: '4 กล้อง' }));
+
+    await waitFor(() => expect(screen.getAllByTestId(/camera-tile-rtsp:/)).toHaveLength(4));
+    expect(screen.getByTestId('camera-tile-rtsp:1')).toHaveAttribute('data-focused', 'true');
+    expect(screen.getByTestId('camera-tile-rtsp:2')).toHaveAttribute('data-focused', 'false');
+    expect(screen.getByTestId('camera-tile-rtsp:3')).toHaveAttribute('data-focused', 'false');
+    expect(screen.getByTestId('camera-tile-rtsp:4')).toHaveAttribute('data-focused', 'false');
+    expect(screen.getByTestId('camera-tile-rtsp:1').parentElement).toHaveClass('col-span-3');
+
+    fireEvent.click(screen.getByTestId('camera-tile-rtsp:3'));
+
+    expect(screen.getAllByTestId(/camera-tile-rtsp:/)).toHaveLength(4);
+    expect(screen.getByTestId('camera-tile-rtsp:3')).toHaveAttribute('data-focused', 'true');
+    expect(screen.getByTestId('camera-tile-rtsp:1')).toHaveAttribute('data-focused', 'false');
+    expect(screen.getByTestId('camera-tile-rtsp:3').parentElement).toHaveClass('col-span-3');
+  });
+
+  it('changes framing and zoom for only the active camera from the mobile dock', async () => {
+    vi.mocked(fetchWithAuth).mockImplementation(async (input) => {
+      if (String(input) === '/api/v1/cameras') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: {
+              cameras: [
+                {
+                  id: 1,
+                  stream_key: 'front',
+                  name: 'ประตูหน้า',
+                  location: 'ประตู',
+                  preset: 'tapo',
+                  masked_host: 'front',
+                  hls_url: 'https://camera.example/front/index.m3u8',
+                },
+                {
+                  id: 2,
+                  stream_key: 'back',
+                  name: 'ประตูหลัง',
+                  location: 'หลังอาคาร',
+                  preset: 'tapo',
+                  masked_host: 'back',
+                  hls_url: 'https://camera.example/back/index.m3u8',
+                },
+              ],
+            },
+          }),
+        } as unknown as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { shares: [] } }),
+      } as unknown as Response;
+    });
+
+    render(<CameraPage />);
+
+    await screen.findByTestId('camera-tile-rtsp:1');
+    fireEvent.click(screen.getByRole('button', { name: 'เติมภาพให้เต็มกรอบ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ซูมเข้า' }));
+
+    expect(screen.getByTestId('camera-tile-rtsp:1')).toHaveAttribute('data-fit', 'fill');
+    expect(screen.getByTestId('camera-tile-rtsp:1')).toHaveAttribute('data-zoomed', 'true');
+
+    fireEvent.click(screen.getByRole('radio', { name: '2 กล้อง' }));
+    await screen.findByTestId('camera-tile-rtsp:2');
+    fireEvent.click(screen.getByTestId('camera-tile-rtsp:2'));
+
+    expect(screen.getByTestId('camera-tile-rtsp:2')).toHaveAttribute('data-fit', 'fit');
+    expect(screen.getByTestId('camera-tile-rtsp:2')).toHaveAttribute('data-zoomed', 'false');
   });
 });

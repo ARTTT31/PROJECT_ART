@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   CameraOff,
@@ -12,7 +12,7 @@ import {
   Play,
   RefreshCw,
 } from 'lucide-react';
-import HlsPlayer, { type HlsPlayerState } from './HlsPlayer';
+import HlsPlayer, { type CameraFrameMode, type HlsPlayerState } from './HlsPlayer';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { normalizeHlsUrl } from '@/utils/cameraUrl';
 import type { CameraStreamConfig } from '@/types';
@@ -26,6 +26,13 @@ interface CameraTileProps {
   compact?: boolean;
   /** Ignore the per-level resolution cap — sharper, more bandwidth. */
   sharp?: boolean;
+  /** The selected camera keeps an uncapped rendition within a multi-camera wall. */
+  focused?: boolean;
+  /** Preserve the whole image or crop edges to fill the tile. */
+  fit?: CameraFrameMode;
+  /** Zoom the camera image to 2×; drag pans within the crop. */
+  zoomed?: boolean;
+  onZoomToggle?: () => void;
   onHlsState?: (cameraId: string, state: HlsPlayerState) => void;
   onOffline?: (cameraId: string) => void;
   /** Number of renditions the manifest offers, for the quality switch. */
@@ -56,6 +63,10 @@ export default function CameraTile({
   refreshKey,
   compact = false,
   sharp = false,
+  focused = false,
+  fit = 'fit',
+  zoomed = false,
+  onZoomToggle,
   onHlsState,
   onOffline,
   onLevels,
@@ -71,6 +82,9 @@ export default function CameraTile({
   const [snapshotTick, setSnapshotTick] = useState(0);
   const [failed, setFailed] = useState(false);
   const [hlsState, setHlsState] = useState<HlsPlayerState>('idle');
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const drag = useRef<{ pointerId: number; x: number; y: number; panX: number; panY: number } | null>(null);
+  const lastTouchTap = useRef<number>(0);
 
   // A snapshot camera refreshes on its own clock; the tile owns it so a wall of
   // four cameras does not need four timers in the page component.
@@ -80,6 +94,10 @@ export default function CameraTile({
     const timer = window.setInterval(() => setSnapshotTick((tick) => tick + 1), seconds * 1000);
     return () => window.clearInterval(timer);
   }, [camera.streamType, camera.refreshInterval, playing]);
+
+  useEffect(() => {
+    if (!zoomed) setPan({ x: 0, y: 0 });
+  }, [zoomed]);
 
   const goOffline = () => {
     setFailed(true);
@@ -112,10 +130,22 @@ export default function CameraTile({
           ? { text: 'LIVE', tone: 'live' as const }
           : { text: tr('หยุด', 'Paused'), tone: 'off' as const };
   const label = camera.name || tr('กล้อง', 'Camera');
+  const mediaTransform = zoomed ? `translate3d(${pan.x}px, ${pan.y}px, 0) scale(2)` : undefined;
+  const mediaClassName = `${fit === 'fill' ? 'object-cover' : 'object-contain'} ${
+    zoomed ? 'transition-transform duration-apple-2 ease-apple' : ''
+  }`;
+
+  const isControlTarget = (target: EventTarget | null) =>
+    target instanceof Element && Boolean(target.closest('button, a'));
+
+  const toggleZoomFromGesture = () => {
+    onZoomToggle?.();
+  };
 
   return (
     <div
       className={`group relative h-full w-full overflow-hidden bg-black ${compact ? 'rounded-apple-md' : ''}`}
+      style={{ touchAction: zoomed ? 'none' : undefined }}
       onClick={onFocus}
       role={onFocus ? 'button' : undefined}
       tabIndex={onFocus ? 0 : undefined}
@@ -125,6 +155,55 @@ export default function CameraTile({
           event.preventDefault();
           onFocus();
         }
+      }}
+      onDoubleClick={(event) => {
+        if (!isControlTarget(event.target)) toggleZoomFromGesture();
+      }}
+      onPointerDown={(event) => {
+        if (!zoomed || !event.isPrimary || isControlTarget(event.target)) return;
+        drag.current = {
+          pointerId: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+          panX: pan.x,
+          panY: pan.y,
+        };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        const current = drag.current;
+        if (!current || current.pointerId !== event.pointerId) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        const maxX = bounds.width / 4;
+        const maxY = bounds.height / 4;
+        setPan({
+          x: Math.max(-maxX, Math.min(maxX, current.panX + event.clientX - current.x)),
+          y: Math.max(-maxY, Math.min(maxY, current.panY + event.clientY - current.y)),
+        });
+      }}
+      onPointerUp={(event) => {
+        const current = drag.current;
+        if (current?.pointerId === event.pointerId) {
+          drag.current = null;
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+        if (
+          event.pointerType !== 'mouse' &&
+          !isControlTarget(event.target) &&
+          Math.abs(event.clientX - (current?.x ?? event.clientX)) < 8 &&
+          Math.abs(event.clientY - (current?.y ?? event.clientY)) < 8
+        ) {
+          const now = Date.now();
+          if (now - lastTouchTap.current < 300) {
+            lastTouchTap.current = 0;
+            toggleZoomFromGesture();
+          } else {
+            lastTouchTap.current = now;
+          }
+        }
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
       }}
     >
       {failed ? (
@@ -158,7 +237,10 @@ export default function CameraTile({
           refreshKey={refreshKey}
           label={label}
           compact={compact}
-          sharp={sharp}
+          sharp={sharp || focused}
+          fit={fit}
+          zoomed={zoomed}
+          mediaTransform={mediaTransform}
           onStateChange={(state) => {
             setHlsState(state);
             onHlsState?.(camera.id, state);
@@ -174,7 +256,8 @@ export default function CameraTile({
           key={snapshotTick}
           src={snapshotUrl}
           alt={label}
-          className="h-full w-full object-contain"
+          className={`h-full w-full ${mediaClassName}`}
+          style={{ transform: mediaTransform }}
           onError={goOffline}
         />
       ) : camera.streamType === 'mjpeg' && camera.url ? (
@@ -183,14 +266,16 @@ export default function CameraTile({
           key={`${camera.id}-${refreshKey}`}
           src={camera.url}
           alt={label}
-          className="h-full w-full object-contain"
+          className={`h-full w-full ${mediaClassName}`}
+          style={{ transform: mediaTransform }}
           onError={goOffline}
         />
       ) : camera.streamType === 'iframe' && camera.url ? (
         <iframe
           src={camera.url}
           title={label}
-          className="h-full w-full border-0"
+          className={`h-full w-full border-0 ${mediaClassName}`}
+          style={{ transform: mediaTransform }}
           allow="autoplay; fullscreen"
         />
       ) : (
