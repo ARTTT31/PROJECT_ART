@@ -6,7 +6,7 @@ to users who have configured external notifications (LINE, Telegram, Webhook).
 
 import json
 import logging
-from typing import Any, Dict
+from typing import Any, Awaitable, Callable, Dict, Optional
 import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -117,7 +117,9 @@ async def _dispatch_to_user(
 async def dispatch_event_notifications(
     db: AsyncSession,
     event_type: str,
-    message: str,
+    message: str = "",
+    *,
+    message_builder: Optional[Callable[[User], Awaitable[str]]] = None,
 ) -> int:
     """Deliver a scheduled event to every active account that wants it.
 
@@ -156,11 +158,15 @@ async def dispatch_event_notifications(
             if not events.get(event_type, True):
                 continue
 
+            user_message = (
+                await message_builder(user) if message_builder is not None else message
+            )
+
             if config:
-                external_sent += await _dispatch_to_user(client, config, event_type, message)
+                external_sent += await _dispatch_to_user(client, config, event_type, user_message)
 
             try:
-                await send_web_push_to_user(db, user, title, message, url)
+                await send_web_push_to_user(db, user, title, user_message, url)
             except Exception as exc:
                 logger.warning(
                     "Web push for %s failed for user %s: %s",
@@ -180,7 +186,7 @@ async def dispatch_event_notifications(
                 row = existing.scalar_one_or_none()
                 if row is not None:
                     row.title = title
-                    row.body = message
+                    row.body = user_message
                     row.occurred_at = now
                     row.read_at = None
                 else:
@@ -191,7 +197,7 @@ async def dispatch_event_notifications(
                             type=log_type,
                             level="info",
                             title=title,
-                            body=message,
+                            body=user_message,
                             occurred_at=now,
                         )
                     )

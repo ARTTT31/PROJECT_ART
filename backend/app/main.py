@@ -196,6 +196,12 @@ async def _notification_scheduler_loop(check_interval_seconds: int = 60) -> None
     Every window is claimed in the database before dispatch, so a restart or a
     second instance cannot send the same digest twice.
     """
+    from app.services.digest_service import (
+        build_daily_digest_context,
+        build_daily_summary_for_user,
+        build_market_summary_for_user,
+        build_market_summary_message,
+    )
     from app.services.notification_dispatcher import dispatch_event_notifications
     from app.services.scheduler_state import claim_slot
 
@@ -210,8 +216,13 @@ async def _notification_scheduler_loop(check_interval_seconds: int = 60) -> None
             if current_hour == 8:
                 async with SessionLocal() as db:
                     if await claim_slot(db, "daily_summary", f"{day}T{current_hour:02d}"):
+                        daily_ctx = await build_daily_digest_context(db)
                         await dispatch_event_notifications(
-                            db, "daily_summary", "☀️ สรุปภารกิจและรายงานประจำวันพร้อมแล้ว"
+                            db,
+                            "daily_summary",
+                            message_builder=lambda u: build_daily_summary_for_user(
+                                db, u, daily_ctx
+                            ),
                         )
 
             # 3. Fuel price change early warning, hourly during 17:00–17:59
@@ -226,8 +237,14 @@ async def _notification_scheduler_loop(check_interval_seconds: int = 60) -> None
             if current_hour == 17:
                 async with SessionLocal() as db:
                     if await claim_slot(db, "market_alert", f"{day}T{current_hour:02d}"):
+                        market_msg = await build_market_summary_message(db)
+                        quote_cache: dict = {}
                         await dispatch_event_notifications(
-                            db, "market_alert", "📈 สรุปภาพรวมตลาด SET และค่าเงินหลังปิดตลาด"
+                            db,
+                            "market_alert",
+                            message_builder=lambda u: build_market_summary_for_user(
+                                db, u, market_msg, quote_cache
+                            ),
                         )
         except asyncio.CancelledError:
             raise
