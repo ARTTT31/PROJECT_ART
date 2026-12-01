@@ -77,6 +77,18 @@ const BrandingContext = createContext<BrandingContextValue>({
   uploadWorkspaceLogo: async () => ({ success: false }),
 });
 
+/**
+ * The login/register pages have no session yet: calling the authenticated
+ * endpoints there only produces a 401 and an extra round-trip per visit.
+ */
+function hasLocalSession(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    localStorage.getItem('user') !== null ||
+    document.cookie.split('; ').some((cookie) => cookie.startsWith('user='))
+  );
+}
+
 /** Normalise an API payload into the context shape (missing fields → defaults). */
 function toBrandingInfo(data: Partial<BrandingInfo> | null | undefined): BrandingInfo {
   return {
@@ -193,17 +205,6 @@ export function BrandingProvider({
   }, []);
 
   useEffect(() => {
-    // The login/register pages have no session yet. Calling the authenticated
-    // endpoint there only produced a 401 in the console and an extra backend
-    // round-trip on every visit; wait for an actual local session instead.
-    const hasLocalSession = () => {
-      if (typeof window === 'undefined') return false;
-      return (
-        localStorage.getItem('user') !== null ||
-        document.cookie.split('; ').some((cookie) => cookie.startsWith('user='))
-      );
-    };
-
     if (hasLocalSession()) void refreshWorkspaceBranding();
 
     const handleAuthChange = () => {
@@ -217,6 +218,34 @@ export function BrandingProvider({
       window.removeEventListener('auth-logout', handleAuthChange);
     };
   }, [refreshWorkspaceBranding]);
+
+  /**
+   * An installed app is resumed from the home screen far more often than it is
+   * reloaded: the page keeps whatever branding it mounted with, so a logo or a
+   * name saved on another device never reached the phone until the app was
+   * killed. Re-read both branding sources when the app returns to the
+   * foreground (and after a bfcache restore, which skips mounting entirely).
+   * Throttled so flipping between tabs does not hammer the API.
+   */
+  const lastBrandingCheck = useRef(0);
+  useEffect(() => {
+    // The mount already fetched, so the first foreground return is not a miss.
+    lastBrandingCheck.current = Date.now();
+    const onResume = () => {
+      if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
+      if (Date.now() - lastBrandingCheck.current < 60_000) return;
+      lastBrandingCheck.current = Date.now();
+      void refreshBranding();
+      if (hasLocalSession()) void refreshWorkspaceBranding();
+    };
+
+    document.addEventListener('visibilitychange', onResume);
+    window.addEventListener('pageshow', onResume);
+    return () => {
+      document.removeEventListener('visibilitychange', onResume);
+      window.removeEventListener('pageshow', onResume);
+    };
+  }, [refreshBranding, refreshWorkspaceBranding]);
 
   useEffect(() => {
     // The browser tab and the iOS/Android install label are written by the

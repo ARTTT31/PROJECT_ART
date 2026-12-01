@@ -246,6 +246,11 @@ export default function Sidebar({
             height={34}
             className="rounded-apple-md shrink-0 object-contain shadow-2xs"
             priority
+            // The logo is a data URL (or a URL the admin pasted) that changes
+            // when it is replaced. Routing it through /_next/image gave it a
+            // stable URL, which the service worker then served from its 24h
+            // image cache — so an installed app kept the old logo.
+            unoptimized
           />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-[13px] font-bold text-[var(--ink)] tracking-tight">
