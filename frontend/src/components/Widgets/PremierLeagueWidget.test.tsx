@@ -101,9 +101,8 @@ describe('PremierLeagueWidget', () => {
     render(<PremierLeagueWidget />);
     await screen.findByText('Brighton');
 
-    fireEvent.change(screen.getByLabelText('เลือกวันที่ดูผลพรีเมียร์ลีก'), {
-      target: { value: '2026-11-21' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'เลือกวันที่ดูผลพรีเมียร์ลีก' }));
+    fireEvent.click(await screen.findByRole('button', { name: '21 พฤศจิกายน 2569' }));
 
     await waitFor(() =>
       expect(mockedFetch).toHaveBeenLastCalledWith(

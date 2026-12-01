@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import DatePicker from '@/components/ui/DatePicker';
 import {
   Dialog,
   DialogBody,
@@ -139,15 +140,15 @@ export default function FinanceEntryDialog({
                 className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[13px] tabular-nums text-[var(--ink)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
               />
             </label>
-            <label className="block">
+            <div>
               <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">วันที่</span>
-              <input
-                type="date"
+              <DatePicker
                 value={date}
-                onChange={(event) => setDate(event.target.value)}
-                className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[13px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+                onChange={setDate}
+                ariaLabel="วันที่"
+                className="w-full"
               />
-            </label>
+            </div>
           </div>
 
           <label className="block">

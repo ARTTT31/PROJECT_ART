@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
+import DatePicker from '@/components/ui/DatePicker';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -405,24 +406,14 @@ export default function PremierLeagueWidget({
               <ChevronLeft size={15} aria-hidden="true" />
             </button>
 
-            <label className="relative flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink)] ring-1 ring-[var(--hairline)] transition-colors hover:bg-[var(--surface-chip)] focus-within:ring-2 focus-within:ring-[var(--accent)]">
-              <CalendarDays
-                size={12}
-                className="shrink-0 text-[var(--ink-tertiary)]"
-                aria-hidden="true"
-              />
-              <span className="truncate">
-                {formatFullDay(anchorDate)}
-                {!selectedDate && <span className="text-[var(--ink-tertiary)]"> · ล่าสุด</span>}
-              </span>
-              <input
-                type="date"
-                value={anchorDate}
-                onChange={(event) => setSelectedDate(event.target.value || null)}
-                aria-label="เลือกวันที่ดูผลพรีเมียร์ลีก"
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-              />
-            </label>
+            <DatePicker
+              value={anchorDate}
+              onChange={(val) => setSelectedDate(val || null)}
+              ariaLabel="เลือกวันที่ดูผลพรีเมียร์ลีก"
+              size="sm"
+              allowClear={Boolean(selectedDate)}
+              className="min-w-0 flex-1 rounded-full"
+            />
 
             <button
               type="button"

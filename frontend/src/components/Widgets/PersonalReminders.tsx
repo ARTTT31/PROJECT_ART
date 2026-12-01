@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Briefcase, CalendarPlus, Check, Palmtree, Plus, Trash2 } from 'lucide-react';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { readCached, readPending, writeCached, writePending, clearPending } from '@/lib/offline/localStore';
+import DatePicker from '@/components/ui/DatePicker';
 
 export type ReminderKind = 'errand' | 'leave' | 'other';
 
@@ -216,12 +217,12 @@ export default function PersonalReminders() {
             className="w-full rounded-apple-md border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1.5 text-[12px] text-[var(--ink)] outline-hidden focus:border-[var(--accent)]"
           />
           <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="date"
+            <DatePicker
               value={date}
-              onChange={(event) => setDate(event.target.value)}
-              aria-label="วันที่"
-              className="rounded-apple-md border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1 text-[12px] text-[var(--ink)] outline-hidden focus:border-[var(--accent)]"
+              onChange={setDate}
+              ariaLabel="วันที่"
+              size="sm"
+              className="w-[144px]"
             />
             <div className="inline-flex rounded-full bg-[var(--surface-chip)] p-0.5" role="group" aria-label="ประเภท">
               {(Object.keys(KIND_META) as ReminderKind[]).map((value) => (

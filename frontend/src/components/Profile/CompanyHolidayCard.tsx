@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import DatePicker from '@/components/ui/DatePicker';
 
 interface HolidayRow {
   date: string;
@@ -394,24 +395,19 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
                   'transition-colors focus-within:bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle)]',
                 ].join(' ')}
               >
-                <div className="flex flex-col">
-                  <input
-                    type="date"
-                    value={row.date}
-                    onChange={(event) =>
-                      setRows((current) =>
-                        current.map((item, position) =>
-                          position === index ? { ...item, date: event.target.value } : item,
-                        ),
-                      )
-                    }
-                    aria-label={tr(`วันที่รายการที่ ${index + 1}`, `Date of row ${index + 1}`)}
-                    className="w-[132px] rounded-apple-md border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1 text-[12px] tabular-nums text-[var(--ink)] outline-hidden focus:border-[var(--accent)]"
-                  />
-                  <span className="mt-0.5 pl-1 text-[10.5px] text-[var(--ink-tertiary)]">
-                    {formatThaiDate(row.date)}
-                  </span>
-                </div>
+                <DatePicker
+                  value={row.date}
+                  onChange={(nextDate) =>
+                    setRows((current) =>
+                      current.map((item, position) =>
+                        position === index ? { ...item, date: nextDate } : item,
+                      ),
+                    )
+                  }
+                  ariaLabel={tr(`วันที่รายการที่ ${index + 1}`, `Date of row ${index + 1}`)}
+                  size="sm"
+                  className="w-[152px]"
+                />
                 <input
                   value={row.title}
                   placeholder={tr('ชื่อวันหยุด', 'Holiday name')}

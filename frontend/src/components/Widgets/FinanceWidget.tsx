@@ -15,6 +15,7 @@ import {
 import WidgetSizeToggle from './WidgetSizeToggle';
 import FinanceSummaryDialog from './FinanceSummaryDialog';
 import FinanceEntryDialog, { type FinanceEntryValues } from './FinanceEntryDialog';
+import DatePicker from '@/components/ui/DatePicker';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { readUserCookie } from '@/lib/api/userCookie';
 import {
@@ -696,12 +697,12 @@ export default function FinanceWidget({
             aria-label={tr('จำนวนเงิน', 'Amount')}
             className="min-w-0 flex-1 rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[13px] tabular-nums text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
           />
-          <input
-            type="date"
+          <DatePicker
             value={date}
-            onChange={(event) => setDate(event.target.value)}
-            aria-label={tr('วันที่', 'Date')}
-            className="w-[136px] shrink-0 rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-2 py-2 text-[12px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+            onChange={setDate}
+            ariaLabel={tr('วันที่', 'Date')}
+            size="sm"
+            className="w-[144px] shrink-0"
           />
           <button
             type="submit"
