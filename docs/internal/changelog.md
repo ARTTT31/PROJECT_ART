@@ -3125,3 +3125,15 @@ Verified: `holidays.test.ts` (11) and `HolidayWidget.test.tsx` (4) pass, `tsc` a
   note is emitted by any page that defers `beforeinstallprompt` to its own install
   button, which `usePwaInstall` does; and the one-off 503 on `/dashboard` came from
   the Vercel edge (the same URL answers 200 now).
+
+## Docs refreshed to the 2026-12-01 numbers (December 1, 2026)
+
+- `status.md` and `roadmap-features.md` now record backend **821 passed / 85.62%** and
+  frontend **538 passed / 81 files**, re-measured on this machine (Python 3.14.6) after the
+  holiday-widget, PDF-import and CSP passes. The 2026-11-29 figures stay as dated history.
+- `architecture.md` §6 no longer calls the notification read/dismissed state an open finding:
+  it has synced through `GET/PUT /api/v1/profile/notification-state` since U2 closed, with
+  localStorage left as the offline copy. The file's `Last updated` stamp moved to this pass.
+- Verified: `pytest -q` → 821 passed at 85.62% (gate 75), `npx vitest run` → 538 passed / 81
+  files, `python scripts/check_docs_links.py` clean. `mypy`, `alembic check`, `npm run build`
+  and Playwright were not re-run in this pass.

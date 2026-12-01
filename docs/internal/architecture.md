@@ -1,6 +1,6 @@
 # Workspace — Architecture
 
-**Last updated:** November 11, 2026 · describes `main` at `623fd3a`
+**Last updated:** December 1, 2026 · describes `main` at `fc705a0`
 
 > **What this file is.** How the system is built and wired *today*. It contains no history and no
 > test counts: the verified state and open findings live in [`status.md`](status.md), the dated
@@ -204,8 +204,8 @@ reach and page-scoped APIs enforce it server-side.
 ## 6. Notifications and realtime
 
 - **Derived alerts.** `NotificationBell` builds alerts from widgets' data (holidays, PM 2.5, oil
-  prices, welcome) and keeps read/dismissed ids in localStorage — per device, not per account
-  (open finding U2).
+  prices, welcome); read and dismissed ids sync through `GET/PUT /api/v1/profile/notification-state`
+  (U2, closed), with localStorage kept as the offline copy the bell merges and republishes on mount.
 - **WebSocket.** `/api/v1/ws/notifications` authenticates during the handshake (cookie or `Bearer`),
   rejects anonymous clients with `1008`, caps the registry at 200 connections / 3 per user and closes
   over-capacity handshakes with `1013`. Broadcasts are admin-only; `WS_BROADCAST_REDIS_URL` fans out
