@@ -1271,11 +1271,29 @@ export default function CameraPage() {
         )}
 
         {loadingCameras && streams.length === 0 ? (
-          <div
-            className="flex min-h-[280px] items-center justify-center rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]"
-            role="status"
-          >
-            <Loader2 size={24} className="animate-spin text-[var(--ink-tertiary)]" aria-hidden="true" />
+          <div className="flex flex-col gap-5" role="status" aria-label={tr('กำลังโหลดกล้อง', 'Loading cameras')}>
+            <section className="w-full">
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <div className="h-8 w-44 animate-pulse rounded-full bg-[var(--surface-grouped)]" />
+                <div className="h-8 w-36 animate-pulse rounded-full bg-[var(--surface-grouped)]" />
+              </div>
+              <div
+                className={`grid gap-2 ${viewCount === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}
+              >
+                {Array.from({ length: viewCount }, (_, index) => (
+                  <div
+                    key={`loading-slot-${index}`}
+                    className="flex aspect-video w-full items-center justify-center rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]"
+                  >
+                    <Loader2
+                      size={22}
+                      className="animate-spin text-[var(--ink-tertiary)]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
         ) : streams.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] px-6 py-16 text-center">
