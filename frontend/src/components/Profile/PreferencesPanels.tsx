@@ -105,7 +105,7 @@ export default function PreferencesPanels({
 
   const workspaceJump: JumpItem[] = [
     { id: 'settings-branding', label: 'แบรนด์องค์กร', literal: true },
-    { id: 'settings-holidays', label: 'วันหยุดบริษัท', literal: true },
+    { id: 'settings-holidays', label: 'ปฏิทินวันหยุด', literal: true },
     { id: 'settings-backup', label: 'ข้อมูลสำรอง', literal: true },
   ];
 

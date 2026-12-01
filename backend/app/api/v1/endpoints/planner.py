@@ -12,8 +12,10 @@ The holiday list lives in ``system_settings`` (it is workspace-wide config);
 reminders live on the user row (they are private to one account).
 """
 
+import io
 import logging
 from datetime import date
+from pathlib import Path
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
@@ -37,6 +39,8 @@ from app.core.personal_reminders import (
     MAX_NOTE,
     MAX_REMINDERS,
 )
+from app.api.v1.endpoints.ai import resolve_ai_provider
+from app.services.holiday_vision import read_holiday_image
 from app.services.personal_items_service import PersonalItemsService
 from app.core.rate_limit import get_real_client_ip, limiter
 from app.core.utils import utcnow
@@ -48,6 +52,7 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 _GENERAL_LIMIT = f"{settings.RATE_LIMIT_GENERAL_PER_MINUTE}/minute"
+_IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 _UPLOAD_LIMIT = f"{settings.RATE_LIMIT_UPLOAD_PER_MINUTE}/minute"
 
 
@@ -88,6 +93,62 @@ class HolidayImportResponse(BaseModel):
     text_length: int = 0
 
 
+def _is_supported_image(data: bytes) -> bool:
+    """A real JPEG/PNG/WebP, checked by decoding the header, not the extension."""
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(data)) as image:
+            return image.format in {"JPEG", "PNG", "WEBP"}
+    except Exception:
+        return False
+
+
+def _dominant_year(items: list[dict]) -> tuple[list[dict], Optional[int]]:
+    """The most common year wins: a calendar is a single-year document."""
+    years = [int(item["date"][:4]) for item in items]
+    year = max(set(years), key=years.count) if years else None
+    if year is None:
+        return items, None
+    return [item for item in items if item["date"].startswith(f"{year}-")], year
+
+
+async def _import_from_image(
+    data: bytes, user: User, filename: str | None
+) -> HolidayImportResponse:
+    """Read a photo or screenshot with the account's vision-capable model."""
+    provider = resolve_ai_provider(user)
+    if provider.name == "none":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=(
+                "อ่านไฟล์รูปภาพต้องใช้ AI — ตั้งค่า AI provider ที่ โปรไฟล์ → AI Copilot ก่อน "
+                "หรืออัปโหลด PDF ที่มีข้อความ"
+            ),
+        )
+    try:
+        items, warnings = await read_holiday_image(data, provider)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from exc
+
+    items, year = _dominant_year(items)
+    logger.info(
+        "holiday image import: %s, %s dates via %s, user %s",
+        filename,
+        len(items),
+        provider.name,
+        user.id,
+    )
+    return HolidayImportResponse(
+        year=year,
+        items=[CompanyHolidayItem(**item) for item in items],
+        warnings=warnings,
+        text_length=0,
+    )
+
+
 async def _read_calendar(db: AsyncSession) -> tuple[SystemSetting | None, dict[int, list[dict]]]:
     setting = await db.get(SystemSetting, SETTING_KEY)
     return setting, parse_company_calendar(setting.value if setting else None)
@@ -119,18 +180,22 @@ async def import_company_holidays(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Read a holiday PDF into a draft list. Nothing is saved here.
+    """Read a holiday PDF or photo into a draft list. Nothing is saved here.
 
     Any signed-in account may import: the calendar is shared workspace data, so
-    whoever has the year's PDF can publish it. The draft is confirmed through
-    ``PUT /planner/holidays``; extraction is best-effort, so a preview keeps a
-    bad parse from silently replacing a good calendar.
+    whoever has the year's announcement can publish it. The draft is confirmed
+    through ``PUT /planner/holidays``; extraction is best-effort, so a preview
+    keeps a bad parse from silently replacing a good calendar.
+
+    A PDF is read from its text layer. A photo or screenshot has none, so it goes
+    through the account's vision-capable AI provider instead.
     """
     name = (file.filename or "").lower()
-    if not name.endswith(".pdf"):
+    suffix = Path(name).suffix
+    if suffix != ".pdf" and suffix not in _IMAGE_SUFFIXES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="รองรับเฉพาะไฟล์ PDF ของปฏิทินวันหยุด",
+            detail="รองรับไฟล์ PDF หรือรูปภาพ (JPG, PNG, WebP) ของประกาศวันหยุด",
         )
 
     # Bounded read: one byte past the cap rejects an oversized file without
@@ -139,27 +204,30 @@ async def import_company_holidays(
     if len(contents) > MAX_PDF_BYTES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="ไฟล์ PDF ต้องมีขนาดไม่เกิน 5MB",
+            detail="ไฟล์ต้องมีขนาดไม่เกิน 5MB",
         )
-    if not contents.startswith(b"%PDF"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="ไฟล์นี้ไม่ใช่ PDF ที่ถูกต้อง",
-        )
-
-    try:
-        text = extract_pdf_text(contents)
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
-        ) from exc
+    if suffix == ".pdf":
+        if not contents.startswith(b"%PDF"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="ไฟล์นี้ไม่ใช่ PDF ที่ถูกต้อง",
+            )
+        try:
+            text = extract_pdf_text(contents)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+            ) from exc
+    else:
+        if not _is_supported_image(contents):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="ไฟล์รูปภาพนี้ไม่ถูกต้อง (รองรับ JPG, PNG, WebP)",
+            )
+        return await _import_from_image(contents, current_user, file.filename)
 
     items, warnings = parse_holiday_candidates(text)
-    # The most common year wins: a calendar is a single-year document.
-    years = [int(item["date"][:4]) for item in items]
-    year = max(set(years), key=years.count) if years else None
-    if year is not None:
-        items = [item for item in items if item["date"].startswith(f"{year}-")]
+    items, year = _dominant_year(items)
 
     logger.info(
         "holiday PDF import: %s page text %s chars, %s dates, user %s",
