@@ -1156,9 +1156,7 @@ export default function CameraPage() {
           : loading
             ? tr('กำลังโหลด', 'Loading')
             : live
-              ? cam.streamType === 'hls'
-                ? 'LIVE'
-                : tr('ออนไลน์', 'Online')
+              ? tr('ออนไลน์', 'Online')
               : tr('ออฟไลน์', 'Offline'),
       canShare: Boolean(cam.managedId) && !cam.sharedBy,
       sharedBy: cam.sharedBy,

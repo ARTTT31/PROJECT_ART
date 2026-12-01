@@ -26,7 +26,7 @@ export interface CameraPickerItem {
   id: string;
   name: string;
   location?: string;
-  /** Already-localised state word, e.g. "LIVE" or "กำลังโหลด". */
+  /** Already-localised state word, e.g. "ออนไลน์" or "กำลังโหลด". */
   statusText: string;
   /** Semantic dot colour class, e.g. `bg-[var(--success)]`. */
   dotClass: string;

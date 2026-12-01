@@ -109,7 +109,7 @@ export default function CameraTile({
       : hlsBusy
         ? { text: tr('กำลังโหลด', 'Loading'), tone: 'busy' as const }
         : live
-          ? { text: 'LIVE', tone: 'live' as const }
+          ? null
           : { text: tr('หยุด', 'Paused'), tone: 'off' as const };
   const label = camera.name || tr('กล้อง', 'Camera');
 
@@ -241,23 +241,18 @@ export default function CameraTile({
             {label}
           </p>
         )}
-        <span
-          className={`flex shrink-0 items-center gap-1 rounded-full px-1.5 py-[1px] text-[10px] font-bold ${
-            badge.tone === 'live'
-              ? 'bg-[var(--success)]/90 text-white'
-              : badge.tone === 'busy'
-                ? 'bg-white/25 text-white'
-                : 'bg-white/20 text-white/80'
-          }`}
-        >
-          {(badge.tone === 'live' || badge.tone === 'busy') && (
-            <span
-              className={`h-1 w-1 rounded-full bg-white ${badge.tone === 'live' ? 'animate-pulse' : 'animate-ping'}`}
-              aria-hidden="true"
-            />
-          )}
-          {badge.text}
-        </span>
+        {badge && (
+          <span
+            className={`flex shrink-0 items-center gap-1 rounded-full px-1.5 py-[1px] text-[10px] font-bold ${
+              badge.tone === 'busy' ? 'bg-white/25 text-white' : 'bg-white/20 text-white/80'
+            }`}
+          >
+            {badge.tone === 'busy' && (
+              <span className="h-1 w-1 animate-ping rounded-full bg-white" aria-hidden="true" />
+            )}
+            {badge.text}
+          </span>
+        )}
         {compact && onRemove && (
           <button
             type="button"
