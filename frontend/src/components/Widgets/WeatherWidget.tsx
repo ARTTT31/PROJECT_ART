@@ -297,47 +297,75 @@ export default function WeatherWidget({
 
     setIsLocating(true);
     setIsCityDropdownOpen(false);
+    setError(null);
 
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const { latitude, longitude } = pos.coords;
-        try {
-          const resolvedName = await resolveLocationName(latitude, longitude);
-          const gpsCity: CityLocation = {
-            id: 'gps',
-            name: resolvedName,
-            lat: latitude,
-            lon: longitude,
-            isGps: true,
-          };
-          setSelectedCity(gpsCity);
-          localStorage.setItem(LOCATION_KEY, JSON.stringify(gpsCity));
-          fetchWeatherData(gpsCity);
-        } catch {
-          const fallbackCity: CityLocation = {
-            id: 'gps',
-            name: `${translateText('ตำแหน่งปัจจุบัน', 'Current location')} (${latitude.toFixed(2)}, ${longitude.toFixed(2)})`,
-            lat: latitude,
-            lon: longitude,
-            isGps: true,
-          };
-          setSelectedCity(fallbackCity);
-          localStorage.setItem(LOCATION_KEY, JSON.stringify(fallbackCity));
-          fetchWeatherData(fallbackCity);
-        } finally {
-          setIsLocating(false);
-        }
-      },
-      (geoErr) => {
-        console.warn('Geolocation denied or failed:', geoErr.message);
-        setIsLocating(false);
-        fetchWeatherData(selectedCity);
-      },
-      // High accuracy asks the device for a real fix instead of a coarse
-      // network one: the coarse fix was what put the card in a district the
-      // user was not in. `maximumAge` still allows a recent cached fix.
-      { timeout: 12000, enableHighAccuracy: true, maximumAge: 60_000 },
-    );
+    const requestPosition = (options: PositionOptions) =>
+      new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, options);
+      });
+
+    try {
+      let pos: GeolocationPosition;
+      try {
+        // High accuracy gives a real GPS/Wi-Fi fix on mobile; if a desktop
+        // browser times out or has no GPS hardware, fall back to coarse fix.
+        pos = await requestPosition({
+          timeout: 6000,
+          enableHighAccuracy: true,
+          maximumAge: 300_000,
+        });
+      } catch (firstErr) {
+        const code = (firstErr as GeolocationPositionError | undefined)?.code;
+        if (code === 1) throw firstErr;
+        pos = await requestPosition({
+          timeout: 10000,
+          enableHighAccuracy: false,
+          maximumAge: 300_000,
+        });
+      }
+
+      const { latitude, longitude } = pos.coords;
+      try {
+        const resolvedName = await resolveLocationName(latitude, longitude);
+        const gpsCity: CityLocation = {
+          id: 'gps',
+          name: resolvedName,
+          lat: latitude,
+          lon: longitude,
+          isGps: true,
+        };
+        setSelectedCity(gpsCity);
+        localStorage.setItem(LOCATION_KEY, JSON.stringify(gpsCity));
+        fetchWeatherData(gpsCity);
+      } catch {
+        const fallbackCity: CityLocation = {
+          id: 'gps',
+          name: `${translateText('ตำแหน่งปัจจุบัน', 'Current location')} (${latitude.toFixed(2)}, ${longitude.toFixed(2)})`,
+          lat: latitude,
+          lon: longitude,
+          isGps: true,
+        };
+        setSelectedCity(fallbackCity);
+        localStorage.setItem(LOCATION_KEY, JSON.stringify(fallbackCity));
+        fetchWeatherData(fallbackCity);
+      }
+    } catch (geoErr) {
+      const code = (geoErr as GeolocationPositionError | undefined)?.code;
+      setError(
+        code === 1
+          ? translateText(
+              'ไม่ได้รับอนุญาตให้เข้าถึงตำแหน่ง กรุณาเปิดสิทธิ์ตำแหน่งในเบราว์เซอร์',
+              'Location permission denied — please allow location access in your browser',
+            )
+          : translateText(
+              'ไม่สามารถระบุตำแหน่ง GPS ได้ในขณะนี้',
+              'Could not detect your location right now',
+            ),
+      );
+      fetchWeatherData(selectedCity);
+    } finally {
+      setIsLocating(false);
+    }
   }, [fetchWeatherData, selectedCity]);
 
   // ── Initialization with Cache & Auto-GPS ────────────────────────────────────
