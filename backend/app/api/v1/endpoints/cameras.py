@@ -4,7 +4,7 @@ import logging
 import secrets
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,6 +15,7 @@ from app.core.secret_box import decrypt_secret, encrypt_secret
 from app.core.utils import utcnow
 from app.models.notification_log import NotificationLog
 from app.services.audit_service import AuditService
+from app.services.notification_dispatcher import dispatch_external_config
 from app.core.url_safety import UnsafeURLError, ensure_public_rtsp_url
 from app.models.user import User
 from app.models.user_camera import UserCamera
@@ -327,6 +328,7 @@ async def share_camera(
     camera_id: int,
     payload: CameraShareRequest,
     request: Request,
+    background_tasks: BackgroundTasks,
     current_user: CameraUserDep,
     db: DbDep,
 ):
@@ -469,6 +471,13 @@ async def share_camera(
     )
     await db.commit()
     await db.refresh(shared)
+    if target.external_notifications:
+        background_tasks.add_task(
+            dispatch_external_config,
+            target.external_notifications,
+            "มีคำขอแชร์กล้อง",
+            f"{shared.shared_by_name} แชร์กล้อง \"{camera.name}\" ให้คุณ — เปิดหน้ากล้องเพื่อกดรับหรือปฏิเสธ",
+        )
 
     return {
         "message": (

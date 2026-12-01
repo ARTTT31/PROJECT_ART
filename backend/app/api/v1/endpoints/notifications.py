@@ -7,10 +7,10 @@ history after signing in on another device. Sending is idempotent on
 """
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,6 +22,7 @@ from app.core.rate_limit import limiter
 from app.core.utils import utc_iso, utcnow
 from app.models.notification_log import NotificationLog
 from app.models.user import User
+from app.services.notification_dispatcher import dispatch_external_config
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -153,6 +154,7 @@ async def list_notifications(
 async def sync_notifications(
     request: Request,
     payload: NotificationSyncRequest,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -178,6 +180,8 @@ async def sync_notifications(
         )
         now = utcnow()
         added = 0
+        fresh_items: list[tuple[str, str]] = []
+        fresh_cutoff = now - timedelta(minutes=15)
         # `existing` only covers rows already stored. Two items with the same
         # client_id inside *one* payload both passed that check and the flush
         # then hit uq_notification_user_client, turning a harmless retry into a
@@ -187,6 +191,7 @@ async def sync_notifications(
             if item.client_id in seen:
                 continue
             seen.add(item.client_id)
+            occurred = _occurred_at(item.at)
             db.add(
                 NotificationLog(
                     user_id=current_user.id,
@@ -195,17 +200,23 @@ async def sync_notifications(
                     level=item.level,
                     title=item.title,
                     body=item.body,
-                    occurred_at=_occurred_at(item.at),
+                    occurred_at=occurred,
                     created_at=now,
                     updated_at=now,
                 )
             )
             added += 1
+            if occurred >= fresh_cutoff:
+                fresh_items.append((item.title, item.body))
         if added:
             await db.flush()
             await _trim(db, current_user.id)
             await db.commit()
             logger.debug("synced %s notifications for user %s", added, current_user.id)
+            if fresh_items and current_user.external_notifications:
+                raw_cfg = current_user.external_notifications
+                for title, body in fresh_items:
+                    background_tasks.add_task(dispatch_external_config, raw_cfg, title, body)
 
     return await _list(db, current_user.id, MAX_PER_USER)
 

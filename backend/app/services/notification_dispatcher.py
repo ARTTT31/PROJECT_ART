@@ -114,6 +114,53 @@ async def _dispatch_to_user(
     return sent
 
 
+async def dispatch_external_config(
+    raw_config: Optional[str],
+    title: str,
+    body: str = "",
+) -> int:
+    """Forward a single in-app alert to a user's configured external channels.
+
+    Takes the raw ``User.external_notifications`` JSON string so it can run
+    safely inside FastAPI ``BackgroundTasks`` after the request DB session closes.
+    """
+    if not raw_config:
+        return 0
+    try:
+        config = json.loads(raw_config)
+    except (TypeError, ValueError):
+        return 0
+    if not isinstance(config, dict):
+        return 0
+
+    events = config.get("events") or {}
+    if not events.get("all_web_alerts", True):
+        return 0
+
+    has_target = bool(
+        (config.get("telegram_bot_token") and config.get("telegram_chat_id"))
+        or config.get("webhook_url")
+        or config.get("line_token")
+        or config.get("line_webhook_url")
+    )
+    if not has_target:
+        return 0
+
+    message = f"{title}\n{body}".strip() if body else title
+    sent = 0
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        if config.get("line_token") or config.get("line_webhook_url"):
+            if await send_to_channel(client, "line", config, message):
+                sent += 1
+        if config.get("telegram_bot_token") and config.get("telegram_chat_id"):
+            if await send_to_channel(client, "telegram", config, message):
+                sent += 1
+        if config.get("webhook_url"):
+            if await send_to_channel(client, "webhook", config, message):
+                sent += 1
+    return sent
+
+
 async def dispatch_event_notifications(
     db: AsyncSession,
     event_type: str,

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { SiTelegram } from '@icons-pack/react-simple-icons';
-import { BellRing, Check, Globe, Loader2, Save, Send } from 'lucide-react';
+import { BellRing, Check, Globe, Loader2, Send } from 'lucide-react';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { apiMessage } from '@/lib/api/apiMessage';
 import { showError, showSuccess } from '@/utils/sweetalert';
@@ -14,6 +14,7 @@ import { InsetField, SectionCard } from './SectionCard';
 const TELEGRAM_BRAND = '#24A1DE';
 
 interface NotificationEvents {
+  all_web_alerts: boolean;
   oil_alert: boolean;
   market_alert: boolean;
   daily_summary: boolean;
@@ -31,6 +32,7 @@ const DEFAULT_STATE: ExternalNotificationsState = {
   telegram_chat_id: '',
   webhook_url: '',
   events: {
+    all_web_alerts: true,
     oil_alert: true,
     market_alert: true,
     daily_summary: true,
@@ -39,6 +41,33 @@ const DEFAULT_STATE: ExternalNotificationsState = {
 
 type ExternalChannel = 'telegram' | 'webhook';
 
+const SUBSCRIPTION_ITEMS: Array<{
+  key: keyof NotificationEvents;
+  title: string;
+  description: string;
+}> = [
+  {
+    key: 'all_web_alerts',
+    title: 'ส่งทุกแจ้งเตือนที่เข้าเว็บ',
+    description: 'ส่งต่อทันทีทุกครั้งที่มีแจ้งเตือนเข้าเว็บ เช่น สภาพอากาศ ราคาน้ำมัน หรือคำขอแชร์กล้อง',
+  },
+  {
+    key: 'oil_alert',
+    title: 'แจ้งเตือนราคาน้ำมัน',
+    description: 'แจ้งเตือนเมื่อมีการประกาศปรับเปลี่ยนราคาน้ำมันขายปลีก',
+  },
+  {
+    key: 'market_alert',
+    title: 'สรุปภาพรวมตลาด',
+    description: 'แจ้งเตือนภาพรวมตลาดหุ้น อัตราแลกเปลี่ยน และดัชนีสำคัญ',
+  },
+  {
+    key: 'daily_summary',
+    title: 'สรุปภาพรวมประจำวัน',
+    description: 'รับสรุปงาน พยากรณ์อากาศ และภารกิจสำคัญประจำวัน',
+  },
+];
+
 export default function ExternalNotificationCard() {
   const [config, setConfig] = useState<ExternalNotificationsState>(DEFAULT_STATE);
   const [activeChannel, setActiveChannel] = useState<ExternalChannel>('telegram');
@@ -46,7 +75,6 @@ export default function ExternalNotificationCard() {
   const [isSaving, setIsSaving] = useState(false);
   const [testingChannel, setTestingChannel] = useState<string | null>(null);
 
-  // Load existing configuration
   useEffect(() => {
     let isMounted = true;
 
@@ -61,6 +89,7 @@ export default function ExternalNotificationCard() {
             telegram_chat_id: data.telegram_chat_id || '',
             webhook_url: data.webhook_url || '',
             events: {
+              all_web_alerts: data.events?.all_web_alerts ?? true,
               oil_alert: data.events?.oil_alert ?? true,
               market_alert: data.events?.market_alert ?? true,
               daily_summary: data.events?.daily_summary ?? true,
@@ -88,8 +117,6 @@ export default function ExternalNotificationCard() {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          // LINE is no longer offered here; sending null clears anything an
-          // earlier version stored so the account does not keep stale tokens.
           line_token: null,
           line_webhook_url: null,
           telegram_bot_token: config.telegram_bot_token.trim() || null,
@@ -119,9 +146,6 @@ export default function ExternalNotificationCard() {
       const res = await fetchWithAuth('/api/v1/profile/external-notifications/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        // Send the values on screen as well as the channel: a token typed but
-        // not yet saved must be testable, and the backend falls back to the
-        // saved settings when a field is null.
         body: JSON.stringify({
           channel,
           telegram_bot_token: config.telegram_bot_token.trim() || null,
@@ -134,7 +158,10 @@ export default function ExternalNotificationCard() {
       if (res.ok && (data.success || data.data?.success || data.result === 'success')) {
         showSuccess('ทดสอบสำเร็จ', data.message || `ส่งข้อความทดสอบไปยัง ${channel} สำเร็จแล้ว`);
       } else {
-        showError('ทดสอบไม่สำเร็จ', apiMessage(data, 'ไม่สามารถส่งข้อความทดสอบได้ ตรวจสอบ Token หรือ Chat ID'));
+        showError(
+          'ทดสอบไม่สำเร็จ',
+          apiMessage(data, 'ไม่สามารถส่งข้อความทดสอบได้ ตรวจสอบ Token หรือ Chat ID'),
+        );
       }
     } catch (err) {
       console.error('Test notification error:', err);
@@ -147,15 +174,15 @@ export default function ExternalNotificationCard() {
   if (isLoading) {
     return (
       <SectionCard
-        icon={<BellRing size={19} aria-hidden="true" />}
+        icon={<BellRing size={18} aria-hidden="true" />}
         iconBg="bg-[var(--success-soft)]"
         iconColor="text-[var(--success-ink)]"
         iconRing="ring-[var(--hairline-strong)]"
-        title="การแจ้งเตือนภายนอก (External Notifications)"
+        title="การแจ้งเตือนภายนอก"
         subtitle="ส่งการแจ้งเตือนออกไปทาง Telegram หรือ Webhook"
       >
-        <div className="flex items-center justify-center py-10">
-          <Loader2 className="h-6 w-6 animate-spin text-[var(--accent)]" />
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-5 w-5 animate-spin text-[var(--accent)]" />
         </div>
       </SectionCard>
     );
@@ -163,201 +190,193 @@ export default function ExternalNotificationCard() {
 
   const isTelegramConnected = Boolean(config.telegram_bot_token && config.telegram_chat_id);
   const isWebhookConnected = Boolean(config.webhook_url);
+  const hasAnyChannel = isTelegramConnected || isWebhookConnected;
 
   return (
     <SectionCard
-      icon={<BellRing size={19} aria-hidden="true" />}
+      icon={<BellRing size={18} aria-hidden="true" />}
       iconBg="bg-[var(--success-soft)]"
       iconColor="text-[var(--success-ink)]"
       iconRing="ring-[var(--hairline-strong)]"
-      title="การแจ้งเตือนภายนอก (External Notifications)"
-      subtitle="ส่งการแจ้งเตือนของบัญชีนี้ไปทาง Telegram หรือ Webhook ที่คุณตั้งไว้"
+      title="การแจ้งเตือนภายนอก"
+      subtitle="ส่งต่อการแจ้งเตือนของบัญชีนี้ไปทาง Telegram หรือ Webhook"
       action={
-        <button
-          type="button"
-          onClick={() => handleSave()}
-          disabled={isSaving}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[12px] font-bold text-white shadow-2xs transition-all duration-150 hover:bg-[var(--accent-hover)] active:scale-[0.95] disabled:opacity-50"
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+            hasAnyChannel
+              ? 'bg-[var(--success-soft)] text-[var(--success-ink)]'
+              : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)]'
+          }`}
         >
-          {isSaving ? (
-            <Loader2 size={13} className="animate-spin" />
-          ) : (
-            <Save size={13} aria-hidden="true" />
-          )}
-          <span>{isSaving ? 'กำลังบันทึก…' : 'บันทึกการตั้งค่า'}</span>
-        </button>
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              hasAnyChannel ? 'bg-[var(--success)]' : 'bg-[var(--ink-faint)]'
+            }`}
+            aria-hidden="true"
+          />
+          {hasAnyChannel ? 'เชื่อมต่อแล้ว' : 'ยังไม่ตั้งค่า'}
+        </span>
       }
     >
-      <form onSubmit={handleSave} className="space-y-5">
+      <form onSubmit={handleSave} className="space-y-4">
         {/* Channel Segmented Switcher */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-bold text-[var(--ink-secondary)]">
-              เลือกช่องทางส่งการแจ้งเตือน
-            </span>
-            <span className="text-[11px] text-[var(--ink-muted)]">
-              {isTelegramConnected || isWebhookConnected ? '🟢 มีการเชื่อมต่อแล้ว' : '⚪ ยังไม่ได้ตั้งค่า'}
-            </span>
-          </div>
-
-          <div
-            className="grid grid-cols-2 gap-1 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface-grouped)] p-1"
-            role="tablist"
-            aria-label="ช่องทางการแจ้งเตือน"
-            onKeyDown={(event) => {
-              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-              event.preventDefault();
-              const next = activeChannel === 'telegram' ? 'webhook' : 'telegram';
-              setActiveChannel(next);
-              document.getElementById(`notify-channel-tab-${next}`)?.focus();
-            }}
+        <div
+          className="grid grid-cols-2 gap-1 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface-grouped)] p-1"
+          role="tablist"
+          aria-label="ช่องทางการแจ้งเตือน"
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            event.preventDefault();
+            const next = activeChannel === 'telegram' ? 'webhook' : 'telegram';
+            setActiveChannel(next);
+            document.getElementById(`notify-channel-tab-${next}`)?.focus();
+          }}
+        >
+          <button
+            type="button"
+            role="tab"
+            id="notify-channel-tab-telegram"
+            aria-selected={activeChannel === 'telegram'}
+            aria-controls="notify-channel-panel-telegram"
+            tabIndex={activeChannel === 'telegram' ? 0 : -1}
+            onClick={() => setActiveChannel('telegram')}
+            className={`inline-flex items-center justify-center gap-2 rounded-apple-md px-3 py-2 text-[12.5px] font-semibold transition-all duration-150 active:scale-[0.98] ${
+              activeChannel === 'telegram'
+                ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]'
+                : 'text-[var(--ink-muted)] hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]'
+            }`}
           >
-            {/* Telegram Tab */}
-            <button
-              type="button"
-              role="tab"
-              id="notify-channel-tab-telegram"
-              aria-selected={activeChannel === 'telegram'}
-              aria-controls="notify-channel-panel-telegram"
-              tabIndex={activeChannel === 'telegram' ? 0 : -1}
-              onClick={() => setActiveChannel('telegram')}
-              className={`inline-flex items-center justify-center gap-2 rounded-apple-md py-2.5 px-3 text-[12px] font-bold transition-all duration-150 active:scale-[0.98] ${
-                activeChannel === 'telegram'
-                  ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]'
-                  : 'text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-chip)]'
-              }`}
-            >
-              <SiTelegram className="h-4 w-4 shrink-0" style={{ color: TELEGRAM_BRAND }} aria-hidden="true" />
-              <span>Telegram</span>
-              {isTelegramConnected && (
-                <span className="h-2 w-2 rounded-full bg-[var(--success)] shadow-[0_0_6px_rgba(16,185,129,0.7)]" title="เชื่อมต่อแล้ว" />
-              )}
-            </button>
+            <SiTelegram className="h-4 w-4 shrink-0" style={{ color: TELEGRAM_BRAND }} aria-hidden="true" />
+            <span>Telegram</span>
+            {isTelegramConnected && (
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)]" aria-hidden="true" />
+            )}
+          </button>
 
-            {/* Webhook Tab */}
-            <button
-              type="button"
-              role="tab"
-              id="notify-channel-tab-webhook"
-              aria-selected={activeChannel === 'webhook'}
-              aria-controls="notify-channel-panel-webhook"
-              tabIndex={activeChannel === 'webhook' ? 0 : -1}
-              onClick={() => setActiveChannel('webhook')}
-              className={`inline-flex items-center justify-center gap-2 rounded-apple-md py-2.5 px-3 text-[12px] font-bold transition-all duration-150 active:scale-[0.98] ${
-                activeChannel === 'webhook'
-                  ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]'
-                  : 'text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-chip)]'
-              }`}
-            >
-              <Globe className="h-4 w-4 shrink-0 text-[var(--info-ink)]" aria-hidden="true" />
-              <span className="hidden sm:inline">Custom</span>
-              <span>Webhook</span>
-              {isWebhookConnected && (
-                <span className="h-2 w-2 rounded-full bg-[var(--success)] shadow-[0_0_6px_rgba(16,185,129,0.7)]" title="เชื่อมต่อแล้ว" />
-              )}
-            </button>
-          </div>
+          <button
+            type="button"
+            role="tab"
+            id="notify-channel-tab-webhook"
+            aria-selected={activeChannel === 'webhook'}
+            aria-controls="notify-channel-panel-webhook"
+            tabIndex={activeChannel === 'webhook' ? 0 : -1}
+            onClick={() => setActiveChannel('webhook')}
+            className={`inline-flex items-center justify-center gap-2 rounded-apple-md px-3 py-2 text-[12.5px] font-semibold transition-all duration-150 active:scale-[0.98] ${
+              activeChannel === 'webhook'
+                ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]'
+                : 'text-[var(--ink-muted)] hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]'
+            }`}
+          >
+            <Globe className="h-4 w-4 shrink-0 text-[var(--info-ink)]" aria-hidden="true" />
+            <span>Webhook</span>
+            {isWebhookConnected && (
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)]" aria-hidden="true" />
+            )}
+          </button>
         </div>
 
-        {/* ── Active Channel Panel ── */}
-
-        {/* Telegram Panel */}
+        {/* Active Channel Panel */}
         {activeChannel === 'telegram' && (
           <div
             role="tabpanel"
             id="notify-channel-panel-telegram"
             aria-labelledby="notify-channel-tab-telegram"
             tabIndex={0}
-            className="rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface-subtle)] p-4 sm:p-5 space-y-4 focus-visible:outline-hidden"
+            className="space-y-3 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface-subtle)] p-3.5 sm:p-4 focus-visible:outline-hidden"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <div
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-apple-md"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md"
                   style={{ backgroundColor: `${TELEGRAM_BRAND}1a`, color: TELEGRAM_BRAND }}
                 >
-                  <SiTelegram className="h-5 w-5" aria-hidden="true" />
+                  <SiTelegram className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-[14px] font-bold text-[var(--ink)]">Telegram Bot</h3>
-                  <p className="text-[11px] text-[var(--ink-muted)]">รับแจ้งเตือนผ่านบอท Telegram ของคุณเอง</p>
+                  <h3 className="text-[13px] font-semibold text-[var(--ink)]">Telegram Bot</h3>
+                  <p className="truncate text-[11px] text-[var(--ink-muted)]">
+                    รับแจ้งเตือนผ่านบอท Telegram ของคุณ
+                  </p>
                 </div>
               </div>
               <button
                 type="button"
-                disabled={testingChannel === 'telegram' || !config.telegram_bot_token || !config.telegram_chat_id}
+                disabled={
+                  testingChannel === 'telegram' || !config.telegram_bot_token || !config.telegram_chat_id
+                }
                 onClick={() => handleTestNotification('telegram')}
-                className="self-end sm:self-auto inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 text-[11px] font-bold text-[var(--ink)] transition-all hover:bg-[var(--surface-grouped)] active:scale-[0.95] disabled:opacity-40 shadow-2xs"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--ink)] transition-all hover:bg-[var(--surface-grouped)] active:scale-[0.95] disabled:opacity-40"
               >
                 {testingChannel === 'telegram' ? (
-                  <Loader2 size={12} className="animate-spin" />
+                  <Loader2 size={12} className="animate-spin" aria-hidden="true" />
                 ) : (
                   <Send size={12} aria-hidden="true" />
                 )}
-                <span>ทดสอบ Telegram</span>
+                <span>ทดสอบส่ง</span>
               </button>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <InsetField
-                label="Telegram Bot Token"
+                label="Bot Token"
                 type="password"
                 placeholder="123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ"
                 value={config.telegram_bot_token}
                 onChange={(v) => setConfig((prev) => ({ ...prev, telegram_bot_token: v }))}
                 icon={<SiTelegram className="h-4 w-4" aria-hidden="true" />}
-                hint="ได้จาก @BotFather"
+                hint="สร้างได้จาก @BotFather"
               />
               <InsetField
-                label="Telegram Chat ID"
-                placeholder="เช่น 123456789 หรือ @yourchannel"
+                label="Chat ID"
+                placeholder="เช่น 123456789 หรือ @channel"
                 value={config.telegram_chat_id}
                 onChange={(v) => setConfig((prev) => ({ ...prev, telegram_chat_id: v }))}
                 icon={<Globe className="h-4 w-4" aria-hidden="true" />}
-                hint="Chat หรือ Group ID"
+                hint="รหัสแชทหรือกลุ่มปลายทาง"
               />
             </div>
           </div>
         )}
 
-        {/* Webhook Panel */}
         {activeChannel === 'webhook' && (
           <div
             role="tabpanel"
             id="notify-channel-panel-webhook"
             aria-labelledby="notify-channel-tab-webhook"
             tabIndex={0}
-            className="rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface-subtle)] p-4 sm:p-5 space-y-4 focus-visible:outline-hidden"
+            className="space-y-3 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface-subtle)] p-3.5 sm:p-4 focus-visible:outline-hidden"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-apple-md bg-[var(--info-soft)] text-[var(--info-ink)]">
-                  <Globe className="h-5 w-5" aria-hidden="true" />
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md bg-[var(--info-soft)] text-[var(--info-ink)]">
+                  <Globe className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-[14px] font-bold text-[var(--ink)]">Custom Webhook (HTTP POST)</h3>
-                  <p className="text-[11px] text-[var(--ink-muted)]">ส่ง Payload JSON ไปยัง Discord, Slack, n8n หรือ API ภายนอก</p>
+                  <h3 className="text-[13px] font-semibold text-[var(--ink)]">Webhook</h3>
+                  <p className="truncate text-[11px] text-[var(--ink-muted)]">
+                    ส่ง JSON ไปยัง Discord, Slack, n8n หรือ API ภายนอก
+                  </p>
                 </div>
               </div>
               <button
                 type="button"
                 disabled={testingChannel === 'webhook' || !config.webhook_url}
                 onClick={() => handleTestNotification('webhook')}
-                className="self-end sm:self-auto inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 text-[11px] font-bold text-[var(--ink)] transition-all hover:bg-[var(--surface-grouped)] active:scale-[0.95] disabled:opacity-40 shadow-2xs"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--ink)] transition-all hover:bg-[var(--surface-grouped)] active:scale-[0.95] disabled:opacity-40"
               >
                 {testingChannel === 'webhook' ? (
-                  <Loader2 size={12} className="animate-spin" />
+                  <Loader2 size={12} className="animate-spin" aria-hidden="true" />
                 ) : (
                   <Send size={12} aria-hidden="true" />
                 )}
-                <span>ทดสอบ Webhook</span>
+                <span>ทดสอบส่ง</span>
               </button>
             </div>
 
             <InsetField
               label="Webhook URL"
               type="url"
-              placeholder="https://discord.com/api/webhooks/... หรือ https://hook.integromat.com/..."
+              placeholder="https://discord.com/api/webhooks/..."
               value={config.webhook_url}
               onChange={(v) => setConfig((prev) => ({ ...prev, webhook_url: v }))}
               icon={<Globe className="h-4 w-4" aria-hidden="true" />}
@@ -367,80 +386,48 @@ export default function ExternalNotificationCard() {
         )}
 
         {/* Subscription Topics */}
-        <div className="rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface-subtle)] p-4 sm:p-5 space-y-3">
-          <h3 className="text-[13px] font-bold text-[var(--ink)]">หัวข้อการแจ้งเตือนที่ต้องการรับ (Event Subscriptions)</h3>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-3 rounded-apple-widget bg-[var(--surface)] p-3 ring-1 ring-[var(--hairline)] shadow-2xs">
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-bold text-[var(--ink)]">แจ้งเตือนราคาน้ำมัน (Oil Price Alert)</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--ink-muted)]">แจ้งเตือนเมื่อมีการประกาศปรับเปลี่ยนราคาน้ำมันขายปลีก</p>
+        <div className="space-y-2">
+          <h3 className="px-1 text-[12px] font-semibold text-[var(--ink-secondary)]">
+            รายการที่ต้องการส่งต่อ
+          </h3>
+          <div className="divide-y divide-[var(--hairline-soft)] overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]">
+            {SUBSCRIPTION_ITEMS.map((item) => (
+              <div key={item.key} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-semibold text-[var(--ink)]">{item.title}</p>
+                  <p className="mt-0.5 text-[11px] leading-snug text-[var(--ink-muted)]">
+                    {item.description}
+                  </p>
+                </div>
+                <div className="shrink-0">
+                  <Switch
+                    checked={config.events[item.key]}
+                    label={item.title}
+                    onChange={(checked) =>
+                      setConfig((prev) => ({
+                        ...prev,
+                        events: { ...prev.events, [item.key]: checked },
+                      }))
+                    }
+                  />
+                </div>
               </div>
-              <div className="shrink-0">
-                <Switch
-                  checked={config.events.oil_alert}
-                  label="แจ้งเตือนราคาน้ำมัน"
-                  onChange={(checked) =>
-                    setConfig((prev) => ({
-                      ...prev,
-                      events: { ...prev.events, oil_alert: checked },
-                    }))
-                  }
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-3 rounded-apple-widget bg-[var(--surface)] p-3 ring-1 ring-[var(--hairline)] shadow-2xs">
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-bold text-[var(--ink)]">สรุปภาพรวมตลาด (Market Summary Alert)</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--ink-muted)]">แจ้งเตือนภาพรวมตลาดหุ้น, อัตราแลกเปลี่ยน และดัชนีสำคัญ</p>
-              </div>
-              <div className="shrink-0">
-                <Switch
-                  checked={config.events.market_alert}
-                  label="สรุปภาพรวมตลาด"
-                  onChange={(checked) =>
-                    setConfig((prev) => ({
-                      ...prev,
-                      events: { ...prev.events, market_alert: checked },
-                    }))
-                  }
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-3 rounded-apple-widget bg-[var(--surface)] p-3 ring-1 ring-[var(--hairline)] shadow-2xs">
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-bold text-[var(--ink)]">สรุปภาพรวมประจำวัน (Daily Digest)</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--ink-muted)]">รับสรุปงาน พยากรณ์อากาศ และภารกิจสำคัญประจำวัน</p>
-              </div>
-              <div className="shrink-0">
-                <Switch
-                  checked={config.events.daily_summary}
-                  label="สรุปภาพรวมประจำวัน"
-                  onChange={(checked) =>
-                    setConfig((prev) => ({
-                      ...prev,
-                      events: { ...prev.events, daily_summary: checked },
-                    }))
-                  }
-                />
-              </div>
-            </div>
+            ))}
           </div>
         </div>
 
-        {/* Footer save reminder */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+        {/* Footer */}
+        <div className="flex flex-col justify-between gap-3 pt-1 sm:flex-row sm:items-center">
           <p className="text-[11px] text-[var(--ink-tertiary)]">
-            * ข้อมูลการเชื่อมต่อและการตั้งค่าจะถูกเก็บเป็นความลับเฉพาะบัญชีผู้ใช้ของคุณเท่านั้น
+            ข้อมูลการเชื่อมต่อจะถูกเก็บเป็นความลับเฉพาะบัญชีของคุณเท่านั้น
           </p>
           <button
             type="submit"
             disabled={isSaving}
-            className="self-end sm:self-auto inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-[13px] font-bold text-white shadow-2xs transition-all duration-150 hover:bg-[var(--accent-hover)] active:scale-[0.95] disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 self-end rounded-full bg-[var(--accent)] px-4 py-2 text-[12.5px] font-semibold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] active:scale-[0.95] disabled:opacity-50 sm:self-auto"
           >
             {isSaving ? (
-              <Loader2 size={14} className="animate-spin" />
+              <Loader2 size={14} className="animate-spin" aria-hidden="true" />
             ) : (
               <Check size={14} aria-hidden="true" />
             )}
