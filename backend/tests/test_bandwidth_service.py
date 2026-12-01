@@ -33,6 +33,23 @@ def test_sum_gb_adds_every_bucket_across_series():
     assert svc._sum_gb(payload) == 2.5
 
 
+def test_sum_gb_converts_mb_series():
+    payload = [
+        {
+            "unit": "mb",
+            "values": [{"value": 512}, {"value": 512}],
+        }
+    ]
+    assert svc._sum_gb(payload) == 1.0
+
+
+def test_rfc3339_formats_utc_with_z():
+    from datetime import datetime, timezone
+
+    dt = datetime(2026, 12, 1, 0, 0, 0, tzinfo=timezone.utc)
+    assert svc._rfc3339(dt) == "2026-12-01T00:00:00Z"
+
+
 def test_sum_gb_tolerates_an_empty_answer():
     assert svc._sum_gb([]) == 0.0
     assert svc._sum_gb(None) == 0.0

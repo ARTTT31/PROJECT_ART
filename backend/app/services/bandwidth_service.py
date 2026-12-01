@@ -36,20 +36,39 @@ def provider_name() -> str:
     return ""
 
 
+_UNIT_TO_GB = {
+    "b": 1 / (1024**3),
+    "byte": 1 / (1024**3),
+    "bytes": 1 / (1024**3),
+    "kb": 1 / (1024**2),
+    "mb": 1 / 1024,
+    "gb": 1.0,
+    "tb": 1024.0,
+}
+
+
 def _sum_gb(payload: object) -> float:
-    """Total GB across the returned time series (each value is a bucket in GB)."""
+    """Total GB across the returned time series, converting each series' unit."""
     total = 0.0
     if not isinstance(payload, list):
         return total
     for series in payload:
-        values = series.get("values") if isinstance(series, dict) else None
+        if not isinstance(series, dict):
+            continue
+        values = series.get("values")
         if not isinstance(values, list):
             continue
+        unit = str(series.get("unit") or "gb").strip().lower()
+        factor = _UNIT_TO_GB.get(unit, 1.0)
         for point in values:
             value = point.get("value") if isinstance(point, dict) else None
             if isinstance(value, (int, float)):
-                total += float(value)
+                total += float(value) * factor
     return total
+
+
+def _rfc3339(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 async def _render_usage(start: datetime, end: datetime) -> float:
@@ -58,8 +77,8 @@ async def _render_usage(start: datetime, end: datetime) -> float:
             RENDER_BANDWIDTH_URL,
             params={
                 "resource": settings.RENDER_SERVICE_ID.strip(),
-                "startTime": str(int(start.timestamp())),
-                "endTime": str(int(end.timestamp())),
+                "startTime": _rfc3339(start),
+                "endTime": _rfc3339(end),
             },
             headers={
                 "Authorization": f"Bearer {settings.RENDER_API_KEY.strip()}",

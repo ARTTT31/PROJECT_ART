@@ -107,7 +107,7 @@ export default function CameraPicker({
       }}
     >
       <SortableContext items={items.map((item) => item.id)} strategy={rectSortingStrategy}>
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3" role="list">
+        <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2" role="list">
           {items.map((item) => (
             <SortableCameraCard
               key={item.id}
@@ -164,10 +164,10 @@ function SortableCameraCard({
       <div
         {...pointerListeners}
         className={[
-          'flex w-full select-none items-center gap-3 rounded-apple-widget border pr-[78px] transition-colors duration-150',
+          'flex w-full select-none items-center gap-3 rounded-apple-widget border px-3 py-2.5 transition-colors duration-150',
           isDragging ? 'cursor-grabbing' : 'cursor-grab',
           item.onWall
-            ? 'border-[var(--accent)] bg-[var(--surface)]'
+            ? 'border-[var(--accent)] bg-[var(--accent-soft)]/30'
             : 'border-[var(--hairline)] bg-[var(--surface)] hover:bg-[var(--surface-grouped)]',
         ].join(' ')}
       >
@@ -178,80 +178,86 @@ function SortableCameraCard({
           aria-label={`${moveLabel} — ${item.name}`}
           title={moveLabel}
           className={[
-            'ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md transition-transform duration-150 active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
+            'flex h-9 w-9 shrink-0 items-center justify-center rounded-apple-md transition-transform duration-150 active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
             item.onWall
               ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-ring)]'
               : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)]',
           ].join(' ')}
         >
-          <Camera size={14} aria-hidden="true" />
+          <Camera size={15} aria-hidden="true" />
         </button>
+
         <button
           type="button"
           onClick={() => onPick(item.id)}
           aria-pressed={item.onWall || item.selected}
-          className="min-w-0 flex-1 py-2.5 text-left transition-transform duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.98]"
+          className="flex min-w-0 flex-1 flex-col justify-center py-0.5 text-left transition-transform duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.98]"
         >
-          <span className="flex items-center gap-1.5">
-            <span
-              className={`h-1.5 w-1.5 shrink-0 rounded-full ${item.dotClass}`}
-              aria-hidden="true"
-            />
-            <span className="truncate text-[13.5px] font-semibold leading-5 text-[var(--ink)]">
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-[14px] font-semibold leading-5 text-[var(--ink)]">
               {item.name}
             </span>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-2 py-0.5 text-[10.5px] font-semibold leading-none text-[var(--ink-secondary)]">
+              <span
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${item.dotClass}`}
+                aria-hidden="true"
+              />
+              {item.statusText}
+            </span>
           </span>
-          <span className="mt-1 block truncate text-[12px] leading-4 text-[var(--ink-muted)]">
-            {item.sharedBy
-              ? tr('แชร์โดย {name}', 'Shared by {name}', { name: item.sharedBy })
-              : item.statusText}
-            {!item.sharedBy && item.location ? ` · ${item.location}` : ''}
-          </span>
+          {(item.sharedBy || item.location) && (
+            <span className="mt-1 block w-full truncate text-[12px] leading-4 text-[var(--ink-muted)]">
+              {item.sharedBy
+                ? tr('แชร์โดย {name}', 'Shared by {name}', { name: item.sharedBy })
+                : item.location}
+            </span>
+          )}
         </button>
-      </div>
-      <div
-        onPointerDown={(event) => event.stopPropagation()}
-        className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5"
-      >
-        {item.canShare && !item.sharedBy && onShare && (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onShare(item.id);
-            }}
-            className="rounded-apple-md p-1.5 text-[var(--ink-faint)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-            aria-label={tr('แชร์ {name} ให้ผู้ใช้อื่น', 'Share {name} with another user', {
-              name: item.name,
-            })}
-          >
-            <Share2 size={12} aria-hidden="true" />
-          </button>
-        )}
-        {!item.sharedBy && (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onEdit(item.id);
-            }}
-            className="rounded-apple-md p-1.5 text-[var(--ink-faint)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-            aria-label={tr('แก้ไข {name}', 'Edit {name}', { name: item.name })}
-          >
-            <Pencil size={12} aria-hidden="true" />
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            onDelete(item.id);
-          }}
-          className="rounded-apple-md p-1.5 text-[var(--ink-faint)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
-          aria-label={tr('ลบ {name}', 'Delete {name}', { name: item.name })}
+
+        <div
+          onPointerDown={(event) => event.stopPropagation()}
+          className="flex shrink-0 items-center gap-0.5"
         >
-          <Trash2 size={12} aria-hidden="true" />
-        </button>
+          {item.canShare && !item.sharedBy && onShare && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onShare(item.id);
+              }}
+              className="rounded-apple-md p-2 text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              aria-label={tr('แชร์ {name} ให้ผู้ใช้อื่น', 'Share {name} with another user', {
+                name: item.name,
+              })}
+            >
+              <Share2 size={14} aria-hidden="true" />
+            </button>
+          )}
+          {!item.sharedBy && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onEdit(item.id);
+              }}
+              className="rounded-apple-md p-2 text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              aria-label={tr('แก้ไข {name}', 'Edit {name}', { name: item.name })}
+            >
+              <Pencil size={14} aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onDelete(item.id);
+            }}
+            className="rounded-apple-md p-2 text-[var(--ink-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
+            aria-label={tr('ลบ {name}', 'Delete {name}', { name: item.name })}
+          >
+            <Trash2 size={14} aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </li>
   );

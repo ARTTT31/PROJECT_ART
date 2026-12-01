@@ -1479,10 +1479,6 @@ export default function CameraPage() {
               </div>
             </section>
 
-            {/* Outbound bandwidth of the host serving these streams. Admin only,
-                and absent entirely when no provider is configured. */}
-            {user?.role === 'admin' && <BandwidthCard />}
-
             {/* Camera List Sidebar */}
             <div className="w-full">
               <div className="rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-5">
@@ -1532,6 +1528,10 @@ export default function CameraPage() {
                 />
               </div>
             </div>
+
+            {/* Outbound bandwidth of the host serving these streams. Admin only,
+                and absent entirely when no provider is configured. */}
+            {user?.role === 'admin' && <BandwidthCard />}
           </div>
         )}
 
