@@ -11,7 +11,6 @@ export type ProfileTabKey =
   | 'profile'
   | 'appearance'
   | 'notifications'
-  | 'ai'
   | 'workspace';
 
 export type ProfileAccountSection = 'account' | 'security';
@@ -28,7 +27,6 @@ const TAB_ALIASES: Record<string, ProfileTabKey> = {
   menu: 'appearance',
   notifications: 'notifications',
   alerts: 'notifications',
-  ai: 'ai',
   workspace: 'workspace',
   admin: 'workspace',
 };

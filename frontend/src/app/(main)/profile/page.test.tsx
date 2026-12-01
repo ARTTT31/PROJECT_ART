@@ -80,7 +80,7 @@ afterEach(() => {
 });
 
 describe('/profile', () => {
-  it('renders the account identity and all five tabs for a normal account', () => {
+  it('renders the account identity and all four tabs for a normal account', () => {
     render(<ProfilePage />);
 
     expect(screen.getByTestId('profile-hero').textContent).toBe('สมชาย ใจดี');
@@ -91,7 +91,6 @@ describe('/profile', () => {
       'profile-tab-profile',
       'profile-tab-appearance',
       'profile-tab-notifications',
-      'profile-tab-ai',
       'profile-tab-workspace',
     ]);
   });

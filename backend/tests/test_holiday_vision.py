@@ -5,7 +5,7 @@ import io
 import pytest
 
 from app.api.v1.endpoints import planner as planner_module
-from app.api.v1.endpoints.ai import AIProvider
+from app.services.ai_provider import AIProvider
 from app.services.holiday_vision import parse_vision_holidays
 from tests.conftest import TEST_USER_EMAIL, TEST_USER_PASSWORD, _login, seed_account
 

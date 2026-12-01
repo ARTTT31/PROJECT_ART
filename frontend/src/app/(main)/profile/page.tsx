@@ -9,7 +9,6 @@ import {
   Palette,
   Building2,
   BellRing,
-  Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 import { showDeleteConfirm, showToast, showSuccess, showError } from '@/utils/sweetalert';
@@ -74,7 +73,6 @@ const PROFILE_TABS: {
     label: 'profile.tab.notifications',
     desc: 'profile.tab.notifications.desc',
   },
-  { key: 'ai', icon: Sparkles, label: 'profile.tab.ai', desc: 'profile.tab.ai.desc' },
   {
     key: 'workspace',
     icon: Building2,

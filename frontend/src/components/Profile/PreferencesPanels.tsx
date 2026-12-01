@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import BrandingCard from './BrandingCard';
-import AISettingsCard from './AISettingsCard';
 import CompanyHolidayCard from './CompanyHolidayCard';
 import DateFormatCard from './DateFormatCard';
 import ExternalNotificationCard from './ExternalNotificationCard';
@@ -15,7 +14,7 @@ import type { MessageKey } from '@/lib/i18n/messages';
 import type { MainMenuItemConfig } from '@/utils/mainMenu';
 import type { QuickLink } from '@/utils/quickLinks';
 
-export type PreferenceSection = 'appearance' | 'notifications' | 'alerts' | 'menu' | 'ai' | 'workspace';
+export type PreferenceSection = 'appearance' | 'notifications' | 'alerts' | 'menu' | 'workspace';
 
 /** One card on the page: where to scroll and what to call it. */
 interface JumpItem {
@@ -148,11 +147,6 @@ export default function PreferencesPanels({
             <ExternalNotificationCard />
           </div>
         )}
-      </div>
-
-      {/* ── AI Services ── */}
-      <div hidden={section !== 'ai'} className="space-y-5">
-        {mounted('ai') && <AISettingsCard />}
       </div>
 
       {/* ── Workspace (every account; the cards inside gate their own edits) ── */}

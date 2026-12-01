@@ -21,7 +21,7 @@ import re
 from datetime import date
 from typing import Any
 
-from app.api.v1.endpoints.ai import (
+from app.services.ai_provider import (
     AI_MAX_OUTPUT_TOKENS,
     GEMINI_ENDPOINT,
     AIProvider,

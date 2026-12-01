@@ -1,0 +1,90 @@
+"""Server-side AI provider resolution for vision/document helpers."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Dict, Optional
+
+import httpx
+
+from app.core.config import settings
+from app.core.secret_box import decrypt_secret
+from app.core.url_safety import ensure_public_http_url
+from app.models.user import User
+
+DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
+DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
+GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models"
+AI_MAX_OUTPUT_TOKENS = 1800
+AI_TIMEOUT_SECONDS = 25.0
+
+
+async def _post_json(
+    url: str,
+    payload: Dict[str, Any],
+    headers: Optional[Dict[str, str]] = None,
+) -> Dict[str, Any]:
+    safe_url = await ensure_public_http_url(url)
+    async with httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS) as client:
+        res = await client.post(safe_url, json=payload, headers=headers)
+        res.raise_for_status()
+        data = res.json()
+        return data if isinstance(data, dict) else {}
+
+
+@dataclass(frozen=True)
+class AIProvider:
+    """A configured provider. ``name == "none"`` means none is configured."""
+
+    name: str
+    api_key: str = ""
+    base_url: str = ""
+    model: str = ""
+
+
+def _provider_from_user(user: User) -> Optional[AIProvider]:
+    """The account's own provider, or ``None`` when it has not configured one."""
+    name = (getattr(user, "ai_provider", None) or "").strip().lower()
+    key = decrypt_secret(getattr(user, "ai_api_key_enc", None))
+    if not name or not key:
+        return None
+    model = (getattr(user, "ai_model", None) or "").strip()
+    if name == "gemini":
+        return AIProvider(
+            "gemini", key, model=model or (settings.GEMINI_MODEL or DEFAULT_GEMINI_MODEL).strip()
+        )
+    if name == "openai":
+        base = (
+            getattr(user, "ai_base_url", None) or settings.AI_BASE_URL or DEFAULT_OPENAI_BASE_URL
+        ).strip().rstrip("/")
+        return AIProvider(
+            "openai",
+            key,
+            base_url=base,
+            model=model or (settings.AI_MODEL or DEFAULT_OPENAI_MODEL).strip(),
+        )
+    return None
+
+
+def resolve_ai_provider(user: Optional[User] = None) -> AIProvider:
+    """Pick the configured provider without ever inventing a key."""
+    if user is not None:
+        personal = _provider_from_user(user)
+        if personal is not None:
+            return personal
+
+    provider = (settings.AI_PROVIDER or "auto").strip().lower()
+    gemini_key = (settings.GEMINI_API_KEY or "").strip()
+    generic_key = (settings.AI_API_KEY or "").strip()
+
+    if provider in ("auto", "gemini") and gemini_key:
+        model = (settings.GEMINI_MODEL or DEFAULT_GEMINI_MODEL).strip()
+        return AIProvider("gemini", gemini_key, model=model)
+
+    if provider in ("auto", "openai") and generic_key:
+        base = (settings.AI_BASE_URL or DEFAULT_OPENAI_BASE_URL).strip().rstrip("/")
+        model = (settings.AI_MODEL or DEFAULT_OPENAI_MODEL).strip()
+        return AIProvider("openai", generic_key, base_url=base, model=model)
+
+    return AIProvider("none")

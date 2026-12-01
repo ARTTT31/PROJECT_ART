@@ -72,13 +72,6 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
         icons: [{ src: icon(192), sizes: '192x192' }],
       },
       {
-        name: 'คุยกับ AI Copilot',
-        short_name: 'AI ผู้ช่วย',
-        description: 'เปิดหน้าต่างถาม-ตอบและสั่งการอัจฉริยะ',
-        url: '/dashboard?action=copilot',
-        icons: [{ src: icon(192), sizes: '192x192' }],
-      },
-      {
         name: 'ดูกล้องวงจรปิด CCTV',
         short_name: 'กล้อง CCTV',
         description: 'เปิดดูกล้องวงจรปิดแบบสด',

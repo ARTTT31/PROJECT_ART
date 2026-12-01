@@ -39,7 +39,7 @@ from app.core.personal_reminders import (
     MAX_NOTE,
     MAX_REMINDERS,
 )
-from app.api.v1.endpoints.ai import resolve_ai_provider
+from app.services.ai_provider import resolve_ai_provider
 from app.services.holiday_vision import read_holiday_image
 from app.services.personal_items_service import PersonalItemsService
 from app.core.rate_limit import get_real_client_ip, limiter

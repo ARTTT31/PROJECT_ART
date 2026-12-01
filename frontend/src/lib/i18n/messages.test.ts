@@ -36,7 +36,6 @@ describe('i18n messages', () => {
       'profile.tab.profile',
       'profile.tab.appearance',
       'profile.tab.notifications',
-      'profile.tab.ai',
       'profile.tab.workspace',
     ];
     requiredKeys.forEach((key) => {
