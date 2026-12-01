@@ -130,21 +130,36 @@ async def _import_from_images(
         )
     merged: dict[str, dict] = {}
     warnings: list[str] = []
-    try:
-        results = await asyncio.gather(
-            *(read_holiday_image(image_bytes, provider) for image_bytes in images)
-        )
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
-        ) from exc
+    results = await asyncio.gather(
+        *(read_holiday_image(image_bytes, provider) for image_bytes in images),
+        return_exceptions=True,
+    )
 
-    for page_items, page_warnings in results:
+    first_error: ValueError | None = None
+    succeeded = 0
+    for result in results:
+        if isinstance(result, BaseException):
+            if isinstance(result, ValueError) and first_error is None:
+                first_error = result
+            continue
+        succeeded += 1
+        page_items, page_warnings = result
         for item in page_items:
             merged.setdefault(item["date"], item)
         for warning in page_warnings:
             if warning not in warnings:
                 warnings.append(warning)
+
+    if succeeded == 0 and first_error is not None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(first_error)
+        ) from first_error
+    if first_error is not None and not merged:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(first_error)
+        ) from first_error
+    if first_error is not None:
+        warnings.append(f"อ่านบางหน้าของ PDF ไม่สำเร็จ ({first_error}) — กรุณาตรวจรายการให้ครบ")
 
     items = sorted(merged.values(), key=lambda item: item["date"])
     items, year = _dominant_year(items)
