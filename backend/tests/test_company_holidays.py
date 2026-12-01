@@ -76,6 +76,14 @@ class TestParseHolidayCandidates:
         assert items == []
         assert warnings
 
+    def test_empty_text_points_at_a_scanned_pdf(self):
+        _, warnings = parse_holiday_candidates("   \n")
+        assert any("ไม่มีข้อความให้อ่าน" in warning for warning in warnings)
+
+    def test_readable_text_without_dates_is_reported_separately(self):
+        _, warnings = parse_holiday_candidates("ประกาศวันหยุดประจำปี 2570 โดยฝ่ายบุคคล")
+        assert any("แต่ไม่พบวันที่ที่รู้จัก" in warning for warning in warnings)
+
 
 class TestCalendarStorage:
     def test_round_trip(self):

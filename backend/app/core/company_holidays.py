@@ -141,14 +141,8 @@ def _neighbour_title(lines: list[str], index: int) -> str:
     return ""
 
 
-def parse_holiday_candidates(
-    text: str, fallback_year: int | None = None
-) -> tuple[list[dict[str, Any]], list[str]]:
-    """Turn raw PDF text into a de-duplicated, date-sorted draft list.
-
-    ``fallback_year`` is used only to report a warning when the document never
-    mentions a year; dated lines always carry their own year.
-    """
+def parse_holiday_candidates(text: str) -> tuple[list[dict[str, Any]], list[str]]:
+    """Turn raw PDF text into a de-duplicated, date-sorted draft list."""
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     warnings: list[str] = []
     found: dict[str, dict[str, Any]] = {}
@@ -180,8 +174,19 @@ def parse_holiday_candidates(
             warnings.append("พบรายการมากกว่าปกติ หยุดอ่านที่รายการแรก ๆ เท่านั้น")
             break
 
-    if not found and fallback_year is None:
-        warnings.append("ไม่พบวันที่ในไฟล์ อาจเป็น PDF ที่เลือกข้อความไม่ได้ (สแกนเป็นภาพ)")
+    if not found:
+        # Two different failures, and the fix differs: a scanned PDF has no text
+        # at all, while readable text just had no date this parser recognises.
+        if text.strip():
+            warnings.append(
+                f"อ่านข้อความในไฟล์ได้ {len(text.strip())} ตัวอักษร "
+                "แต่ไม่พบวันที่ที่รู้จัก — ตรวจรูปแบบวันที่ หรือเพิ่มวันหยุดเองในตาราง"
+            )
+        else:
+            warnings.append(
+                "ไฟล์ PDF นี้ไม่มีข้อความให้อ่าน (น่าจะสแกนเป็นภาพ) — "
+                "ใช้ไฟล์ต้นฉบับที่มีข้อความ หรือเพิ่มวันหยุดเองในตาราง"
+            )
 
     items = sorted(found.values(), key=lambda item: item["date"])
     return items, warnings

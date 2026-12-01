@@ -155,11 +155,6 @@ async def import_company_holidays(
         ) from exc
 
     items, warnings = parse_holiday_candidates(text)
-    if not items:
-        warnings.append(
-            "ไม่พบวันที่ในไฟล์ ถ้าเป็น PDF ที่สแกนเป็นรูปภาพ ให้เพิ่มวันหยุดเองในตารางด้านล่าง"
-        )
-
     # The most common year wins: a calendar is a single-year document.
     years = [int(item["date"][:4]) for item in items]
     year = max(set(years), key=years.count) if years else None
