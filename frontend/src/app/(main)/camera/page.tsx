@@ -26,7 +26,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import Select from '@/components/ui/Select';
-import { PageHeader } from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import HlsPlayer, { type HlsPlayerState } from '@/components/Camera/HlsPlayer';
 import CameraTile from '@/components/Camera/CameraTile';
@@ -1201,25 +1200,6 @@ export default function CameraPage() {
   return (
     <PageAccessGuard page="camera">
       <div className="flex flex-col gap-5">
-        {/* ── Page header ────────────────────────────────────────────── */}
-        <PageHeader
-          title={tr('กล้องวงจรปิด', 'CCTV cameras')}
-          subtitle={tr(
-            'ดูภาพสดและจัดการรายการกล้องใน workspace',
-            'Watch live video and manage the cameras in this workspace',
-          )}
-          actions={
-            <button
-              onClick={openAddDialog}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-[13px] font-semibold text-white  transition-all duration-150 hover:bg-[var(--accent-hover)]  focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 active:scale-[0.95]"
-              aria-label={tr('เพิ่มกล้องใหม่', 'Add a camera')}
-            >
-              <Plus size={15} aria-hidden="true" />
-              {tr('เพิ่มกล้อง', 'Add camera')}
-            </button>
-          }
-        />
-
         {shareInvites.length > 0 && (
           <section
             aria-label={tr('คำขอแชร์กล้อง', 'Camera share requests')}
@@ -1373,19 +1353,30 @@ export default function CameraPage() {
                     {tr('ชัดสุด', 'Sharp')}
                   </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleRefresh}
-                  disabled={refreshing}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] disabled:opacity-50"
-                >
-                  <RefreshCw
-                    size={12}
-                    className={refreshing ? 'animate-spin' : ''}
-                    aria-hidden="true"
-                  />
-                  {tr('รีเฟรช', 'Refresh')}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleRefresh}
+                    disabled={refreshing}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      size={12}
+                      className={refreshing ? 'animate-spin' : ''}
+                      aria-hidden="true"
+                    />
+                    {tr('รีเฟรช', 'Refresh')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openAddDialog}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[12px] font-semibold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95]"
+                    aria-label={tr('เพิ่มกล้องใหม่', 'Add a camera')}
+                  >
+                    <Plus size={13} aria-hidden="true" />
+                    {tr('เพิ่มกล้อง', 'Add camera')}
+                  </button>
+                </div>
               </div>
 
               <div

@@ -428,7 +428,7 @@ export default function ProfilePage() {
   // ── Render ────────────────────────────────────────────────────
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 pb-12">
+    <div className="space-y-5 pb-12">
       {/* ══════════════════════════════════════════════════
           HERO IDENTITY CARD
           ══════════════════════════════════════════════════ */}
