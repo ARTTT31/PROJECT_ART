@@ -428,9 +428,9 @@ export default function ProfilePage() {
   // ── Render ────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-5 pb-12">
+    <div className="mx-auto max-w-6xl space-y-5 pb-12">
       {/* ══════════════════════════════════════════════════
-          HERO IDENTITY CARD (Apple-style Header Banner)
+          HERO IDENTITY CARD
           ══════════════════════════════════════════════════ */}
       <ProfileHero
         name={currentUser.name}
@@ -446,17 +446,17 @@ export default function ProfilePage() {
       />
 
       {/* ══════════════════════════════════════════════════
-          SINGLE-TIER NAVIGATION TABS (Segmented Control)
+          SETTINGS WORKSPACE (Sidebar on Desktop, Pill Bar on Mobile)
           ══════════════════════════════════════════════════ */}
-      <div className="space-y-2">
-        <nav
-          aria-label="แท็บตั้งค่าโปรไฟล์"
-          role="tablist"
-          onKeyDown={handleTabKeyDown}
-          className="grid grid-cols-2 gap-1 rounded-apple-lg border border-[var(--hairline-soft)] bg-[var(--surface-chip)] p-1 backdrop-blur-md sm:grid-cols-3 lg:grid-cols-5"
-        >
-          {visibleTabs.map(
-            ({ key, icon: Icon, label }) => {
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-6">
+        <aside className="w-full shrink-0 lg:sticky lg:top-6 lg:w-64">
+          <nav
+            aria-label="แท็บตั้งค่าโปรไฟล์"
+            role="tablist"
+            onKeyDown={handleTabKeyDown}
+            className="grid grid-cols-2 gap-1.5 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-1.5 sm:grid-cols-4 lg:grid-cols-1 lg:gap-1 lg:p-2"
+          >
+            {visibleTabs.map(({ key, icon: Icon, label, desc }) => {
               const active = activeTab === key;
               return (
                 <button
@@ -468,48 +468,58 @@ export default function ProfilePage() {
                   aria-controls={`profile-panel-${key}`}
                   tabIndex={active ? 0 : -1}
                   onClick={() => handleTabChange(key)}
-                  className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-apple-widget px-3 py-2 text-[12.5px] font-bold whitespace-nowrap transition-all duration-200 active:scale-[0.98] ${
+                  className={`group flex items-center gap-2.5 rounded-apple-md px-3 py-2.5 text-left transition-all duration-150 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                     active
-                      ? 'bg-[var(--surface)] text-[var(--accent-text)] shadow-[0_2px_8px_rgba(0,0,0,0.06)]'
-                      : 'text-[var(--ink-muted)] hover:bg-[var(--glass-60)] hover:text-[var(--ink)]'
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                      : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)]'
                   }`}
                 >
-                  <Icon size={15} aria-hidden="true" />
-                  <span className="truncate">{t(label)}</span>
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md transition-colors ${
+                      active
+                        ? 'bg-[var(--accent)] text-white'
+                        : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)] group-hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    <Icon size={15} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold leading-tight">
+                      {t(label)}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="mt-0.5 hidden truncate text-[11px] font-normal text-[var(--ink-muted)] lg:block"
+                    >
+                      {t(desc)}
+                    </span>
+                  </span>
                 </button>
               );
-            }
-          )}
-        </nav>
-        <p className="px-1 text-[12px] leading-relaxed text-[var(--ink-muted)]">
-          {t(PROFILE_TABS.find((tab) => tab.key === activeTab)?.desc ?? 'profile.tab.profile.desc')}
-        </p>
-      </div>
+            })}
+          </nav>
+        </aside>
 
-      {/* ══════════════════════════════════════════════════
-          TAB PANELS
-          ══════════════════════════════════════════════════ */}
-      {/* No AnimatePresence here: a deep link (?tab=…) switches tabs on mount and
-          mode="wait" could hold the previous panel on screen while the next one
-          waited for an exit animation to finish. Tabs now swap immediately. */}
-      <div
-        role="tabpanel"
-        id={`profile-panel-${activeTab}`}
-        aria-labelledby={`profile-tab-${activeTab}`}
-        tabIndex={0}
-        className="focus-visible:outline-hidden"
-      >
-        {activeTab === 'profile' && (
-          <motion.div
-            key="profile"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
-            className="space-y-4 min-h-[480px]"
-          >
-            <div className="flex flex-col gap-1.5">
+        {/* ══════════════════════════════════════════════════
+            TAB PANELS
+            ══════════════════════════════════════════════════ */}
+        <div
+          role="tabpanel"
+          id={`profile-panel-${activeTab}`}
+          aria-labelledby={`profile-tab-${activeTab}`}
+          tabIndex={0}
+          className="min-w-0 flex-1 focus-visible:outline-hidden"
+        >
+          {activeTab === 'profile' && (
+            <motion.div
+              key="profile"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
+              className="space-y-4"
+            >
               <div
-                className="inline-flex w-fit items-center gap-1 rounded-apple-lg border border-[var(--hairline-soft)] bg-[var(--surface-chip)] p-1 backdrop-blur-md"
+                className="inline-flex w-fit items-center gap-1 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-1"
                 role="tablist"
                 aria-label={t('profile.sub.label.account')}
               >
@@ -520,10 +530,10 @@ export default function ProfilePage() {
                   aria-selected={accountSection === 'account'}
                   aria-controls="profile-section-panel-account"
                   onClick={() => handleSectionChange('account')}
-                  className={`inline-flex items-center gap-1.5 rounded-apple-md px-3 py-1.5 text-[12px] font-bold whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
+                  className={`inline-flex items-center gap-1.5 rounded-apple-md px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
                     accountSection === 'account'
-                      ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs'
-                      : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                      ? 'bg-[var(--accent)] text-white'
+                      : 'text-[var(--ink-muted)] hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)]'
                   }`}
                 >
                   <User size={13} aria-hidden="true" />
@@ -536,69 +546,69 @@ export default function ProfilePage() {
                   aria-selected={accountSection === 'security'}
                   aria-controls="profile-section-panel-security"
                   onClick={() => handleSectionChange('security')}
-                  className={`inline-flex items-center gap-1.5 rounded-apple-md px-3 py-1.5 text-[12px] font-bold whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
+                  className={`inline-flex items-center gap-1.5 rounded-apple-md px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
                     accountSection === 'security'
-                      ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs'
-                      : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                      ? 'bg-[var(--accent)] text-white'
+                      : 'text-[var(--ink-muted)] hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)]'
                   }`}
                 >
                   <Lock size={13} aria-hidden="true" />
                   {t('profile.sub.security')}
                 </button>
               </div>
-            </div>
 
-            <div
-              role="tabpanel"
-              id="profile-section-panel-account"
-              aria-labelledby="profile-section-tab-account"
-              tabIndex={0}
-              hidden={accountSection !== 'account'}
+              <div
+                role="tabpanel"
+                id="profile-section-panel-account"
+                aria-labelledby="profile-section-tab-account"
+                tabIndex={0}
+                hidden={accountSection !== 'account'}
+              >
+                <AccountDetailsCard
+                  user={currentUser}
+                  onUpdated={(patch) => setUser((prev) => (prev ? { ...prev, ...patch } : prev))}
+                />
+              </div>
+
+              <div
+                role="tabpanel"
+                id="profile-section-panel-security"
+                aria-labelledby="profile-section-tab-security"
+                tabIndex={0}
+                hidden={accountSection !== 'security'}
+                className="space-y-4 focus-visible:outline-hidden"
+              >
+                <PasswordCard user={currentUser} />
+                <SecurityCard />
+                <TrustedDevicesCard />
+                <MyDevicesCard />
+              </div>
+            </motion.div>
+          )}
+
+          {activeTab !== 'profile' && (
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
+              className="grid grid-cols-1 items-start gap-5"
             >
-              <AccountDetailsCard
-                user={currentUser}
-                onUpdated={(patch) => setUser((prev) => (prev ? { ...prev, ...patch } : prev))}
+              <PreferencesPanels
+                section={activeTab}
+                isAdmin={isAdmin}
+                menuItems={filteredMenuItems}
+                onMoveMenuItem={moveMainMenuItem}
+                quickLinks={quickLinks}
+                quickLinksLoading={!profileLoaded}
+                onAddQuickLink={openCreateQuickLink}
+                onEditQuickLink={openEditQuickLink}
+                onDeleteQuickLink={handleDeleteQuickLink}
+                onMoveQuickLink={handleMoveQuickLink}
               />
-            </div>
-
-            <div
-              role="tabpanel"
-              id="profile-section-panel-security"
-              aria-labelledby="profile-section-tab-security"
-              tabIndex={0}
-              hidden={accountSection !== 'security'}
-              className="space-y-4 focus-visible:outline-hidden"
-            >
-              <PasswordCard user={currentUser} />
-              <SecurityCard />
-              <TrustedDevicesCard />
-              <MyDevicesCard />
-            </div>
-          </motion.div>
-        )}
-
-        {activeTab !== 'profile' && (
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
-            className="grid min-h-[480px] grid-cols-1 gap-5 items-start"
-          >
-            <PreferencesPanels
-              section={activeTab}
-              isAdmin={isAdmin}
-              menuItems={filteredMenuItems}
-              onMoveMenuItem={moveMainMenuItem}
-              quickLinks={quickLinks}
-              quickLinksLoading={!profileLoaded}
-              onAddQuickLink={openCreateQuickLink}
-              onEditQuickLink={openEditQuickLink}
-              onDeleteQuickLink={handleDeleteQuickLink}
-              onMoveQuickLink={handleMoveQuickLink}
-            />
-          </motion.div>
-        )}
+            </motion.div>
+          )}
+        </div>
       </div>
 
       <QuickLinkDialog
