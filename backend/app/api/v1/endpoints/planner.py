@@ -13,6 +13,7 @@ reminders live on the user row (they are private to one account).
 """
 
 import io
+import asyncio
 import logging
 from datetime import date
 from pathlib import Path
@@ -129,13 +130,16 @@ async def _import_from_images(
         )
     merged: dict[str, dict] = {}
     warnings: list[str] = []
-    for image_bytes in images:
-        try:
-            page_items, page_warnings = await read_holiday_image(image_bytes, provider)
-        except ValueError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
-            ) from exc
+    try:
+        results = await asyncio.gather(
+            *(read_holiday_image(image_bytes, provider) for image_bytes in images)
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from exc
+
+    for page_items, page_warnings in results:
         for item in page_items:
             merged.setdefault(item["date"], item)
         for warning in page_warnings:
