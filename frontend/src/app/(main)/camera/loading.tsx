@@ -1,40 +1,55 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { scopedStorageKey } from '@/lib/offline/localStore';
 
 export default function CameraLoading() {
   const { tr } = useI18n();
+  const [viewCount, setViewCount] = useState<1 | 2 | 4>(1);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(scopedStorageKey('camera-view'));
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { count?: unknown };
+      if (saved.count === 2 || saved.count === 4) {
+        setViewCount(saved.count);
+      }
+    } catch {
+      // Ignore storage read errors and keep default 1-slot skeleton.
+    }
+  }, []);
+
   return (
     <div
-      className="space-y-5"
+      className="flex flex-col gap-5"
       aria-label={tr('กำลังโหลดหน้ากล้องวงจรปิด', 'Loading the CCTV page')}
       aria-busy="true"
     >
-      <div className="flex min-h-16 animate-pulse items-center justify-between gap-4 border-b border-[var(--hairline)] pb-5">
-        <div className="h-6 w-40 rounded-full bg-[var(--surface-chip)]" />
-        <div className="flex gap-2">
-          <div className="h-10 w-28 rounded-full bg-[var(--surface-chip)]" />
-          <div className="h-10 w-32 rounded-full bg-[var(--surface-chip)]" />
+      <section className="w-full">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <div className="h-8 w-44 animate-pulse rounded-full bg-[var(--surface-grouped)]" />
+          <div className="h-8 w-36 animate-pulse rounded-full bg-[var(--surface-grouped)]" />
         </div>
-      </div>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <div className="aspect-video animate-pulse rounded-apple-lg bg-[var(--ink-faint)] lg:col-span-2" />
-        <div className="animate-pulse rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-5">
-          <div className="mb-5 h-5 w-40 rounded-full bg-[var(--surface-chip)]" />
-          <div className="space-y-3">
-            {[0, 1, 2, 3].map((item) => (
-              <div key={item} className="flex items-center gap-3 rounded-apple-widget bg-[var(--surface-grouped)] p-3">
-                <div className="h-9 w-9 rounded-apple-md bg-[var(--surface-chip)]" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-3 w-28 rounded-full bg-[var(--surface-chip)]" />
-                  <div className="h-3 w-20 rounded-full bg-[var(--surface-chip-2)]" />
-                </div>
-                <div className="h-5 w-12 rounded-full bg-[var(--surface-chip)]" />
-              </div>
-            ))}
-          </div>
+        <div
+          className={`grid gap-2 ${viewCount === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}
+        >
+          {Array.from({ length: viewCount }, (_, index) => (
+            <div
+              key={`route-loading-slot-${index}`}
+              className="flex aspect-video w-full items-center justify-center rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]"
+            >
+              <Loader2
+                size={22}
+                className="animate-spin text-[var(--ink-tertiary)]"
+                aria-hidden="true"
+              />
+            </div>
+          ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 }
