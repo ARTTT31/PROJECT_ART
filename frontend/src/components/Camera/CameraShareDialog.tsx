@@ -1,7 +1,7 @@
 'use client';
 
 import type { FormEvent } from 'react';
-import { Check, Loader2, RefreshCw } from 'lucide-react';
+import { Check, Loader2, RefreshCw, UserMinus } from 'lucide-react';
 import {
   Dialog,
   DialogBody,
@@ -19,6 +19,14 @@ export interface CameraShareUser {
   name: string;
 }
 
+export interface CameraShareRecipient {
+  share_id: number;
+  user_id: number;
+  username: string;
+  name: string;
+  status: string;
+}
+
 interface CameraShareDialogProps {
   open: boolean;
   cameraName: string;
@@ -27,6 +35,9 @@ interface CameraShareDialogProps {
   target: CameraShareUser | null;
   isSearching: boolean;
   isSharing: boolean;
+  recipients?: CameraShareRecipient[];
+  revokingShareId?: number | null;
+  onRevoke?: (recipient: CameraShareRecipient) => void;
   onQueryChange: (value: string) => void;
   onSelect: (user: CameraShareUser) => void;
   onClearTarget: () => void;
@@ -46,6 +57,9 @@ export default function CameraShareDialog({
   target,
   isSearching,
   isSharing,
+  recipients = [],
+  revokingShareId = null,
+  onRevoke,
   onQueryChange,
   onSelect,
   onClearTarget,
@@ -165,6 +179,62 @@ export default function CameraShareDialog({
                 'They get their own copy; editing or deleting one does not affect the other.',
               )}
             </p>
+
+            {recipients.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                <p className="text-[12px] font-semibold text-[var(--ink-secondary)]">
+                  {tr('ผู้ที่แชร์อยู่แล้ว', 'Shared with')}
+                </p>
+                <ul className="divide-y divide-[var(--hairline)] rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)]">
+                  {recipients.map((recipient) => {
+                    const isRevoking = revokingShareId === recipient.share_id;
+                    const isPending = recipient.status === 'pending';
+                    return (
+                      <li
+                        key={recipient.share_id}
+                        className="flex items-center justify-between gap-2 px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-[13px] font-semibold text-[var(--ink)]">
+                              {recipient.name}
+                            </span>
+                            <span className="shrink-0 rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-muted)]">
+                              {isPending
+                                ? tr('รอตอบรับ', 'Pending')
+                                : tr('รับแล้ว', 'Accepted')}
+                            </span>
+                          </div>
+                          {recipient.username && (
+                            <span className="block truncate text-[11px] text-[var(--ink-muted)]">
+                              @{recipient.username}
+                            </span>
+                          )}
+                        </div>
+                        {onRevoke && (
+                          <button
+                            type="button"
+                            disabled={isRevoking}
+                            onClick={() => onRevoke(recipient)}
+                            aria-label={tr('ยกเลิกการแชร์กับ {name}', 'Revoke share for {name}', {
+                              name: recipient.name,
+                            })}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[var(--danger-ink)] transition-colors hover:bg-[var(--danger-soft)] active:scale-[0.95] disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
+                          >
+                            {isRevoking ? (
+                              <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+                            ) : (
+                              <UserMinus size={12} aria-hidden="true" />
+                            )}
+                            {tr('ยกเลิกแชร์', 'Revoke')}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
           </DialogBody>
           <DialogFooter>
             <button
