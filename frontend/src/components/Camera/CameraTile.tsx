@@ -105,12 +105,10 @@ export default function CameraTile({
   const live = !failed && (camera.streamType === 'hls' ? hlsPlaying : playing);
   const badge =
     failed || hlsState === 'error'
-      ? { text: tr('ออฟไลน์', 'Offline'), tone: 'off' as const }
-      : hlsBusy
-        ? { text: tr('กำลังโหลด', 'Loading'), tone: 'busy' as const }
-        : live
-          ? null
-          : { text: tr('หยุด', 'Paused'), tone: 'off' as const };
+      ? tr('ออฟไลน์', 'Offline')
+      : live || hlsBusy
+        ? null
+        : tr('หยุด', 'Paused');
   const label = camera.name || tr('กล้อง', 'Camera');
 
   return (
@@ -242,15 +240,8 @@ export default function CameraTile({
           </p>
         )}
         {badge && (
-          <span
-            className={`flex shrink-0 items-center gap-1 rounded-full px-1.5 py-[1px] text-[10px] font-bold ${
-              badge.tone === 'busy' ? 'bg-white/25 text-white' : 'bg-white/20 text-white/80'
-            }`}
-          >
-            {badge.tone === 'busy' && (
-              <span className="h-1 w-1 animate-ping rounded-full bg-white" aria-hidden="true" />
-            )}
-            {badge.text}
+          <span className="flex shrink-0 items-center rounded-full bg-white/20 px-1.5 py-[1px] text-[10px] font-bold text-white/80">
+            {badge}
           </span>
         )}
         {compact && onRemove && (
