@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
@@ -9,8 +10,10 @@ import httpx
 
 from app.core.config import settings
 from app.core.secret_box import decrypt_secret
-from app.core.url_safety import ensure_public_http_url
+from app.core.url_safety import UnsafeURLError, ensure_public_http_url
 from app.models.user import User
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
@@ -24,13 +27,19 @@ async def _post_json(
     url: str,
     payload: Dict[str, Any],
     headers: Optional[Dict[str, str]] = None,
-) -> Dict[str, Any]:
-    safe_url = await ensure_public_http_url(url)
-    async with httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS) as client:
-        res = await client.post(safe_url, json=payload, headers=headers)
-        res.raise_for_status()
-        data = res.json()
-        return data if isinstance(data, dict) else {}
+) -> Optional[Dict[str, Any]]:
+    try:
+        safe_url = await ensure_public_http_url(url)
+        async with httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS) as client:
+            res = await client.post(safe_url, json=payload, headers=headers)
+            if res.status_code >= 400:
+                logger.warning("AI provider returned %s: %s", res.status_code, res.text[:300])
+                return None
+            data = res.json()
+            return data if isinstance(data, dict) else None
+    except (UnsafeURLError, httpx.HTTPError, ValueError) as exc:
+        logger.warning("AI provider request failed: %s", exc)
+        return None
 
 
 @dataclass(frozen=True)
