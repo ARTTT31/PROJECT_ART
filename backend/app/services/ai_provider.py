@@ -23,6 +23,20 @@ AI_MAX_OUTPUT_TOKENS = 1800
 AI_TIMEOUT_SECONDS = 25.0
 
 
+def _friendly_upstream_error(status_code: int, body_text: str) -> str:
+    """Turn a provider error payload into a safe, actionable Thai message."""
+    lower = body_text.lower()
+    if status_code == 400 and ("api_key_invalid" in lower or "api key not valid" in lower):
+        return "คีย์ AI (GEMINI_API_KEY) ไม่ถูกต้อง กรุณาตรวจสอบหรือสร้างคีย์ใหม่"
+    if status_code in (401, 403):
+        return "คีย์ AI ไม่มีสิทธิ์ใช้งานโมเดลนี้ (401/403)"
+    if status_code == 404:
+        return "ไม่พบโมเดล AI ที่กำหนด (404) — ลองตรวจสอบ GEMINI_MODEL"
+    if status_code == 429:
+        return "โควตาเรียกใช้ AI เต็มชั่วคราว (429) กรุณารอสักครู่แล้วลองใหม่"
+    return f"ผู้ให้บริการ AI ตอบกลับผิดพลาด (HTTP {status_code})"
+
+
 async def _post_json(
     url: str,
     payload: Dict[str, Any],
@@ -34,12 +48,18 @@ async def _post_json(
             res = await client.post(safe_url, json=payload, headers=headers)
             if res.status_code >= 400:
                 logger.warning("AI provider returned %s: %s", res.status_code, res.text[:300])
-                return None
+                raise ValueError(_friendly_upstream_error(res.status_code, res.text))
             data = res.json()
             return data if isinstance(data, dict) else None
-    except (UnsafeURLError, httpx.HTTPError, ValueError) as exc:
+    except UnsafeURLError as exc:
+        logger.warning("AI provider URL blocked: %s", exc)
+        raise ValueError(str(exc)) from exc
+    except httpx.TimeoutException as exc:
+        logger.warning("AI provider timed out: %s", exc)
+        raise ValueError("การเชื่อมต่อ AI ใช้เวลานานเกินไป กรุณาลองใหม่อีกครั้ง") from exc
+    except httpx.HTTPError as exc:
         logger.warning("AI provider request failed: %s", exc)
-        return None
+        raise ValueError("ไม่สามารถเชื่อมต่อผู้ให้บริการ AI ได้ในขณะนี้") from exc
 
 
 @dataclass(frozen=True)

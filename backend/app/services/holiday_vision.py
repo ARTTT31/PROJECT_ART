@@ -101,6 +101,13 @@ def parse_vision_holidays(text: str) -> tuple[list[dict[str, Any]], list[str]]:
 
 async def _ask_model(provider: AIProvider, image_b64: str, mime: str) -> str | None:
     if provider.name == "gemini":
+        gen_config: dict[str, Any] = {
+            "temperature": 0,
+            "maxOutputTokens": AI_MAX_OUTPUT_TOKENS,
+        }
+        if "2.5" in provider.model:
+            gen_config["thinkingConfig"] = {"thinkingBudget": 0}
+
         payload: dict[str, Any] = {
             "contents": [
                 {
@@ -111,7 +118,7 @@ async def _ask_model(provider: AIProvider, image_b64: str, mime: str) -> str | N
                     ],
                 }
             ],
-            "generationConfig": {"temperature": 0, "maxOutputTokens": AI_MAX_OUTPUT_TOKENS},
+            "generationConfig": gen_config,
         }
         data = await _post_json(
             GEMINI_ENDPOINT.format(model=provider.model),
@@ -124,9 +131,13 @@ async def _ask_model(provider: AIProvider, image_b64: str, mime: str) -> str | N
         if not candidates:
             return None
         parts = candidates[0].get("content", {}).get("parts") or []
-        if not parts or "text" not in parts[0]:
-            return None
-        return str(parts[0]["text"])
+        texts = [
+            str(part["text"])
+            for part in parts
+            if isinstance(part, dict) and not part.get("thought") and "text" in part
+        ]
+        joined = "\n".join(texts).strip()
+        return joined or None
 
     if provider.name == "openai":
         payload = {
