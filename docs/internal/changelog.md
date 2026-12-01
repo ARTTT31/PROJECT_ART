@@ -3137,3 +3137,33 @@ Verified: `holidays.test.ts` (11) and `HolidayWidget.test.tsx` (4) pass, `tsc` a
 - Verified: `pytest -q` → 821 passed at 85.62% (gate 75), `npx vitest run` → 538 passed / 81
   files, `python scripts/check_docs_links.py` clean. `mypy`, `alembic check`, `npm run build`
   and Playwright were not re-run in this pass.
+
+## One camera fills the frame, and 1-up takes the sharpest rendition (December 1, 2026)
+
+- The 1-up player was capped to `max-w-[calc((100dvh-16rem)*16/9)]` so a 16:9 picture would fit
+  inside the window; on a laptop that left black gutters either side of the picture, which read as
+  a broken player. It now spans the full content column and the page scrolls the overflow.
+- `HlsPlayer` pins the 1-up view to the highest rendition the manifest offers instead of leaving
+  ABR free to settle on a smaller one. The 2/4-camera wall keeps the tile-size cap and the
+  "ชัดสุด" switch.
+- Sharpness is still bounded by what the camera publishes: this deployment plays a Tapo
+  `/stream2` sub-stream, so the remaining gain is on the MediaMTX side (publish the main stream).
+- Verified: `vitest` on `camera/page.test.tsx` + `components/Camera` (7 passed), `tsc`, `eslint`
+  clean. Not viewed in a browser.
+
+## Holiday announcements can be photos, and the card is rebuilt (December 1, 2026)
+
+- `POST /planner/holidays/import` now accepts JPG/PNG/WebP as well as PDF. A PDF is still read
+  from its text layer; a photo or screenshot has none, so `app/services/holiday_vision.py` sends a
+  downscaled JPEG to the account's vision-capable provider (`resolve_ai_provider`, the same key the
+  AI copilot uses) and asks for strict JSON. Every date is re-validated with the calendar rules
+  before it becomes a draft, and without a configured provider the endpoint answers 422 with a
+  message that says so instead of failing silently. An announcement PDF that is itself a scan still
+  has no text to read — scanning it to an image is the path that works.
+- `CompanyHolidayCard` was rebuilt: a drop zone that accepts a drag or a click, a draft list you
+  review before saving, a save bar that states nothing is stored yet, saved years as chips, and
+  years shown as พ.ศ. while the API keeps storing ค.ศ. The section is now labelled
+  "ปฏิทินวันหยุด" instead of "วันหยุดบริษัท", and the copy says what the calendar actually drives.
+- Verified: backend `tests/test_holiday_vision.py` + planner/company-holiday suites (31 passed),
+  `flake8` clean; frontend `tsc` + `eslint` clean on the changed files. The live model call itself
+  was not exercised (no provider key in this environment).

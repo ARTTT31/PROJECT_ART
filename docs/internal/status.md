@@ -1,11 +1,11 @@
 # Workspace — Current Status
 
 **Verified:** December 1, 2026 · `main` · Windows dev machine, Python 3.14.6 local, Node 26 ·
-holiday-calendar fallback, PDF-import wording, CSP allow-list entry
+holiday-calendar fallback, photo import for the holiday announcement, CSP allow-list entry
 
 The 2026-12-01 pass re-ran both suites after the holiday widget moved to the bundled public
 calendar, the holiday PDF import learned to name which failure it hit, and the CSP allow-list
-gained the Vercel Toolbar socket: backend **821 passed / 85.62%**, frontend **538 passed / 81
+gained the Vercel Toolbar socket: backend **828 passed / 85.31%**, frontend **538 passed / 81
 files**. `flake8`, `tsc` and `eslint` were re-checked on the changed files only; `mypy`,
 `alembic check`, `npm run build` and Playwright are still from the 2026-11-29 pass.
 
@@ -49,7 +49,7 @@ is still from the 2026-11-22 pass.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **821 passed / 85.62%** (2026-12-01 run) |
+| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **828 passed / 85.31%** (2026-12-01 run) |
 | Backend lint | `./venv/Scripts/python.exe -m flake8 app` | clean |
 | Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 92 source files |
 | Migrations | `alembic upgrade head` + `alembic check` on a throwaway SQLite file | full chain applies, **no drift** |
