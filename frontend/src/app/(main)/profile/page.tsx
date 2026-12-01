@@ -428,7 +428,7 @@ export default function ProfilePage() {
   // ── Render ────────────────────────────────────────────────────
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 pb-12">
+    <div className="mx-auto max-w-4xl space-y-5 pb-12">
       {/* ══════════════════════════════════════════════════
           HERO IDENTITY CARD
           ══════════════════════════════════════════════════ */}
@@ -446,169 +446,151 @@ export default function ProfilePage() {
       />
 
       {/* ══════════════════════════════════════════════════
-          SETTINGS WORKSPACE (Sidebar on Desktop, Pill Bar on Mobile)
+          CLEAN TOP SEGMENTED TABS (Single-column, no double sidebar)
           ══════════════════════════════════════════════════ */}
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-6">
-        <aside className="w-full shrink-0 lg:sticky lg:top-6 lg:w-64">
-          <nav
-            aria-label="แท็บตั้งค่าโปรไฟล์"
-            role="tablist"
-            onKeyDown={handleTabKeyDown}
-            className="grid grid-cols-2 gap-1.5 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-1.5 sm:grid-cols-4 lg:grid-cols-1 lg:gap-1 lg:p-2"
-          >
-            {visibleTabs.map(({ key, icon: Icon, label, desc }) => {
-              const active = activeTab === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  id={`profile-tab-${key}`}
-                  aria-selected={active}
-                  aria-controls={`profile-panel-${key}`}
-                  tabIndex={active ? 0 : -1}
-                  onClick={() => handleTabChange(key)}
-                  className={`group flex items-center gap-2.5 rounded-apple-md px-3 py-2.5 text-left transition-all duration-150 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-                    active
-                      ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                      : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md transition-colors ${
-                      active
-                        ? 'bg-[var(--accent)] text-white'
-                        : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)] group-hover:text-[var(--ink)]'
-                    }`}
-                  >
-                    <Icon size={15} aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-semibold leading-tight">
-                      {t(label)}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="mt-0.5 hidden truncate text-[11px] font-normal text-[var(--ink-muted)] lg:block"
-                    >
-                      {t(desc)}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
-        </aside>
-
-        {/* ══════════════════════════════════════════════════
-            TAB PANELS
-            ══════════════════════════════════════════════════ */}
-        <div
-          role="tabpanel"
-          id={`profile-panel-${activeTab}`}
-          aria-labelledby={`profile-tab-${activeTab}`}
-          tabIndex={0}
-          className="min-w-0 flex-1 focus-visible:outline-hidden"
-        >
-          {activeTab === 'profile' && (
-            <motion.div
-              key="profile"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.16, ease: 'easeOut' }}
-              className="space-y-4"
+      <nav
+        aria-label="แท็บตั้งค่าโปรไฟล์"
+        role="tablist"
+        onKeyDown={handleTabKeyDown}
+        className="grid grid-cols-2 gap-1 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface-grouped)] p-1 sm:grid-cols-4"
+      >
+        {visibleTabs.map(({ key, icon: Icon, label }) => {
+          const active = activeTab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              id={`profile-tab-${key}`}
+              aria-selected={active}
+              aria-controls={`profile-panel-${key}`}
+              tabIndex={active ? 0 : -1}
+              onClick={() => handleTabChange(key)}
+              className={`inline-flex h-10 items-center justify-center gap-2 rounded-apple-md px-3 text-[13px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                active
+                  ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]'
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+              }`}
             >
-              <div
-                className="inline-flex w-fit items-center gap-1 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-1"
-                role="tablist"
-                aria-label={t('profile.sub.label.account')}
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  id="profile-section-tab-account"
-                  aria-selected={accountSection === 'account'}
-                  aria-controls="profile-section-panel-account"
-                  onClick={() => handleSectionChange('account')}
-                  className={`inline-flex items-center gap-1.5 rounded-apple-md px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
-                    accountSection === 'account'
-                      ? 'bg-[var(--accent)] text-white'
-                      : 'text-[var(--ink-muted)] hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  <User size={13} aria-hidden="true" />
-                  {t('profile.sub.account')}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  id="profile-section-tab-security"
-                  aria-selected={accountSection === 'security'}
-                  aria-controls="profile-section-panel-security"
-                  onClick={() => handleSectionChange('security')}
-                  className={`inline-flex items-center gap-1.5 rounded-apple-md px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
-                    accountSection === 'security'
-                      ? 'bg-[var(--accent)] text-white'
-                      : 'text-[var(--ink-muted)] hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  <Lock size={13} aria-hidden="true" />
-                  {t('profile.sub.security')}
-                </button>
-              </div>
-
-              <div
-                role="tabpanel"
-                id="profile-section-panel-account"
-                aria-labelledby="profile-section-tab-account"
-                tabIndex={0}
-                hidden={accountSection !== 'account'}
-              >
-                <AccountDetailsCard
-                  user={currentUser}
-                  onUpdated={(patch) => setUser((prev) => (prev ? { ...prev, ...patch } : prev))}
-                />
-              </div>
-
-              <div
-                role="tabpanel"
-                id="profile-section-panel-security"
-                aria-labelledby="profile-section-tab-security"
-                tabIndex={0}
-                hidden={accountSection !== 'security'}
-                className="space-y-4 focus-visible:outline-hidden"
-              >
-                <PasswordCard user={currentUser} />
-                <SecurityCard />
-                <TrustedDevicesCard />
-                <MyDevicesCard />
-              </div>
-            </motion.div>
-          )}
-
-          {activeTab !== 'profile' && (
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.16, ease: 'easeOut' }}
-              className="grid grid-cols-1 items-start gap-5"
-            >
-              <PreferencesPanels
-                section={activeTab}
-                isAdmin={isAdmin}
-                menuItems={filteredMenuItems}
-                onMoveMenuItem={moveMainMenuItem}
-                quickLinks={quickLinks}
-                quickLinksLoading={!profileLoaded}
-                onAddQuickLink={openCreateQuickLink}
-                onEditQuickLink={openEditQuickLink}
-                onDeleteQuickLink={handleDeleteQuickLink}
-                onMoveQuickLink={handleMoveQuickLink}
+              <Icon
+                size={15}
+                aria-hidden="true"
+                className={active ? 'text-[var(--accent-text)]' : undefined}
               />
-            </motion.div>
-          )}
-        </div>
+              <span className="truncate">{t(label)}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* ══════════════════════════════════════════════════
+          TAB PANELS
+          ══════════════════════════════════════════════════ */}
+      <div
+        role="tabpanel"
+        id={`profile-panel-${activeTab}`}
+        aria-labelledby={`profile-tab-${activeTab}`}
+        tabIndex={0}
+        className="focus-visible:outline-hidden"
+      >
+        {activeTab === 'profile' && (
+          <motion.div
+            key="profile"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="space-y-4"
+          >
+            <div
+              className="inline-flex w-fit items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface-grouped)] p-1"
+              role="tablist"
+              aria-label={t('profile.sub.label.account')}
+            >
+              <button
+                type="button"
+                role="tab"
+                id="profile-section-tab-account"
+                aria-selected={accountSection === 'account'}
+                aria-controls="profile-section-panel-account"
+                onClick={() => handleSectionChange('account')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
+                  accountSection === 'account'
+                    ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                }`}
+              >
+                <User size={13} aria-hidden="true" />
+                {t('profile.sub.account')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="profile-section-tab-security"
+                aria-selected={accountSection === 'security'}
+                aria-controls="profile-section-panel-security"
+                onClick={() => handleSectionChange('security')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
+                  accountSection === 'security'
+                    ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                }`}
+              >
+                <Lock size={13} aria-hidden="true" />
+                {t('profile.sub.security')}
+              </button>
+            </div>
+
+            <div
+              role="tabpanel"
+              id="profile-section-panel-account"
+              aria-labelledby="profile-section-tab-account"
+              tabIndex={0}
+              hidden={accountSection !== 'account'}
+            >
+              <AccountDetailsCard
+                user={currentUser}
+                onUpdated={(patch) => setUser((prev) => (prev ? { ...prev, ...patch } : prev))}
+              />
+            </div>
+
+            <div
+              role="tabpanel"
+              id="profile-section-panel-security"
+              aria-labelledby="profile-section-tab-security"
+              tabIndex={0}
+              hidden={accountSection !== 'security'}
+              className="space-y-4 focus-visible:outline-hidden"
+            >
+              <PasswordCard user={currentUser} />
+              <SecurityCard />
+              <TrustedDevicesCard />
+              <MyDevicesCard />
+            </div>
+          </motion.div>
+        )}
+
+        {activeTab !== 'profile' && (
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="grid grid-cols-1 items-start gap-5"
+          >
+            <PreferencesPanels
+              section={activeTab}
+              isAdmin={isAdmin}
+              menuItems={filteredMenuItems}
+              onMoveMenuItem={moveMainMenuItem}
+              quickLinks={quickLinks}
+              quickLinksLoading={!profileLoaded}
+              onAddQuickLink={openCreateQuickLink}
+              onEditQuickLink={openEditQuickLink}
+              onDeleteQuickLink={handleDeleteQuickLink}
+              onMoveQuickLink={handleMoveQuickLink}
+            />
+          </motion.div>
+        )}
       </div>
 
       <QuickLinkDialog
