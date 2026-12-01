@@ -28,6 +28,7 @@ from app.core.company_holidays import (
     MAX_PDF_BYTES,
     MAX_TITLE_LENGTH,
     SETTING_KEY,
+    extract_pdf_images,
     extract_pdf_text,
     parse_company_calendar,
     parse_holiday_candidates,
@@ -113,30 +114,40 @@ def _dominant_year(items: list[dict]) -> tuple[list[dict], Optional[int]]:
     return [item for item in items if item["date"].startswith(f"{year}-")], year
 
 
-async def _import_from_image(
-    data: bytes, user: User, filename: str | None
+async def _import_from_images(
+    images: list[bytes], user: User, filename: str | None
 ) -> HolidayImportResponse:
-    """Read a photo or screenshot with the account's vision-capable model."""
+    """Read photo(s) or scanned PDF pages with a vision-capable model."""
     provider = resolve_ai_provider(user)
     if provider.name == "none":
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=(
-                "อ่านไฟล์รูปภาพต้องใช้ AI — ตั้งค่า AI provider ที่ โปรไฟล์ → AI Copilot ก่อน "
-                "หรืออัปโหลด PDF ที่มีข้อความ"
+                "อ่านไฟล์รูปภาพหรือ PDF แบบสแกนต้องใช้ AI — "
+                "กรุณาตั้งค่าคีย์ AI ของเซิร์ฟเวอร์ หรืออัปโหลด PDF ที่มีข้อความ"
             ),
         )
-    try:
-        items, warnings = await read_holiday_image(data, provider)
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
-        ) from exc
+    merged: dict[str, dict] = {}
+    warnings: list[str] = []
+    for image_bytes in images:
+        try:
+            page_items, page_warnings = await read_holiday_image(image_bytes, provider)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+            ) from exc
+        for item in page_items:
+            merged.setdefault(item["date"], item)
+        for warning in page_warnings:
+            if warning not in warnings:
+                warnings.append(warning)
 
+    items = sorted(merged.values(), key=lambda item: item["date"])
     items, year = _dominant_year(items)
     logger.info(
-        "holiday image import: %s, %s dates via %s, user %s",
+        "holiday image import: %s (%s pages), %s dates via %s, user %s",
         filename,
+        len(images),
         len(items),
         provider.name,
         user.id,
@@ -224,9 +235,13 @@ async def import_company_holidays(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="ไฟล์รูปภาพนี้ไม่ถูกต้อง (รองรับ JPG, PNG, WebP)",
             )
-        return await _import_from_image(contents, current_user, file.filename)
+        return await _import_from_images([contents], current_user, file.filename)
 
     items, warnings = parse_holiday_candidates(text)
+    if not items:
+        pdf_images = extract_pdf_images(contents)
+        if pdf_images:
+            return await _import_from_images(pdf_images, current_user, file.filename)
     items, year = _dominant_year(items)
 
     logger.info(

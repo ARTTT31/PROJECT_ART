@@ -102,3 +102,36 @@ async def test_a_disguised_image_is_rejected(client, db_session) -> None:
     )
 
     assert response.status_code == 400, response.text
+
+
+@pytest.mark.asyncio
+async def test_scanned_pdf_falls_back_to_embedded_images(client, db_session, monkeypatch) -> None:
+    from PIL import Image
+
+    pdf_buf = io.BytesIO()
+    Image.new("RGB", (40, 40), "white").save(pdf_buf, format="PDF")
+    pdf_bytes = pdf_buf.getvalue()
+
+    user = await seed_account(db_session, email=TEST_USER_EMAIL, role="user")
+    await _login(client, user.email, TEST_USER_PASSWORD)
+
+    monkeypatch.setattr(
+        planner_module,
+        "resolve_ai_provider",
+        lambda _user: AIProvider("gemini", "test-key", model="gemini-3.8-flash"),
+    )
+
+    async def fake_read(_data: bytes, _provider: AIProvider):
+        return [{"date": "2027-01-01", "title": "วันขึ้นปีใหม่"}], []
+
+    monkeypatch.setattr(planner_module, "read_holiday_image", fake_read)
+
+    response = await client.post(
+        "/api/v1/planner/holidays/import",
+        files={"file": ("scan.pdf", pdf_bytes, "application/pdf")},
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["year"] == 2027
+    assert body["items"][0]["title"] == "วันขึ้นปีใหม่"

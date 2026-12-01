@@ -213,6 +213,70 @@ def extract_pdf_text(data: bytes) -> str:
     return "\n".join(chunks)
 
 
+def _xobject_image_bytes(obj: Any) -> bytes | None:
+    """Return encoded or raw image bytes from a PDF ``/Image`` XObject."""
+    from PIL import Image
+
+    raw = obj.get_data()
+    if not raw:
+        return None
+    try:
+        with Image.open(io.BytesIO(raw)) as img:
+            img.verify()
+        return raw
+    except Exception:
+        pass
+
+    width = int(obj.get("/Width") or 0)
+    height = int(obj.get("/Height") or 0)
+    if width <= 0 or height <= 0:
+        return None
+    color_space = str(obj.get("/ColorSpace") or "/DeviceRGB")
+    mode = "L" if "Gray" in color_space else "CMYK" if "CMYK" in color_space else "RGB"
+    try:
+        decoded: Image.Image = Image.frombytes(mode, (width, height), raw)
+        if decoded.mode != "RGB":
+            decoded = decoded.convert("RGB")
+        buf = io.BytesIO()
+        decoded.save(buf, format="JPEG", quality=85)
+        return buf.getvalue()
+    except Exception:
+        return None
+
+
+def extract_pdf_images(data: bytes) -> list[bytes]:
+    """Extract embedded page images from a scanned PDF (bypasses pypdf buffer cap)."""
+    try:
+        from pypdf import PdfReader
+    except ImportError as exc:  # pragma: no cover - dependency is pinned
+        raise ValueError("เซิร์ฟเวอร์ยังไม่ได้ติดตั้งตัวอ่าน PDF") from exc
+
+    try:
+        reader = PdfReader(io.BytesIO(data))
+    except Exception as exc:
+        raise ValueError("ไม่สามารถเปิดไฟล์ PDF นี้ได้") from exc
+
+    images: list[bytes] = []
+    for page in reader.pages[:MAX_PDF_PAGES]:
+        try:
+            resources = page.get("/Resources") or {}
+            if hasattr(resources, "get_object"):
+                resources = resources.get_object()
+            xobjects = resources.get("/XObject") or {}
+            if hasattr(xobjects, "get_object"):
+                xobjects = xobjects.get_object()
+            for ref in xobjects.values():
+                obj = ref.get_object() if hasattr(ref, "get_object") else ref
+                if obj.get("/Subtype") != "/Image":
+                    continue
+                img_bytes = _xobject_image_bytes(obj)
+                if img_bytes:
+                    images.append(img_bytes)
+        except Exception:  # pragma: no cover - one broken page must not fail all
+            logger.warning("could not extract images from a PDF page", exc_info=True)
+    return images
+
+
 def parse_company_calendar(raw: str | None) -> dict[int, list[dict[str, Any]]]:
     """Read the stored JSON, dropping anything malformed."""
     if not raw:
