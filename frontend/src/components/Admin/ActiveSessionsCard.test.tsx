@@ -139,6 +139,15 @@ describe('ActiveSessionsCard', () => {
           name: 'Someone Else',
           email: 'other@example.com',
         },
+        {
+          ...sessions[0],
+          id: 4,
+          session_id: 'session_other_2',
+          user_id: 9,
+          name: 'Someone Else',
+          email: 'other@example.com',
+          device_label: 'Phone',
+        },
       ]),
     );
 
@@ -172,6 +181,15 @@ describe('ActiveSessionsCard', () => {
           user_id: 9,
           name: 'Someone Else',
           email: 'other@example.com',
+        },
+        {
+          ...sessions[0],
+          id: 4,
+          session_id: 'session_other_2',
+          user_id: 9,
+          name: 'Someone Else',
+          email: 'other@example.com',
+          device_label: 'Phone',
         },
       ]),
     );
@@ -235,37 +253,6 @@ describe('ActiveSessionsCard', () => {
     });
     const [, otherDeviceText] = vi.mocked(showRevokeConfirm).mock.calls[0];
     expect(otherDeviceText).not.toContain('อุปกรณ์นี้คือเครื่องที่คุณกำลังใช้อยู่');
-  });
-
-  it('sends the reason the admin typed with the revoke', async () => {
-    localStorage.setItem('session_id', 'session_current');
-    vi.mocked(fetchWithAuth).mockResolvedValue(
-      ok([
-        sessions[0],
-        { ...sessions[0], id: 2, session_id: 'session_tablet', device_label: 'iPad Pro' },
-      ]),
-    );
-    vi.mocked(showRevokeConfirm).mockResolvedValueOnce({
-      isConfirmed: true,
-      value: '  shared laptop at reception  ',
-    } as never);
-
-    render(<ActiveSessionsCard />);
-    await waitFor(() => {
-      expect(screen.getByText('2 อุปกรณ์')).toBeDefined();
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: 'บังคับ Owner ออกจาก iPad Pro' }));
-
-    await waitFor(() => {
-      const deleted = vi
-        .mocked(fetchWithAuth)
-        .mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE');
-      // Trimmed and addressed at one session, so /audit records it against it.
-      expect(String(deleted?.[0])).toBe(
-        '/api/v1/users/sessions/session_tablet?reason=shared+laptop+at+reception',
-      );
-    });
   });
 
   it('leaves the reason out of the request when none was given', async () => {
@@ -343,6 +330,15 @@ describe('ActiveSessionsCard', () => {
           name: 'Someone Else',
           email: 'other@example.com',
         },
+        {
+          ...sessions[0],
+          id: 4,
+          session_id: 'session_other_2',
+          user_id: 9,
+          name: 'Someone Else',
+          email: 'other@example.com',
+          device_label: 'Phone',
+        },
       ]),
     );
 
@@ -361,7 +357,7 @@ describe('ActiveSessionsCard', () => {
         const deleted = vi
           .mocked(fetchWithAuth)
           .mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE');
-        expect(deleted).toHaveLength(1);
+        expect(deleted).toHaveLength(2);
       });
       expect(onLogout).not.toHaveBeenCalled();
 

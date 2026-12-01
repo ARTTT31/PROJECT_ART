@@ -162,16 +162,11 @@ export default function ActiveSessionsCard({
           : scope,
       );
       if (!confirmed.isConfirmed) return;
-      // Recorded next to the revoke on /audit; blank means "no reason given".
-      const reason = typeof confirmed.value === 'string' ? confirmed.value.trim() : '';
 
       setBusyId(session.session_id);
       try {
-        const query = new URLSearchParams();
-        if (reason) query.set('reason', reason);
-        const queryString = query.toString();
         const res = await fetchWithAuth(
-          `/api/v1/users/sessions/${encodeURIComponent(session.session_id)}${queryString ? `?${queryString}` : ''}`,
+          `/api/v1/users/sessions/${encodeURIComponent(session.session_id)}`,
           { method: 'DELETE' },
         );
         const body = await res.json().catch(() => null);
@@ -211,12 +206,6 @@ export default function ActiveSessionsCard({
           : scope,
       );
       if (!confirmed.isConfirmed) return;
-      // One reason covers the whole batch: the admin made a single decision.
-      const reason = typeof confirmed.value === 'string' ? confirmed.value.trim() : '';
-      const query = new URLSearchParams();
-      if (reason) query.set('reason', reason);
-      const queryString = query.toString();
-      const querySuffix = queryString ? `?${queryString}` : '';
 
       setBusyGroup(group.key);
       try {
@@ -224,7 +213,7 @@ export default function ActiveSessionsCard({
           group.sessions.map(async (session) => ({
             session,
             removed: await fetchWithAuth(
-              `/api/v1/users/sessions/${encodeURIComponent(session.session_id)}${querySuffix}`,
+              `/api/v1/users/sessions/${encodeURIComponent(session.session_id)}`,
               { method: 'DELETE' },
             ).then(
               (res) => res.ok,
@@ -293,20 +282,20 @@ export default function ActiveSessionsCard({
       aria-labelledby="active-sessions-heading"
       className="overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-5 py-4 sm:px-6">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-apple-widget bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-soft)]">
-            <MonitorSmartphone size={20} aria-hidden="true" />
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-soft)]">
+            <MonitorSmartphone size={16} aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <h2
               id="active-sessions-heading"
-              className="text-apple-title3 font-semibold text-[var(--ink)]"
+              className="text-[15px] font-semibold text-[var(--ink)]"
             >
               อุปกรณ์ที่กำลังเข้าสู่ระบบ
             </h2>
-            <p className="mt-0.5 text-[12px] leading-snug text-[var(--ink-muted)]">
-              ใครออนไลน์อยู่ ใช้อุปกรณ์อะไร และเข้ามาล่าสุดเมื่อไร · รีเฟรชอัตโนมัติทุก 30 วินาที
+            <p className="text-[11.5px] leading-snug text-[var(--ink-muted)]">
+              ใครออนไลน์อยู่ ใช้อุปกรณ์อะไร และเข้ามาล่าสุดเมื่อไร
             </p>
           </div>
         </div>
@@ -316,10 +305,10 @@ export default function ActiveSessionsCard({
           onClick={() => void load()}
           disabled={loading}
           aria-label="รีเฟรชรายการอุปกรณ์"
-          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-[12px] font-semibold text-[var(--ink)] transition-all hover:bg-[var(--surface-grouped)] active:scale-[0.95] disabled:opacity-50"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 text-[12px] font-semibold text-[var(--ink)] transition-all hover:bg-[var(--surface-grouped)] active:scale-[0.95] disabled:opacity-50"
         >
           <RefreshCw
-            size={14}
+            size={13}
             aria-hidden="true"
             className={loading ? 'animate-spin' : undefined}
           />
@@ -332,11 +321,11 @@ export default function ActiveSessionsCard({
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--hairline-soft)] px-5 py-3 sm:px-6">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--hairline-soft)] px-4 py-2.5 sm:px-5">
         <label className="relative min-w-[180px] flex-1">
           <span className="sr-only">ค้นหาอุปกรณ์หรือผู้ใช้</span>
           <Search
-            size={14}
+            size={13}
             aria-hidden="true"
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-tertiary)]"
           />
@@ -345,7 +334,7 @@ export default function ActiveSessionsCard({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="ค้นหาชื่อ อีเมล หรืออุปกรณ์"
-            className="h-9 w-full rounded-full border border-[var(--hairline)] bg-[var(--surface-grouped)] pl-9 pr-3 text-[12px] font-medium text-[var(--ink)] outline-hidden transition-all placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:ring-2 focus:ring-[var(--accent-ring)]"
+            className="h-8 w-full rounded-full border border-[var(--hairline)] bg-[var(--surface-grouped)] pl-8 pr-3 text-[12px] font-medium text-[var(--ink)] outline-hidden transition-all placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:ring-2 focus:ring-[var(--accent-ring)]"
           />
         </label>
 
@@ -361,7 +350,7 @@ export default function ActiveSessionsCard({
           ]}
           size="sm"
           pill
-          className="min-w-[132px]"
+          className="min-w-[124px]"
         />
       </div>
 
@@ -406,7 +395,7 @@ export default function ActiveSessionsCard({
       ) : (
         <ul className="divide-y divide-[var(--hairline-soft)]">
           {groups.map((group) => (
-            <li key={group.key} className="px-5 py-3.5 sm:px-6">
+            <li key={group.key} className="px-4 py-3 sm:px-5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="min-w-0 truncate text-[13px] font-semibold text-[var(--ink)]">
                   {group.label}
@@ -416,29 +405,38 @@ export default function ActiveSessionsCard({
                     แอดมิน
                   </span>
                 )}
+                {group.email && group.email !== group.label && (
+                  <span className="hidden truncate text-[11px] text-[var(--ink-tertiary)] sm:inline">
+                    · {group.email}
+                  </span>
+                )}
                 <span className="ml-auto shrink-0 text-[11px] tabular-nums text-[var(--ink-tertiary)]">
                   {group.sessions.length} อุปกรณ์
                 </span>
-                <button
-                  type="button"
-                  onClick={() => void revokeAll(group)}
-                  disabled={busyGroup === group.key}
-                  aria-label={`บังคับ ${group.label} ออกจากทุกอุปกรณ์`}
-                  className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-[var(--hairline)] px-2.5 text-[11px] font-semibold text-[var(--danger-ink)] transition-all hover:bg-[var(--danger-soft)] active:scale-[0.95] disabled:opacity-50"
-                >
-                  {busyGroup === group.key ? (
-                    <Loader2 size={12} className="animate-spin" aria-hidden="true" />
-                  ) : (
-                    <LogOut size={12} aria-hidden="true" />
-                  )}
-                  ออกจากทุกอุปกรณ์
-                </button>
+                {group.sessions.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => void revokeAll(group)}
+                    disabled={busyGroup === group.key}
+                    aria-label={`บังคับ ${group.label} ออกจากทุกอุปกรณ์`}
+                    className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold text-[var(--danger-ink)] transition-colors hover:bg-[var(--danger-soft)] active:scale-[0.95] disabled:opacity-50"
+                  >
+                    {busyGroup === group.key ? (
+                      <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <LogOut size={12} aria-hidden="true" />
+                    )}
+                    ออกจากทุกอุปกรณ์
+                  </button>
+                )}
               </div>
               {group.email && group.email !== group.label && (
-                <p className="mt-0.5 truncate text-[11px] text-[var(--ink-tertiary)]">{group.email}</p>
+                <p className="mt-0.5 truncate text-[11px] text-[var(--ink-tertiary)] sm:hidden">
+                  {group.email}
+                </p>
               )}
 
-              <ul className="mt-2 overflow-hidden rounded-apple-md border border-[var(--hairline-soft)] bg-[var(--surface-subtle)] divide-y divide-[var(--hairline-soft)]">
+              <ul className="mt-2 divide-y divide-[var(--hairline-soft)] overflow-hidden rounded-apple-md border border-[var(--hairline-soft)] bg-[var(--surface-subtle)]">
                 {group.sessions.map((session) => {
                   const isCurrent = currentSessionId === session.session_id;
                   const { relative, absolute } = formatRelativeTime(session.last_activity);
@@ -450,14 +448,14 @@ export default function ActiveSessionsCard({
                   return (
                     <li
                       key={session.session_id}
-                      className="flex flex-wrap items-center gap-3 px-3 py-2.5"
+                      className="flex items-center gap-2.5 px-3 py-2"
                     >
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md bg-[var(--surface)] text-[var(--ink-secondary)]">
-                        <DeviceIcon size={15} aria-hidden="true" />
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-apple-md bg-[var(--surface)] text-[var(--ink-secondary)]">
+                        <DeviceIcon size={14} aria-hidden="true" />
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <p className="flex flex-wrap items-center gap-1.5 text-[12px] font-semibold text-[var(--ink)]">
+                        <p className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-semibold text-[var(--ink)]">
                           <span className="truncate">{device}</span>
                           {session.is_online && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--success-ink)]">
@@ -484,14 +482,14 @@ export default function ActiveSessionsCard({
                         onClick={() => void revoke(session)}
                         disabled={busyId === session.session_id}
                         aria-label={`บังคับ ${group.label} ออกจาก ${device}`}
-                        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 text-[11px] font-semibold text-[var(--danger-ink)] transition-all hover:bg-[var(--danger-soft)] active:scale-[0.95] disabled:opacity-50"
+                        title="บังคับออกจากระบบ"
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-apple-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] active:scale-[0.95] disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
                       >
                         {busyId === session.session_id ? (
-                          <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                          <Loader2 size={14} className="animate-spin" aria-hidden="true" />
                         ) : (
-                          <LogOut size={13} aria-hidden="true" />
+                          <LogOut size={14} aria-hidden="true" />
                         )}
-                        ออกจากระบบ
                       </button>
                     </li>
                   );

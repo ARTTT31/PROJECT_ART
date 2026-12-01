@@ -159,42 +159,42 @@ export default function AdminPage() {
     <div className="space-y-4">
       {/* ── Overview ─────────────────────────────────────────────── */}
       <section className="overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-5 py-4 sm:px-6">
-          <div className="flex min-w-0 items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-apple-widget bg-[var(--info-soft)] text-[var(--info-ink)] ring-1 ring-[var(--info-soft)]">
-              <ShieldCheck size={20} aria-hidden="true" />
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-4 py-3 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md bg-[var(--info-soft)] text-[var(--info-ink)] ring-1 ring-[var(--info-soft)]">
+              <ShieldCheck size={16} aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <h1
                 ref={headingRef}
-                className="text-apple-title3 font-semibold text-[var(--ink)]"
+                className="text-[15px] font-semibold text-[var(--ink)]"
               >
                 จัดการระบบ
               </h1>
-              <p className="mt-0.5 text-[12px] leading-snug text-[var(--ink-muted)]">
+              <p className="text-[11.5px] leading-snug text-[var(--ink-muted)]">
                 คำขอสมัคร สิทธิ์การใช้งาน และประวัติกิจกรรมของทั้ง workspace
               </p>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 sm:p-6">
+        <div className="grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2 sm:p-5">
           <Link
             href="/audit"
-            className="group flex items-center justify-between gap-3 rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3.5 transition-colors duration-150 hover:border-[var(--accent-border)]"
+            className="group flex items-center justify-between gap-3 rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-3 transition-colors duration-150 hover:border-[var(--accent-border)]"
           >
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ink-muted)]">
                 <FileText size={13} aria-hidden="true" />
                 บันทึกกิจกรรม
               </p>
-              <p className="mt-1 text-[22px] font-extrabold leading-none tabular-nums text-[var(--ink)]">
+              <p className="mt-1 text-[20px] font-extrabold leading-none tabular-nums text-[var(--ink)]">
                 {events.loading ? '—' : (events.value ?? '—')}
               </p>
               <p className="mt-1 text-[11px] text-[var(--ink-tertiary)]">รายการที่บันทึกไว้ทั้งหมด</p>
             </div>
             <ArrowRight
-              size={16}
+              size={15}
               aria-hidden="true"
               className="shrink-0 text-[var(--ink-divider)] transition-all group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]"
             />
@@ -202,27 +202,27 @@ export default function AdminPage() {
 
           <Link
             href="#approval-queue"
-            className="group flex items-center justify-between gap-3 rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3.5 transition-colors duration-150 hover:border-[var(--accent-border)]"
+            className="group flex items-center justify-between gap-3 rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-3 transition-colors duration-150 hover:border-[var(--accent-border)]"
           >
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ink-muted)]">
                 <UserPlus size={13} aria-hidden="true" />
                 รออนุมัติ
               </p>
-              <p className="mt-1 text-[22px] font-extrabold leading-none tabular-nums text-[var(--ink)]">
+              <p className="mt-1 text-[20px] font-extrabold leading-none tabular-nums text-[var(--ink)]">
                 {pending.loading ? '—' : (pending.value ?? '—')}
               </p>
               <p className="mt-1 text-[11px] text-[var(--ink-tertiary)]">คำขอสมัครสมาชิกที่รอการตัดสินใจ</p>
             </div>
             <ArrowRight
-              size={16}
+              size={15}
               aria-hidden="true"
               className="shrink-0 text-[var(--ink-divider)] transition-all group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]"
             />
           </Link>
         </div>
 
-        <div className="flex items-center gap-1.5 border-t border-[var(--hairline-soft)] px-5 py-2.5 text-[11px] text-[var(--ink-tertiary)] sm:px-6">
+        <div className="flex items-center gap-1.5 border-t border-[var(--hairline-soft)] px-4 py-2 text-[11px] text-[var(--ink-tertiary)] sm:px-5">
           <Clock3 size={11} aria-hidden="true" />
           ข้อมูลอัปเดตเมื่อเปิดหน้านี้ — กดรีเฟรชเพื่อดูใหม่
         </div>
