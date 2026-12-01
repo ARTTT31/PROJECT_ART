@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { THAI_HOLIDAYS_2026, getHolidaysWithDiff } from './holidays';
+import { THAI_HOLIDAYS_2026, THAI_HOLIDAYS_2027, getHolidaysWithDiff, publicHolidayItems } from './holidays';
 
 /**
  * The widget and the notification bell both derive their "upcoming holiday"
@@ -91,6 +91,47 @@ describe('THAI_HOLIDAYS_2026', () => {
         `${holiday.year}-${String(holiday.month).padStart(2, '0')}-${String(holiday.day).padStart(2, '0')}`,
       );
       expect(holiday.year).toBe(2026);
+      expect(holiday.title.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('2570 (2027) public calendar', () => {
+  // 18 days, per the published traditional-holiday announcement for BE 2570.
+  it('carries the 18 confirmed announcement days', () => {
+    expect(THAI_HOLIDAYS_2027).toHaveLength(18);
+    expect(THAI_HOLIDAYS_2027.every((holiday) => holiday.year === 2027)).toBe(true);
+  });
+
+  it('keeps the fixed and substitute dates the announcement lists', () => {
+    const dates = THAI_HOLIDAYS_2027.map((holiday) => holiday.id);
+
+    for (const date of [
+      '2027-01-01',
+      '2027-02-22',
+      '2027-04-06',
+      '2027-04-13',
+      '2027-04-14',
+      '2027-04-15',
+      '2027-05-03',
+      '2027-05-04',
+      '2027-05-20',
+      '2027-06-03',
+      '2027-07-19',
+      '2027-07-28',
+      '2027-08-12',
+      '2027-10-13',
+      '2027-10-25',
+      '2027-12-06',
+      '2027-12-10',
+      '2027-12-31',
+    ]) {
+      expect(dates).toContain(date);
+    }
+  });
+
+  it('is what the widget falls back to for a year without a company calendar', () => {
+    expect(publicHolidayItems(2027)).toHaveLength(18);
+    expect(publicHolidayItems(2030)).toEqual([]);
   });
 });

@@ -10,7 +10,7 @@ import HolidayWidget from './HolidayWidget';
 
 const YEAR = new Date().getFullYear();
 
-/** Two entries in the current year: one future, one already past. */
+/** Two entries in the current year: one past, one future. */
 function companyCalendar() {
   return {
     years: {
@@ -29,30 +29,32 @@ describe('HolidayWidget', () => {
     mockFetchWithAuth.mockResolvedValue({ ok: false, status: 404, json: async () => ({}) });
   });
 
-  it('shows an empty state with an add-PDF button when no company calendar exists', async () => {
+  it('falls back to the bundled public calendar when HR has not published one', async () => {
     render(<HolidayWidget />);
 
     expect(screen.getByRole('heading', { name: 'วันหยุดนักขัตฤกษ์' })).toBeInTheDocument();
-    expect(await screen.findByText('ยังไม่มีปฏิทินบริษัท')).toBeInTheDocument();
-    expect(screen.getByText(/ยังไม่มีปฏิทินวันหยุดปี/)).toBeInTheDocument();
-
-    const addButton = screen.getByRole('link', { name: /เพิ่มไฟล์ PDF/ });
-    expect(addButton).toHaveAttribute('href', '/profile?tab=workspace#settings-holidays');
-
-    // The bundled public calendar must not stand in for the company one.
-    expect(screen.queryByText('วันหยุดถัดไป')).toBeNull();
+    // The confirmed public list (including BE 2570) is what the tile shows
+    // until a company calendar exists.
+    expect(await screen.findByText(/วันหยุดตามประเพณี/)).toBeInTheDocument();
+    expect(screen.getByText('วันหยุดถัดไป')).toBeInTheDocument();
+    expect(screen.queryByText(/ยังไม่มีปฏิทินวันหยุดปี/)).toBeNull();
   });
 
-  it('renders only the company calendar when one is saved', async () => {
+  it('renders the company calendar instead of the public list when one is saved', async () => {
     mockFetchWithAuth.mockResolvedValue({ ok: true, json: async () => companyCalendar() });
 
     render(<HolidayWidget />);
 
-    expect(await screen.findByText('ปฏิทินบริษัท')).toBeInTheDocument();
-    // It appears in the "next holiday" card and again in the list.
+    expect(await screen.findByText(/ปฏิทินบริษัท/)).toBeInTheDocument();
     expect((await screen.findAllByText('หยุดบริษัทประจำปี')).length).toBeGreaterThan(0);
-    expect(screen.queryByText('ยังไม่มีปฏิทินบริษัท')).toBeNull();
-    expect(screen.queryByRole('link', { name: /เพิ่มไฟล์ PDF/ })).toBeNull();
+    expect(screen.queryByText(/วันหยุดตามประเพณี/)).toBeNull();
+
+    // One way into the calendar, not two links to the same settings section.
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: /ดูปฏิทินทั้งหมด/ })).toHaveAttribute(
+      'href',
+      '/profile?tab=workspace#settings-holidays',
+    );
   });
 
   it('switches the filter without losing the list', async () => {
@@ -60,7 +62,7 @@ describe('HolidayWidget', () => {
 
     render(<HolidayWidget />);
 
-    const all = await screen.findByRole('button', { name: /ทั้งหมด \(\d+\)/ });
+    const all = await screen.findByRole('button', { name: /ทั้งหมด/ });
     expect(all).toHaveAttribute('aria-pressed', 'false');
 
     fireEvent.click(all);
@@ -69,12 +71,12 @@ describe('HolidayWidget', () => {
     expect(screen.getByText('หยุดบริษัทต้นปี')).toBeInTheDocument();
   });
 
-  it('keeps the empty state when the company calendar request fails', async () => {
+  it('keeps the public calendar when the company request fails', async () => {
     mockFetchWithAuth.mockRejectedValue(new Error('offline'));
 
     render(<HolidayWidget />);
 
-    expect(await screen.findByText('ยังไม่มีปฏิทินบริษัท')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /เพิ่มไฟล์ PDF/ })).toBeInTheDocument();
+    expect(await screen.findByText(/วันหยุดตามประเพณี/)).toBeInTheDocument();
+    expect(screen.getByText('วันหยุดถัดไป')).toBeInTheDocument();
   });
 });

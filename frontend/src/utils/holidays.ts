@@ -144,7 +144,19 @@ export function holidayDescription(
     : item.description ?? '';
 }
 
+/**
+ * วันหยุดตามประเพณีประจำปี 2570 (ค.ศ. 2027) — 18 วัน ตามประกาศทางการ
+ * (ธปท. ที่ 37/2569 ลงราชกิจจานุเบกษา 25 ส.ค. 2569). วันที่ตรงวันหยุดประจำสัปดาห์
+ * ถูกแทนด้วยวันหยุดชดเชยตามที่ประกาศไว้ จึงเป็นรายการที่ยืนยันแล้ว ไม่ใช่การคาดเดา.
+ */
+export const THAI_HOLIDAYS_2027 = THAI_HOLIDAY_CALENDARS[2027].map(toHolidayItem);
+
 export const THAI_HOLIDAYS_2026 = THAI_HOLIDAY_CALENDARS[2026].map(toHolidayItem);
+
+/** The bundled public calendar for a year, or an empty list when unconfirmed. */
+export function publicHolidayItems(year: number): HolidayItem[] {
+  return (THAI_HOLIDAY_CALENDARS[year] ?? []).map(toHolidayItem);
+}
 
 export interface HolidayWithDiff extends HolidayItem {
   dateObj: Date;

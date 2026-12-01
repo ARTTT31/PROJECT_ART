@@ -3079,3 +3079,24 @@ browser.
 
 Verified: backend 813 passed / 85.62% (flake8, mypy clean); frontend 535
 passed, `tsc`/`eslint` clean. Not viewed in a browser.
+
+## Holiday widget shows the public calendar again (December 1, 2026)
+
+- `HolidayWidget` no longer opens empty on a workspace that never uploaded an HR PDF.
+  It uses the company calendar for any year HR published, and otherwise falls back to
+  the bundled public calendar in `frontend/src/utils/holidays.ts` — which now carries
+  **วันหยุดตามประเพณีประจำปี 2570 (ค.ศ. 2027), 18 วัน**, matching the published
+  announcement (dates that land on a weekend appear as their substitute day).
+- The list spans the current year and the next, so the tile keeps counting down across
+  New Year instead of blanking on 1 January. Entries from the following year show their
+  year beside the weekday.
+- Redesign: date-tile hero for the next holiday, segmented filter, per-row month chips,
+  a single "ดูปฏิทินทั้งหมด" link, all on the existing tokens (no new colours or shadows).
+- `publicHolidayItems(year)` / `THAI_HOLIDAYS_2027` added to `utils/holidays.ts`.
+
+- Review pass: the duplicate header PDF shortcut was removed (one way into the calendar,
+  the "ดูปฏิทินทั้งหมด" link), the subtitle count follows the year being shown, and an
+  unused `companyYears` state was dropped.
+
+Verified: `holidays.test.ts` (11) and `HolidayWidget.test.tsx` (4) pass, `tsc` and
+`eslint` clean. Not viewed in a browser.
