@@ -3,17 +3,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  ArrowRight,
   CalendarClock,
   CornerDownLeft,
-  FileText,
-  Loader2,
-  Search,
-  Shield,
-  StickyNote,
-  TrendingUp,
   ExternalLink,
+  FileText,
+  HardDriveDownload,
+  Loader2,
+  Palette,
+  Search,
+  StickyNote,
   Timer,
+  TrendingUp,
+  User,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitleSR } from '@/components/ui/Dialog';
 import { useAuth } from '@/hooks/useAuth';
@@ -54,6 +55,25 @@ const KIND_KEYS: Record<ResultKind, MessageKey> = {
   user: 'palette.kind.user',
   quicklink: 'palette.kind.quicklink',
   action: 'palette.kind.action',
+};
+
+const KIND_ORDER: ResultKind[] = [
+  'page',
+  'action',
+  'note',
+  'reminder',
+  'watchlist',
+  'quicklink',
+  'user',
+];
+
+const PAGE_SORT_ORDER: Record<string, number> = {
+  'page-dashboard': 0,
+  'page-camera': 1,
+  'page-profile': 2,
+  'profile-settings': 3,
+  'page-admin': 4,
+  'page-audit': 5,
 };
 
 function asArray(value: unknown): unknown[] {
@@ -247,7 +267,7 @@ export default function CommandPalette() {
             subtitle:
               typeof record.email === 'string' ? record.email : t('palette.user.subtitle'),
             href: '/admin',
-            icon: <Shield size={15} aria-hidden="true" />,
+            icon: <User size={15} aria-hidden="true" />,
             keywords: `user ผู้ใช้ admin ${record.email ?? ''}`,
           });
         });
@@ -272,8 +292,8 @@ export default function CommandPalette() {
         kind: 'page',
         title: t('palette.action.profileSettings'),
         subtitle: t('palette.action.profileSettings.sub'),
-        href: '/profile?tab=preferences',
-        icon: <Shield size={15} aria-hidden="true" />,
+        href: '/profile?tab=appearance',
+        icon: <Palette size={15} aria-hidden="true" />,
         keywords: 'profile settings theme preferences ธีม ตั้งค่า',
       },
     ],
@@ -344,15 +364,18 @@ export default function CommandPalette() {
       {
         id: 'action-backup',
         kind: 'action' as const,
-        title: 'สำรองและกู้คืนข้อมูล (Backup & Restore)',
+        title: 'สำรองและกู้คืนข้อมูล',
         subtitle: 'ดาวน์โหลดหรือนำเข้าข้อมูล Workspace',
-        href: '/profile?tab=preferences',
-        icon: <Shield size={15} aria-hidden="true" />,
+        href: '/profile?tab=workspace',
+        icon: <HardDriveDownload size={15} aria-hidden="true" />,
         keywords: 'backup restore สำรอง กู้คืน json',
       },
     ];
 
-    return [...menu, ...extra, ...quickActions];
+    const pages = [...menu, ...extra].sort(
+      (a, b) => (PAGE_SORT_ORDER[a.id] ?? 99) - (PAGE_SORT_ORDER[b.id] ?? 99),
+    );
+    return [...pages, ...quickActions];
   }, [isAdmin, pageEnabled, profileActions, t]);
 
   const results = useMemo(() => {
@@ -367,6 +390,25 @@ export default function CommandPalette() {
       : pageResults;
     return matched.slice(0, 12);
   }, [query, pageResults, localResults, users]);
+
+  const groupedResults = useMemo(() => {
+    const groups: { kind: ResultKind; items: { result: CommandResult; flatIndex: number }[] }[] = [];
+    let flatIndex = 0;
+    for (const kind of KIND_ORDER) {
+      const matching = results.filter((item) => item.kind === kind);
+      if (matching.length === 0) continue;
+      groups.push({
+        kind,
+        items: matching.map((result) => ({ result, flatIndex: flatIndex++ })),
+      });
+    }
+    return groups;
+  }, [results]);
+
+  const flatResults = useMemo(
+    () => groupedResults.flatMap((group) => group.items.map((entry) => entry.result)),
+    [groupedResults],
+  );
 
   useEffect(() => {
     setActive(0);
@@ -409,73 +451,108 @@ export default function CommandPalette() {
             onKeyDown={(event) => {
               if (event.key === 'ArrowDown') {
                 event.preventDefault();
-                setActive((value) => (value + 1) % Math.max(results.length, 1));
+                setActive((value) => (value + 1) % Math.max(flatResults.length, 1));
               } else if (event.key === 'ArrowUp') {
                 event.preventDefault();
                 setActive(
-                  (value) => (value - 1 + Math.max(results.length, 1)) % Math.max(results.length, 1),
+                  (value) =>
+                    (value - 1 + Math.max(flatResults.length, 1)) %
+                    Math.max(flatResults.length, 1),
                 );
               } else if (event.key === 'Enter') {
                 event.preventDefault();
-                run(results[active]);
+                run(flatResults[active]);
               }
             }}
             placeholder={t('palette.placeholder')}
             aria-label={t('nav.search.label')}
-            className="w-full bg-transparent text-[14px] font-medium text-[var(--ink)] outline-hidden placeholder:text-[var(--ink-tertiary)]"
+            className="w-full border-0 bg-transparent text-[14px] font-medium text-[var(--ink)] shadow-none outline-hidden placeholder:text-[var(--ink-tertiary)] focus:outline-none focus:ring-0"
           />
           {loadingUsers && (
             <Loader2 size={14} className="animate-spin text-[var(--ink-tertiary)]" aria-hidden="true" />
           )}
         </div>
 
-        <div className="max-h-[54vh] overflow-y-auto p-2">
-          {results.length === 0 ? (
+        <div className="max-h-[54vh] space-y-3 overflow-y-auto p-2.5">
+          {flatResults.length === 0 ? (
             <div className="px-4 py-8 text-center text-[13px] text-[var(--ink-tertiary)]">
               {t('palette.empty', { query })}
             </div>
           ) : (
-            results.map((result, index) => (
-              <button
-                key={result.id}
-                type="button"
-                onMouseEnter={() => setActive(index)}
-                onClick={() => run(result)}
-                className={`flex w-full items-center gap-3 rounded-apple-widget px-3 py-2.5 text-left transition-colors ${
-                  index === active
-                    ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                    : 'text-[var(--ink)] hover:bg-[var(--surface-grouped)]'
-                }`}
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md bg-[var(--surface-grouped-2)] text-[var(--ink-muted)]">
-                  {result.icon}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold">{result.title}</span>
-                  {result.subtitle && (
-                    <span className="block truncate text-[12px] text-[var(--ink-tertiary)]">
-                      {result.subtitle}
-                    </span>
-                  )}
-                </span>
-                <span className="shrink-0 rounded-full bg-[var(--surface-grouped-2)] px-2 py-0.5 text-[11px] font-bold text-[var(--ink-muted)]">
-                  {t(KIND_KEYS[result.kind])}
-                </span>
-                {index === active && (
-                  <CornerDownLeft size={13} className="shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
-                )}
-              </button>
+            groupedResults.map((group) => (
+              <div key={group.kind} className="space-y-0.5">
+                <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-[var(--ink-tertiary)]">
+                  {t(KIND_KEYS[group.kind])}
+                </p>
+                {group.items.map(({ result, flatIndex }) => {
+                  const isActive = flatIndex === active;
+                  return (
+                    <button
+                      key={result.id}
+                      type="button"
+                      onMouseEnter={() => setActive(flatIndex)}
+                      onClick={() => run(result)}
+                      className={`flex w-full items-center gap-3 rounded-apple-md px-3 py-2 text-left transition-colors ${
+                        isActive
+                          ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                          : 'text-[var(--ink)] hover:bg-[var(--surface-grouped)]'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md transition-colors ${
+                          isActive
+                            ? 'bg-[var(--accent)] text-white'
+                            : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)]'
+                        }`}
+                      >
+                        {result.icon}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13.5px] font-semibold leading-tight">
+                          {result.title}
+                        </span>
+                        {result.subtitle && (
+                          <span className="mt-0.5 block truncate text-[11.5px] text-[var(--ink-muted)]">
+                            {result.subtitle}
+                          </span>
+                        )}
+                      </span>
+                      {isActive && (
+                        <CornerDownLeft
+                          size={13}
+                          className="shrink-0 text-[var(--accent-text)]"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             ))
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-[var(--hairline)] bg-[var(--surface-subtle)] px-4 py-2 text-[11px] text-[var(--ink-tertiary)]">
-          <span className="inline-flex items-center gap-1.5">
-            <ArrowRight size={11} aria-hidden="true" /> {t('palette.hint')}
+        <div className="flex items-center justify-between gap-3 border-t border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-4 py-2 text-[11px] text-[var(--ink-muted)]">
+          <span className="inline-flex items-center gap-2">
+            <span className="inline-flex items-center gap-1">
+              <kbd className="rounded border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px]">
+                ↑↓
+              </kbd>
+              <span>เลือก</span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <kbd className="rounded border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px]">
+                Enter
+              </kbd>
+              <span>เปิด</span>
+            </span>
           </span>
-          <kbd className="rounded-apple-md border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px]">
-            Esc
-          </kbd>
+          <span className="inline-flex items-center gap-1">
+            <kbd className="rounded border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px]">
+              Esc
+            </kbd>
+            <span>ปิด</span>
+          </span>
         </div>
       </DialogContent>
     </Dialog>
