@@ -1,5 +1,6 @@
 """Per-account RTSP camera management and MediaMTX stream provisioning."""
 
+import logging
 import secrets
 from typing import Annotated
 
@@ -21,6 +22,7 @@ from app.schemas.camera import (
     CameraCreateRequest,
     CameraProbeResponse,
     CameraShareRequest,
+    CameraUpdateRequest,
     RtspConnectionInput,
     UserCameraResponse,
 )
@@ -35,6 +37,7 @@ from app.services.cctv_service import (
 )
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 CameraUserDep = Annotated[User, Depends(require_page_access("camera"))]
 DbDep = Annotated[AsyncSession, Depends(get_db)]
@@ -81,7 +84,8 @@ def _to_response(camera: UserCamera, mediamtx_ready: bool = False) -> UserCamera
 
 
 @router.get("", response_model=dict)
-async def list_cameras(current_user: CameraUserDep, db: DbDep):
+@limiter.limit("120/minute")
+async def list_cameras(request: Request, current_user: CameraUserDep, db: DbDep):
     """List the signed-in user's cameras; a pending share is not one yet."""
     result = await db.execute(
         select(UserCamera)
@@ -152,9 +156,16 @@ async def list_share_targets(
 
 
 @router.post("/probe", response_model=dict)
-async def probe_camera(payload: RtspConnectionInput, current_user: CameraUserDep):
-    """Test RTSP connectivity, credentials, and codec without saving."""
-    _ = current_user
+@limiter.limit("10/minute")
+async def probe_camera(
+    payload: RtspConnectionInput, request: Request, current_user: CameraUserDep
+):
+    """Test RTSP connectivity, credentials, and codec without saving.
+
+    Rate-limited: each call opens a socket to an arbitrary public host, so an
+    unthrottled endpoint is a port scanner that happens to return JSON.
+    """
+    _ = (current_user, request)
     rtsp_url = await _resolve_and_validate_rtsp(payload)
     probe = await probe_rtsp_stream(rtsp_url)
     return {
@@ -170,8 +181,10 @@ async def probe_camera(payload: RtspConnectionInput, current_user: CameraUserDep
 
 
 @router.post("", response_model=dict, status_code=status.HTTP_201_CREATED)
+@limiter.limit("20/hour")
 async def create_camera(
     payload: CameraCreateRequest,
+    request: Request,
     current_user: CameraUserDep,
     db: DbDep,
 ):
@@ -225,9 +238,59 @@ async def create_camera(
     }
 
 
+@router.patch("/{camera_id}", response_model=dict)
+@limiter.limit("30/minute")
+async def update_camera(
+    camera_id: int,
+    payload: CameraUpdateRequest,
+    request: Request,
+    current_user: CameraUserDep,
+    db: DbDep,
+):
+    """Rename or re-describe one saved camera.
+
+    The edit dialog wrote this to localStorage only, so a managed camera came
+    back with its old name from `/cameras` and the save looked silently rejected.
+    A received share stays read-only: its owner owns the name.
+    """
+    _ = request
+    result = await db.execute(
+        select(UserCamera).where(
+            UserCamera.id == camera_id,
+            UserCamera.user_id == current_user.id,
+            UserCamera.status == "active",
+        )
+    )
+    camera = result.scalar_one_or_none()
+    if camera is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบกล้องนี้")
+    if camera.shared_by_name:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="กล้องที่ถูกแชร์แก้ไขไม่ได้ แสดงข้อมูลทั่วไปเท่านั้น",
+        )
+
+    supplied = payload.model_fields_set
+    if payload.name is not None and "name" in supplied:
+        camera.name = payload.name.strip()
+    if "location" in supplied:
+        camera.location = (payload.location or "").strip()
+    if payload.fps is not None and "fps" in supplied:
+        camera.fps = payload.fps
+
+    await db.commit()
+    await db.refresh(camera)
+    return {
+        "message": "อัปเดตข้อมูลกล้องเรียบร้อย",
+        "data": {"camera": _to_response(camera)},
+    }
+
+
 @router.post("/{camera_id}/activate", response_model=dict)
+@limiter.limit("60/minute")
 async def activate_camera(
     camera_id: int,
+    request: Request,
     current_user: CameraUserDep,
     db: DbDep,
 ):
@@ -259,6 +322,7 @@ async def activate_camera(
 
 
 @router.post("/{camera_id}/share", response_model=dict)
+@limiter.limit("20/minute")
 async def share_camera(
     camera_id: int,
     payload: CameraShareRequest,
@@ -315,6 +379,21 @@ async def share_camera(
             detail="กล้องที่ได้รับแชร์มาไม่สามารถแชร์ต่อได้",
         )
 
+    already_offered = (
+        await db.execute(
+            select(UserCamera.id).where(
+                UserCamera.user_id == target.id,
+                UserCamera.shared_from_id == camera.id,
+                UserCamera.status == "pending",
+            )
+        )
+    ).first()
+    if already_offered is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="ส่งคำขอแชร์กล้องนี้ให้ผู้ใช้คนนี้ไปแล้ว รอผู้รับตอบรับ",
+        )
+
     target_count = (
         await db.execute(
             select(UserCamera.id).where(
@@ -358,6 +437,7 @@ async def share_camera(
         resolution=camera.resolution,
         fps=camera.fps,
         status="pending",
+        shared_from_id=camera.id,
         shared_by_name=current_user.display_name
         or current_user.name
         or current_user.username
@@ -404,6 +484,103 @@ async def share_camera(
     }
 
 
+@router.get("/{camera_id}/shares", response_model=dict)
+@limiter.limit("60/minute")
+async def list_camera_recipients(
+    camera_id: int, request: Request, current_user: CameraUserDep, db: DbDep
+):
+    """Who holds a copy of this camera (the sender's own view).
+
+    Copies point back through ``shared_from_id``. A share created before that
+    column existed cannot be listed — it answers with an empty list instead of
+    inventing a recipient.
+    """
+    _ = request
+    owned = (
+        await db.execute(
+            select(UserCamera.id).where(
+                UserCamera.id == camera_id,
+                UserCamera.user_id == current_user.id,
+            )
+        )
+    ).first()
+    if owned is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบกล้องนี้")
+
+    rows = (
+        await db.execute(
+            select(UserCamera, User)
+            .join(User, User.id == UserCamera.user_id)
+            .where(UserCamera.shared_from_id == camera_id)
+            .order_by(UserCamera.id.asc())
+        )
+    ).all()
+    return {
+        "data": {
+            "recipients": [
+                {
+                    "share_id": copy.id,
+                    "user_id": user.id,
+                    "username": user.username or "",
+                    "name": user.display_name or user.name or user.username or "ผู้ใช้",
+                    "status": copy.status,
+                }
+                for copy, user in rows
+            ]
+        }
+    }
+
+
+@router.delete("/{camera_id}/shares/{share_id}", response_model=dict)
+@limiter.limit("30/minute")
+async def revoke_camera_share(
+    camera_id: int,
+    share_id: int,
+    request: Request,
+    current_user: CameraUserDep,
+    db: DbDep,
+):
+    """Withdraw a share: the recipient's copy and its MediaMTX path go away.
+
+    Without this the recipient kept a working copy — and the camera's RTSP
+    credentials — forever, even after the owner changed the password.
+    """
+    owned = (
+        await db.execute(
+            select(UserCamera.id).where(
+                UserCamera.id == camera_id,
+                UserCamera.user_id == current_user.id,
+            )
+        )
+    ).first()
+    copy = (
+        await db.execute(
+            select(UserCamera).where(
+                UserCamera.id == share_id,
+                UserCamera.shared_from_id == camera_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if owned is None or copy is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบการแชร์นี้")
+
+    stream_key = copy.stream_key
+    target_user_id = copy.user_id
+    await db.delete(copy)
+    await AuditService(db).log_action(
+        action="REVOKE_CAMERA_SHARE",
+        user_id=current_user.id,
+        target_user_id=target_user_id,
+        details=f"ยกเลิกการแชร์กล้อง id={camera_id} (สำเนา id={share_id})",
+        ip_address=get_real_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
+    )
+    await db.commit()
+    if not await delete_mediamtx_path(stream_key):
+        logger.warning("MediaMTX path %s survived the revoke of share %s", stream_key, share_id)
+    return {"message": "ยกเลิกการแชร์แล้ว"}
+
+
 @router.get("/shares", response_model=dict)
 async def list_camera_shares(current_user: CameraUserDep, db: DbDep):
     """Camera shares waiting for this account to accept or decline."""
@@ -430,6 +607,7 @@ async def list_camera_shares(current_user: CameraUserDep, db: DbDep):
 
 
 @router.post("/shares/{share_id}/accept", response_model=dict)
+@limiter.limit("30/minute")
 async def accept_camera_share(
     share_id: int, request: Request, current_user: CameraUserDep, db: DbDep
 ):
@@ -475,6 +653,7 @@ async def accept_camera_share(
 
 
 @router.delete("/shares/{share_id}", response_model=dict)
+@limiter.limit("30/minute")
 async def decline_camera_share(
     share_id: int, request: Request, current_user: CameraUserDep, db: DbDep
 ):
@@ -505,8 +684,10 @@ async def decline_camera_share(
 
 
 @router.delete("/{camera_id}", response_model=dict)
+@limiter.limit("30/minute")
 async def delete_camera(
     camera_id: int,
+    request: Request,
     current_user: CameraUserDep,
     db: DbDep,
 ):
@@ -525,5 +706,13 @@ async def delete_camera(
     stream_key = camera.stream_key
     await db.delete(camera)
     await db.commit()
-    await delete_mediamtx_path(stream_key)
+    # A failed removal used to be silent, which left MediaMTX still pulling a
+    # camera the account no longer owns. It cannot block the delete, but it has
+    # to be visible in the log.
+    if not await delete_mediamtx_path(stream_key):
+        logger.warning(
+            "MediaMTX path %s was left behind after deleting camera %s",
+            stream_key,
+            camera_id,
+        )
     return {"message": "ลบกล้องเรียบร้อย"}

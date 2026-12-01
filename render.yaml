@@ -105,6 +105,16 @@ services:
         sync: false
       - key: CCTV_CONTROL_SECRET
         sync: false
+      # Optional: the admin bandwidth card on /camera. Leave unset on another
+      # host — the endpoint then reports "not configured" and the card is hidden.
+      # RENDER_SERVICE_ID is the API service (srv-...); the key needs read access
+      # to that service's metrics only.
+      - key: RENDER_API_KEY
+        sync: false
+      - key: RENDER_SERVICE_ID
+        sync: false
+      - key: BANDWIDTH_MONTHLY_LIMIT_GB
+        value: "5"
 
   # ── CCTV ────────────────────────────────────────────────────────────────────
   # MediaMTX republishes the camera's RTSP stream as HLS, because browsers

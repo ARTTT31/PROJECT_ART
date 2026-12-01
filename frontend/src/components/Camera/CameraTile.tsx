@@ -117,16 +117,23 @@ export default function CameraTile({
     <div
       className={`group relative h-full w-full overflow-hidden bg-black ${compact ? 'rounded-apple-md' : ''}`}
       onClick={onFocus}
-      role={onFocus ? 'button' : undefined}
-      tabIndex={onFocus ? 0 : undefined}
-      onKeyDown={(event) => {
-        if (!onFocus) return;
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          onFocus();
-        }
-      }}
     >
+      {/* Clicking the picture focuses it. The keyboard entry point is a real
+          button rather than role/tabIndex on this wrapper: the wrapper also
+          holds the player's own buttons, and nesting interactive elements made
+          Space activate two things at once. */}
+      {onFocus && (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onFocus();
+          }}
+          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-20 focus:rounded-full focus:bg-white focus:px-3 focus:py-1 focus:text-[12px] focus:font-semibold focus:text-black"
+        >
+          {tr('โฟกัสกล้อง {name}', 'Focus {name}', { name: label })}
+        </button>
+      )}
       {failed ? (
         <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-black px-4 text-center">
           <CameraOff size={compact ? 24 : 42} className="text-white/50" aria-hidden="true" />
@@ -150,6 +157,27 @@ export default function CameraTile({
             </button>
           )}
         </div>
+      ) : camera.streamType === 'hls' && !camera.url ? (
+        // A managed camera with no HLS URL means the backend has no MediaMTX
+        // origin configured. It used to fall through to the "simulated" tile,
+        // which made a broken deployment look like a demo mode.
+        <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-black px-4 text-center">
+          <CameraOff size={compact ? 24 : 42} className="text-white/50" aria-hidden="true" />
+          <p className="text-[12px] font-semibold text-white/80">
+            {tr(
+              'ยังไม่ได้ตั้งค่าเซิร์ฟเวอร์กล้อง (MediaMTX)',
+              'The camera server (MediaMTX) is not configured',
+            )}
+          </p>
+          {!compact && (
+            <p className="max-w-[360px] text-[11px] leading-relaxed text-white/45">
+              {tr(
+                'ผู้ดูแลระบบต้องตั้งค่า CCTV_MEDIAMTX_URL และ CCTV_CONTROL_SECRET ก่อน กล้องที่ผูกบัญชีจึงจะเล่นได้',
+                'An admin has to set CCTV_MEDIAMTX_URL and CCTV_CONTROL_SECRET before a saved camera can play.',
+              )}
+            </p>
+          )}
+        </div>
       ) : camera.streamType === 'hls' && camera.url ? (
         <HlsPlayer
           key={camera.id}
@@ -169,9 +197,11 @@ export default function CameraTile({
           onLevels={(count) => onLevels?.(camera.id, count)}
         />
       ) : camera.streamType === 'snapshot' && snapshotUrl ? (
+        // No `key`: remounting the <img> every tick threw away the decoded frame
+        // and flashed the tile. Changing `src` keeps the old frame on screen
+        // until the new one arrives.
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          key={snapshotTick}
           src={snapshotUrl}
           alt={label}
           className="h-full w-full object-contain"
@@ -185,13 +215,6 @@ export default function CameraTile({
           alt={label}
           className="h-full w-full object-contain"
           onError={goOffline}
-        />
-      ) : camera.streamType === 'iframe' && camera.url ? (
-        <iframe
-          src={camera.url}
-          title={label}
-          className="h-full w-full border-0"
-          allow="autoplay; fullscreen"
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center bg-[var(--surface-grouped)]">

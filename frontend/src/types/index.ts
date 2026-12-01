@@ -49,6 +49,8 @@ export interface CameraStreamConfig {
   codec?: string | null;
   /** Set when another account shared this camera: view only. */
   sharedBy?: string;
+  /** The backend registered this camera's path on MediaMTX. */
+  mediamtxReady?: boolean;
 }
 
 /** Widget configuration stored in localStorage and synced to backend */

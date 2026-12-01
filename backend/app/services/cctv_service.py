@@ -257,56 +257,102 @@ def build_hls_url(stream_key: str) -> str:
     return f"{base}/{stream_key}/index.m3u8" if base else ""
 
 
+def _control_auth_headers() -> list[dict[str, str]]:
+    """Authorization headers to try against the MediaMTX control API, in order.
+
+    MediaMTX authenticates its API with Basic ``user:pass`` from
+    ``authInternalUsers``, while a JWT-enabled deployment expects ``Bearer``.
+    The secret is one string, so a value containing ``:`` is read as
+    ``user:pass`` (Basic) and anything else is tried as a Bearer token first,
+    with an empty-user Basic attempt after it — the two shapes MediaMTX accepts.
+    """
+    secret = settings.CCTV_CONTROL_SECRET.strip()
+    if ":" in secret:
+        token = base64.b64encode(secret.encode("utf-8")).decode("ascii")
+        return [{"Authorization": f"Basic {token}"}]
+    empty_user = base64.b64encode(f":{secret}".encode("utf-8")).decode("ascii")
+    return [
+        {"Authorization": f"Bearer {secret}"},
+        {"Authorization": f"Basic {empty_user}"},
+    ]
+
+
+async def _control_call(
+    client: httpx.AsyncClient,
+    method: str,
+    url: str,
+    **kwargs: object,
+) -> httpx.Response | None:
+    """Send one control request, retrying once with the other auth scheme."""
+    last: httpx.Response | None = None
+    for headers in _control_auth_headers():
+        try:
+            res = await client.request(method, url, headers=headers, **kwargs)  # type: ignore[arg-type]
+        except httpx.HTTPError as exc:
+            logger.warning("MediaMTX control request failed for %s: %s", url, exc)
+            return None
+        if res.status_code not in (401, 403):
+            return res
+        last = res
+    return last
+
+
 async def sync_mediamtx_path(stream_key: str, rtsp_url: str) -> bool:
     """Register or update ``stream_key`` on MediaMTX over /_control/v3."""
     if not mediamtx_configured():
         return False
     base = settings.CCTV_MEDIAMTX_URL.strip().rstrip("/")
-    headers = {"Authorization": f"Bearer {settings.CCTV_CONTROL_SECRET.strip()}"}
     payload = {
         "source": rtsp_url,
         "sourceOnDemand": True,
         "sourceOnDemandCloseAfter": "30s",
         "rtspTransport": "tcp",
     }
-    try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            res = await client.post(
-                f"{base}/_control/v3/config/paths/add/{stream_key}",
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        res = await _control_call(
+            client,
+            "POST",
+            f"{base}/_control/v3/config/paths/add/{stream_key}",
+            json=payload,
+        )
+        if res is not None and res.status_code == 400 and "already exists" in res.text.lower():
+            res = await _control_call(
+                client,
+                "PATCH",
+                f"{base}/_control/v3/config/paths/patch/{stream_key}",
                 json=payload,
-                headers=headers,
             )
-            if res.status_code == 400 and "already exists" in res.text.lower():
-                res = await client.patch(
-                    f"{base}/_control/v3/config/paths/patch/{stream_key}",
-                    json=payload,
-                    headers=headers,
-                )
-            if res.is_success:
-                return True
+        if res is not None and res.is_success:
+            return True
+        if res is not None:
             logger.warning(
                 "MediaMTX sync failed for %s: %s %s",
                 stream_key,
                 res.status_code,
                 res.text[:200],
             )
-            return False
-    except httpx.HTTPError as exc:
-        logger.warning("MediaMTX control request failed for %s: %s", stream_key, exc)
         return False
 
 
-async def delete_mediamtx_path(stream_key: str) -> None:
-    """Best-effort removal of ``stream_key`` from MediaMTX."""
+async def delete_mediamtx_path(stream_key: str) -> bool:
+    """Remove ``stream_key`` from MediaMTX; False means it may still be there.
+
+    The caller logs the failure: a path that outlives its camera keeps pulling
+    the RTSP source, which is a real (if quiet) cost the operator has to know
+    about.
+    """
     if not mediamtx_configured():
-        return
+        return False
     base = settings.CCTV_MEDIAMTX_URL.strip().rstrip("/")
-    headers = {"Authorization": f"Bearer {settings.CCTV_CONTROL_SECRET.strip()}"}
-    try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            await client.delete(
-                f"{base}/_control/v3/config/paths/delete/{stream_key}",
-                headers=headers,
-            )
-    except httpx.HTTPError as exc:
-        logger.warning("MediaMTX delete failed for %s: %s", stream_key, exc)
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        res = await _control_call(
+            client, "DELETE", f"{base}/_control/v3/config/paths/delete/{stream_key}"
+        )
+    if res is None or not res.is_success:
+        logger.warning(
+            "MediaMTX delete failed for %s: %s",
+            stream_key,
+            res.status_code if res is not None else "no response",
+        )
+        return False
+    return True

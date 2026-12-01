@@ -33,6 +33,14 @@ class UserCamera(Base):
     # Who offered the camera, when it was not added by this account. Present
     # means "shared with me": the UI shows the general fields only.
     shared_by_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    # The owner's camera this copy came from. Without it the owner had no way to
+    # list or revoke a share: the copy is a normal row in the recipient's account.
+    shared_from_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("user_cameras.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     rtsp_url_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
     masked_host: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     codec: Mapped[str | None] = mapped_column(String(16), nullable=True)

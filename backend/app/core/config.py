@@ -494,6 +494,16 @@ class Settings(BaseSettings):
     CCTV_MEDIAMTX_URL: str = ""
     CCTV_CONTROL_SECRET: str = ""
 
+    # Outbound bandwidth for the admin card on /camera. Optional: with no key the
+    # endpoint answers "not configured" and the card is hidden, so a workspace
+    # hosted somewhere else is unaffected (no empty meter to explain away).
+    RENDER_API_KEY: str = ""
+    RENDER_SERVICE_ID: str = ""
+    # Monthly included outbound bandwidth of the host plan (Render: 5 GB Hobby,
+    # 25 GB Pro, 1 TB Scale). Render's metrics API reports usage but not the
+    # allowance, so the "remaining" figure is computed from this value.
+    BANDWIDTH_MONTHLY_LIMIT_GB: float = 5.0
+
     def require_google_client_id(self) -> str:
         """Return the configured Google client ID or raise a clear 500 error."""
         val = (self.GOOGLE_CLIENT_ID or os.getenv("BACKEND_GOOGLE_CLIENT_ID") or "").strip()

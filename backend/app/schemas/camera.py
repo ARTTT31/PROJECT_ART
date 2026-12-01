@@ -35,6 +35,18 @@ class CameraCreateRequest(RtspConnectionInput):
     fps: int | None = Field(default=25, ge=1, le=120)
 
 
+class CameraUpdateRequest(BaseModel):
+    """Edit a saved camera's own fields (never its connection).
+
+    The RTSP URL and credentials stay untouched: changing them means a new
+    probe, and the dialog that collects them only exists when adding a camera.
+    """
+
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    location: str | None = Field(default=None, max_length=120)
+    fps: int | None = Field(default=None, ge=1, le=120)
+
+
 class CameraShareRequest(BaseModel):
     """Share a camera with another account.
 

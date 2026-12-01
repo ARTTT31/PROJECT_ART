@@ -139,6 +139,9 @@ export default function HlsPlayer({
 
       // Safari/iOS play HLS natively; hls.js is only loaded when needed.
       if (media.canPlayType('application/vnd.apple.mpegurl') !== '') {
+        // Native playback cannot switch renditions at all, so the wall has to
+        // know there is nothing for the "sharpest" switch to trade.
+        callbacks.current.onLevels?.(1);
         media.src = src;
         media.load();
         const playback = media.play();
@@ -180,11 +183,14 @@ export default function HlsPlayer({
         hls.on(HlsCtor.Events.MANIFEST_PARSED, () => {
           if (disposed) return;
           callbacks.current.onLevels?.(hls?.levels.length ?? 0);
-          // In 1-up the picture is the thing being inspected, so take the sharpest
-          // rendition the manifest offers instead of letting ABR settle for a
-          // smaller one; grid tiles keep adapting to the tile size.
+          // In 1-up the picture is the thing being inspected, so *start* at the
+          // sharpest rendition instead of crawling up from the worst one. This is
+          // `startLevel`, not `currentLevel`: setting currentLevel pins that
+          // rendition and disables ABR, so a weak link stalled instead of
+          // dropping to a level it could keep up with. Grid tiles keep adapting
+          // to the tile size.
           if (!compact && hls && hls.levels.length > 1) {
-            hls.currentLevel = hls.levels.length - 1;
+            hls.startLevel = hls.levels.length - 1;
           }
           emit('connecting');
           const playback = media.play();

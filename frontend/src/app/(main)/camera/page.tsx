@@ -32,6 +32,7 @@ import HlsPlayer, { type HlsPlayerState } from '@/components/Camera/HlsPlayer';
 import CameraTile from '@/components/Camera/CameraTile';
 import CameraPicker, { type CameraPickerItem } from '@/components/Camera/CameraPicker';
 import CameraShareDialog from '@/components/Camera/CameraShareDialog';
+import BandwidthCard from '@/components/Camera/BandwidthCard';
 import { isSingleRenditionWall } from '@/utils/cameraQuality';
 import { configuredCctvStreams } from '@/config/cctvStreams';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
@@ -78,6 +79,15 @@ interface BackendUserCamera {
   resolution?: string | null;
   fps?: number | null;
   shared_by?: string | null;
+  mediamtx_ready?: boolean;
+}
+
+interface CameraShareRecipient {
+  share_id: number;
+  user_id: number;
+  username: string;
+  name: string;
+  status: string;
 }
 
 interface CameraShareInvite {
@@ -119,6 +129,7 @@ function mapManagedCamera(cam: BackendUserCamera): CameraStreamConfig {
     maskedHost: cam.masked_host,
     codec: cam.codec ?? null,
     sharedBy: cam.shared_by ?? undefined,
+    mediamtxReady: cam.mediamtx_ready ?? undefined,
   };
 }
 
@@ -194,6 +205,9 @@ export default function CameraPage() {
   const [activeCameraId, setActiveCameraId] = useState<string>('1');
   const [refreshing, setRefreshing] = useState(false);
   const [loadingCameras, setLoadingCameras] = useState(true);
+  // False when the backend has no MediaMTX origin: saved cameras then carry no
+  // stream URL at all, which used to look like the simulated demo tile.
+  const [mediamtxConfigured, setMediamtxConfigured] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isClient, setIsClient] = useState(false);
   // HLS has no server-side status endpoint; the player reports what it sees.
@@ -209,6 +223,10 @@ export default function CameraPage() {
   // Renditions per camera, reported by the player once its manifest is parsed.
   const [levelCounts, setLevelCounts] = useState<Record<string, number>>({});
   const activatedPaths = useRef<Set<string>>(new Set());
+  // Set when this page writes `camera_config` itself. That write changes `user`,
+  // which re-runs the load effect: without this the page refetched every camera
+  // and refilled the wall, so an edit or a reorder looked undone.
+  const skipReloadRef = useRef(false);
 
   // Modal State
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -245,29 +263,61 @@ export default function CameraPage() {
   } | null>(null);
   const [isSearchingTargets, setIsSearchingTargets] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
+  // Accounts that already hold a copy of the camera open in the share dialog.
+  const [shareRecipients, setShareRecipients] = useState<CameraShareRecipient[]>([]);
+  const [revokingShareId, setRevokingShareId] = useState<number | null>(null);
 
   // Camera shares offered to this account. They stay out of `streams` until the
   // recipient accepts, so an unwanted camera never reaches the wall.
   const [shareInvites, setShareInvites] = useState<CameraShareInvite[]>([]);
   const [respondingShareId, setRespondingShareId] = useState<number | null>(null);
 
+  const loadShareInvites = useCallback(async () => {
+    try {
+      const res = await fetchWithAuth('/api/v1/cameras/shares');
+      if (!res.ok) return;
+      const body = await res.json();
+      const list = body?.data?.shares;
+      if (Array.isArray(list)) setShareInvites(list);
+    } catch {
+      // Offline: the invitation reappears on the next visit.
+    }
+  }, []);
+
   useEffect(() => {
+    void loadShareInvites();
+    // A share can arrive while this page is open — an installed app is resumed,
+    // not reloaded — so the list is re-read when the app comes back to the front.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void loadShareInvites();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [loadShareInvites]);
+
+  // Who holds a copy of the camera being shared (the sender's own view).
+  useEffect(() => {
+    const managedId = shareCamera?.managedId;
+    if (!managedId) {
+      setShareRecipients([]);
+      return;
+    }
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetchWithAuth('/api/v1/cameras/shares');
+        const res = await fetchWithAuth(`/api/v1/cameras/${managedId}/shares`);
         if (!res.ok) return;
         const body = await res.json();
-        const list = body?.data?.shares;
-        if (!cancelled && Array.isArray(list)) setShareInvites(list);
+        const list = body?.data?.recipients;
+        if (!cancelled && Array.isArray(list)) setShareRecipients(list);
       } catch {
-        // Offline: the invitation reappears on the next visit.
+        // Offline: the dialog still shares, it just cannot list recipients.
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [shareCamera]);
 
   useEffect(() => {
     if (!shareCamera || shareTarget) return;
@@ -299,6 +349,10 @@ export default function CameraPage() {
 
   // ── Load streams from user.camera_config or localStorage ──
   useEffect(() => {
+    if (skipReloadRef.current) {
+      skipReloadRef.current = false;
+      return;
+    }
     setIsClient(true);
     let loaded: CameraStreamConfig[] = createDefaultStreams();
 
@@ -348,6 +402,7 @@ export default function CameraPage() {
           if (Array.isArray(list)) {
             managed = list.map(mapManagedCamera);
           }
+          setMediamtxConfigured(body?.data?.mediamtx_configured !== false);
         }
       } catch (err) {
         console.error('Failed to fetch managed cameras:', err);
@@ -391,6 +446,7 @@ export default function CameraPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ camera_config: payload }),
         });
+        skipReloadRef.current = true;
         updateUser({ camera_config: payload });
       } catch (err) {
         console.error('Failed to sync camera config to backend:', err);
@@ -404,6 +460,15 @@ export default function CameraPage() {
 
   const handleHlsState = useCallback((cameraId: string, next: HlsPlayerState) => {
     setHlsStates((prev) => (prev[cameraId] === next ? prev : { ...prev, [cameraId]: next }));
+    // Coming back online has to clear the offline flag the list reads, or a
+    // recovered camera stayed red until the page was reloaded.
+    if (next === 'playing') {
+      setStreams((prev) =>
+        prev.map((cam) =>
+          cam.id === cameraId && cam.status !== 'online' ? { ...cam, status: 'online' } : cam,
+        ),
+      );
+    }
   }, []);
 
   // ── Refresh Camera Status ──
@@ -434,6 +499,17 @@ export default function CameraPage() {
     setRefreshing(true);
     setStreamRefreshKeys((prev) => ({ ...prev, [cameraId]: (prev[cameraId] ?? 0) + 1 }));
     setPausedIds((prev) => prev.filter((id) => id !== cameraId));
+    // A retry is a fresh attempt: the previous "offline" verdict must not stick.
+    setStreams((prev) =>
+      prev.map((cam) =>
+        cam.id === cameraId && cam.status !== 'online' ? { ...cam, status: 'online' } : cam,
+      ),
+    );
+    setHlsStates((prev) => {
+      const next = { ...prev };
+      delete next[cameraId];
+      return next;
+    });
     window.setTimeout(() => setRefreshing(false), 800);
   }, []);
 
@@ -443,9 +519,18 @@ export default function CameraPage() {
       const target = streams.find((s) => s.id === cameraId);
       if (!target?.managedId || activatedPaths.current.has(cameraId)) return;
       activatedPaths.current.add(cameraId);
+      // Remembered only on success: a failed wake used to be marked done too,
+      // which left the tile loading forever with no second attempt that session.
       void fetchWithAuth(`/api/v1/cameras/${target.managedId}/activate`, {
         method: 'POST',
-      }).catch((err) => console.error('Failed to activate MediaMTX path:', err));
+      })
+        .then((res) => {
+          if (!res.ok) activatedPaths.current.delete(cameraId);
+        })
+        .catch((err) => {
+          activatedPaths.current.delete(cameraId);
+          console.error('Failed to activate MediaMTX path:', err);
+        });
     },
     [streams],
   );
@@ -465,11 +550,15 @@ export default function CameraPage() {
   const removeFromWall = useCallback(
     (cameraId: string) => {
       setWallIds((prev) => prev.filter((id) => id !== cameraId));
-      setActiveCameraId((current) =>
-        current === cameraId ? (wallIds.find((id) => id !== cameraId) ?? '') : current,
-      );
+      setActiveCameraId((current) => {
+        if (current !== cameraId) return current;
+        // An emptied string made `activeCamera` fall back to `streams[0]`, so the
+        // highlight jumped to an unrelated camera; prefer one still on the wall.
+        const stillOnWall = wallIds.find((id) => id !== cameraId);
+        return stillOnWall ?? streams[0]?.id ?? '';
+      });
     },
-    [wallIds],
+    [wallIds, streams],
   );
 
   const selectCamera = useCallback(
@@ -544,7 +633,7 @@ export default function CameraPage() {
         );
         return;
       }
-      setWallIds((prev) => [...prev, cameraId]);
+      setWallIds((prev) => (prev.includes(cameraId) ? prev : [...prev, cameraId]));
       setActiveCameraId(cameraId);
     },
     [viewCount, wallIds, removeFromWall, selectCamera, tr],
@@ -788,7 +877,36 @@ export default function CameraPage() {
       let updated: CameraStreamConfig[];
 
       if (editingCameraId) {
-        // Edit
+        const target = streams.find((s) => s.id === editingCameraId);
+        if (target?.managedId) {
+          // A saved camera lives in `user_cameras`. The edit used to be written to
+          // localStorage only, so the next /cameras load restored the old name and
+          // the save looked silently rejected.
+          const res = await fetchWithAuth(`/api/v1/cameras/${target.managedId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: formName.trim(),
+              location: formLocation.trim(),
+              fps: formFps,
+            }),
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showToast(
+              body?.detail || tr('อัปเดตข้อมูลกล้องไม่สำเร็จ', 'Could not update the camera'),
+              'error',
+            );
+            return;
+          }
+          const saved = mapManagedCamera(body.data.camera as BackendUserCamera);
+          setStreams((prev) => prev.map((cam) => (cam.id === target.id ? saved : cam)));
+          setIsDialogOpen(false);
+          showToast(tr('อัปเดตข้อมูลกล้องสำเร็จ', 'Camera updated'), 'success');
+          return;
+        }
+
+        // Edit a camera that only exists in this browser.
         updated = streams.map((s) =>
           s.id === editingCameraId
             ? {
@@ -837,6 +955,35 @@ export default function CameraPage() {
     setShareQuery('');
     setShareTarget(null);
     setShareOptions([]);
+    setShareRecipients([]);
+  };
+
+  /** Withdraw a share: the recipient's copy stops working. */
+  const handleRevokeShare = async (recipient: CameraShareRecipient) => {
+    const camera = shareCamera;
+    if (!camera?.managedId) return;
+
+    setRevokingShareId(recipient.share_id);
+    try {
+      const res = await fetchWithAuth(
+        `/api/v1/cameras/${camera.managedId}/shares/${recipient.share_id}`,
+        { method: 'DELETE' },
+      );
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(
+          body?.detail || tr('ยกเลิกการแชร์ไม่สำเร็จ', 'Could not revoke the share'),
+          'error',
+        );
+        return;
+      }
+      setShareRecipients((prev) => prev.filter((item) => item.share_id !== recipient.share_id));
+      showToast(tr('ยกเลิกการแชร์แล้ว', 'Share revoked'), 'success');
+    } catch {
+      showToast(tr('ยกเลิกการแชร์ไม่สำเร็จ', 'Could not revoke the share'), 'error');
+    } finally {
+      setRevokingShareId(null);
+    }
   };
 
   const handleShareCamera = async (e: React.FormEvent) => {
@@ -883,7 +1030,12 @@ export default function CameraPage() {
       const cam = mapManagedCamera(body.data.camera as BackendUserCamera);
       setStreams((prev) => (prev.some((item) => item.id === cam.id) ? prev : [cam, ...prev]));
       setActiveCameraId(cam.id);
-      setWallIds((prev) => fillWall(prev, [cam], readViewPrefs().count));
+      // Merge, never refill: `fillWall(prev, [cam], n)` keeps only ids present in
+      // that one-item list, so accepting a share used to wipe the whole wall.
+      setWallIds((prev) => {
+        const next = prev.includes(cam.id) ? prev : [...prev, cam.id];
+        return next.slice(0, readViewPrefs().count);
+      });
       setShareInvites((prev) => prev.filter((item) => item.id !== invite.id));
       showToast(body?.message || tr('รับกล้องแล้ว', 'Camera added'), 'success');
     } catch {
@@ -944,6 +1096,25 @@ export default function CameraPage() {
       await persistStreams(updated);
     }
 
+    // Everything keyed by the deleted id goes with it, or the wall keeps a hole
+    // and the list keeps showing the camera's last state.
+    setWallIds((prev) => fillWall(prev.filter((id) => id !== camId), updated, viewCount));
+    setPausedIds((prev) => prev.filter((id) => id !== camId));
+    setStreamRefreshKeys((prev) => {
+      const next = { ...prev };
+      delete next[camId];
+      return next;
+    });
+    setHlsStates((prev) => {
+      const next = { ...prev };
+      delete next[camId];
+      return next;
+    });
+    setLevelCounts((prev) => {
+      const next = { ...prev };
+      delete next[camId];
+      return next;
+    });
     if (activeCameraId === camId) {
       setActiveCameraId(updated[0]?.id || '');
     }
@@ -951,21 +1122,6 @@ export default function CameraPage() {
   };
 
   // ── Render Helpers ──
-  const getStreamTypeLabel = (type: CameraStreamType) => {
-    switch (type) {
-      case 'snapshot':
-        return tr('ภาพนิ่ง Snapshot (Auto-refresh)', 'Snapshot (auto-refresh)');
-      case 'mjpeg':
-        return 'MJPEG / Web Stream';
-      case 'hls':
-        return tr('HLS Live (MediaMTX)', 'HLS live (MediaMTX)');
-      case 'iframe':
-        return 'Web Embed / Lovelace NVR';
-      case 'simulated':
-        return tr('โหมดจำลอง (Simulated Live)', 'Simulated live');
-    }
-  };
-
   const isPlaying = (cameraId: string) => !pausedIds.includes(cameraId);
   const wallCameras = streams.filter((cam) => wallIds.includes(cam.id)).slice(0, viewCount);
   const slots: (CameraStreamConfig | null)[] = Array.from(
@@ -973,28 +1129,40 @@ export default function CameraPage() {
     (_, index) => wallCameras[index] ?? null,
   );
   const pickerItems: CameraPickerItem[] = streams.map((cam) => {
-    const hlsState = cam.streamType === 'hls' ? hlsStates[cam.id] : undefined;
+    const onWall = wallIds.includes(cam.id);
     const paused = pausedIds.includes(cam.id);
-    const loading = hlsState === 'idle' || hlsState === 'waking' || hlsState === 'connecting';
-    const live = hlsState ? hlsState === 'playing' : cam.status === 'online';
+    const hlsState = cam.streamType === 'hls' ? hlsStates[cam.id] : undefined;
+    // Only a camera on the wall has a player, so only it can report a state.
+    // Everything else reads "not shown": falling back to the stored
+    // `status: 'online'` painted every off-wall camera green.
+    const loading =
+      onWall && (hlsState === 'idle' || hlsState === 'waking' || hlsState === 'connecting');
+    const live =
+      onWall && !paused
+        ? cam.streamType === 'hls'
+          ? hlsState === 'playing'
+          : cam.status === 'online'
+        : false;
     return {
       id: cam.id,
       name: cam.name,
       location: cam.location,
-      onWall: wallIds.includes(cam.id),
+      onWall,
       selected: activeCamera?.id === cam.id,
-      statusText: paused
-        ? tr('หยุดชั่วคราว', 'Paused')
-        : loading
-          ? tr('กำลังโหลด', 'Loading')
-          : live
-            ? cam.streamType === 'hls'
-              ? 'LIVE'
-              : tr('ออนไลน์', 'Online')
-            : tr('ออฟไลน์', 'Offline'),
+      statusText: !onWall
+        ? tr('ไม่แสดงอยู่', 'Not shown')
+        : paused
+          ? tr('หยุดชั่วคราว', 'Paused')
+          : loading
+            ? tr('กำลังโหลด', 'Loading')
+            : live
+              ? cam.streamType === 'hls'
+                ? 'LIVE'
+                : tr('ออนไลน์', 'Online')
+              : tr('ออฟไลน์', 'Offline'),
       canShare: Boolean(cam.managedId) && !cam.sharedBy,
       sharedBy: cam.sharedBy,
-      dotClass: paused
+      dotClass: !onWall || paused
         ? 'bg-[var(--ink-faint)]'
         : loading
           ? 'bg-[var(--warning)]'
@@ -1109,6 +1277,21 @@ export default function CameraPage() {
         )}
 
         {/* ── Main layout ─────────────────────────────────────────────── */}
+        {!mediamtxConfigured && streams.some((cam) => cam.managedId) && (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-apple-lg bg-[var(--warning-soft)] px-4 py-3 text-[12.5px] leading-relaxed text-[var(--warning-ink)]"
+          >
+            <AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>
+              {tr(
+                'เซิร์ฟเวอร์กล้อง (MediaMTX) ยังไม่ได้ตั้งค่า — กล้องที่ผูกบัญชีไว้เล่นภาพไม่ได้ ผู้ดูแลระบบต้องตั้งค่า CCTV_MEDIAMTX_URL และ CCTV_CONTROL_SECRET',
+                'The camera server (MediaMTX) is not configured — saved cameras cannot play. An admin has to set CCTV_MEDIAMTX_URL and CCTV_CONTROL_SECRET.',
+              )}
+            </span>
+          </div>
+        )}
+
         {loadingCameras && streams.length === 0 ? (
           <div
             className="flex min-h-[280px] items-center justify-center rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]"
@@ -1296,6 +1479,10 @@ export default function CameraPage() {
               </div>
             </section>
 
+            {/* Outbound bandwidth of the host serving these streams. Admin only,
+                and absent entirely when no provider is configured. */}
+            {user?.role === 'admin' && <BandwidthCard />}
+
             {/* Camera List Sidebar */}
             <div className="w-full">
               <div className="rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-5">
@@ -1310,7 +1497,7 @@ export default function CameraPage() {
                   </h2>
                 </div>
 
-                <p className="mb-2.5 text-[11.5px] text-[var(--ink-muted)]">
+                <p className="mb-3 text-[12px] leading-relaxed text-[var(--ink-muted)]">
                   {viewCount > 1
                     ? tr(
                         'แตะกล้องเพื่อเพิ่มหรือเอาออกจากช่อง · ลากการ์ดเพื่อสลับตำแหน่ง',
@@ -1733,6 +1920,9 @@ export default function CameraPage() {
           target={shareTarget}
           isSearching={isSearchingTargets}
           isSharing={isSharing}
+          recipients={shareRecipients}
+          revokingShareId={revokingShareId}
+          onRevoke={handleRevokeShare}
           onQueryChange={(value) => {
             setShareQuery(value);
             setShareTarget(null);

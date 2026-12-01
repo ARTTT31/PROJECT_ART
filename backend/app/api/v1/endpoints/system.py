@@ -49,6 +49,7 @@ from app.models.system_setting import SystemSetting
 from app.models.user import User
 from app.schemas.system import BrandingResponse, BrandingUpdate
 from app.services.audit_service import AuditService
+from app.services.bandwidth_service import bandwidth_usage
 from app.services.registration_policy import get_effective_registration_mode
 
 router = APIRouter()
@@ -164,6 +165,18 @@ async def get_system_health(
         memory_total_mb=round(mem.total / 1024 / 1024, 1),
         disk_percent=disk.percent,
     )
+
+
+@router.get("/bandwidth", response_model=dict)
+async def get_bandwidth_usage(_current_admin=Depends(get_current_admin_user)):
+    """Outbound bandwidth used this billing month (admin only).
+
+    The camera wall is what consumes it, but the number belongs to the host
+    service, not to one account, so only an admin sees the card. Optional by
+    design: a workspace hosted elsewhere answers ``configured: false`` and the
+    page hides it instead of drawing an empty meter.
+    """
+    return {"data": await bandwidth_usage()}
 
 
 @router.get("/pages", response_model=PageAccessResponse)

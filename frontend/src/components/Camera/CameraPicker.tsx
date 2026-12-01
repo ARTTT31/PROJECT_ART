@@ -107,7 +107,7 @@ export default function CameraPicker({
       }}
     >
       <SortableContext items={items.map((item) => item.id)} strategy={rectSortingStrategy}>
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" role="list">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3" role="list">
           {items.map((item) => (
             <SortableCameraCard
               key={item.id}
@@ -164,7 +164,7 @@ function SortableCameraCard({
       <div
         {...pointerListeners}
         className={[
-          'flex w-full select-none items-center gap-2.5 rounded-apple-widget border pr-20 transition-colors duration-150',
+          'flex w-full select-none items-center gap-3 rounded-apple-widget border pr-[78px] transition-colors duration-150',
           isDragging ? 'cursor-grabbing' : 'cursor-grab',
           item.onWall
             ? 'border-[var(--accent)] bg-[var(--surface)]'
@@ -178,7 +178,7 @@ function SortableCameraCard({
           aria-label={`${moveLabel} — ${item.name}`}
           title={moveLabel}
           className={[
-            'ml-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md transition-transform duration-150 active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
+            'ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md transition-transform duration-150 active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
             item.onWall
               ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-ring)]'
               : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)]',
@@ -190,18 +190,18 @@ function SortableCameraCard({
           type="button"
           onClick={() => onPick(item.id)}
           aria-pressed={item.onWall || item.selected}
-          className="min-w-0 flex-1 py-2 text-left transition-transform duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.98]"
+          className="min-w-0 flex-1 py-2.5 text-left transition-transform duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.98]"
         >
           <span className="flex items-center gap-1.5">
             <span
               className={`h-1.5 w-1.5 shrink-0 rounded-full ${item.dotClass}`}
               aria-hidden="true"
             />
-            <span className="truncate text-[12.5px] font-semibold text-[var(--ink)]">
+            <span className="truncate text-[13.5px] font-semibold leading-5 text-[var(--ink)]">
               {item.name}
             </span>
           </span>
-          <span className="mt-0.5 block truncate text-[11px] text-[var(--ink-muted)]">
+          <span className="mt-1 block truncate text-[12px] leading-4 text-[var(--ink-muted)]">
             {item.sharedBy
               ? tr('แชร์โดย {name}', 'Shared by {name}', { name: item.sharedBy })
               : item.statusText}

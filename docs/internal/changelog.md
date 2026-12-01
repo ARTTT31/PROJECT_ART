@@ -3167,3 +3167,24 @@ Verified: `holidays.test.ts` (11) and `HolidayWidget.test.tsx` (4) pass, `tsc` a
 - Verified: backend `tests/test_holiday_vision.py` + planner/company-holiday suites (31 passed),
   `flake8` clean; frontend `tsc` + `eslint` clean on the changed files. The live model call itself
   was not exercised (no provider key in this environment).
+
+## The camera list is readable, and admins see the host's bandwidth (December 1, 2026)
+
+- `CameraPicker` was set at 12.5px/11px, which at three columns ran the name, the state word and
+  the host together into one grey line. The name is 13.5px with its own line height, the meta line
+  is 12px, the card gained padding, and the grid drops to two columns until `xl` so three cards
+  never squeeze the row.
+- New `GET /api/v1/system/bandwidth` (admin only) backed by `app/services/bandwidth_service.py`.
+  It reads Render's `GET /v1/metrics/bandwidth` for the current month (the API returns per-bucket
+  GB values, which are summed), caches the answer for five minutes, and never caches a failed read.
+- Render's metrics API reports *usage*, not the plan's included amount, so the "remaining" figure
+  comes from `BANDWIDTH_MONTHLY_LIMIT_GB` (default 5 = Hobby). `RENDER_API_KEY` and
+  `RENDER_SERVICE_ID` are `sync: false` in `render.yaml`; without them the endpoint answers
+  `configured: false`.
+- `BandwidthCard` is admin-only and renders nothing at all when the provider is not configured —
+  a self-hosted or other-provider workspace gets no empty meter to explain away. The provider name
+  comes from the API, so another host can be added without touching the card.
+- Verified: `pytest tests/test_bandwidth_service.py` 6 passed (the suite's 75% coverage gate fails
+  when a single file runs, as expected), `flake8` + `mypy` clean; `tsc` + `eslint` clean, `vitest`
+  on `camera/page.test.tsx` + `components/Camera` 7 passed. The live Render call was not exercised
+  (no key here) and neither surface was viewed in a browser.
