@@ -3100,3 +3100,28 @@ passed, `tsc`/`eslint` clean. Not viewed in a browser.
 
 Verified: `holidays.test.ts` (11) and `HolidayWidget.test.tsx` (4) pass, `tsc` and
 `eslint` clean. Not viewed in a browser.
+
+## Holiday PDF import says which failure it hit (December 1, 2026)
+
+- A file the parser cannot read used to produce two near-identical warnings, so a
+  scanned PDF and a readable PDF with an unfamiliar date format looked the same.
+  `parse_holiday_candidates` now reports the case it can actually prove: no text at
+  all (scanned) versus readable text with no recognisable date, and
+  `POST /planner/holidays/import` no longer appends a duplicate line.
+- Verified: `tests/test_company_holidays.py` + `tests/test_planner_holidays_api.py`
+  (24 passed), `flake8` clean. Date-format guesses (Thai numerals, two-digit years,
+  yearless rows) were dropped: nothing proved the announcement uses them, and a
+  guessed date in a saved calendar is worse than an empty result.
+
+## Dashboard console: Vercel Toolbar's Pusher socket is allowed (December 1, 2026)
+
+- `connect-src` now lists `wss://*.pusher.com`. The Vercel Toolbar that Vercel
+  injects on `*.vercel.app` deployments (for team members) opens a Pusher socket,
+  so every dashboard load logged two CSP violations for an origin the app itself
+  never calls; the allow-list entry is the whole fix.
+- Verified: `node --check next.config.js`, and the generated header now contains
+  the origin. Needs a frontend redeploy to reach production.
+- Left alone on purpose: Chrome's "Banner not shown: ...preventDefault()" console
+  note is emitted by any page that defers `beforeinstallprompt` to its own install
+  button, which `usePwaInstall` does; and the one-off 503 on `/dashboard` came from
+  the Vercel edge (the same URL answers 200 now).

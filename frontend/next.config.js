@@ -102,6 +102,11 @@ const nextConfig = {
       ...cctvOrigins,
       'https://vitals.vercel-insights.com',
       'https://vercel.live',
+      // The Vercel Toolbar (injected on *.vercel.app deployments for team
+      // members) opens a Pusher socket for live comments. Without this every
+      // dashboard load logged a CSP violation for an origin the app itself
+      // never calls.
+      'wss://*.pusher.com',
       'https://*.open-meteo.com',
       'https://api.bigdatacloud.net',
       // Cloudflare Turnstile (optional CAPTCHA) verifies against this origin.
