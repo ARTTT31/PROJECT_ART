@@ -853,22 +853,28 @@
   background: rgba(71, 85, 105, 0.9);
 }
 
-/* Focus Styles */
-*:focus-visible {
-  outline: var(--focus-ring-width) solid var(--focus-ring-color);
-  outline-offset: 2px;
-}
+/* Focus Styles (in @layer base so Tailwind outline-hidden + ring-* utilities win) */
+@layer base {
+  *:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
 
-button:focus-visible {
-  outline-offset: 2px;
-}
+  /* Inputs/selects/textareas already draw a single smooth box-shadow focus ring
+     above, so an extra outline would stack two borders on focus. */
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
 
-/* A mouse click should not leave a ring, and on engines that draw `:focus`
-   separately that ring is rectangular regardless of the control's radius. */
-button:focus:not(:focus-visible),
-a:focus:not(:focus-visible),
-[role='button']:focus:not(:focus-visible) {
-  outline: none;
+  /* A mouse click should not leave a ring, and on engines that draw `:focus`
+     separately that ring is rectangular regardless of the control's radius. */
+  button:focus:not(:focus-visible),
+  a:focus:not(:focus-visible),
+  [role='button']:focus:not(:focus-visible) {
+    outline: none;
+  }
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -910,16 +916,14 @@ a:focus:not(:focus-visible),
   outline-offset: 2px;
 }
 
-/* Enhanced Focus Indicators for All Interactive Elements */
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-[tabindex]:focus-visible {
-  outline: var(--focus-ring-width) solid var(--focus-ring-color);
-  outline-offset: var(--focus-ring-offset);
-  border-radius: 6px;
+/* Enhanced Focus Indicators for All Interactive Elements (without overriding border-radius) */
+@layer base {
+  a:focus-visible,
+  button:focus-visible,
+  [tabindex]:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
 }
 
 /* Ensure touch targets are at least 44x44px (WCAG AAA) */
