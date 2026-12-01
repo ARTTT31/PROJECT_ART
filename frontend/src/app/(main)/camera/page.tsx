@@ -1185,11 +1185,11 @@ export default function CameraPage() {
                         isFullscreen
                           ? 'relative h-full w-full overflow-hidden bg-black'
                           : viewCount === 1
-                            ? // One picture is as wide as the page, so on a laptop it would
-                              // be taller than the window. Cap the height at what is left
-                              // below the header and keep 16:9 by capping the width too;
-                              // the frame then centres instead of overflowing.
-                              'relative mx-auto aspect-video max-h-[calc(100dvh-16rem)] w-full max-w-[calc((100dvh-16rem)*16/9)] overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-black'
+                            ? // One picture takes the whole column: capping the width to keep
+                              // it inside the window left black gutters on both sides, which
+                              // read as a broken player. Height follows 16:9 and the page
+                              // scrolls the little that overflows.
+                              'relative aspect-video w-full overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-black'
                             : 'relative aspect-video overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-black',
                         !isFullscreen && viewCount > 1 && activeCamera?.id === cam.id
                           ? 'ring-2 ring-[var(--accent)]'

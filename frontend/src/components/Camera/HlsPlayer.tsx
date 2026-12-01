@@ -180,6 +180,12 @@ export default function HlsPlayer({
         hls.on(HlsCtor.Events.MANIFEST_PARSED, () => {
           if (disposed) return;
           callbacks.current.onLevels?.(hls?.levels.length ?? 0);
+          // In 1-up the picture is the thing being inspected, so take the sharpest
+          // rendition the manifest offers instead of letting ABR settle for a
+          // smaller one; grid tiles keep adapting to the tile size.
+          if (!compact && hls && hls.levels.length > 1) {
+            hls.currentLevel = hls.levels.length - 1;
+          }
           emit('connecting');
           const playback = media.play();
           if (playback) void playback.catch(() => {});
