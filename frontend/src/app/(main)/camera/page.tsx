@@ -127,6 +127,35 @@ function mapManagedCamera(cam: BackendUserCamera): CameraStreamConfig {
  * saved order. Used when the wall grows and when a camera is added.
  */
 const VIEW_PREFS_KEY = 'camera-view';
+/**
+ * Saved order of every camera id. Managed cameras come back from
+ * `/api/v1/cameras` sorted by id, so without this a reorder survived only until
+ * the list was fetched again.
+ */
+const CAMERA_ORDER_KEY = 'camera-order';
+
+function readCameraOrder(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(scopedStorageKey(CAMERA_ORDER_KEY));
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((id): id is string => typeof id === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Cameras missing from `order` keep their relative place at the end. */
+function applyCameraOrder(list: CameraStreamConfig[], order: string[]): CameraStreamConfig[] {
+  if (order.length === 0) return list;
+  const rank = new Map(order.map((id, index) => [id, index]));
+  return [...list].sort(
+    (a, b) =>
+      (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER),
+  );
+}
 
 /**
  * Remembered wall shape: how many tiles, and whether quality is uncapped.
@@ -327,7 +356,7 @@ export default function CameraPage() {
       }
       if (cancelled) return;
 
-      const combined = [...managed, ...loaded];
+      const combined = applyCameraOrder([...managed, ...loaded], readCameraOrder());
       setStreams(combined);
       if (combined.length > 0) {
         setActiveCameraId((prev) => (combined.some((c) => c.id === prev) ? prev : combined[0].id));
@@ -556,6 +585,15 @@ export default function CameraPage() {
       });
       // Cameras the picker did not list (it lists them all today) keep their place.
       const rest = streams.filter((cam) => !ids.includes(cam.id));
+      // Remember the order for the next fetch, which sorts managed cameras by id.
+      try {
+        localStorage.setItem(
+          scopedStorageKey(CAMERA_ORDER_KEY),
+          JSON.stringify([...ids, ...rest.map((cam) => cam.id)]),
+        );
+      } catch {
+        // Storage blocked: the drop still applies to the current view.
+      }
       void persistStreams([...ordered, ...rest]);
     },
     [streams, persistStreams],
@@ -1275,10 +1313,13 @@ export default function CameraPage() {
                 <p className="mb-2.5 text-[11.5px] text-[var(--ink-muted)]">
                   {viewCount > 1
                     ? tr(
-                        'แตะกล้องเพื่อเพิ่มหรือเอาออกจากช่อง',
-                        'Tap a camera to add it to or remove it from the wall',
+                        'แตะกล้องเพื่อเพิ่มหรือเอาออกจากช่อง · ลากการ์ดเพื่อสลับตำแหน่ง',
+                        'Tap a camera to add it to or remove it from the wall · drag a card to reorder',
                       )
-                    : tr('แตะกล้องเพื่อสลับภาพที่กำลังดู', 'Tap a camera to switch the picture')}
+                    : tr(
+                        'แตะกล้องเพื่อสลับภาพที่กำลังดู · ลากการ์ดเพื่อสลับตำแหน่ง',
+                        'Tap a camera to switch the picture · drag a card to reorder',
+                      )}
                 </p>
                 <CameraPicker
                   items={pickerItems}

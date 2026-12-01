@@ -3,7 +3,8 @@
 import {
   DndContext,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -18,6 +19,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Camera, Pencil, Share2, Trash2 } from 'lucide-react';
+import { useRef, type KeyboardEventHandler } from 'react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 
 export interface CameraPickerItem {
@@ -53,10 +55,12 @@ interface CameraPickerProps {
 /**
  * The camera list under the wall.
  *
- * Cards are the list: tap to show, and drag the grip to change which camera
- * fills which tile (the wall follows this order, and so does the saved camera
- * config). Drag is pointer-distance gated so a tap never turns into a reorder,
- * and the same handle works from the keyboard.
+ * Cards are the list: tap to show, and drag a card to change which camera fills
+ * which tile (the wall follows this order, and so does the saved camera config).
+ * The whole card is the drag activator — a grip-only handle is too small to find
+ * — while a mouse must travel 8px and a finger must rest 220ms before a drag
+ * starts, so a tap stays a tap. The grip keeps the card reachable from the
+ * keyboard.
  */
 export default function CameraPicker({
   items,
@@ -68,11 +72,20 @@ export default function CameraPicker({
 }: CameraPickerProps) {
   const { tr } = useI18n();
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+  // A drop still fires a click on the card under the pointer; that click must
+  // not also toggle the camera on or off the wall.
+  const droppedAt = useRef(0);
+  const pickAfterDrag = (id: string) => {
+    if (Date.now() - droppedAt.current < 300) return;
+    onPick(id);
+  };
 
   const handleDragEnd = (event: DragEndEvent) => {
+    droppedAt.current = Date.now();
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const from = items.findIndex((item) => item.id === active.id);
@@ -82,14 +95,24 @@ export default function CameraPicker({
   };
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragStart={() => {
+        droppedAt.current = 0;
+      }}
+      onDragEnd={handleDragEnd}
+      onDragCancel={() => {
+        droppedAt.current = Date.now();
+      }}
+    >
       <SortableContext items={items.map((item) => item.id)} strategy={rectSortingStrategy}>
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" role="list">
           {items.map((item) => (
             <SortableCameraCard
               key={item.id}
               item={item}
-              onPick={onPick}
+              onPick={pickAfterDrag}
               onEdit={onEdit}
               onDelete={onDelete}
               onShare={onShare}
@@ -121,6 +144,9 @@ function SortableCameraCard({
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
   });
+  // Pointer drag starts anywhere on the card; the keyboard entry key lives on the
+  // grip only, so Space on the pick button still just picks.
+  const { onKeyDown, ...pointerListeners } = (listeners ?? {}) as Record<string, unknown>;
 
   return (
     <li
@@ -133,35 +159,39 @@ function SortableCameraCard({
       }}
       className="group relative"
     >
-      <button
-        type="button"
-        onClick={() => onPick(item.id)}
-        aria-pressed={item.onWall || item.selected}
+      {/* The card itself drags (listeners on the wrapper); the grip is a sibling
+          of the buttons, never inside one, and carries the keyboard/ARIA keys. */}
+      <div
+        {...pointerListeners}
         className={[
-          'flex w-full items-center gap-2.5 rounded-apple-widget border px-2.5 py-2 pr-20 text-left transition-all duration-150 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
+          'flex w-full select-none items-center gap-2.5 rounded-apple-widget border pr-20 transition-colors duration-150',
+          isDragging ? 'cursor-grabbing' : 'cursor-grab',
           item.onWall
             ? 'border-[var(--accent)] bg-[var(--surface)]'
             : 'border-[var(--hairline)] bg-[var(--surface)] hover:bg-[var(--surface-grouped)]',
         ].join(' ')}
       >
-        {/* The grip is the drag handle; the rest of the card stays a plain tap. */}
-        <span
+        <button
+          type="button"
           {...attributes}
-          {...listeners}
-          role="button"
-          tabIndex={0}
+          onKeyDown={onKeyDown as KeyboardEventHandler<HTMLButtonElement> | undefined}
           aria-label={`${moveLabel} — ${item.name}`}
           title={moveLabel}
           className={[
-            'flex h-8 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-apple-md active:cursor-grabbing',
+            'ml-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md transition-transform duration-150 active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
             item.onWall
               ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-ring)]'
               : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)]',
           ].join(' ')}
         >
           <Camera size={14} aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1">
+        </button>
+        <button
+          type="button"
+          onClick={() => onPick(item.id)}
+          aria-pressed={item.onWall || item.selected}
+          className="min-w-0 flex-1 py-2 text-left transition-transform duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.98]"
+        >
           <span className="flex items-center gap-1.5">
             <span
               className={`h-1.5 w-1.5 shrink-0 rounded-full ${item.dotClass}`}
@@ -177,9 +207,12 @@ function SortableCameraCard({
               : item.statusText}
             {!item.sharedBy && item.location ? ` · ${item.location}` : ''}
           </span>
-        </span>
-      </button>
-      <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
+        </button>
+      </div>
+      <div
+        onPointerDown={(event) => event.stopPropagation()}
+        className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5"
+      >
         {item.canShare && !item.sharedBy && onShare && (
           <button
             type="button"
