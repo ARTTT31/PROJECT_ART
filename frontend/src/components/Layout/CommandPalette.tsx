@@ -442,7 +442,7 @@ export default function CommandPalette() {
         className="top-[12vh] max-w-xl translate-y-0 rounded-apple-lg"
       >
         <DialogTitleSR>{t('palette.title')}</DialogTitleSR>
-        <div className="flex min-h-12 items-center gap-2.5 border-b border-[var(--hairline)] py-3 pl-4 pr-14">
+        <div className="flex h-16 items-center gap-2.5 border-b border-[var(--hairline)] pl-4 pr-14">
           <Search size={16} className="shrink-0 text-[var(--ink-tertiary)]" aria-hidden="true" />
           <input
             ref={inputRef}
