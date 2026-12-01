@@ -596,6 +596,7 @@ async def delete_my_account(
 
 def _workspace_branding_response(user: User) -> WorkspaceBrandingResponse:
     return WorkspaceBrandingResponse(
+        user_id=user.id,
         # An override copied from the old seeded product name means "no
         # override": the account has to follow whatever the workspace is called
         # now instead of pinning the retired name in its own sidebar.

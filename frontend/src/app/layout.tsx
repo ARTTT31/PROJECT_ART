@@ -32,11 +32,13 @@ export const viewport: Viewport = {
  * carries the same name for browsers that use it as the install source.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const branding = await getServerBranding();
+  const cookieHeader = (await cookies()).toString();
+  const branding = await getServerBranding(cookieHeader);
   const name = branding.company_name;
   const version = brandingVersion(name, branding.brand_logo_url);
+  const userParam = branding.personal_user_id ? `&u=${branding.personal_user_id}` : '';
   const icon = (size: number, safe = false) =>
-    `/branding-icon?size=${size}${safe ? '&safe=1' : ''}&v=${version}`;
+    `/branding-icon?size=${size}${safe ? '&safe=1' : ''}${userParam}&v=${version}`;
 
   return {
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),

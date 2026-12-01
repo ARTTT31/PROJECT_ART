@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { cookies } from 'next/headers';
 import {
   brandingVersion,
   fetchServerBranding,
@@ -18,12 +19,14 @@ import {
 export const dynamic = 'force-dynamic';
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const branding = await fetchServerBranding();
+  const cookieHeader = (await cookies()).toString();
+  const branding = await fetchServerBranding(cookieHeader);
   const name = branding.company_name;
   const version = brandingVersion(name, branding.brand_logo_url);
+  const userParam = branding.personal_user_id ? `&u=${branding.personal_user_id}` : '';
 
   const icon = (size: number, maskable = false) =>
-    `/branding-icon?size=${size}${maskable ? '&safe=1' : ''}&v=${version}`;
+    `/branding-icon?size=${size}${maskable ? '&safe=1' : ''}${userParam}&v=${version}`;
 
   return {
     name,

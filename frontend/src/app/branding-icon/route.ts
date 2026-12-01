@@ -30,16 +30,45 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const size = parseSize(url.searchParams.get('size'));
   const isSafe = url.searchParams.get('safe') === '1' || url.searchParams.get('maskable') === '1';
+  const rawUserId = url.searchParams.get('u');
+  let userId = rawUserId && /^\d+$/.test(rawUserId) ? Number(rawUserId) : null;
+  let hasPersonalLogo = Boolean(userId);
 
-  let hasLogo = false;
-  try {
-    const res = await fetch(`${API_BASE}/api/v1/system/branding`, { cache: 'no-store' });
-    if (res.ok) {
-      const data = (await res.json()) as { brand_logo_url?: unknown };
-      hasLogo = typeof data.brand_logo_url === 'string' && data.brand_logo_url.length > 0;
+  if (!userId) {
+    const cookieHeader = request.headers.get('cookie');
+    if (cookieHeader) {
+      try {
+        const personalRes = await fetch(`${API_BASE}/api/v1/profile/workspace-branding`, {
+          cache: 'no-store',
+          headers: { cookie: cookieHeader },
+        });
+        if (personalRes.ok) {
+          const personal = (await personalRes.json()) as {
+            user_id?: number | null;
+            workspace_logo?: string | null;
+          };
+          if (personal.workspace_logo && personal.user_id) {
+            userId = personal.user_id;
+            hasPersonalLogo = true;
+          }
+        }
+      } catch {
+        // Fall through to workspace-wide logo.
+      }
     }
-  } catch {
-    // Backend unreachable: fall back to the bundled icon instead of a broken tab.
+  }
+
+  let hasLogo = hasPersonalLogo;
+  if (!hasLogo) {
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/system/branding`, { cache: 'no-store' });
+      if (res.ok) {
+        const data = (await res.json()) as { brand_logo_url?: unknown };
+        hasLogo = typeof data.brand_logo_url === 'string' && data.brand_logo_url.length > 0;
+      }
+    } catch {
+      // Backend unreachable: fall back to the bundled icon instead of a broken tab.
+    }
   }
 
   const fallbackName =
@@ -59,7 +88,7 @@ export async function GET(request: Request) {
   if (hasLogo) {
     try {
       const logoRes = await fetch(
-        `${API_BASE}/api/v1/system/branding/logo.png?size=${size}${isSafe ? '&safe=1' : ''}`,
+        `${API_BASE}/api/v1/system/branding/logo.png?size=${size}${isSafe ? '&safe=1' : ''}${userId ? `&u=${userId}` : ''}`,
         { cache: 'no-store' },
       );
       if (logoRes.ok) {

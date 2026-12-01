@@ -379,6 +379,7 @@ async def update_branding(
 async def get_branding_logo_icon(
     size: int = 192,
     safe: bool = Query(False),
+    u: Optional[int] = Query(None),
     db: AsyncSession = Depends(get_db),
 ):
     """Serve the workspace logo as a real PNG.
@@ -388,8 +389,16 @@ async def get_branding_logo_icon(
     square WebP, which is re-encoded to PNG here (and resized on demand) so the
     browser gets a format every platform accepts.
     """
-    setting = await db.get(SystemSetting, "brand_logo_url")
-    stored = (setting.value or "") if setting else ""
+    stored = ""
+    if u is not None:
+        stored = (
+            await db.execute(
+                select(User.workspace_logo).where(User.id == u, User.is_active.is_(True))
+            )
+        ).scalar_one_or_none() or ""
+    if not stored:
+        setting = await db.get(SystemSetting, "brand_logo_url")
+        stored = (setting.value or "") if setting else ""
     if not stored:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="ยังไม่ได้ตั้งค่าโลโก้ของทีม"

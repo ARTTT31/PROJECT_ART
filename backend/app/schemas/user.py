@@ -227,6 +227,7 @@ class WorkspaceBrandingUpdate(BaseModel):
 class WorkspaceBrandingResponse(BaseModel):
     """What an account personalised; empty means "use the workspace value"."""
 
+    user_id: Optional[int] = None
     workspace_name: Optional[str] = ""
     workspace_tagline: Optional[str] = ""
     workspace_logo: Optional[str] = ""

@@ -13,6 +13,7 @@ export interface ServerBranding {
   company_name: string;
   company_tagline: string;
   brand_logo_url: string;
+  personal_user_id?: number;
 }
 
 export const DEFAULT_WORKSPACE_NAME = 'Workspace';
@@ -47,14 +48,27 @@ export function brandingVersion(...values: string[]): string {
   return Math.abs(hash).toString(36);
 }
 
-export async function fetchServerBranding(): Promise<ServerBranding> {
+interface PersonalBrandingPayload {
+  user_id?: number | null;
+  workspace_name?: string | null;
+  workspace_tagline?: string | null;
+  workspace_logo?: string | null;
+}
+
+export async function fetchServerBranding(cookieHeader?: string): Promise<ServerBranding> {
+  let base: ServerBranding = {
+    company_name: DEFAULT_WORKSPACE_NAME,
+    company_tagline: DEFAULT_WORKSPACE_TAGLINE,
+    brand_logo_url: '',
+  };
+
   try {
     const res = await fetch(`${API_BASE}/api/v1/system/branding`, {
       cache: 'no-store',
     });
     if (!res.ok) throw new Error(`branding ${res.status}`);
     const data = (await res.json()) as Partial<ServerBranding>;
-    return {
+    base = {
       company_name: (data.company_name || '').trim() || DEFAULT_WORKSPACE_NAME,
       company_tagline:
         (data.company_tagline || '').trim() || DEFAULT_WORKSPACE_TAGLINE,
@@ -63,12 +77,32 @@ export async function fetchServerBranding(): Promise<ServerBranding> {
   } catch {
     // Backend unreachable during a build or an outage: a neutral name is better
     // than failing the whole page or manifest.
-    return {
-      company_name: DEFAULT_WORKSPACE_NAME,
-      company_tagline: DEFAULT_WORKSPACE_TAGLINE,
-      brand_logo_url: '',
-    };
   }
+
+  if (cookieHeader) {
+    try {
+      const personalRes = await fetch(`${API_BASE}/api/v1/profile/workspace-branding`, {
+        cache: 'no-store',
+        headers: { cookie: cookieHeader },
+      });
+      if (personalRes.ok) {
+        const personal = (await personalRes.json()) as PersonalBrandingPayload;
+        const personalName = (personal.workspace_name || '').trim();
+        const personalTagline = (personal.workspace_tagline || '').trim();
+        const personalLogo = (personal.workspace_logo || '').trim();
+        return {
+          company_name: personalName || base.company_name,
+          company_tagline: personalTagline || base.company_tagline,
+          brand_logo_url: personalLogo || base.brand_logo_url,
+          personal_user_id: personalLogo && personal.user_id ? personal.user_id : undefined,
+        };
+      }
+    } catch {
+      // Unauthenticated or backend unreachable: keep workspace-wide branding.
+    }
+  }
+
+  return base;
 }
 
 /**
