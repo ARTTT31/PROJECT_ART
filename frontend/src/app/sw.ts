@@ -23,6 +23,16 @@ const apiNeverCached: RuntimeCaching[] = [
   },
 ];
 
+// Branding manifest and icons carry a version query string and must always be
+// read fresh from the network so installed PWAs pick up renamed/re-branded apps.
+const brandingNetworkOnly: RuntimeCaching[] = [
+  {
+    matcher: ({ url }: { url: URL }) =>
+      url.pathname === '/manifest.webmanifest' || url.pathname === '/branding-icon',
+    handler: new NetworkOnly(),
+  },
+];
+
 // Live HLS manifests and segments are not cacheable: a cached manifest points at
 // expired segments, and a cached response would also skip the request that wakes
 // a sleeping MediaMTX/Render service. Register this before defaultCache's
@@ -94,6 +104,7 @@ const serwist = new Serwist({
   navigationPreload: true,
   runtimeCaching: [
     ...apiNeverCached,
+    ...brandingNetworkOnly,
     ...liveStreamNetworkOnly,
     navigationRoute,
     ...defaultCache,
