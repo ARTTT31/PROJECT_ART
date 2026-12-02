@@ -134,7 +134,24 @@ class ConnectionManager:
             return set(sessions.keys())
         return set()
 
+    async def send_to_user(self, user_id: int, message: dict) -> None:
+        """Deliver a WebSocket message only to connections owned by ``user_id``."""
+        payload = json.dumps(message)
+        for connection in list(self.active_connections):
+            if self._owner.get(connection) != user_id:
+                continue
+            try:
+                await connection.send_text(payload)
+            except Exception as e:
+                logger.error("Error sending message to client: %s", e)
+                self.disconnect(connection)
+
     async def broadcast(self, message: dict) -> None:
+        target_user_id = message.get("target_user_id")
+        if isinstance(target_user_id, int) and not isinstance(target_user_id, bool):
+            outbound = {k: v for k, v in message.items() if k != "target_user_id"}
+            await self.send_to_user(target_user_id, outbound)
+            return
         payload = json.dumps(message)
         for connection in list(self.active_connections):
             try:

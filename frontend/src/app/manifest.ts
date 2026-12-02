@@ -37,7 +37,9 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     scope: '/',
     display: 'standalone',
     background_color: '#f5f5f7',
-    theme_color: '#0066cc',
+    // Matches --surface-grouped: a neutral phone bar blends into the page
+    // instead of framing every screen in accent blue.
+    theme_color: '#f5f5f7',
     lang: 'th',
     dir: 'ltr',
     icons: [

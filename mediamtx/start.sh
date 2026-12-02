@@ -113,7 +113,10 @@ if [ -n "$CONTROL_SECRET" ]; then
   # HLS manifests and segments are what a <video> element fetches, and it cannot
   # attach an Authorization header, so only /list stays gated.
   handle_path /_playback/* {
-    @list path /list*
+    # Exact match, not a wildcard: `handle_path` has already stripped the
+    # /_playback prefix, and a matcher that does not hit leaves the list
+    # unauthenticated or 404s it, which reads as "recording unavailable".
+    @list path /list
     handle @list {
       @unauthorized not header Authorization "Bearer $CONTROL_SECRET"
       respond @unauthorized 403

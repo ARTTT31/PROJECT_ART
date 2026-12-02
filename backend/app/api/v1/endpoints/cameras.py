@@ -2,11 +2,12 @@
 
 import logging
 import secrets
-from datetime import datetime, time as dt_time, timedelta, timezone
+from datetime import date, datetime, time as dt_time, timedelta
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import require_page_access
@@ -17,6 +18,8 @@ from app.core.utils import utcnow
 from app.models.notification_log import NotificationLog
 from app.services.audit_service import AuditService
 from app.services.notification_dispatcher import dispatch_external_config
+from app.services.web_push_service import send_web_push_to_user
+from app.services.ws_bus import broadcast_bus
 from app.core.url_safety import UnsafeURLError, ensure_public_rtsp_url
 from app.models.user import User
 from app.models.user_camera import UserCamera
@@ -46,6 +49,18 @@ CameraUserDep = Annotated[User, Depends(require_page_access("camera"))]
 DbDep = Annotated[AsyncSession, Depends(get_db)]
 
 _MAX_CAMERAS_PER_USER = 20
+
+# The date a user picks is their own calendar day. This workspace runs on Bangkok
+# time (the digest, market and oil endpoints do too), so the window handed to
+# MediaMTX is a Bangkok day, not UTC midnight — reading it as UTC shifted it by
+# seven hours and "today" listed nothing before 07:00 local.
+_BANGKOK = ZoneInfo("Asia/Bangkok")
+
+
+def _playback_window(day: date) -> tuple[datetime, datetime]:
+    """The picked day as a half-open ``[start, end)`` Bangkok window."""
+    start = datetime.combine(day, dt_time.min, tzinfo=_BANGKOK)
+    return start, start + timedelta(days=1)
 
 
 async def _resolve_and_validate_rtsp(payload: RtspConnectionInput) -> str:
@@ -457,28 +472,51 @@ async def share_camera(
         ip_address=get_real_client_ip(request),
         user_agent=request.headers.get("user-agent"),
     )
+    share_title = "มีคำขอแชร์กล้อง"
+    share_body = (
+        f"{shared.shared_by_name} แชร์กล้อง \"{camera.name}\" ให้คุณ "
+        "— เปิดหน้ากล้องเพื่อกดรับหรือปฏิเสธ"
+    )
+    client_id = f"camera-share-{shared.id}"
     db.add(
         NotificationLog(
             user_id=target.id,
-            client_id=f"camera-share-{shared.id}",
+            client_id=client_id,
             type="system",
             level="info",
-            title="มีคำขอแชร์กล้อง",
-            body=(
-                f"{shared.shared_by_name} แชร์กล้อง \"{camera.name}\" ให้คุณ "
-                "— เปิดหน้ากล้องเพื่อกดรับหรือปฏิเสธ"
-            ),
+            title=share_title,
+            body=share_body,
             occurred_at=utcnow(),
         )
     )
     await db.commit()
     await db.refresh(shared)
+
+    try:
+        await broadcast_bus.publish(
+            {
+                "target_user_id": target.id,
+                "id": client_id,
+                "type": "system",
+                "level": "info",
+                "title": share_title,
+                "body": share_body,
+            }
+        )
+    except Exception as exc:
+        logger.warning("WebSocket push for camera share failed for user %s: %s", target.id, exc)
+
+    try:
+        await send_web_push_to_user(db, target, share_title, share_body, url="/camera")
+    except Exception as exc:
+        logger.warning("Web push for camera share failed for user %s: %s", target.id, exc)
+
     if target.external_notifications:
         background_tasks.add_task(
             dispatch_external_config,
             target.external_notifications,
-            "มีคำขอแชร์กล้อง",
-            f"{shared.shared_by_name} แชร์กล้อง \"{camera.name}\" ให้คุณ — เปิดหน้ากล้องเพื่อกดรับหรือปฏิเสธ",
+            share_title,
+            share_body,
         )
 
     return {
@@ -542,6 +580,21 @@ async def list_camera_recipients(
     }
 
 
+async def _mark_share_notification_read(
+    db: AsyncSession, user_id: int, share_id: int
+) -> None:
+    """Clear the unread bell state once a share request is resolved."""
+    await db.execute(
+        update(NotificationLog)
+        .where(
+            NotificationLog.user_id == user_id,
+            NotificationLog.client_id == f"camera-share-{share_id}",
+            NotificationLog.read_at.is_(None),
+        )
+        .values(read_at=utcnow())
+    )
+
+
 @router.delete("/{camera_id}/shares/{share_id}", response_model=dict)
 @limiter.limit("30/minute")
 async def revoke_camera_share(
@@ -578,6 +631,7 @@ async def revoke_camera_share(
     stream_key = copy.stream_key
     target_user_id = copy.user_id
     await db.delete(copy)
+    await _mark_share_notification_read(db, target_user_id, share_id)
     await AuditService(db).log_action(
         action="REVOKE_CAMERA_SHARE",
         user_id=current_user.id,
@@ -644,6 +698,7 @@ async def accept_camera_share(
         )
 
     share.status = "active"
+    await _mark_share_notification_read(db, current_user.id, share_id)
     await AuditService(db).log_action(
         action="ACCEPT_CAMERA_SHARE",
         user_id=current_user.id,
@@ -682,6 +737,7 @@ async def decline_camera_share(
             status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบคำขอแชร์นี้"
         )
 
+    await _mark_share_notification_read(db, current_user.id, share_id)
     await AuditService(db).log_action(
         action="DECLINE_CAMERA_SHARE",
         user_id=current_user.id,
@@ -772,8 +828,7 @@ async def list_camera_playback(
             detail="รูปแบบวันที่ต้องเป็น YYYY-MM-DD",
         ) from exc
 
-    day_start = datetime.combine(day, dt_time.min, tzinfo=timezone.utc)
-    day_end = day_start + timedelta(days=1)
+    day_start, day_end = _playback_window(day)
     segments = await list_playback_segments(
         camera.stream_key, day_start.isoformat(), day_end.isoformat()
     )

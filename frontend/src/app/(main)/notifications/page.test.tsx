@@ -10,6 +10,10 @@ vi.mock('@/lib/notifications/history', () => ({
   markAllReadOnServer: vi.fn(),
   clearHistory: vi.fn(),
   clearHistoryOnServer: vi.fn(),
+  parseNotificationDate: (value: string) =>
+    value.includes('T') && !value.endsWith('Z') && !/[+-]\d{2}:?\d{2}$/.test(value)
+      ? new Date(`${value}Z`)
+      : new Date(value),
 }));
 
 vi.mock('@/utils/sweetalert', () => ({
@@ -56,6 +60,10 @@ describe('/notifications', () => {
 
     expect(await screen.findByText('วันหยุดพิเศษ')).toBeDefined();
     expect(screen.getByText('ฝุ่น PM 2.5 สูง')).toBeDefined();
+    // Row buttons keep square corners so unread rows fill the list edge-to-edge
+    // instead of inheriting the global pill radius as a large blue oval.
+    const rowButton = screen.getByRole('button', { name: /วันหยุดพิเศษ/ });
+    expect(rowButton.className).toContain('rounded-none');
     // Two entries, one of them still unread.
     expect(screen.getByText(/ยังไม่ได้อ่าน/)).toBeDefined();
     expect(screen.getByText(/ซิงก์กับบัญชีแล้ว/)).toBeDefined();

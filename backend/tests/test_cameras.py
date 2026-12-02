@@ -383,3 +383,106 @@ async def test_share_uses_user_id_so_a_username_only_account_can_receive(
     assert [(row.name, row.status, row.shared_by_name) for row in rows] == [
         ("หน้าบ้าน", "pending", "Test User")
     ]
+
+
+@pytest.mark.asyncio
+async def test_share_camera_notifies_recipient_via_ws_and_marks_read_on_decision(
+    client, db_session, monkeypatch
+) -> None:
+    import json
+
+    from app.api.v1.endpoints.websockets import ConnectionManager
+
+    owner = await seed_account(db_session, email=TEST_USER_EMAIL)
+    friend = await seed_account(
+        db_session, email="friend2@example.com", name="เพื่อนสอง", username="friendtwo"
+    )
+
+    monkeypatch.setattr(settings, "CCTV_MEDIAMTX_URL", "https://cctv.example.com")
+    monkeypatch.setattr(settings, "CCTV_CONTROL_SECRET", "top-secret-control")
+
+    async def fake_probe(rtsp_url: str, timeout: float = 8.0) -> RtspProbeResult:
+        return RtspProbeResult(reachable=True, authenticated=True, codec="H264")
+
+    async def fake_sync(stream_key: str, rtsp_url: str) -> bool:
+        return True
+
+    published: list[dict] = []
+    pushed: list[tuple[int, str, str]] = []
+
+    async def fake_publish(message: dict) -> None:
+        published.append(message)
+
+    async def fake_web_push(db, user, title: str, body: str, url: str = "/dashboard") -> bool:
+        pushed.append((user.id, title, url))
+        return True
+
+    monkeypatch.setattr("app.api.v1.endpoints.cameras.probe_rtsp_stream", fake_probe)
+    monkeypatch.setattr("app.api.v1.endpoints.cameras.sync_mediamtx_path", fake_sync)
+    monkeypatch.setattr("app.api.v1.endpoints.cameras.broadcast_bus.publish", fake_publish)
+    monkeypatch.setattr("app.api.v1.endpoints.cameras.send_web_push_to_user", fake_web_push)
+
+    await _login(client, owner.email, TEST_USER_PASSWORD)
+    created = (
+        await client.post(
+            "/api/v1/cameras",
+            json={
+                "name": "Main Road",
+                "preset": "custom",
+                "rtsp_url": "rtsp://58.9.110.55:49110/stream2",
+            },
+        )
+    ).json()["data"]["camera"]
+
+    shared = await client.post(
+        f"/api/v1/cameras/{created['id']}/share",
+        json={"user_id": friend.id},
+    )
+    assert shared.status_code == 200, shared.text
+    share_id = shared.json()["data"]["share_id"]
+
+    # Targeted WS publish + Web Push both target the recipient only.
+    assert len(published) == 1
+    assert published[0]["target_user_id"] == friend.id
+    assert published[0]["id"] == f"camera-share-{share_id}"
+    assert published[0]["title"] == "มีคำขอแชร์กล้อง"
+    assert pushed == [(friend.id, "มีคำขอแชร์กล้อง", "/camera")]
+
+    # ConnectionManager routes target_user_id exclusively to that user's sockets.
+    mgr = ConnectionManager()
+    sent_recipient: list[str] = []
+    sent_other: list[str] = []
+
+    class _FakeSocket:
+        def __init__(self, sink: list[str]) -> None:
+            self._sink = sink
+
+        async def send_text(self, text: str) -> None:
+            self._sink.append(text)
+
+    ws_rec = _FakeSocket(sent_recipient)
+    ws_oth = _FakeSocket(sent_other)
+    mgr.active_connections = [ws_rec, ws_oth]
+    mgr._owner = {ws_rec: friend.id, ws_oth: owner.id}
+    await mgr.broadcast(published[0])
+    assert len(sent_recipient) == 1
+    assert "target_user_id" not in json.loads(sent_recipient[0])
+    assert sent_other == []
+
+    # Accepting the share marks its NotificationLog entry as read.
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="https://testserver.local"
+    ) as client_b:
+        await _login(client_b, friend.email, TEST_USER_PASSWORD)
+        accepted = await client_b.post(f"/api/v1/cameras/shares/{share_id}/accept")
+        assert accepted.status_code == 200, accepted.text
+
+    log_row = (
+        await db_session.execute(
+            select(NotificationLog).where(
+                NotificationLog.user_id == friend.id,
+                NotificationLog.client_id == f"camera-share-{share_id}",
+            )
+        )
+    ).scalar_one()
+    assert log_row.read_at is not None

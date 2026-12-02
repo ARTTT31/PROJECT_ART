@@ -29,7 +29,7 @@ type Listener = (notifications: Notification[]) => void;
 const listeners = new Set<Listener>();
 let store: Notification[] = [];
 
-export function pushNotifications(items: Notification[]) {
+export function pushNotifications(items: Notification[], options?: { silent?: boolean }) {
   const known = new Set(store.map((n) => n.id));
   const map = new Map(store.map((n) => [n.id, n]));
   items.forEach((n) => map.set(n.id, n));
@@ -37,14 +37,20 @@ export function pushNotifications(items: Notification[]) {
     .sort((a, b) => b.at.getTime() - a.at.getTime())
     .slice(0, 30);
   // Only a genuinely new entry rings, not a re-push of the same holiday alert.
-  if (items.some((item) => !known.has(item.id))) playBellSound();
+  if (!options?.silent && items.some((item) => !known.has(item.id))) playBellSound();
   listeners.forEach((fn) => fn([...store]));
 }
 
 import { buildHolidayDiff, companyHolidayItems, type CompanyHolidayInput } from '@/utils/holidays';
 import { readPreferences } from '@/hooks/usePreferences';
 import { playBellSound } from '@/utils/sound';
-import { appendHistory, syncHistoryToServer } from '@/lib/notifications/history';
+import {
+  appendHistory,
+  fetchServerHistory,
+  markAllReadOnServer,
+  parseNotificationDate,
+  syncHistoryToServer,
+} from '@/lib/notifications/history';
 import { useAuth } from '@/hooks/useAuth';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { setAppBadge, clearAppBadge } from '@/utils/appBadge';
@@ -186,6 +192,7 @@ export default function NotificationBell() {
     }
   });
   const panelRef = useRef<HTMLDivElement>(null);
+  const serverIdsRef = useRef<Set<string>>(new Set());
 
   // Workspace holidays, read from the shared calendar the PDF import writes.
   // The bundled public list is not used here either, so the bell never warns
@@ -422,6 +429,53 @@ export default function NotificationBell() {
     };
   }, [user?.role, user?.two_factor_enabled]);
 
+  // Hydrate durable server-side notifications (camera share offers, daily/market
+  // digests, etc.) so alerts generated while the tab was closed still appear on
+  // the bell with their server read state.
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+
+    void (async () => {
+      const items = await fetchServerHistory(30);
+      if (cancelled || !items || items.length === 0) return;
+
+      let dismissedSet = new Set<string>();
+      try {
+        const dismissedRaw = localStorage.getItem(DISMISSED_STORAGE_KEY);
+        if (dismissedRaw) dismissedSet = new Set(JSON.parse(dismissedRaw));
+      } catch {}
+
+      const serverReadIds: string[] = [];
+      const hydrated: Notification[] = [];
+      for (const item of items) {
+        serverIdsRef.current.add(item.client_id);
+        if (item.read) serverReadIds.push(item.client_id);
+        if (dismissedSet.has(item.client_id)) continue;
+        const parsedAt = parseNotificationDate(item.at);
+        hydrated.push({
+          id: item.client_id,
+          type: item.type,
+          level: item.level,
+          title: item.title,
+          body: item.body,
+          at: Number.isNaN(parsedAt.getTime()) ? new Date() : parsedAt,
+        });
+      }
+
+      if (serverReadIds.length > 0) {
+        setReadIds((current) => new Set([...current, ...serverReadIds]));
+      }
+      if (hydrated.length > 0) {
+        pushNotifications(hydrated, { silent: true });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
   // Subscribe to store updates & WebSocket
   useEffect(() => {
     const fn: Listener = (items) => setNotifications([...items]);
@@ -435,9 +489,21 @@ export default function NotificationBell() {
     // on logout; the in-memory copy has to be wiped with it.
     const handleLogout = () => {
       store = [];
+      serverIdsRef.current.clear();
       listeners.forEach((listener) => listener([]));
     };
+    const handleNotificationRead = (event: Event) => {
+      const id = (event as CustomEvent<{ id?: string }>).detail?.id;
+      if (!id) return;
+      setReadIds((current) => {
+        if (current.has(id)) return current;
+        const next = new Set(current);
+        next.add(id);
+        return next;
+      });
+    };
     window.addEventListener('auth-logout', handleLogout);
+    window.addEventListener('art-notification-read', handleNotificationRead);
 
     // Setup WebSocket connection
     let ws: WebSocket | null = null;
@@ -524,6 +590,7 @@ export default function NotificationBell() {
       stopped = true;
       unsubscribe();
       window.removeEventListener('auth-logout', handleLogout);
+      window.removeEventListener('art-notification-read', handleNotificationRead);
       if (ws) {
         // Detach the handler first so an intentional close cannot schedule a
         // reconnect after unmount.
@@ -612,11 +679,15 @@ export default function NotificationBell() {
   }, [open]);
 
   // Archive everything the bell shows so the history page can list it after a
-  // reload; the archive is per account and capped.
+  // reload; the archive is per account and capped. Skip items already fetched
+  // from the server so hydrating on mount does not echo them right back.
   useEffect(() => {
     if (notifications.length === 0) return;
     appendHistory(notifications);
-    void syncHistoryToServer(notifications);
+    const localOnly = notifications.filter((n) => !serverIdsRef.current.has(n.id));
+    if (localOnly.length > 0) {
+      void syncHistoryToServer(localOnly);
+    }
   }, [notifications]);
 
   const unreadCount = useMemo(() => {
@@ -631,9 +702,19 @@ export default function NotificationBell() {
     }
   }, [unreadCount]);
 
+  const markRead = (id: string) => {
+    setReadIds((current) => {
+      if (current.has(id)) return current;
+      const next = new Set(current);
+      next.add(id);
+      return next;
+    });
+  };
+
   const markAllRead = () => {
     const allIds = new Set(notifications.map((n) => n.id));
     setReadIds(allIds);
+    void markAllReadOnServer();
   };
 
   const clearAllNotifications = () => {
@@ -799,9 +880,23 @@ export default function NotificationBell() {
                       </h4>
                       <p className="mt-0.5 text-[12px] leading-relaxed text-[var(--ink-muted)]">{n.body}</p>
 
-                      <span className="mt-1.5 block text-[11px] font-medium text-[var(--ink-tertiary)]">
-                        {formatTime(n.at)} น.
-                      </span>
+                      <div className="mt-1.5 flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-medium text-[var(--ink-tertiary)]">
+                          {formatTime(n.at)} น.
+                        </span>
+                        {n.id.startsWith('camera-share-') && (
+                          <Link
+                            href="/camera"
+                            onClick={() => {
+                              markRead(n.id);
+                              setOpen(false);
+                            }}
+                            className="text-[11px] font-semibold text-[var(--accent-text)] hover:underline"
+                          >
+                            เปิดหน้ากล้อง →
+                          </Link>
+                        )}
+                      </div>
                     </div>
 
                     <button

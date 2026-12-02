@@ -3404,3 +3404,44 @@ viewport on `/dashboard`, `/audit` and `/notifications`, and the audit rows alre
 - **Verified:** `npx tsc --noEmit` clean, `npx eslint` clean on the three touched pages,
   `npx vitest run` → **536 passed / 83 files**. The screenshots of each page at 375px are in
   `mobile-audit/`.
+
+## Playback: Recording Was Never Turned On (December 2, 2026)
+
+"ภาพย้อนหลัง" opened and then answered 502, and even with a reachable edge it would have listed
+nothing. Three separate causes, all fixed:
+
+- **Cameras added in the app were never recorded.** `sync_mediamtx_path` registered every user camera
+  through the Control API with source/on-demand/transport only. MediaMTX defaults each path to
+  `record: no`, so the single static path in `mediamtx/start.sh` recorded while every camera a user
+  actually added recorded nothing — and `/playback` then reported an empty day. The registration now
+  sends `record: true`, `recordPath`, `recordFormat: fmp4`, 10-minute segments and a 168h retention,
+  matching the static path.
+- **The day window was UTC, the viewer's day is Bangkok.** A date picked in the dialog was read as
+  UTC midnight, so the list covered 07:00–07:00 local: the first seven hours of "today" were missing
+  and appeared under "yesterday". `_playback_window()` now builds the half-open window in
+  `Asia/Bangkok`, as the digest, market and oil endpoints already do.
+- **Caddy matched the segment list with `/list*`.** `handle_path` strips `/_playback`, so the matcher
+  now tests the exact `/list` path instead of a wildcard, which is what decides whether the list is
+  authenticated (the backend sends the control secret) or refused.
+- **The dialog had no way to retry.** A `502` (the edge asleep or restarting) was a dead end; the
+  error row now carries a *ลองอีกครั้ง* button that re-runs the request.
+- **Verified:** `pytest -q` → **814 passed / 84.31%**, `flake8` clean, `mypy` clean (94 files);
+  `npx tsc --noEmit` clean, `npx eslint` clean, camera suite `vitest` → 4 passed. Two new tests pin
+  the recording fields in the registration payload and the Bangkok window. **Not verified:** no
+  MediaMTX runs on this machine, so no segment was actually recorded or played back — that needs the
+  deployed edge.
+
+## Neutral Phone Chrome Instead of Accent Blue (December 2, 2026)
+
+The status bar and the navigation bar at the bottom of a phone were painted `#0066cc` — the accent
+from `viewport.themeColor` and the manifest's `theme_color` — so every screen opened framed in two
+bright blue bands that matched nothing in the app. Both now use the page background
+(`--surface-grouped`: `#f5f5f7` light, `#121214` dark), which is what the wall and the hairline cards
+are drawn on.
+
+`ThemeProvider` also rewrites every `meta[name="theme-color"]` to the resolved theme's surface
+(verified in the browser: both tags read `#f5f5f7` in light with the shell at `rgb(245,245,247)`, and
+`#121214` in dark with the shell at `rgb(18,18,20)`). Without that, the two tags Next emits follow
+the OS preference only, so picking dark inside a light OS left a light bar over a dark page. The
+offline page's meta is neutral too. An already-installed PWA keeps its old colour until the manifest
+is re-read.

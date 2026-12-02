@@ -152,3 +152,48 @@ async def test_transport_errors_are_swallowed_into_none(monkeypatch, mediamtx) -
         )
         is None
     )
+
+
+class PayloadClient(FakeClient):
+    """Records the JSON body so the path registration can be inspected."""
+
+    def __init__(self, responses: list[FakeResponse]) -> None:
+        super().__init__(responses)
+        self.payloads: list[dict[str, object]] = []
+
+    async def request(self, method: str, url: str, **kwargs: object) -> FakeResponse:
+        payload = kwargs.get("json")
+        self.payloads.append(dict(payload) if isinstance(payload, dict) else {})
+        return await super().request(method, url)
+
+
+@pytest.mark.asyncio
+async def test_registering_a_path_turns_recording_on(monkeypatch, mediamtx) -> None:
+    """MediaMTX defaults every path to `record: no`; the wall is only replayable
+    when the registration itself asks for segments."""
+    fake = PayloadClient([FakeResponse(200, {})])
+    monkeypatch.setattr(cctv_service.httpx, "AsyncClient", lambda **_: fake)
+
+    assert await cctv_service.sync_mediamtx_path("cam_a", "rtsp://camera/live") is True
+
+    assert fake.payloads, "no control request was sent"
+    payload = fake.payloads[0]
+    assert payload["record"] is True
+    assert payload["recordFormat"] == "fmp4"
+    assert payload["recordSegmentDuration"] == "10m"
+    assert payload["recordDeleteAfter"] == "168h"
+    assert str(payload["recordPath"]).startswith("/recordings/")
+
+
+def test_the_day_window_is_bangkok_time() -> None:
+    """The picked date is the viewer's calendar day; a UTC window hid the first
+    seven hours of every day and filed them under the previous one."""
+    from datetime import date
+
+    from app.api.v1.endpoints.cameras import _playback_window
+
+    start, end = _playback_window(date(2026, 12, 2))
+
+    assert start.isoformat() == "2026-12-02T00:00:00+07:00"
+    assert end.isoformat() == "2026-12-03T00:00:00+07:00"
+    assert (end - start).total_seconds() == 24 * 3600

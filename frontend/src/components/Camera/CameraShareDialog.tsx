@@ -150,7 +150,7 @@ export default function CameraShareDialog({
                         <button
                           type="button"
                           onClick={() => onSelect(user)}
-                          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition-colors hover:bg-[var(--surface-grouped)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
+                          className="flex w-full items-center justify-between gap-2 rounded-none px-3 py-2 text-left transition-colors hover:bg-[var(--surface-grouped)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
                         >
                           <span className="min-w-0">
                             <span className="block truncate text-[13px] font-semibold text-[var(--ink)]">

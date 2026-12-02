@@ -1034,6 +1034,9 @@ export default function CameraPage() {
         return next.slice(0, readViewPrefs().count);
       });
       setShareInvites((prev) => prev.filter((item) => item.id !== invite.id));
+      window.dispatchEvent(
+        new CustomEvent('art-notification-read', { detail: { id: `camera-share-${invite.id}` } }),
+      );
       showToast(body?.message || tr('รับกล้องแล้ว', 'Camera added'), 'success');
     } catch {
       showToast(tr('รับกล้องไม่สำเร็จ', 'Could not accept the camera'), 'error');
@@ -1053,6 +1056,9 @@ export default function CameraPage() {
         return;
       }
       setShareInvites((prev) => prev.filter((item) => item.id !== invite.id));
+      window.dispatchEvent(
+        new CustomEvent('art-notification-read', { detail: { id: `camera-share-${invite.id}` } }),
+      );
       showToast(tr('ปฏิเสธคำขอแชร์แล้ว', 'Share declined'), 'success');
     } catch {
       showToast(tr('ปฏิเสธคำขอไม่สำเร็จ', 'Could not decline the share'), 'error');

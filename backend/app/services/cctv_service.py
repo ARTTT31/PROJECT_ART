@@ -303,11 +303,21 @@ async def sync_mediamtx_path(stream_key: str, rtsp_url: str) -> bool:
     if not mediamtx_configured():
         return False
     base = settings.CCTV_MEDIAMTX_URL.strip().rstrip("/")
+    # Recording is what makes the wall replayable, and MediaMTX defaults every
+    # path to `record: no`. The static path in mediamtx/start.sh turned it on for
+    # its one camera, but a camera added in the app was registered through this
+    # payload only — so it produced no segments and "ภาพย้อนหลัง" stayed empty
+    # with no error to explain why.
     payload = {
         "source": rtsp_url,
         "sourceOnDemand": True,
         "sourceOnDemandCloseAfter": "30s",
         "rtspTransport": "tcp",
+        "record": True,
+        "recordPath": "/recordings/%path/%Y-%m-%d_%H-%M-%S-%f",
+        "recordFormat": "fmp4",
+        "recordSegmentDuration": "10m",
+        "recordDeleteAfter": "168h",
     }
     async with httpx.AsyncClient(timeout=15.0) as client:
         res = await _control_call(

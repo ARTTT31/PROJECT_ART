@@ -17,10 +17,14 @@ const anuphan = Anuphan({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  // Matches the theme the theme card can switch to, so the browser chrome does
-  // not stay light behind a dark page.
+  // The phone's own status/navigation bar is painted with this colour. It used
+  // to be the accent blue, which made every page open with two bright blue
+  // bands that matched nothing in the app; the neutral page background
+  // (--surface-grouped) blends the chrome into the wall instead. ThemeProvider
+  // rewrites these tags when the app's theme differs from the OS
+  // (context/ThemeContext.tsx).
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#0066cc' },
+    { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
     { media: '(prefers-color-scheme: dark)', color: '#121214' },
   ],
 };

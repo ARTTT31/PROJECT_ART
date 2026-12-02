@@ -301,4 +301,56 @@ describe('NotificationBell — live feed', () => {
     expect(screen.getByText(/แจ้งเตือนการปรับราคาน้ำมัน/)).toBeTruthy();
     expect(screen.getByText(/ดีเซล \+1 บาท/)).toBeTruthy();
   });
+
+  it('hydrates unread camera-share alerts from the server and clears on decision', async () => {
+    fetchWithAuthMock.mockImplementation(async (url: string) => {
+      if (url.startsWith('/api/v1/notifications?')) {
+        return {
+          ok: true,
+          json: async () => ({
+            items: [
+              {
+                id: 99,
+                client_id: 'camera-share-42',
+                type: 'system',
+                level: 'info',
+                title: 'มีคำขอแชร์กล้อง',
+                body: 'Thanyapong แชร์กล้อง "Main Road" ให้คุณ — เปิดหน้ากล้องเพื่อกดรับหรือปฏิเสธ',
+                at: '2026-12-02T15:00:00+00:00',
+                read: false,
+              },
+            ],
+            unread: 1,
+          }),
+        } as unknown as Response;
+      }
+      return { ok: true, json: async () => ({}) } as unknown as Response;
+    });
+
+    render(<NotificationBell />);
+    await act(async () => {});
+
+    const bell = bellButton();
+    await act(async () => {
+      fireEvent.click(bell);
+    });
+
+    expect(screen.getByText('มีคำขอแชร์กล้อง')).toBeTruthy();
+    const cameraLink = screen.getByRole('link', { name: /เปิดหน้ากล้อง/ });
+    expect(cameraLink.getAttribute('href')).toBe('/camera');
+
+    const beforeLabel = bell.getAttribute('aria-label') ?? '';
+    const beforeCount = Number.parseInt(beforeLabel.match(/(\d+)/)?.[1] ?? '0', 10);
+    expect(beforeCount).toBeGreaterThan(0);
+
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent('art-notification-read', { detail: { id: 'camera-share-42' } }),
+      );
+    });
+
+    const afterLabel = bell.getAttribute('aria-label') ?? '';
+    const afterCount = Number.parseInt(afterLabel.match(/(\d+)/)?.[1] ?? '0', 10);
+    expect(afterCount).toBe(beforeCount - 1);
+  });
 });

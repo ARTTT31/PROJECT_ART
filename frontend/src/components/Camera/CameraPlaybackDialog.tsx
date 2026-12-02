@@ -62,6 +62,9 @@ export default function CameraPlaybackDialog({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [playing, setPlaying] = useState<PlaybackSegment | null>(null);
+  // The edge answers 502 while it is asleep or restarting; without this the
+  // dialog was a dead end and the only way to try again was to close it.
+  const [reloadKey, setReloadKey] = useState(0);
 
   const day = dayStamp(dayOffset);
 
@@ -100,7 +103,7 @@ export default function CameraPlaybackDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, cameraId, day, tr]);
+  }, [open, cameraId, day, tr, reloadKey]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -179,7 +182,14 @@ export default function CameraPlaybackDialog({
               className="flex items-start gap-2 rounded-apple-widget bg-[var(--danger-soft)] px-3 py-2.5 text-[12px] leading-relaxed text-[var(--danger-ink)]"
             >
               <TriangleAlert size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-              {error}
+              <span className="min-w-0 flex-1">{error}</span>
+              <button
+                type="button"
+                onClick={() => setReloadKey((value) => value + 1)}
+                className="shrink-0 rounded-full bg-[var(--surface)] px-2.5 py-1 text-[11px] font-bold text-[var(--danger-ink)] ring-1 ring-[var(--hairline)] transition-colors hover:bg-[var(--surface-grouped)] active:scale-[0.96]"
+              >
+                {tr('ลองอีกครั้ง', 'Retry')}
+              </button>
             </div>
           ) : segments.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-8 text-center text-[12px] text-[var(--ink-muted)]">
@@ -196,7 +206,7 @@ export default function CameraPlaybackDialog({
                   <button
                     type="button"
                     onClick={() => setPlaying(segment)}
-                    className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-[var(--surface-grouped)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
+                    className="flex w-full items-center justify-between gap-3 rounded-none px-3 py-2.5 text-left transition-colors hover:bg-[var(--surface-grouped)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
                   >
                     <span className="text-[13px] font-medium text-[var(--ink)]">
                       {formatTime(segment.start)} · {Math.round(segment.duration / 60)}{' '}

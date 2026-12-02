@@ -145,11 +145,21 @@ export async function syncHistoryToServer(
   }
 }
 
+export function parseNotificationDate(value: string): Date {
+  if (!value) return new Date(NaN);
+  // Naive ISO strings without timezone (e.g. 2026-11-14T00:30:00) from legacy cache
+  // are tagged with Z so they are consistently parsed as UTC rather than host-local time.
+  if (value.includes('T') && !value.endsWith('Z') && !/[+-]\d{2}:?\d{2}$/.test(value)) {
+    return new Date(`${value}Z`);
+  }
+  return new Date(value);
+}
+
 /** ``null`` means the server could not be reached (use the local archive). */
-export async function fetchServerHistory(): Promise<ServerNotification[] | null> {
+export async function fetchServerHistory(limit = 200): Promise<ServerNotification[] | null> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
   try {
-    const res = await fetchWithAuth('/api/v1/notifications?limit=200');
+    const res = await fetchWithAuth(`/api/v1/notifications?limit=${limit}`);
     if (!res.ok) return null;
     const body = (await res.json()) as { items?: ServerNotification[] };
     return Array.isArray(body.items) ? body.items : [];

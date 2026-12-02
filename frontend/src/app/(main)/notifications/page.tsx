@@ -26,6 +26,7 @@ import {
   clearHistoryOnServer,
   fetchServerHistory,
   markAllReadOnServer,
+  parseNotificationDate,
   readHistory,
   syncHistoryToServer,
   type ServerNotification,
@@ -75,24 +76,14 @@ const dateFormatter = new Intl.DateTimeFormat('th-TH', {
   year: 'numeric',
 });
 
-function parseIsoDate(value: string): Date {
-  if (!value) return new Date(NaN);
-  // Naive ISO strings without timezone (e.g. 2026-11-14T00:30:00) from legacy cache
-  // are tagged with Z so they are consistently parsed as UTC rather than host-local time.
-  if (value.includes('T') && !value.endsWith('Z') && !/[+-]\d{2}:?\d{2}$/.test(value)) {
-    return new Date(`${value}Z`);
-  }
-  return new Date(value);
-}
-
 function timeOnly(value: string): string {
-  const date = parseIsoDate(value);
+  const date = parseNotificationDate(value);
   if (Number.isNaN(date.getTime())) return value;
   return `${date.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`;
 }
 
 function fullTime(value: string): string {
-  const date = parseIsoDate(value);
+  const date = parseNotificationDate(value);
   if (Number.isNaN(date.getTime())) return value;
   return `${dateFormatter.format(date)} · ${timeOnly(value)}`;
 }
@@ -109,7 +100,7 @@ function startOfDay(date: Date): number {
  * away" answerable at a glance.
  */
 function dayGroupOf(value: string, todayStart: number): { key: string; label: string } {
-  const date = parseIsoDate(value);
+  const date = parseNotificationDate(value);
   if (Number.isNaN(date.getTime())) return { key: 'unknown', label: 'ไม่ทราบวันที่' };
 
   const start = startOfDay(date);
@@ -199,7 +190,9 @@ export default function NotificationsPage() {
     const filtered = filter === 'unread' ? entries.filter((entry) => !readIds.has(entry.id)) : entries;
     // Newest first, always: the archive arrives in server order, and the local
     // copy can be appended in any order across sessions.
-    return [...filtered].sort((a, b) => parseIsoDate(b.at).getTime() - parseIsoDate(a.at).getTime());
+    return [...filtered].sort(
+      (a, b) => parseNotificationDate(b.at).getTime() - parseNotificationDate(a.at).getTime(),
+    );
   }, [entries, filter, readIds]);
 
   const groups = useMemo(() => {
@@ -403,7 +396,7 @@ export default function NotificationsPage() {
                       type="button"
                       onClick={() => markRead(entry.id)}
                       aria-label={`${entry.title}${isUnread ? ' (ยังไม่ได้อ่าน)' : ''}`}
-                      className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors duration-150 hover:bg-[var(--surface-subtle)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
+                      className={`flex w-full items-start gap-3 rounded-none px-4 py-3.5 text-left transition-colors duration-150 hover:bg-[var(--surface-subtle)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
                         isUnread ? 'bg-[var(--accent-soft-weak)]' : ''
                       }`}
                     >
