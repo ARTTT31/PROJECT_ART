@@ -3188,3 +3188,63 @@ Verified: `holidays.test.ts` (11) and `HolidayWidget.test.tsx` (4) pass, `tsc` a
   when a single file runs, as expected), `flake8` + `mypy` clean; `tsc` + `eslint` clean, `vitest`
   on `camera/page.test.tsx` + `components/Camera` 7 passed. The live Render call was not exercised
   (no key here) and neither surface was viewed in a browser.
+
+## The camera page stops lying about state, and shares can be taken back (December 2, 2026)
+
+Twenty-three defects found by auditing `/camera` end to end, fixed together because most of them
+touched the same state machine in `camera/page.tsx`.
+
+- **Editing a saved camera did nothing.** The edit branch wrote straight to localStorage, so the
+  next `GET /cameras` restored the stored name/location and the save looked silently rejected.
+  Managed cameras now go through a new `PATCH /api/v1/cameras/{id}` (`CameraUpdateRequest`);
+  browser-only cameras keep the localStorage path.
+- **Accepting a share wiped the wall.** `fillWall(prev, [cam], n)` keeps only ids present in the
+  list it is given, so passing the single new camera dropped every other tile. Accepting now merges
+  and trims to the view count.
+- **Removing a tile moved the highlight to an unrelated camera.** Clearing the active id made
+  `activeCamera` fall back to `streams[0]`; it now prefers a camera still on the wall.
+- **Deleting a camera left its state behind** in `wallIds`, `pausedIds`, `streamRefreshKeys`,
+  `hlsStates` and `levelCounts`, so the wall kept a hole and re-added tiles resumed stale HLS
+  states. The delete path clears all five and refills the wall.
+- **Every off-wall camera showed a green LIVE dot.** `pickerItems` fell back to the stored
+  `status: 'online'` when there was no player state to read; off-wall entries now read
+  "ไม่แสดงอยู่" with a neutral dot.
+- **A second copy of the same camera could be added**, because `pickCamera` pushed the id again;
+  it is now a no-op when the camera is already on the wall.
+- **Snapshot refresh rounded up to 2s**, so a 1s camera silently ran at half rate: `Math.max(1, …)`.
+- **1-up pinned sharpness with `currentLevel`**, which fights ABR; `HlsPlayer` now sets
+  `startLevel` (and `onLevels(1)` on the native branch) so the view starts sharp and ABR still runs.
+- **`CameraTile` put `role="button"`/`tabIndex` on a wrapper that contains buttons** (nested
+  interactive). The wrapper keeps `onClick`; keyboard focus moves to an `sr-only` button.
+- **The offline state could not clear itself.** `handleHlsState` only ever set it; a `playing`
+  report now clears it, and `refreshCamera` resets both `status` and the HLS state.
+- **Stream reloads fought `persistStreams`**: a `skipReloadRef` marks the page's own writes so the
+  reload effect does not tear down every player after each save.
+- **`wakeManagedPath` marked the path awake before the wake-up succeeded**, so a failed wake hid
+  itself; it now marks only after success.
+- **The `iframe` stream type was still rendered in dead code** after the type was retired and
+  `getStreamTypeLabel` was unused; both are gone.
+- **Share invitations were read once at mount.** They are now a `loadShareInvites` callback,
+  refetched on `visibilitychange` (an installed app resumes instead of reloading).
+- **There was no way for a sender to see or withdraw a share.** `GET /cameras/{id}/shares` lists
+  recipients (pending/accepted) and `DELETE /cameras/{id}/shares/{share_id}` revokes; the dialog
+  shows the list with a revoke button. The recipient's copy stops working because it is linked
+  through the new `user_cameras.shared_from_id` (migration `20261201_camera_share_origin`,
+  `down_revision = 20261129_camera_shares`).
+- **MediaMTX was unreachable when its control secret is a bare token**: the control client now
+  retries a rejected Bearer with `Basic` (secret without a colon is tried Bearer-first), and
+  `delete_mediamtx_path` returns whether the delete succeeded so the endpoint can warn.
+- **Repeated shares to the same account** are deduped server-side instead of stacking pending rows.
+- **The camera API had no rate limits**: list 120/min, activate and shares-list 60/min, probe
+  10/min, create 20/h, share 20/min, patch/revoke/accept/decline/delete 30/min.
+- **A workspace whose MediaMTX is not configured** now says so in a banner on `/camera` instead of
+  showing players that can only fail.
+- Verified: backend `pytest tests/test_cctv_service.py tests/test_cameras.py
+  tests/test_bandwidth_service.py` → 27 passed (the suite's 75% gate fails on a subset, as
+  expected), `flake8` + `mypy` clean; frontend `tsc` and `eslint` clean, `vitest` on
+  `camera/page.test.tsx` + `components/Camera` → 7 passed. `alembic heads` is a single head
+  (`20261201_camera_share_origin`); `alembic check` cannot pass here because this machine's dev
+  database sits at `20261124_1200` — pre-existing drift, older than this pass — and a fresh SQLite
+  cannot run the whole chain (an earlier migration alters a constraint, which SQLite needs batch
+  mode for). Run `alembic upgrade head` against PostgreSQL before deploying. Neither the page nor
+  the dialog was viewed in a browser.

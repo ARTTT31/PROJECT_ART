@@ -30,7 +30,9 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import HlsPlayer, { type HlsPlayerState } from '@/components/Camera/HlsPlayer';
 import CameraTile from '@/components/Camera/CameraTile';
 import CameraPicker, { type CameraPickerItem } from '@/components/Camera/CameraPicker';
-import CameraShareDialog from '@/components/Camera/CameraShareDialog';
+import CameraShareDialog, {
+  type CameraShareRecipient,
+} from '@/components/Camera/CameraShareDialog';
 import BandwidthCard from '@/components/Camera/BandwidthCard';
 import { isSingleRenditionWall } from '@/utils/cameraQuality';
 import { configuredCctvStreams } from '@/config/cctvStreams';
@@ -79,14 +81,6 @@ interface BackendUserCamera {
   fps?: number | null;
   shared_by?: string | null;
   mediamtx_ready?: boolean;
-}
-
-interface CameraShareRecipient {
-  share_id: number;
-  user_id: number;
-  username: string;
-  name: string;
-  status: string;
 }
 
 interface CameraShareInvite {

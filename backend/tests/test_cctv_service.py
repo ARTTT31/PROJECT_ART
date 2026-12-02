@@ -48,6 +48,9 @@ class FakeClient:
             raise self.error
         return self.responses.pop(0)
 
+    async def request(self, method: str, url: str, **kwargs: object) -> FakeResponse:
+        return self._next(method.upper(), url, **kwargs)
+
     async def post(self, url: str, **kwargs: object) -> FakeResponse:
         return self._next("POST", url, **kwargs)
 
@@ -113,6 +116,21 @@ async def test_sync_patches_an_existing_path(monkeypatch, mediamtx) -> None:
     assert await sync_mediamtx_path("cam_a", "rtsp://203.0.113.5:554/stream2") is True
     assert [call[0] for call in fake.calls] == ["POST", "PATCH"]
     assert fake.calls[1][1].endswith("/_control/v3/config/paths/patch/cam_a")
+
+
+@pytest.mark.asyncio
+async def test_sync_retries_with_basic_auth_when_bearer_is_rejected(
+    monkeypatch, mediamtx
+) -> None:
+    # MediaMTX accepts either `user:pass` or a bare control secret, so a rejected
+    # bearer token is retried as the Basic header instead of guessing once.
+    fake = _client(monkeypatch, [FakeResponse(401, "unauthorized"), FakeResponse(201)])
+
+    assert await sync_mediamtx_path("cam_a", "rtsp://203.0.113.5:554/stream2") is True
+    assert [call[2]["headers"]["Authorization"].split(" ")[0] for call in fake.calls] == [
+        "Bearer",
+        "Basic",
+    ]
 
 
 @pytest.mark.asyncio

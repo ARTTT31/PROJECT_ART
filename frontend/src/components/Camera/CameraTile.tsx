@@ -76,7 +76,9 @@ export default function CameraTile({
   // four cameras does not need four timers in the page component.
   useEffect(() => {
     if (camera.streamType !== 'snapshot' || !playing) return;
-    const seconds = Math.max(2, camera.refreshInterval || 3);
+    // 1s is a legitimate snapshot interval; the old floor of 2s silently
+    // stretched every faster camera's refresh rate.
+    const seconds = Math.max(1, camera.refreshInterval || 3);
     const timer = window.setInterval(() => setSnapshotTick((tick) => tick + 1), seconds * 1000);
     return () => window.clearInterval(timer);
   }, [camera.streamType, camera.refreshInterval, playing]);
