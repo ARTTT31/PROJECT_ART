@@ -79,8 +79,8 @@ services:
         sync: false
       - key: GOOGLE_REDIRECT_URI
         sync: false
-      # AI Copilot. Leave all of these empty to keep the built-in Thai intent
-      # engine; set a key to let an external model answer the chat.
+      # Vision model for the holiday PDF/image import. Leave empty to disable
+      # it; set a key to let a scanned page be read by an external model.
       - key: AI_PROVIDER
         value: "auto"
       - key: AI_API_KEY

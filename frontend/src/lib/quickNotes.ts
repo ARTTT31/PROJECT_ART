@@ -2,11 +2,10 @@
  * Read model for Quick Notes, shared by every card that shows a task count.
  *
  * Quick Notes lives under one offline key (`profile/quick-notes`) that the
- * widget keeps in step with the server. Two other surfaces read it — the daily
- * digest's "สิ่งที่ต้องทำ" tile and the AI Copilot's context — and both used to
- * read a retired `quick_notes_tasks` key instead, so the count never moved when
- * a note was ticked, cleared or deleted. Import from here rather than reading a
- * storage key directly.
+ * widget keeps in step with the server. The daily digest's "สิ่งที่ต้องทำ" tile
+ * reads it too; it used to read a retired `quick_notes_tasks` key instead, so
+ * the count never moved when a note was ticked, cleared or deleted. Import from
+ * here rather than reading a storage key directly.
  */
 
 import { readCached, readPending } from '@/lib/offline/localStore';

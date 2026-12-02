@@ -1,6 +1,6 @@
 # Workspace — Architecture
 
-**Last updated:** December 1, 2026 · describes `main` at `fc705a0`
+**Last updated:** December 2, 2026 · describes `main`
 
 > **What this file is.** How the system is built and wired *today*. It contains no history and no
 > test counts: the verified state and open findings live in [`status.md`](status.md), the dated
@@ -18,9 +18,11 @@
 | Database | Supabase (PostgreSQL) | PostgreSQL in production, SQLite in tests and CI |
 | Object storage | — | none: avatars are re-encoded to WebP and stored as base64 text on the user row |
 
-There is no Docker, no worker queue, no cache server and no cron. Background work is an in-process
-loop plus opportunistic cleanups (§9). Rate limiting and the WebSocket registry default to process
-memory; Redis is the supported upgrade path for both.
+Production is not containerised: there is no worker queue, no cache server and no cron. Background
+work is an in-process loop plus opportunistic cleanups (§9). Rate limiting and the WebSocket
+registry default to process memory; Redis is the supported upgrade path for both. `docker-compose.yml`
+exists for local full-stack runs (Postgres 16, Redis 7, backend, frontend) and is not part of the
+Render/Vercel deployment.
 
 ### Request path
 
@@ -100,7 +102,7 @@ backend/app/
 ├── api/v1/endpoints/       auth (+ auth_shared/account/session/google, auth_2fa) · users
 │                           profile (+ profile_shared/media/widgets/alerts) · audit · oil_prices
 │                           market · weather · football · system · planner · notifications
-│                           websockets · ai · cameras
+│                           websockets · cameras
 ├── core/                   config · database · security · rate_limit · observability · middleware
 │                           cookies · totp
 │                           secret_box · url_safety · turnstile · disposable_email · utils
@@ -110,12 +112,12 @@ backend/app/
 ├── schemas/                Pydantic v2 request/response models
 ├── services/               auth · user · session_cleanup · scheduler_state · email
 │                           notification_dispatcher · web_push · fuel_warning · weather_cache · ws_bus
-│                           registration_policy · finance · personal_items
+│                           registration_policy · finance · personal_items · ai_provider (vision only)
 └── alembic/versions/       the only schema authority
 ```
 
-There is no AI service module: provider resolution, prompt building and the model calls live in
-`api/v1/endpoints/ai.py`.
+There is no AI chat endpoint. The only model call in the service is the holiday PDF/image import
+(`planner` → `services/ai_provider.py`), which reads a scanned page with a deployment-wide key.
 
 | Prefix | Owns |
 |---|---|
@@ -127,7 +129,6 @@ There is no AI service module: provider resolution, prompt building and the mode
 | `/planner` | personal reminders |
 | `/notifications` | notification log / history |
 | `/ws` | `/notifications` WebSocket + admin `broadcast` |
-| `/ai` | `/settings` (get/put/delete), `/settings/test`, `/chat` |
 | `/cameras` | per-account RTSP/HLS cameras: list, probe, create, `POST /{id}/activate` (publishes the MediaMTX path from the stored credentials), delete. Cameras live in `user_cameras`, never in the profile JSON |
 | `/system` | admin-only health report, plus `PUT /pages/{page_id}/audience` — who may open a page (writes `users.accessible_pages`; the workspace switch and this list must both allow it) |
 
@@ -237,17 +238,19 @@ login screen renders them) and therefore rate-limited per client address.
 
 ---
 
-## 8. AI Copilot
+## 8. AI: holiday vision import only
 
-- `GET/PUT/DELETE /api/v1/ai/settings` and `POST /api/v1/ai/settings/test` manage a **per-account**
-  provider (`gemini` or any OpenAI-compatible base URL), model and API key.
-- The key is stored Fernet-encrypted in `users.ai_api_key_enc` and never returned to the browser; the
-  settings payload exposes only whether a key exists and its last four characters.
-- Provider resolution prefers the account's own key, then the deployment key (`GEMINI_API_KEY` /
-  OpenAI-compatible env). `POST /ai/chat` passes real cached widget context (oil, weather, market,
-  notes) into the prompt, so replies quote live values.
-- Limits today: per-IP rate limiting (30/min) and `AI_MAX_OUTPUT_TOKENS`. A per-account daily quota is
-  an open finding (P3), so a deployment key has no per-user budget.
+- **There is no chat endpoint and no per-account key.** `/api/v1/ai/*`, the Copilot drawer, the daily
+  quota table (`ai_usage`) and the four `users.ai_*` columns were removed on 2026-12-02; a request to
+  `/api/v1/ai/chat` is a plain `404`.
+- The one remaining model call is the planner's holiday import: `POST /planner/holidays/import` with a
+  scanned PDF or a photo sends each page to a vision-capable model through
+  `services/ai_provider.py` (`resolve_ai_provider()` → `GEMINI_API_KEY` / `AI_API_KEY`).
+- That key belongs to the deployment and is never exposed to the browser. With no key configured the
+  endpoint answers `422` and asks for a text-based PDF instead of pretending the import worked.
+- A text-layer PDF never touches the model: it is parsed locally.
+- `AI_MAX_OUTPUT_TOKENS` (1800) and a 25 s timeout bound one page; the provider URL is validated by
+  `core/url_safety.ensure_public_http_url` so a config value cannot turn this into an SSRF probe.
 
 ---
 
@@ -273,7 +276,7 @@ login screen renders them) and therefore rate-limited per client address.
 | Security headers | Per-path CSP (`default-src 'none'` except `/docs`, `/redoc`, `/openapi.json`), HSTS, `nosniff`, `DENY`; the frontend CSP lives in `frontend/next.config.js` |
 | Errors | 5xx never echo exception text; the traceback goes to the log via `logger.exception` and the client gets a generic Thai message |
 | Sentry | Opt-in via `SENTRY_DSN`; source maps upload only when `SENTRY_AUTH_TOKEN`/`ORG`/`PROJECT` are all set |
-| CI (`.github/workflows/ci.yml`) | backend: flake8, mypy, `alembic upgrade head` + `check` on throwaway SQLite, pytest with a 75% coverage gate, blocking `pip-audit` (+ weekly cron). frontend: ESLint, `tsc --noEmit`, Vitest, `next build`, Playwright smoke, axe on the auth pages, live register→login E2E |
+| CI (`.github/workflows/ci.yml`) | backend: flake8, mypy, `alembic upgrade head` + `check` on throwaway SQLite, pytest with a 75% coverage gate, blocking `pip-audit` (+ weekly cron). frontend: ESLint, `tsc --noEmit`, Vitest, `next build`, bundle budget, i18n ratchet, Playwright smoke, axe on the auth pages, axe on signed-in pages, live register→login E2E. `db-backup.yml` runs the scheduled dump separately |
 
 ---
 

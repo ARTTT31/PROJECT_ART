@@ -1,4 +1,9 @@
-"""Server-side AI provider resolution for vision/document helpers."""
+"""Server-side vision model resolution for the holiday PDF/image import.
+
+There is no chat endpoint: this exists so `planner.import_company_holidays` can
+send a scanned page to a deployment-wide model. Keys live only in the
+environment (``GEMINI_API_KEY`` / ``AI_API_KEY``); no account can supply one.
+"""
 
 from __future__ import annotations
 
@@ -10,9 +15,7 @@ from typing import Any, Dict, Optional
 import httpx
 
 from app.core.config import settings
-from app.core.secret_box import decrypt_secret
 from app.core.url_safety import UnsafeURLError, ensure_public_http_url
-from app.models.user import User
 
 logger = logging.getLogger(__name__)
 
@@ -123,37 +126,8 @@ class AIProvider:
     model: str = ""
 
 
-def _provider_from_user(user: User) -> Optional[AIProvider]:
-    """The account's own provider, or ``None`` when it has not configured one."""
-    name = (getattr(user, "ai_provider", None) or "").strip().lower()
-    key = decrypt_secret(getattr(user, "ai_api_key_enc", None))
-    if not name or not key:
-        return None
-    model = (getattr(user, "ai_model", None) or "").strip()
-    if name == "gemini":
-        return AIProvider(
-            "gemini", key, model=model or (settings.GEMINI_MODEL or DEFAULT_GEMINI_MODEL).strip()
-        )
-    if name == "openai":
-        base = (
-            getattr(user, "ai_base_url", None) or settings.AI_BASE_URL or DEFAULT_OPENAI_BASE_URL
-        ).strip().rstrip("/")
-        return AIProvider(
-            "openai",
-            key,
-            base_url=base,
-            model=model or (settings.AI_MODEL or DEFAULT_OPENAI_MODEL).strip(),
-        )
-    return None
-
-
-def resolve_ai_provider(user: Optional[User] = None) -> AIProvider:
-    """Pick the configured provider without ever inventing a key."""
-    if user is not None:
-        personal = _provider_from_user(user)
-        if personal is not None:
-            return personal
-
+def resolve_ai_provider() -> AIProvider:
+    """Pick the deployment's configured provider without inventing a key."""
     provider = (settings.AI_PROVIDER or "auto").strip().lower()
     gemini_key = (settings.GEMINI_API_KEY or "").strip()
     generic_key = (settings.AI_API_KEY or "").strip()

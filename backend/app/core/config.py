@@ -464,11 +464,12 @@ class Settings(BaseSettings):
     VAPID_PRIVATE_KEY: str = ""
     VAPID_SUBJECT: str = "mailto:admin@example.com"
 
-    # ── AI Copilot ──────────────────────────────────────────────────────────
-    # Which provider answers `/api/v1/ai/chat`:
+    # ── Vision model (holiday PDF/image import) ─────────────────────────────
+    # Deployment-wide provider used by `services/ai_provider.py` when a scanned
+    # PDF or a photo is imported on the planner page. There is no chat endpoint
+    # and no per-account key: one key belongs to the deployment.
     #   auto   — Gemini when GEMINI_API_KEY is set, else an OpenAI-compatible
-    #            endpoint when AI_API_KEY is set, else the built-in Thai intent
-    #            engine (always available, no key required).
+    #            endpoint when AI_API_KEY is set.
     #   gemini — Gemini only.
     #   openai — any OpenAI-compatible /chat/completions endpoint.
     AI_PROVIDER: Literal["auto", "gemini", "openai"] = "auto"
@@ -476,16 +477,8 @@ class Settings(BaseSettings):
     AI_API_KEY: str = ""
     AI_BASE_URL: str = "https://api.openai.com/v1"
     AI_MODEL: str = "gpt-4.1-mini"
-    # Messages one account may send to an external model per UTC day. 0 disables
-    # the budget (the per-IP limiter still applies). The built-in intent engine is
-    # free and never counted, so this only caps calls that spend credits.
-    AI_DAILY_MESSAGE_LIMIT: int = 50
     # Google Gemini (AI Studio key). Model ids retire on a schedule, so the id
-    # is configurable rather than hard-coded. The default must be an id a new
-    # key can actually reach: `gemini-3.8-flash` is the current stable Flash id
-    # (checked 2026-11-22), while the 2.5 family is deprecated and served only to
-    # projects that already used it. /ai/settings/detect overrides it with the
-    # real list for the pasted key.
+    # is configurable rather than hard-coded.
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.8-flash"
 

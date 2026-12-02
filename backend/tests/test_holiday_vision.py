@@ -70,7 +70,7 @@ async def test_image_import_returns_the_dates_the_model_read(
     monkeypatch.setattr(
         planner_module,
         "resolve_ai_provider",
-        lambda _user: AIProvider("gemini", "test-key", model="gemini-3.8-flash"),
+        lambda: AIProvider("gemini", "test-key", model="gemini-3.8-flash"),
     )
 
     async def fake_read(_data: bytes, _provider: AIProvider):
@@ -118,7 +118,7 @@ async def test_scanned_pdf_falls_back_to_embedded_images(client, db_session, mon
     monkeypatch.setattr(
         planner_module,
         "resolve_ai_provider",
-        lambda _user: AIProvider("gemini", "test-key", model="gemini-3.8-flash"),
+        lambda: AIProvider("gemini", "test-key", model="gemini-3.8-flash"),
     )
 
     async def fake_read(_data: bytes, _provider: AIProvider):

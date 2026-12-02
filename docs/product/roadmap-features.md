@@ -1,6 +1,6 @@
 # Roadmap & Feature Inventory
 
-**Last updated:** December 1, 2026
+**Last updated:** December 2, 2026
 
 > **Sources of truth.** This file inventories what exists and what is planned. It must not
 > restate or contradict the documents that own those decisions:
@@ -99,11 +99,23 @@
   `/openapi.json`), HSTS, `nosniff`/`DENY` headers, rate limiting keyed on a client address
   that only a trusted proxy may assert, API docs off unless opted in, startup refusal on a
   weak `SECRET_KEY`.
+- **Backup & erasure:** `backend/scripts/ops/dump_db.py` writes a nightly gzipped `pg_dump`
+  (`.github/workflows/db-backup.yml`, 14-day artifact) and prunes only its own files; Profile →
+  ความปลอดภัย → "ลบบัญชีของฉัน" lets an account erase itself with its password plus a typed
+  confirmation (`DELETE /api/v1/profile/me`, 30-day admin-restorable window).
+- **Camera playback:** recordings are written by the MediaMTX edge (10-minute fmp4 segments, 7-day
+  retention) and listed per day by `GET /api/v1/cameras/{id}/playback?date=YYYY-MM-DD`; the wall's
+  "ภาพย้อนหลัง" dialog plays them through the same HLS player.
 - **Operations:** Sentry (opt-in via `SENTRY_DSN`), `/health` (liveness + database status) and
-  `/health/ready` (503 when the database is down) plus an admin-only system health report,
+  `/health/ready` (503 when the database is down), `GET /api/v1/system/metrics` (admin-only counters
+  plus the last claimed slot of every scheduled job) plus an admin-only system health report,
   `X-Request-ID` on every response and on every log line, scheduled session cleanup, Alembic
   migrations as the only schema authority (`alembic check` runs in CI), GitHub Actions CI,
-  Dependabot updates.
+  Dependabot updates. `docker-compose.yml` runs PostgreSQL + Redis + both services locally, which is
+  the only way to exercise `SLOWAPI_STORAGE_URI` / `WS_BROADCAST_REDIS_URL`. A `429` carries
+  `Retry-After` and the UI shows one countdown toast. CI also gates the bundle budget
+  (`npm run check:bundle`) and untranslated Thai (`npm run check:i18n`), and runs the signed-in axe
+  sweep with a throwaway account instead of skipping it.
 
 ---
 
@@ -195,8 +207,9 @@ nonce, recorded as an accepted constraint above. Per-finding status lives in
 2. ✅ **Stale-write detection for profile JSON (High).** Notes, finance, reminders and watchlist are
    whole-document columns replaced on each save, so two devices overwrite each other. Add a
    `profile_version` compare-and-set and a `409` the UI reports instead of claiming success.
-3. ✅ **Per-account AI quota (Medium).** `/ai/chat` is limited only per IP (30/min); a deployment key
-   has no daily budget. Claim a per-user/day counter before an external model call.
+3. ✅ **Per-account AI quota (Medium).** `/ai/chat` was limited only per IP (30/min); a deployment key
+   had no daily budget. A per-user/day counter shipped and was then removed with the Copilot itself
+   on 2026-12-02 — there is no `/ai` endpoint left to quota (see `status.md` §4).
 4. ✅ **CSP without `'unsafe-inline'` scripts (Medium).** Pin the theme bootstrap by SHA-256 and drop
    the blanket `img-src http:`, keeping LAN camera origins behind an explicit env allow-list.
 5. ✅ **No shipped default admin credentials (Medium).** Delete `scripts/admin/check_password.py` and
@@ -215,7 +228,11 @@ account, data routes have skeletons and widgets have one shared empty/error/retr
 exists with the pill rule in `@layer base`, widgets mount as their card nears the viewport, and the
 save-status/undo pass closed the last two gaps. Per-finding status is in [`status.md`](../internal/status.md).
 
-### Phase 3: Smart AI Copilot & Auto Model Discovery (1–2 shipped 2026-11-22)
+### Phase 3: Smart AI Copilot & Auto Model Discovery (withdrawn 2026-12-02)
+
+> **Withdrawn.** The Copilot drawer, `/api/v1/ai/*`, the per-account key columns and the daily quota
+> were removed on 2026-12-02. What remains is the deployment-wide vision model used by the holiday
+> PDF/image import. The text below is the record of what was built before the withdrawal.
 
 Full plan documented in [`docs/superpowers/plans/2026-11-20-smart-ai-copilot-roadmap.md`](../superpowers/plans/2026-11-20-smart-ai-copilot-roadmap.md):
 1. **Unrestricted Q&A & General Prompting — Shipped (2026-11-22).** `build_system_prompt()` now declares two modes (general assistant / workspace grounding), so a recipe or coding question is answered from the model's own knowledge while workspace figures still come only from the context JSON.

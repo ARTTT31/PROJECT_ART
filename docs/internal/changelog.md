@@ -3248,3 +3248,97 @@ touched the same state machine in `camera/page.tsx`.
   cannot run the whole chain (an earlier migration alters a constraint, which SQLite needs batch
   mode for). Run `alembic upgrade head` against PostgreSQL before deploying. Neither the page nor
   the dialog was viewed in a browser.
+
+## Backup, erasure, playback and three guardrails the project was missing (December 2, 2026)
+
+A proposal list of ten gaps, all shipped in one pass. Two of them were already half-built
+(`DELETE /profile/me` had no UI, the signed-in axe sweep existed but always skipped itself), so the
+work was mostly wiring and one new capability.
+
+- **Nobody could restore the database.** Render's plan has no automatic backups and the repo had no
+  dump script, so one bad migration was unrecoverable. `backend/scripts/ops/dump_db.py` writes a
+  gzipped `pg_dump` (or a SQLite online-backup copy for local runs) named
+  `workspace-YYYYmmddTHHMMSSZ.sql.gz`, prunes only its own files past `--keep-days` (default 14),
+  and refuses to write an empty file. `.github/workflows/db-backup.yml` runs it nightly at 03:00 UTC
+  and keeps the artifact for 14 days; it warns instead of failing when `DATABASE_URL` is unset.
+- **A user could not delete their own account.** The API (`DELETE /api/v1/profile/me`, soft delete +
+  30-day retention + last-admin guard) shipped with the security pass but only an admin had a delete
+  control. `DangerZoneCard` in Profile → ความปลอดภัย asks for the password, requires the word
+  "ลบบัญชี" to be typed, and clears the client session before leaving for `/login`.
+- **A 429 did not say when to retry.** `app/core/rate_limit.py` now owns the handler: it keeps
+  SlowAPI's `error` field and headers, adds `Retry-After` (from the limit's own expiry) plus
+  `retry_after`/`code` in the body. `fetchWithAuth` announces a refusal once
+  (`lib/api/rateLimit.ts`), and `ToastProvider` turns it into one countdown toast instead of every
+  caller inventing a message.
+- **Three auth routes had no tests**, all of them token flows where a bug locks an owner out:
+  `verify-email`, `reset-password` and `login-success` now have route tests (happy path, a link
+  without a token, a used/expired token, mismatched passwords, and the `?next` redirect refusing a
+  protocol-relative URL).
+- **The signed-in axe sweep never ran.** It skips without `E2E_USER_*`, so `/dashboard`,
+  `/notifications`, `/profile` and `/camera` were never scanned. CI now registers a throwaway
+  account through the API (registration is open in that environment) and runs
+  `tests/a11y-authenticated.spec.ts` with those credentials.
+- **The shared-state paths had never been executed.** `SLOWAPI_STORAGE_URI` and
+  `WS_BROADCAST_REDIS_URL` are shipped code that a local SQLite run cannot reach. `docker-compose.yml`
+  brings up PostgreSQL + Redis + backend + frontend with `REQUIRE_SHARED_STATE=true`, so the refusal
+  that guards an in-memory limiter and the Redis fan-out can actually be exercised.
+- **There was no machine-readable metrics surface.** `GET /api/v1/system/metrics` (admin only)
+  reports accounts (total/active/locked), active sessions, active cameras, uptime and the last
+  claimed slot of every scheduled job — the one thing `/health` cannot answer: "did the digest run
+  yesterday". `app/services/metrics_service.py` reads the scheduler claims that
+  `scheduler_state.claim_slot` writes. Deliberately JSON, not Prometheus: six counters do not
+  justify a new scrape dependency.
+- **The wall could only be watched live.** `mediamtx/start.sh` now enables recording (`record: yes`,
+  fmp4, 10-minute segments, 168h retention) and MediaMTX's playback server, proxied under
+  `/_playback` (the segment list stays behind the control secret; the HLS manifests a `<video>` fetches
+  cannot carry an Authorization header). `GET /api/v1/cameras/{id}/playback?date=YYYY-MM-DD` lists
+  the day's segments with a manifest URL each, and `CameraPlaybackDialog` plays them with the same
+  `HlsPlayer` the live wall uses. An unreachable edge answers 502, never an empty list that reads as
+  "nothing was recorded".
+- **Untranslated Thai could only grow.** `frontend/scripts/check-i18n-ratchet.mjs` records Thai code
+  points per file in `scripts/i18n-baseline.json` and fails when a file grows past its record or a new
+  file arrives carrying Thai. Rerunning with `--write` lowers the baseline, so the migration only
+  ratchets down.
+- **The bundle had no ceiling.** `frontend/scripts/check-bundle-budget.mjs` walks the built
+  `static/chunks` (Next 16 App Router writes no `app-build-manifest.json`, so the manifest path is
+  not used) and pins total JS (3633 KB) and the largest single chunk (567 KB) in
+  `bundle-budget.json`, with 40 KB tolerance.
+- Also fixed by the existing guards: `REVOKE_CAMERA_SHARE` had no label in
+  `lib/audit/actionLabels.ts`, which the audit-label test caught once the suite ran.
+- Verified: backend `pytest -q` → **816 passed / 84.26%**, `flake8` + `mypy` clean (96 files);
+  frontend `npm run type-check`, `npx eslint .` clean, `npx vitest run` → **536 passed / 83 files**,
+  `npm run build` succeeds, `npm run check:bundle` and `npm run check:i18n` pass. `docker compose`
+  was not run (no Docker daemon here), the playback path was not exercised against a real MediaMTX
+  (the segment parser and the URL builder are unit-tested), the backup workflow has not produced an
+  artifact yet, and the signed-in axe sweep still needs CI's browser + backend to run.
+
+## AI Copilot Removed, Docs Re-Aligned, SQLite Migration Fixed (December 2, 2026)
+
+**The AI Copilot had already been withdrawn, but its storage and documentation had not.** There was no
+`api/v1/endpoints/ai.py` and `router.py` mounted no `/ai` prefix, so `/api/v1/ai/chat` and
+`/ai/settings` were plain 404s — while `architecture.md` still described them, `status.md` marked P3
+"Closed" against `ai_usage`, and the quota service/model outlived every caller.
+
+- **Removed:** `app/services/ai_quota.py`, `app/models/ai_usage.py`, the four `users.ai_*` columns
+  (`ai_provider`, `ai_api_key_enc`, `ai_base_url`, `ai_model`), `AI_DAILY_MESSAGE_LIMIT`, the
+  per-account branch of `services/ai_provider.resolve_ai_provider()`, and the three quota tests.
+  Migration `20261202_remove_ai_copilot` drops the table and columns; its `downgrade()` recreates
+  the empty structures so an older image still boots.
+- **Kept on purpose:** the holiday PDF/scanned-image import. It is a real feature that sends a page
+  to a deployment-wide vision model (`GEMINI_API_KEY` / `AI_API_KEY`); with no key it answers `422`.
+  No account can supply a key, and the provider URL still passes `url_ensure_public_http_url`.
+- **Docs corrected:** `architecture.md` §8 now describes only the vision import, §1 no longer claims
+  "there is no Docker" (docker-compose exists for local full-stack runs), the `/ai` prefix row is
+  gone, and the CI row lists the bundle/i18n/signed-in-axe steps. `status.md` P3 is "closed, then
+  removed", the stale "verify-email/reset-password/login-success have no tests" line now matches
+  the 2026-12-02 suite, and `roadmap-features.md` Phase 3 is marked withdrawn. `.env.example`,
+  `backend/.env.example` and `render.yaml` describe the key as the holiday-import model, not a chat.
+- **Fixed while verifying the chain:** `20261201_camera_share_origin` called
+  `op.create_foreign_key` directly, which SQLite rejects (`NotImplementedError: No support for ALTER
+  of constraints`) — the CI step `alembic upgrade head` on a throwaway SQLite database would have
+  failed on the next run. It now uses `batch_alter_table` for the column, FK and index, and the
+  downgrade matches.
+- **Verified:** backend `pytest -q` → **813 passed / 84.31%** (three quota tests removed),
+  `flake8` clean, `mypy` clean (94 files), and on a fresh SQLite file both `alembic upgrade head`
+  and `alembic check` pass ("No new upgrade operations detected"). The frontend was untouched apart
+  from two comments that named the removed Copilot, so its suite was not re-run.

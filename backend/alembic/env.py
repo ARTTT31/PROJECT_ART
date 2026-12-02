@@ -21,7 +21,7 @@ except RuntimeError as exc:
     sys.exit(1)
 
 from app.models.base import Base
-from app.models import ai_usage, audit_log, session, user, user_camera, weather_cache  # Import all models
+from app.models import audit_log, session, user, user_camera, weather_cache  # Import all models
 
 # this is the Alembic Config object
 config = context.config

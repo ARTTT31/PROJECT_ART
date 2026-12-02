@@ -1,10 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Optimistic concurrency for the JSON-blob profile writes, the notification
-read/dismissed state that now lives with the account, and the daily AI budget.
+"""Optimistic concurrency for the JSON-blob profile writes and the notification
+read/dismissed state that now lives with the account.
 
 Every case here exists because the previous behaviour lost data silently: two
-devices replaced each other's notes, the badge never cleared across devices, and
-one account could spend a deployment key's credits without limit.
+devices replaced each other's notes and the badge never cleared across devices.
 """
 
 from sqlalchemy import select
@@ -121,37 +120,3 @@ class TestNotificationState:
 
         state = (await client.get("/api/v1/profile/notification-state")).json()
         assert state["read"] == ["n1"]
-
-
-class TestAiDailyQuota:
-    async def test_budget_stops_the_third_message(self, db_session, make_user):
-        from app.services.ai_quota import claim_daily_request
-
-        user = await make_user()
-        results = [
-            await claim_daily_request(db_session, user.id, 2) for _ in range(3)
-        ]
-
-        assert [allowed for allowed, _ in results] == [True, True, False]
-        assert results[-1][1] == 2
-
-    async def test_accounts_have_separate_budgets(self, db_session, make_user):
-        from app.services.ai_quota import claim_daily_request
-
-        first = await make_user(email="a@example.com")
-        second = await make_user(email="b@example.com")
-
-        assert (await claim_daily_request(db_session, first.id, 1))[0] is True
-        assert (await claim_daily_request(db_session, first.id, 1))[0] is False
-        # The second account's budget is untouched by the first one's usage.
-        assert (await claim_daily_request(db_session, second.id, 1))[0] is True
-
-    async def test_zero_limit_is_unlimited(self, db_session, make_user):
-        from app.services.ai_quota import claim_daily_request
-
-        user = await make_user()
-        allowed = []
-        for _ in range(3):
-            allowed.append((await claim_daily_request(db_session, user.id, 0))[0])
-
-        assert allowed == [True, True, True]

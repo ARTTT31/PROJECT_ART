@@ -57,7 +57,7 @@ function readNotesCache(): QuickNote[] | null {
 function writeNotesCache(notes: QuickNote[]) {
   notesCache = { userId: offlineScope(), notes };
   writeCached<NotesResponse>(NOTES_OFFLINE_KEY, { notes });
-  // The daily digest and the AI Copilot count these notes; they must not keep
+  // The daily digest counts these notes; they must not keep
   // showing a stale count after a tick, a clear or a delete.
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(QUICK_NOTES_UPDATED_EVENT));

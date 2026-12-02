@@ -119,7 +119,7 @@ async def _import_from_images(
     images: list[bytes], user: User, filename: str | None
 ) -> HolidayImportResponse:
     """Read photo(s) or scanned PDF pages with a vision-capable model."""
-    provider = resolve_ai_provider(user)
+    provider = resolve_ai_provider()
     if provider.name == "none":
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

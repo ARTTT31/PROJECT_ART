@@ -1,7 +1,15 @@
 # Workspace — Current Status
 
-**Verified:** December 1, 2026 · `main` · Windows dev machine, Python 3.14.6 local, Node 26 ·
-holiday-calendar fallback, photo import for the holiday announcement, CSP allow-list entry
+**Verified:** December 2, 2026 · `main` · Windows dev machine, Python 3.14.6 local, Node 26 ·
+scheduled database dump, self-service account deletion, `Retry-After` on 429, camera playback,
+docker-compose (Postgres + Redis), `/system/metrics`, i18n and bundle guardrails, and the
+removal of the retired AI Copilot (storage, config and docs)
+
+This pass measured **813 passed / 84.31%** backend and **536 passed / 83 files** frontend on this
+tree. Both totals are lower than the 828 / 538 recorded on 2026-12-01, which no longer reproduce
+here after the holiday and date-picker work that landed in between; the numbers below are what
+this machine actually ran, and the suite gained 27 net tests in this pass (30 added, 3 removed with
+the retired AI Copilot quota on 2026-12-02).
 
 The 2026-12-01 pass re-ran both suites after the holiday widget moved to the bundled public
 calendar, the holiday PDF import learned to name which failure it hit, and the CSP allow-list
@@ -49,14 +57,16 @@ is still from the 2026-11-22 pass.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **828 passed / 85.31%** (2026-12-01 run) |
+| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **813 passed / 84.31%** (2026-12-02 run, after the AI removal) |
 | Backend lint | `./venv/Scripts/python.exe -m flake8 app` | clean |
-| Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 92 source files |
+| Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 94 source files |
 | Migrations | `alembic upgrade head` + `alembic check` on a throwaway SQLite file | full chain applies, **no drift** |
-| Frontend tests | `cd frontend && npx vitest run` | **538 passed**, 81 files (2026-12-01) |
+| Frontend tests | `cd frontend && npx vitest run` | **536 passed**, 83 files (2026-12-02) |
+| Bundle budget | `cd frontend && npm run check:bundle` | total 3633 KB, largest chunk 567 KB (within `bundle-budget.json`) |
+| i18n ratchet | `cd frontend && npm run check:i18n` | no file grew past `scripts/i18n-baseline.json` |
 | Frontend types | `npx tsc --noEmit` | clean |
 | Frontend lint | `npx eslint .` | clean (0 errors, 0 warnings) |
-| Frontend build | `npm run build` | succeeds (2026-11-29) |
+| Frontend build | `npm run build` | succeeds (2026-12-02) |
 | Dependency audit | `pip-audit -r backend/requirements.lock` + `pip-audit -r backend/requirements-dev.lock` + `npm audit --omit=dev` | no known vulnerabilities on either side |
 | Docs links | `python scripts/check_docs_links.py` | 7 files, links and fences OK (also a CI step) |
 
@@ -88,7 +98,7 @@ no longer exists.
 |---|---|---|---|
 | P1 | Auth/admin paths read `request.client.host` (the Render proxy), so the `(email, IP)` login backoff collapses to per-email — anyone can lock a known account out — and audit rows, session rows and "new device" mails record the proxy IP | High | **Closed** — all auth, user, profile, system and planner paths read `get_real_client_ip(request)` behind trusted proxies |
 | P2 | Notes, finance, reminders, watchlist, menu and layout are whole-document JSON columns replaced on every write; concurrent devices silently lose rows. Finance is the only one with tombstones | High | **Closed** — `users.profile_version` bumps on every blob write. Frontend widgets (`QuickNotesWidget`, `FinanceWidget`) send `base_version` and handle 409 + `X-Profile-Version` optimistic concurrency conflicts. Finance left the blob on 2026-11-27 (`finance_entries` / `finance_settings` / `finance_deleted_entries`, `FinanceService`); quick notes, planner reminders and the watchlist left it on 2026-11-29 (`user_quick_notes` / `user_reminders` / `user_watchlist`, `PersonalItemsService`). Menu, layout, quick links and notification state are still whole-document columns |
-| P3 | `/ai/chat` is limited per IP only (30/min); a deployment key has no per-account daily budget | Medium | **Closed** — `ai_usage` table + `AI_DAILY_MESSAGE_LIMIT` (default 50/day/account, 0 = off); only paid calls are counted, the built-in intent engine is free |
+| P3 | `/ai/chat` is limited per IP only (30/min); a deployment key has no per-account daily budget | Medium | **Closed, then removed** — the quota shipped (`ai_usage` + `AI_DAILY_MESSAGE_LIMIT`) and became dead code when the Copilot was withdrawn on 2026-12-02; table, model, service, config key and the four `users.ai_*` columns are gone (migration `20261202_remove_ai_copilot`). The only model call left is the deployment-wide holiday vision import |
 | P4 | Frontend CSP keeps `script-src 'unsafe-inline'` (inline theme bootstrap and Next's RSC payload scripts) and a blanket `img-src http:` | Medium | **Closed (img-src) / accepted (script-src, camera fetch)** — the blanket `http:` fallback is gone, so `img-src` is `https:` plus exactly the `NEXT_PUBLIC_CAMERA_IMG_ORIGINS` allow-list. `connect-src`/`media-src` now allow `https:` (2026-11-29): a camera URL is account data typed into `/profile`, so an exact build-time allow-list blocked every self-hosted camera (manifest refused, dead tile). Scripts remain `'self'`-only, which is what keeps the wider fetch surface from becoming an exfiltration path. `script-src 'unsafe-inline'` remains and is recorded as an accepted constraint in §4: Next writes the RSC payload as inline scripts on every server-rendered page, so replacing it needs a middleware nonce plus a deploy-verified pass over Google GSI and the service worker |
 | P5 | `backend/scripts/admin/*` ship default admin credentials (`admin@art.com` / `Admin@123`) | Medium | **Closed** — `check_password.py` deleted; the create scripts prompt (no defaults) or demand `ADMIN_EMAIL`/`ADMIN_PASSWORD`, and never echo the password |
 | P6 | Rate limit, login backoff and the WebSocket registry are process-local unless Redis is configured; nothing stops a multi-instance deploy from running silently wrong | Medium | **Closed** — `REQUIRE_SHARED_STATE=true` turns the startup `[SCALING]` notice into a `RuntimeError` when the process is still process-local |
@@ -129,10 +139,11 @@ These are decisions, not defects — recorded so they are not re-litigated as bu
 | Single instance by default | Rate limiting and the WebSocket registry are process-local; Redis paths exist (`SLOWAPI_STORAGE_URI`, `WS_BROADCAST_REDIS_URL`) and startup logs a `[SCALING]` notice. |
 | Third-party market data has no SLA | Yahoo Finance / Frankfurter / Thai Gold / Bangchak / Open-Meteo may throttle; widgets show the last known value or an empty block instead of failing the page. |
 | Partial i18n | A `th`/`en` catalogue exists in `lib/i18n/messages.ts` and drives part of the tree (last counted 34 of 83 component files). Finishing it is a per-screen migration, not a switch. |
-| Partial frontend coverage | 538 unit tests across 81 files. Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin`, `audit`, and since the later 2026-11-29 pass `dashboard`, `profile`, `camera` and `notifications`; `verify-email`, `reset-password` and `login-success` have none. |
+| Partial frontend coverage | 536 unit tests across 83 files. Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin`, `audit`, `dashboard`, `profile`, `camera`, `notifications`, and since 2026-12-02 `verify-email`, `reset-password` and `login-success`. As the table above records, the 2026-12-01 total of 538/81 no longer reproduces on this tree. |
 | Whole-document JSON blobs | Menu, dashboard layout, quick links and notification state are still whole-document columns; conflict detection is `profile_version`. Quick notes, finance, reminders and the watchlist are real tables now. The legacy JSON columns stay for one release as each migration's rollback target. |
 | One colour token layer | Components must not use Tailwind palette utilities (`bg-emerald-50`, `text-slate-500`, `dark:`) — those bind to the palette and to `prefers-color-scheme`, not to `data-theme`. Every surface, ink, accent and status colour comes from the semantic tokens in `globals.css` (`--surface*`, `--ink*`, `--danger*`, `--warning*`, `--success*`, `--info*`, `--accent*`), which both themes and the twelve accents override in one place. The ramp re-tone that used to mask this was removed on 2026-11-21. |
 | No password-reset email in CI | Password recovery is shipped, but delivery depends on `EMAIL_BACKEND` being configured on Render — unverified from a local checkout. |
+| No AI chat / per-account model key | Removed 2026-12-02 together with `/api/v1/ai/*`, `ai_usage` and `users.ai_*`. The planner's holiday import still calls a deployment-wide vision model (`GEMINI_API_KEY` / `AI_API_KEY`); with no key it answers `422` rather than guessing. |
 | Inline scripts in the frontend CSP (`script-src 'unsafe-inline'`) | Next writes the RSC payload as inline `<script>` tags on every server-rendered page, and the static theme bootstrap is inline too. Removing `'unsafe-inline'` needs a per-request nonce issued in middleware, which also has to keep Google GSI and the Serwist service worker working; that is a separate, deploy-verified change. Every other CSP directive is pinned. |
 
 ## 5. Deployed-only checks that remain open
