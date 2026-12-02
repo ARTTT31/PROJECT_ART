@@ -289,7 +289,7 @@ export default function Sidebar({
                           rel={item.external ? 'noopener noreferrer' : undefined}
                           className={`group flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 rounded-apple-md px-3 py-2 text-[14px] font-semibold transition-all duration-150 active:scale-[0.95] ${
                             isActive
-                              ? 'bg-[var(--accent)] text-white'
+                              ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
                               : 'text-[var(--ink)] hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]'
                           }`}
                           onClick={() => !item.external && onClose()}
@@ -297,7 +297,7 @@ export default function Sidebar({
                           <span
                             className={`flex h-7 w-7 items-center justify-center rounded-apple-md transition-colors ${
                               isActive
-                                ? 'bg-[var(--glass-20)] text-white'
+                                ? 'text-[var(--accent-text)]'
                                 : 'text-[var(--ink-muted)] group-hover:text-[var(--ink)]'
                             }`}
                           >

@@ -707,7 +707,7 @@ export default function FinanceWidget({
           <button
             type="submit"
             aria-label={tr('เพิ่มรายการ', 'Add entry')}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white transition-all hover:bg-[var(--accent-hover)] active:scale-95 disabled:opacity-40"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] transition-all hover:bg-[var(--accent-soft-hover)] active:scale-95 disabled:opacity-40"
             disabled={!amount.trim()}
           >
             <Plus size={16} aria-hidden="true" />

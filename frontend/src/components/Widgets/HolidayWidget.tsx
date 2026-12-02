@@ -209,8 +209,10 @@ export default function HolidayWidget({
       {nextHoliday && (
         <div className="mt-3 rounded-apple-widget border border-[var(--accent-border)] bg-[var(--accent-soft-weak)] p-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-apple-md bg-[var(--accent)] leading-none text-white">
-              <span className="text-[10px] font-semibold uppercase tracking-wide opacity-85">
+            {/* The date block used to be a solid accent square, which repeated a
+                full block of colour for every holiday in the list. */}
+            <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-apple-md bg-[var(--surface)] leading-none text-[var(--accent-text)] ring-1 ring-[var(--accent-border)]">
+              <span className="text-[10px] font-semibold uppercase tracking-wide">
                 {formatMonthShort(nextHoliday.dateObj, preferences)}
               </span>
               <span className="mt-1 text-[17px] font-bold tabular-nums">{nextHoliday.day}</span>

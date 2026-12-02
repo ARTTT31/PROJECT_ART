@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { Download, Share, PlusSquare, X, Smartphone, Check } from 'lucide-react';
+import { Download, Share, PlusSquare, X, Smartphone } from 'lucide-react';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { useBranding } from '@/context/BrandingContext';
 import { brandingVersion } from '@/lib/branding/serverBranding';
@@ -13,6 +13,88 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/Dialog';
+
+/**
+ * The iOS guide is shown from the floating banner and from the header button.
+ * Both used to carry their own copy of this dialog; one component keeps the
+ * copy in a single place.
+ */
+function IosInstallGuide({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm rounded-apple-lg">
+        <DialogHeader>
+          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)]">
+            <Smartphone size={24} aria-hidden="true" />
+          </div>
+          <DialogTitle className="text-center text-[16px] font-bold text-[var(--ink)]">
+            วิธีติดตั้งบน iPhone / iPad
+          </DialogTitle>
+          <DialogDescription className="text-center text-[12px] text-[var(--ink-muted)]">
+            ติดตั้งแอปลงบนหน้าจอโฮมของคุณใน 3 ขั้นตอนง่าย ๆ
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="my-2 space-y-3 rounded-apple-widget bg-[var(--surface-subtle)] p-3.5 border border-[var(--hairline)]">
+          {/* Step 1 */}
+          <div className="flex items-start gap-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[11px] font-bold text-[var(--accent-text)]">
+              1
+            </span>
+            <p className="text-[12px] text-[var(--ink-secondary)] leading-relaxed">
+              แตะปุ่มแชร์{' '}
+              <span className="inline-flex items-center gap-1 rounded-apple-sm bg-[var(--surface)] px-1.5 py-0.5 font-semibold text-[var(--ink)] ring-1 ring-[var(--hairline)]">
+                <Share size={12} className="text-[var(--info-ink)]" aria-hidden="true" /> แชร์ (Share)
+              </span>{' '}
+              ที่แถบเมนูด้านล่างของ Safari
+            </p>
+          </div>
+
+          {/* Step 2 */}
+          <div className="flex items-start gap-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[11px] font-bold text-[var(--accent-text)]">
+              2
+            </span>
+            <p className="text-[12px] text-[var(--ink-secondary)] leading-relaxed">
+              เลื่อนลงมาแล้วเลือก{' '}
+              <span className="inline-flex items-center gap-1 rounded-apple-sm bg-[var(--surface)] px-1.5 py-0.5 font-semibold text-[var(--ink)] ring-1 ring-[var(--hairline)]">
+                <PlusSquare size={12} className="text-[var(--info-ink)]" aria-hidden="true" />{' '}
+                เพิ่มไปยังหน้าจอโฮม
+              </span>
+            </p>
+          </div>
+
+          {/* Step 3 */}
+          <div className="flex items-start gap-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[11px] font-bold text-[var(--accent-text)]">
+              3
+            </span>
+            <p className="text-[12px] text-[var(--ink-secondary)] leading-relaxed">
+              แตะคำว่า <span className="font-bold text-[var(--ink)]">&ldquo;เพิ่ม&rdquo; (Add)</span>{' '}
+              ที่มุมขวาบนของหน้าจอ
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-3 flex justify-end">
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="w-full rounded-apple-md bg-[var(--accent-soft)] py-2 text-[13px] font-bold text-[var(--accent-text)] transition-all hover:bg-[var(--accent-soft-hover)] active:scale-[0.98]"
+          >
+            เข้าใจแล้ว
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export function PwaInstallPrompt() {
   const { isInstallable, isIOS, promptInstall, dismiss } = usePwaInstall();
@@ -46,7 +128,10 @@ export function PwaInstallPrompt() {
         // phone, where a flat 1rem sits on top of the system gesture bar.
         className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-3 z-40 mx-auto max-w-md transform transition-all duration-300 animate-in fade-in slide-in-from-bottom-5"
       >
-        <div className="flex items-center justify-between gap-3 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]/95 p-3.5 shadow-lg backdrop-blur-md">
+        {/* A flat hairline card, not a shadowed one: the design system keeps
+            drop shadows off surfaces, and the blur behind the hairlines is
+            enough to separate it from the page. */}
+        <div className="flex items-center justify-between gap-3 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]/95 p-3.5 backdrop-blur-md">
           <div className="flex items-center gap-3 min-w-0">
             <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-apple-md bg-[var(--surface-grouped)] ring-1 ring-[var(--hairline)]">
               <Image
@@ -69,10 +154,12 @@ export function PwaInstallPrompt() {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {/* Tinted rather than solid: the banner floats over the dashboard,
+                and a solid accent button there competed with the page. */}
             <button
               type="button"
               onClick={handleInstallClick}
-              className="inline-flex items-center gap-1.5 rounded-apple-md bg-[var(--accent)] px-3 py-1.5 text-[12px] font-bold text-white shadow-2xs transition-all duration-150 hover:bg-[var(--accent-hover)] active:scale-[0.95]"
+              className="inline-flex items-center gap-1.5 rounded-apple-md bg-[var(--accent-soft)] px-3 py-1.5 text-[12px] font-bold text-[var(--accent-text)] transition-all duration-150 hover:bg-[var(--accent-soft-hover)] active:scale-[0.95]"
             >
               <Download size={13} aria-hidden="true" />
               <span>ติดตั้ง</span>
@@ -89,73 +176,7 @@ export function PwaInstallPrompt() {
         </div>
       </aside>
 
-      {/* ── iOS Step-by-Step Installation Modal ───────────────────────── */}
-      <Dialog open={showIosGuide} onOpenChange={setShowIosGuide}>
-        <DialogContent className="max-w-sm rounded-apple-lg">
-          <DialogHeader>
-            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)]">
-              <Smartphone size={24} aria-hidden="true" />
-            </div>
-            <DialogTitle className="text-center text-[16px] font-bold text-[var(--ink)]">
-              วิธีติดตั้งบน iPhone / iPad
-            </DialogTitle>
-            <DialogDescription className="text-center text-[12px] text-[var(--ink-muted)]">
-              ติดตั้งแอปลงบนหน้าจอโฮมของคุณใน 3 ขั้นตอนง่าย ๆ
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="my-2 space-y-3 rounded-apple-widget bg-[var(--surface-subtle)] p-3.5 border border-[var(--hairline)]">
-            {/* Step 1 */}
-            <div className="flex items-start gap-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[11px] font-bold text-white">
-                1
-              </span>
-              <p className="text-[12px] text-[var(--ink-secondary)] leading-relaxed">
-                แตะปุ่มแชร์{' '}
-                <span className="inline-flex items-center gap-1 rounded-apple-sm bg-[var(--surface)] px-1.5 py-0.5 font-semibold text-[var(--ink)] ring-1 ring-[var(--hairline)]">
-                  <Share size={12} className="text-[var(--info-ink)]" aria-hidden="true" /> แชร์ (Share)
-                </span>{' '}
-                ที่แถบเมนูด้านล่างของ Safari
-              </p>
-            </div>
-
-            {/* Step 2 */}
-            <div className="flex items-start gap-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[11px] font-bold text-white">
-                2
-              </span>
-              <p className="text-[12px] text-[var(--ink-secondary)] leading-relaxed">
-                เลื่อนลงมาแล้วเลือก{' '}
-                <span className="inline-flex items-center gap-1 rounded-apple-sm bg-[var(--surface)] px-1.5 py-0.5 font-semibold text-[var(--ink)] ring-1 ring-[var(--hairline)]">
-                  <PlusSquare size={12} className="text-[var(--info-ink)]" aria-hidden="true" />{' '}
-                  เพิ่มไปยังหน้าจอโฮม
-                </span>
-              </p>
-            </div>
-
-            {/* Step 3 */}
-            <div className="flex items-start gap-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[11px] font-bold text-white">
-                3
-              </span>
-              <p className="text-[12px] text-[var(--ink-secondary)] leading-relaxed">
-                แตะคำว่า <span className="font-bold text-[var(--ink)]">&ldquo;เพิ่ม&rdquo; (Add)</span>{' '}
-                ที่มุมขวาบนของหน้าจอ
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-3 flex justify-end">
-            <button
-              type="button"
-              onClick={() => setShowIosGuide(false)}
-              className="w-full rounded-apple-md bg-[var(--accent)] py-2 text-[13px] font-bold text-white shadow-2xs transition-all hover:bg-[var(--accent-hover)] active:scale-[0.98]"
-            >
-              เข้าใจแล้ว
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <IosInstallGuide open={showIosGuide} onOpenChange={setShowIosGuide} />
     </>
   );
 }
@@ -189,70 +210,7 @@ export function PwaHeaderButton() {
         <span className="hidden xs:inline">ติดตั้งแอป</span>
       </button>
 
-      {/* iOS Step-by-Step Installation Modal */}
-      <Dialog open={showIosGuide} onOpenChange={setShowIosGuide}>
-        <DialogContent className="max-w-sm rounded-apple-lg">
-          <DialogHeader>
-            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)]">
-              <Smartphone size={24} aria-hidden="true" />
-            </div>
-            <DialogTitle className="text-center text-[16px] font-bold text-[var(--ink)]">
-              วิธีติดตั้งบน iPhone / iPad
-            </DialogTitle>
-            <DialogDescription className="text-center text-[12px] text-[var(--ink-muted)]">
-              ติดตั้งแอปลงบนหน้าจอโฮมของคุณใน 3 ขั้นตอนง่าย ๆ
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="my-2 space-y-3 rounded-apple-widget bg-[var(--surface-subtle)] p-3.5 border border-[var(--hairline)]">
-            <div className="flex items-start gap-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[11px] font-bold text-white">
-                1
-              </span>
-              <p className="text-[12px] text-[var(--ink-secondary)] leading-relaxed">
-                แตะปุ่มแชร์{' '}
-                <span className="inline-flex items-center gap-1 rounded-apple-sm bg-[var(--surface)] px-1.5 py-0.5 font-semibold text-[var(--ink)] ring-1 ring-[var(--hairline)]">
-                  <Share size={12} className="text-[var(--info-ink)]" aria-hidden="true" /> แชร์ (Share)
-                </span>{' '}
-                ที่แถบเมนูด้านล่างของ Safari
-              </p>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[11px] font-bold text-white">
-                2
-              </span>
-              <p className="text-[12px] text-[var(--ink-secondary)] leading-relaxed">
-                เลื่อนลงมาแล้วเลือก{' '}
-                <span className="inline-flex items-center gap-1 rounded-apple-sm bg-[var(--surface)] px-1.5 py-0.5 font-semibold text-[var(--ink)] ring-1 ring-[var(--hairline)]">
-                  <PlusSquare size={12} className="text-[var(--info-ink)]" aria-hidden="true" />{' '}
-                  เพิ่มไปยังหน้าจอโฮม
-                </span>
-              </p>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[11px] font-bold text-white">
-                3
-              </span>
-              <p className="text-[12px] text-[var(--ink-secondary)] leading-relaxed">
-                แตะคำว่า <span className="font-bold text-[var(--ink)]">&ldquo;เพิ่ม&rdquo; (Add)</span>{' '}
-                ที่มุมขวาบนของหน้าจอ
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-3 flex justify-end">
-            <button
-              type="button"
-              onClick={() => setShowIosGuide(false)}
-              className="w-full rounded-apple-md bg-[var(--accent)] py-2 text-[13px] font-bold text-white shadow-2xs transition-all hover:bg-[var(--accent-hover)] active:scale-[0.98]"
-            >
-              เข้าใจแล้ว
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <IosInstallGuide open={showIosGuide} onOpenChange={setShowIosGuide} />
     </>
   );
 }

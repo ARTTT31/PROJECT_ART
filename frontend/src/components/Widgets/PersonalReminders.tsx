@@ -245,7 +245,7 @@ export default function PersonalReminders() {
               type="button"
               onClick={() => void add()}
               disabled={!title.trim() || saving}
-              className="ml-auto inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-3 py-1 text-[11px] font-bold text-white disabled:opacity-50"
+              className="ml-auto inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[11px] font-bold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-soft-hover)] disabled:opacity-50"
             >
               <Check size={12} aria-hidden="true" /> บันทึก
             </button>

@@ -206,6 +206,7 @@
   --accent-text: var(--accent);
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
   --accent-soft-weak: color-mix(in srgb, var(--accent) 6%, transparent);
+  --accent-soft-hover: color-mix(in srgb, var(--accent) 18%, transparent);
   --accent-ring: color-mix(in srgb, var(--accent) 24%, transparent);
   --accent-border: color-mix(in srgb, var(--accent) 45%, transparent);
 }
@@ -311,6 +312,7 @@
   --accent-text: color-mix(in srgb, var(--accent) 55%, white);
   --accent-soft: color-mix(in srgb, var(--accent) 26%, transparent);
   --accent-soft-weak: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-soft-hover: color-mix(in srgb, var(--accent) 34%, transparent);
   --accent-ring: color-mix(in srgb, var(--accent) 38%, transparent);
   --accent-border: color-mix(in srgb, var(--accent) 62%, transparent);
 

@@ -151,15 +151,16 @@ function buildOilPriceNotification(changes: PriceChange[]): Notification | null 
 
 /** Tailwind dot color per fuel type */
 // Dot colours follow the Apple HIG semantic tints (MASTER.md): green #34c759,
-// red #ff3b30, orange #ff9500, and Apple blue for diesel — arbitrary raw
-// Tailwind shades used to disagree with the rest of the dashboard.
+// red #ff3b30, orange #ff9500, and the indigo info tint for diesel. These are
+// data colours, so diesel must not borrow --accent: that token means "this is
+// the action or the selected thing" everywhere else in the app.
 const fuelDotColor: Record<string, string> = {
   benzene_95: 'bg-[var(--danger)]',
   gasohol_95: 'bg-[var(--warning)]',
   gasohol_91: 'bg-[var(--warning)]',
   gasohol_e20: 'bg-[var(--success)]',
   gasohol_e85: 'bg-[var(--success)]',
-  diesel: 'bg-[var(--accent)]',
+  diesel: 'bg-[var(--info-ink)]',
 };
 const defaultDotColor = 'bg-[var(--ink-faint)]';
 

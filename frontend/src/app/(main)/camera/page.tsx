@@ -1413,7 +1413,7 @@ export default function CameraPage() {
                   <button
                     type="button"
                     onClick={openAddDialog}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[12px] font-semibold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95]"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--accent-text)] ring-1 ring-[var(--accent-border)] transition-all duration-150 hover:bg-[var(--accent-soft)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95]"
                     aria-label={tr('เพิ่มกล้องใหม่', 'Add a camera')}
                   >
                     <Plus size={13} aria-hidden="true" />

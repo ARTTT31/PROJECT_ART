@@ -179,7 +179,7 @@ export default function UserTable({
                             onClick={() => onApprove(p)}
                             disabled={pendingBusyId === p.id}
                             aria-label={`อนุมัติคำขอของ ${displayLabel(p)}`}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[12px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--accent-text)] ring-1 ring-inset ring-[var(--accent-soft)] transition-all hover:bg-[var(--accent-soft-hover)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             {pendingBusyId === p.id ? (
                               <Loader2 size={12} className="animate-spin" />
@@ -266,7 +266,7 @@ export default function UserTable({
                                   onClick={() => onApprove(u)}
                                   disabled={pendingBusyId === u.id}
                                   aria-label={`อนุมัติคำขอของ ${displayLabel(u)}`}
-                                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[12px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--accent-text)] ring-1 ring-inset ring-[var(--accent-soft)] transition-all hover:bg-[var(--accent-soft-hover)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                   {pendingBusyId === u.id ? (
                                     <Loader2 size={12} className="animate-spin" />

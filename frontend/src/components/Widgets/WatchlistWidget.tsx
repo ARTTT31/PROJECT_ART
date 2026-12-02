@@ -274,7 +274,7 @@ export default function WatchlistWidget({
           type="submit"
           disabled={!draft.trim()}
           aria-label="เพิ่มสัญลักษณ์"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white transition-all hover:bg-[var(--accent-hover)] active:scale-95 disabled:opacity-40"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] transition-all hover:bg-[var(--accent-soft-hover)] active:scale-95 disabled:opacity-40"
         >
           <Plus size={16} aria-hidden="true" />
         </button>

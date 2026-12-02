@@ -3445,3 +3445,37 @@ are drawn on.
 the OS preference only, so picking dark inside a light OS left a light bar over a dark page. The
 offline page's meta is neutral too. An already-installed PWA keeps its old colour until the manifest
 is re-read.
+
+## Accent Is a Tint on Tables, Not a Paint Bucket (December 2, 2026)
+
+Sweeping every `var(--accent)` in `frontend/src` showed the problem was never the count (256
+uses) but the *solids*: a selected sidebar row, a 64px profile avatar, per-holiday date squares,
+inline add buttons inside four widgets and the admin approve pill were all full `--accent`
+blocks, so a 375px column of widgets stacked several saturated rectangles. `--accent` now
+marks one thing per surface — the page's primary action — and everything smaller is tinted:
+
+- **Selected navigation** (`Layout/Sidebar.tsx`) — the 48px drawer row is `--accent-soft` with
+  `--accent-text` and an accent icon, the iOS tinted-selection pattern, instead of a solid bar
+  with white text.
+- **Profile avatar** (`Profile/ProfileHero.tsx`) — tinted accent with accent initials.
+- **Widget inline actions** (`QuickNotesWidget`, `FinanceWidget`, `WatchlistWidget`,
+  `PersonalReminders`) — the 36px add/save circles and the reminders pill are tinted; the form
+  field's accent focus ring still marks where you are.
+- **Holiday date block** (`HolidayWidget`) — a `--surface` tile with an accent border and accent
+  numerals, so a list of holidays no longer repeats a blue square each.
+- **Admin approve** (`Admin/UserTable.tsx`) — tinted accent beside the existing tinted danger
+  pill, so a pending row reads as one pair rather than blue-plus-red.
+- **Camera toolbar** (`app/(main)/camera/page.tsx`) — "เพิ่มกล้อง" became a neutral chip with an
+  accent label and border, matching the refresh chip beside it; the dialog's save button stays
+  solid.
+- **PWA banner** (`PWA/PwaInstallPrompt.tsx`) — the floating card dropped `shadow-lg` for a
+  hairline (the design system keeps shadows off surfaces), its install button and the iOS
+  guide's 1-2-3 steps are tinted, and the guide that was written twice in the file is now one
+  `IosInstallGuide` component rendered by the banner and the header button.
+- **Data colours** — the finance summary bar (`FinanceSummaryDialog`) and the diesel dot in
+  `OilPriceWidget` use `--info-ink`, because those are data, not actions.
+
+`--accent-soft-hover` (12% → 18% light, 26% → 34% dark) is now declared in `globals.css`: it was
+already referenced by `WidgetState` but never defined, so its hover resolved to nothing. Tinted
+buttons hover to it. Verified in the browser at 375px that the tinted avatar computes to
+`color(srgb 0 0.4 0.8 / 0.26)` with accent initials, and that the token resolves in both themes.

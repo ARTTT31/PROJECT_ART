@@ -325,7 +325,7 @@ export default function FinanceSummaryDialog({
                     </div>
                     <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-chip)]">
                       <div
-                        className="h-full rounded-full bg-[var(--accent)]"
+                        className="h-full rounded-full bg-[var(--info-ink)]"
                         style={{ width: `${Math.max(2, (row.total / categoryPeak) * 100)}%` }}
                       />
                     </div>
