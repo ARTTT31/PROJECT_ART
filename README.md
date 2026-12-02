@@ -151,6 +151,21 @@ npm run dev
 
 The frontend will be available at [http://localhost:3000](http://localhost:3000).
 
+### Docker (optional, full stack)
+
+`docker-compose.yml` starts Postgres 16, Redis 7, the backend and the frontend together. It is a
+local convenience only: production still runs the frontend on Vercel and the backend on Render.
+
+```bash
+docker compose up --build
+```
+
+- Frontend: [http://localhost:3000](http://localhost:3000) · API: [http://localhost:8080](http://localhost:8080)
+- The compose file sets `REQUIRE_SHARED_STATE=true` and points rate limiting and the WebSocket bus at
+  the bundled Redis, so the multi-instance configuration is what you are testing locally.
+- Every value the services need has a development default in the compose file; override them in a
+  local `.env` if you want different credentials. Do not reuse those defaults anywhere public.
+
 ## Environment Variables
 
 For security and proper environment isolation, environment variables are not stored directly in this document. Use the example files:

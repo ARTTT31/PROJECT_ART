@@ -32,6 +32,7 @@ import { QuickLinkDialog, type QuickLinkFormValues } from '@/components/Profile/
 import SecurityCard from '@/components/Profile/SecurityCard';
 import TrustedDevicesCard from '@/components/Profile/TrustedDevicesCard';
 import { MyDevicesCard } from '@/components/Profile/MyDevicesCard';
+import DangerZoneCard from '@/components/Profile/DangerZoneCard';
 import ProfileHero from '@/components/Profile/ProfileHero';
 import PreferencesPanels, {
   type PreferenceSection,
@@ -565,6 +566,7 @@ export default function ProfilePage() {
               <SecurityCard />
               <TrustedDevicesCard />
               <MyDevicesCard />
+              <DangerZoneCard />
             </div>
           </motion.div>
         )}

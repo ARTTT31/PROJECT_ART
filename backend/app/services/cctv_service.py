@@ -8,7 +8,8 @@ import hashlib
 import logging
 import re
 from dataclasses import dataclass
-from urllib.parse import quote, unquote, urlsplit, urlunsplit
+from datetime import datetime, timedelta
+from urllib.parse import quote, unquote, urlencode, urlsplit, urlunsplit
 
 import httpx
 
@@ -332,6 +333,82 @@ async def sync_mediamtx_path(stream_key: str, rtsp_url: str) -> bool:
                 res.text[:200],
             )
         return False
+
+
+def build_playback_hls_url(stream_key: str, start: str, end: str) -> str:
+    """HLS manifest for a recorded window, served by MediaMTX's playback server.
+
+    The edge proxies playback under ``/_playback`` (see mediamtx/start.sh), so the
+    browser requests the same origin it already trusts for live video.
+    """
+    base = settings.CCTV_MEDIAMTX_URL.strip().rstrip("/")
+    if not base:
+        return ""
+    query = urlencode({"start": start, "end": end})
+    return f"{base}/_playback/{stream_key}/index.m3u8?{query}"
+
+
+async def list_playback_segments(
+    stream_key: str, start: str, end: str
+) -> list[dict[str, object]] | None:
+    """Recorded segments for ``stream_key`` between two RFC 3339 timestamps.
+
+    MediaMTX's playback server answers ``/list`` with ``{"segments": [{start,
+    duration}]}``. ``None`` means the request failed (unreachable, refused, or a
+    body we cannot read) — the caller reports "recording unavailable" instead of
+    an empty list, which would read as "nothing was recorded".
+    """
+    base = settings.CCTV_MEDIAMTX_URL.strip().rstrip("/")
+    if not base:
+        return None
+    query = urlencode({"path": stream_key, "start": start, "end": end})
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        res = await _control_call(client, "GET", f"{base}/_playback/list?{query}")
+    if res is None or not res.is_success:
+        logger.warning(
+            "MediaMTX playback list failed for %s: %s",
+            stream_key,
+            res.status_code if res is not None else "no response",
+        )
+        return None
+    try:
+        payload = res.json()
+    except ValueError:
+        logger.warning("MediaMTX playback list for %s was not JSON", stream_key)
+        return None
+
+    raw = payload.get("segments") if isinstance(payload, dict) else payload
+    if not isinstance(raw, list):
+        return None
+
+    segments: list[dict[str, object]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        segment_start = str(item.get("start") or "")
+        try:
+            duration = float(item.get("duration") or 0)
+        except (TypeError, ValueError):
+            continue
+        if not segment_start or duration <= 0:
+            continue
+        segments.append(
+            {
+                "start": segment_start,
+                "duration": duration,
+                "hls_url": build_playback_hls_url(stream_key, segment_start, _add_seconds(segment_start, duration)),
+            }
+        )
+    return segments
+
+
+def _add_seconds(timestamp: str, seconds: float) -> str:
+    """``timestamp + seconds`` as RFC 3339; the input is returned if unparseable."""
+    try:
+        parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+    except ValueError:
+        return timestamp
+    return (parsed + timedelta(seconds=seconds)).isoformat()
 
 
 async def delete_mediamtx_path(stream_key: str) -> bool:

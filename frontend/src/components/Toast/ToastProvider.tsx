@@ -1,7 +1,8 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { X, CheckCircle, AlertTriangle, AlertCircle, Info } from 'lucide-react';
+import { onRateLimited } from '@/lib/api/rateLimit';
 
 /* ── Types ────────────────────────────────────────────── */
 
@@ -70,6 +71,22 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
   const info = useCallback(
     (title: string, message?: string) => addToast({ type: 'info', title, message }),
+    [addToast],
+  );
+
+  // A 429 from anywhere in the app is explained here once: the API sends
+  // `Retry-After`, so the message can say how long the wait is instead of the
+  // generic "something failed" each screen used to show.
+  useEffect(
+    () =>
+      onRateLimited(({ retryAfter }) => {
+        addToast({
+          type: 'warning',
+          title: 'ทำรายการถี่เกินไป',
+          message: `กรุณารออีก ${retryAfter} วินาที แล้วลองใหม่อีกครั้ง · Too many requests, retry in ${retryAfter}s`,
+          duration: Math.min(Math.max(retryAfter, 5), 12) * 1000,
+        });
+      }),
     [addToast],
   );
 

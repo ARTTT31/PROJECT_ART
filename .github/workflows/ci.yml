@@ -225,6 +225,17 @@ jobs:
       - name: Verify PWA worker was generated
         run: test -s public/sw.js
 
+      # The build proves it compiles, not that it stayed small. Every route's
+      # first-load JS is compared with bundle-budget.json; an unrecorded route or
+      # a route past its ceiling fails here instead of shipping silently.
+      - name: Check the bundle budget
+        run: npm run check:bundle
+
+      # Prepares the i18n migration: Thai copy may move into tr() but must not
+      # grow outside it, so a new screen cannot quietly hardcode more of it.
+      - name: Check untranslated copy did not grow
+        run: npm run check:i18n
+
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
@@ -282,3 +293,23 @@ jobs:
           API_INTERNAL_URL: "http://127.0.0.1:8080"
           NEXT_PUBLIC_USE_SAME_ORIGIN_API: "true"
         run: npx playwright test tests/e2e-live-backend.spec.ts
+
+      # The signed-in axe sweep skipped itself on every run because no test
+      # account existed here, so /dashboard, /profile, /camera and
+      # /notifications were never scanned. Registration is open in this E2E
+      # environment, so the account is created through the API the UI uses.
+      - name: Seed the accessibility account
+        run: |
+          curl -fsS -X POST http://127.0.0.1:8080/api/v1/auth/register \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"a11y-scan@example.com","password":"A11yScanPass123!","name":"A11y Scan"}' \
+            || echo 'account already exists, continuing'
+
+      - name: Run the signed-in accessibility audit
+        env:
+          E2E_USER_EMAIL: "a11y-scan@example.com"
+          E2E_USER_PASSWORD: "A11yScanPass123!"
+          LIVE_BACKEND_URL: "http://127.0.0.1:8080"
+          API_INTERNAL_URL: "http://127.0.0.1:8080"
+          NEXT_PUBLIC_USE_SAME_ORIGIN_API: "true"
+        run: npx playwright test tests/a11y-authenticated.spec.ts

@@ -13,6 +13,7 @@ from typing import List, Union
 
 from slowapi import Limiter
 from fastapi import Request
+from fastapi.responses import JSONResponse, Response
 
 from app.core.config import settings
 
@@ -178,6 +179,61 @@ limiter.key_function = get_real_client_ip  # type: ignore[attr-defined]
 # built once here instead of in each endpoint module that decorates a route.
 AUTH_RATE_LIMIT = f"{settings.RATE_LIMIT_AUTH_PER_MINUTE}/minute"
 
+_RATE_LIMITED_MESSAGE = "Rate limit exceeded"
+
+
+def retry_after_seconds(exc: Exception, fallback: int = 60) -> int:
+    """How long the caller should wait, in whole seconds.
+
+    SlowAPI's ``RateLimitExceeded`` carries the limits object, which knows the
+    window it enforces (``10/minute`` -> 60). A caller that is told *when* to
+    retry stops hammering; a bare 429 does not say that, so the client either
+    gives up or retries immediately and stays blocked.
+    """
+    for candidate in (
+        lambda: exc.limit.limit.get_expiry(),  # type: ignore[attr-defined]
+        lambda: exc.detail,  # type: ignore[attr-defined]
+    ):
+        try:
+            value = int(candidate() or 0)
+        except (AttributeError, TypeError, ValueError):
+            continue
+        if value > 0:
+            return value
+    return fallback
+
+
+def rate_limit_exceeded_handler(request: Request, exc: Exception) -> Response:
+    """Answer ``429`` with ``Retry-After`` and a readable message.
+
+    Mirrors SlowAPI's own handler (same ``error`` field and rate-limit headers)
+    and adds the one thing it omits: the wait. The frontend reads it to show a
+    countdown instead of a generic failure.
+    """
+    seconds = retry_after_seconds(exc)
+    detail = getattr(exc, "detail", None) or _RATE_LIMITED_MESSAGE
+    response = JSONResponse(
+        {
+            "error": f"{_RATE_LIMITED_MESSAGE}: {detail}",
+            "detail": f"คำขอถี่เกินไป กรุณาลองใหม่ในอีก {seconds} วินาที",
+            "code": "rate_limited",
+            "retry_after": seconds,
+        },
+        status_code=429,
+        headers={"Retry-After": str(seconds)},
+    )
+    # SlowAPI attaches the per-route limit headers through the limiter itself;
+    # keep that when the request went through the limiter.
+    rate_limit = getattr(request.state, "view_rate_limit", None)
+    injected = getattr(request.app.state, "limiter", None)
+    if rate_limit is not None and injected is not None:
+        try:
+            return injected._inject_headers(response, rate_limit)  # type: ignore[no-any-return]
+        except Exception:  # pragma: no cover - defensive
+            logger.debug("could not inject rate-limit headers", exc_info=True)
+    return response
+
+
 __all__ = [
     "limiter",
     "get_real_client_ip",
@@ -185,4 +241,6 @@ __all__ = [
     "trusted_networks",
     "Limiter",
     "AUTH_RATE_LIMIT",
+    "rate_limit_exceeded_handler",
+    "retry_after_seconds",
 ]

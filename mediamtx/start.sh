@@ -43,9 +43,11 @@ logDestinations: [stdout]
 
 api: $API_ENABLED
 apiAddress: 127.0.0.1:9997
+# Playback (recorded video) is served on loopback and proxied under /_playback.
 metrics: no
 pprof: no
-playback: no
+playback: yes
+playbackAddress: 127.0.0.1:9996
 
 # Ingest happens by pulling the camera, so nothing has to reach RTSP from the
 # internet; the listener stays on loopback.
@@ -77,6 +79,15 @@ paths:
     sourceOnDemand: yes
     sourceOnDemandCloseAfter: 30s
     rtspTransport: tcp
+    # Recording is what makes the wall replayable. Segments are 10 minutes and
+    # older ones are deleted after 7 days so a single camera cannot fill the
+    # disk. sourceOnDemand means nothing is recorded while nobody watches,
+    # which is the affordable default on a small instance.
+    record: yes
+    recordPath: /recordings/%path/%Y-%m-%d_%H-%M-%S-%f
+    recordFormat: fmp4
+    recordSegmentDuration: 10m
+    recordDeleteAfter: 168h
 EOF
 else
   cat >> "$CONFIG" <<EOF
@@ -98,6 +109,20 @@ if [ -n "$CONTROL_SECRET" ]; then
     respond @unauthorized 403
     reverse_proxy 127.0.0.1:9997
   }
+  # The segment list is an API call (the backend sends the control secret); the
+  # HLS manifests and segments are what a <video> element fetches, and it cannot
+  # attach an Authorization header, so only /list stays gated.
+  handle_path /_playback/* {
+    @list path /list*
+    handle @list {
+      @unauthorized not header Authorization "Bearer $CONTROL_SECRET"
+      respond @unauthorized 403
+      reverse_proxy 127.0.0.1:9996
+    }
+    handle {
+      reverse_proxy 127.0.0.1:9996
+    }
+  }
   handle {
     reverse_proxy 127.0.0.1:8888
   }
@@ -112,6 +137,9 @@ else
 
 :$PORT {
   handle /_control/* {
+    respond 403
+  }
+  handle /_playback/* {
     respond 403
   }
   handle {

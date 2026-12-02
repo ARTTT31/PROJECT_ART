@@ -4,6 +4,7 @@
  */
 
 import { parseJsonWithSchema, type ResponseModelParsed } from './schemas';
+import { announceRateLimit, retryAfterSeconds } from './rateLimit';
 import { getApiBaseUrl } from './apiBase';
 import type { z } from 'zod';
 
@@ -374,6 +375,12 @@ export async function fetchWithAuth(path: string, options: RequestInit = {}): Pr
           response = await requestWithTimeout(`${API_URL}${path}`, fetchOptions, callerSignal);
         }
       }
+    }
+
+    // One refusal, one explanation: the toast layer listens for this and reads
+    // `Retry-After`, so a caller does not have to know the header exists.
+    if (response.status === 429) {
+      announceRateLimit(path, retryAfterSeconds(response));
     }
 
     return response;

@@ -53,6 +53,7 @@ export const ACTION_LABELS: Record<string, AuditActionLabel> = {
   SHARE_CAMERA: { th: 'ส่งคำขอแชร์กล้อง', en: 'Camera share offered' },
   ACCEPT_CAMERA_SHARE: { th: 'รับกล้องที่ถูกแชร์', en: 'Camera share accepted' },
   DECLINE_CAMERA_SHARE: { th: 'ปฏิเสธคำขอแชร์กล้อง', en: 'Camera share declined' },
+  REVOKE_CAMERA_SHARE: { th: 'ยกเลิกการแชร์กล้อง', en: 'Camera share revoked' },
   UPDATE_EXTERNAL_NOTIFICATIONS: {
     th: 'แก้ไขช่องทางแจ้งเตือนภายนอก',
     en: 'External notification channels updated',

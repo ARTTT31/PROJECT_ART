@@ -50,6 +50,7 @@ from app.models.user import User
 from app.schemas.system import BrandingResponse, BrandingUpdate
 from app.services.audit_service import AuditService
 from app.services.bandwidth_service import bandwidth_usage
+from app.services.metrics_service import collect_metrics, process_uptime
 from app.services.registration_policy import get_effective_registration_mode
 
 router = APIRouter()
@@ -177,6 +178,21 @@ async def get_bandwidth_usage(_current_admin=Depends(get_current_admin_user)):
     page hides it instead of drawing an empty meter.
     """
     return {"data": await bandwidth_usage()}
+
+
+@router.get("/metrics", response_model=dict)
+async def get_system_metrics(
+    _current_admin=Depends(get_current_admin_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Admin-only counters plus the last run of every scheduled job.
+
+    ``/health`` answers "is the process alive" and ``/health/ready`` answers "can
+    it serve"; neither says whether the digest actually ran yesterday. The
+    scheduler claims live in ``system_settings``, so this is where an operator
+    sees a job that stopped waking up.
+    """
+    return {"data": await collect_metrics(db, process_uptime(START_TIME))}
 
 
 @router.get("/pages", response_model=PageAccessResponse)

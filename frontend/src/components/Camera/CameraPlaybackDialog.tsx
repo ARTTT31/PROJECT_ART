@@ -1,0 +1,215 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Film, Loader2, Play, TriangleAlert } from 'lucide-react';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/Dialog';
+import HlsPlayer from '@/components/Camera/HlsPlayer';
+import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
+import { apiMessage } from '@/lib/api/apiMessage';
+import { useI18n } from '@/lib/i18n/I18nProvider';
+
+interface PlaybackSegment {
+  start: string;
+  duration: number;
+  hls_url: string;
+}
+
+interface CameraPlaybackDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** `user_cameras.id`; without it there is nothing to ask the edge about. */
+  cameraId?: number;
+  cameraName: string;
+}
+
+/** `YYYY-MM-DD` for today plus `offset` days, in the browser's own timezone. */
+function dayStamp(offset: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 10);
+}
+
+function formatTime(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return parsed.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+}
+
+/**
+ * Recorded video for one camera and one day.
+ *
+ * Only the segment list is fetched: the picture itself is an HLS manifest on
+ * the same edge that serves live video, so the browser plays it with the player
+ * that already handles cold starts and renditions.
+ */
+export default function CameraPlaybackDialog({
+  open,
+  onOpenChange,
+  cameraId,
+  cameraName,
+}: CameraPlaybackDialogProps) {
+  const { tr } = useI18n();
+  const [dayOffset, setDayOffset] = useState(0);
+  const [segments, setSegments] = useState<PlaybackSegment[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [playing, setPlaying] = useState<PlaybackSegment | null>(null);
+
+  const day = dayStamp(dayOffset);
+
+  useEffect(() => {
+    if (!open || !cameraId) return;
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    setSegments([]);
+    setPlaying(null);
+
+    void (async () => {
+      try {
+        const response = await fetchWithAuth(
+          `/api/v1/cameras/${cameraId}/playback?date=${encodeURIComponent(day)}`,
+        );
+        const body = await response.json().catch(() => null);
+        if (cancelled) return;
+        if (!response.ok) {
+          setError(apiMessage(body, tr('อ่านภาพย้อนหลังไม่สำเร็จ', 'Could not load recordings')));
+          return;
+        }
+        const list = body?.data?.segments;
+        if (Array.isArray(list)) setSegments(list as PlaybackSegment[]);
+      } catch {
+        if (!cancelled) {
+          setError(
+            tr('เชื่อมต่อเซิร์ฟเวอร์กล้องไม่ได้', 'Could not reach the camera server'),
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, cameraId, day, tr]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[520px]">
+        <DialogHeader>
+          <DialogTitle>{tr('ภาพย้อนหลัง', 'Recorded video')}</DialogTitle>
+          <DialogDescription>
+            {tr(
+              'เล่นภาพที่บันทึกไว้ของ “{name}” — เก็บไว้ 7 วันล่าสุด',
+              'Replay recordings from “{name}” — the last 7 days are kept',
+              { name: cameraName },
+            )}
+          </DialogDescription>
+        </DialogHeader>
+
+        <DialogBody className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setDayOffset((value) => value - 1)}
+              disabled={dayOffset <= -6}
+              aria-label={tr('วันก่อนหน้า', 'Previous day')}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-grouped)] text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink)] disabled:opacity-40"
+            >
+              <ChevronLeft size={16} aria-hidden="true" />
+            </button>
+            <span className="text-[13px] font-semibold text-[var(--ink)]">
+              {new Date(`${day}T00:00:00`).toLocaleDateString('th-TH', {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+              })}
+            </span>
+            <button
+              type="button"
+              onClick={() => setDayOffset((value) => Math.min(0, value + 1))}
+              disabled={dayOffset >= 0}
+              aria-label={tr('วันถัดไป', 'Next day')}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-grouped)] text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink)] disabled:opacity-40"
+            >
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          </div>
+
+          {playing ? (
+            <div className="overflow-hidden rounded-apple-widget bg-black">
+              <div className="aspect-video w-full">
+                <HlsPlayer
+                  src={playing.hls_url}
+                  enabled
+                  refreshKey={0}
+                  label={tr('ภาพย้อนหลัง', 'Recorded video')}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2 px-3 py-2">
+                <span className="text-[12px] text-white/80">
+                  {formatTime(playing.start)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPlaying(null)}
+                  className="rounded-full px-3 py-1 text-[12px] font-semibold text-white/90 hover:bg-white/10"
+                >
+                  {tr('กลับไปที่รายการ', 'Back to list')}
+                </button>
+              </div>
+            </div>
+          ) : loading ? (
+            <div className="flex items-center justify-center gap-2 py-8 text-[12px] text-[var(--ink-muted)]">
+              <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+              {tr('กำลังอ่านรายการ…', 'Loading recordings…')}
+            </div>
+          ) : error ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-apple-widget bg-[var(--danger-soft)] px-3 py-2.5 text-[12px] leading-relaxed text-[var(--danger-ink)]"
+            >
+              <TriangleAlert size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+              {error}
+            </div>
+          ) : segments.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 py-8 text-center text-[12px] text-[var(--ink-muted)]">
+              <Film size={20} aria-hidden="true" />
+              {tr(
+                'วันนี้ยังไม่มีภาพที่บันทึกไว้',
+                'Nothing was recorded on this day',
+              )}
+            </div>
+          ) : (
+            <ul className="max-h-64 divide-y divide-[var(--hairline)] overflow-y-auto rounded-apple-widget border border-[var(--hairline)]">
+              {segments.map((segment) => (
+                <li key={segment.start}>
+                  <button
+                    type="button"
+                    onClick={() => setPlaying(segment)}
+                    className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-[var(--surface-grouped)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
+                  >
+                    <span className="text-[13px] font-medium text-[var(--ink)]">
+                      {formatTime(segment.start)} · {Math.round(segment.duration / 60)}{' '}
+                      {tr('นาที', 'min')}
+                    </span>
+                    <Play size={14} className="shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
+  );
+}

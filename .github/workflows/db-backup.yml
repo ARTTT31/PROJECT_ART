@@ -1,0 +1,53 @@
+name: Database backup
+
+# The hosted plan has no automatic database backups. This job takes one dump a
+# day and keeps it as a workflow artifact for two weeks, so a bad migration or a
+# deleted row is a restore from yesterday rather than a permanent loss.
+#
+# Required repository secret: DATABASE_URL (the production PostgreSQL URL). The
+# job skips itself, loudly, when the secret is missing instead of failing every
+# night and training everyone to ignore the red X.
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Report a missing DATABASE_URL
+        if: ${{ secrets.DATABASE_URL == '' }}
+        run: |
+          echo "::warning::DATABASE_URL is not set. Add it under Settings → Secrets → Actions to enable daily dumps."
+          exit 0
+
+      - name: Set up Python
+        if: ${{ secrets.DATABASE_URL != '' }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Confirm the PostgreSQL client is available
+        if: ${{ secrets.DATABASE_URL != '' }}
+        run: pg_dump --version
+
+      - name: Dump the database
+        if: ${{ secrets.DATABASE_URL != '' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_DIR: backups
+          BACKUP_KEEP_DAYS: "14"
+        run: python backend/scripts/ops/dump_db.py
+
+      - name: Keep the dump for 14 days
+        if: ${{ secrets.DATABASE_URL != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: workspace-db-${{ github.run_id }}
+          path: backups/workspace-*.sql.gz
+          retention-days: 14
+          if-no-files-found: error

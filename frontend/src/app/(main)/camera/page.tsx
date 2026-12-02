@@ -22,6 +22,7 @@ import {
   AlertTriangle,
   Loader2,
   Share2,
+  History,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -33,6 +34,7 @@ import CameraPicker, { type CameraPickerItem } from '@/components/Camera/CameraP
 import CameraShareDialog, {
   type CameraShareRecipient,
 } from '@/components/Camera/CameraShareDialog';
+import CameraPlaybackDialog from '@/components/Camera/CameraPlaybackDialog';
 import BandwidthCard from '@/components/Camera/BandwidthCard';
 import { isSingleRenditionWall } from '@/utils/cameraQuality';
 import { configuredCctvStreams } from '@/config/cctvStreams';
@@ -259,6 +261,8 @@ export default function CameraPage() {
   // Accounts that already hold a copy of the camera open in the share dialog.
   const [shareRecipients, setShareRecipients] = useState<CameraShareRecipient[]>([]);
   const [revokingShareId, setRevokingShareId] = useState<number | null>(null);
+  // Which camera's recordings the dialog is open for (null = closed).
+  const [playbackCamera, setPlaybackCamera] = useState<CameraStreamConfig | null>(null);
 
   // Camera shares offered to this account. They stay out of `streams` until the
   // recipient accepts, so an unwanted camera never reaches the wall.
@@ -1368,6 +1372,23 @@ export default function CameraPage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    onClick={() => setPlaybackCamera(activeCamera ?? null)}
+                    disabled={!activeCamera?.managedId}
+                    title={
+                      activeCamera?.managedId
+                        ? tr('ดูภาพที่บันทึกไว้ ย้อนหลัง 7 วัน', 'Replay the last 7 days of recordings')
+                        : tr(
+                            'กล้องที่บันทึกไว้บนเซิร์ฟเวอร์เท่านั้นที่มีภาพย้อนหลัง',
+                            'Only cameras saved on the server have recordings',
+                          )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <History size={12} aria-hidden="true" />
+                    {tr('ภาพย้อนหลัง', 'Playback')}
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleRefresh}
                     disabled={refreshing}
                     className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] disabled:opacity-50"
@@ -1938,6 +1959,15 @@ export default function CameraPage() {
           }}
           onCancel={closeShareDialog}
           onSubmit={handleShareCamera}
+        />
+
+        <CameraPlaybackDialog
+          open={Boolean(playbackCamera)}
+          onOpenChange={(next) => {
+            if (!next) setPlaybackCamera(null);
+          }}
+          cameraId={playbackCamera?.managedId}
+          cameraName={playbackCamera?.name ?? ''}
         />
       </div>
     </PageAccessGuard>

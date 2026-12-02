@@ -14,7 +14,6 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 
@@ -22,7 +21,7 @@ from app.core.config import settings
 from app.core.database import SessionLocal, engine
 from app.core.middleware import CSPMiddleware, CSRFMiddleware
 from app.core.observability import RequestIDMiddleware, configure_logging
-from app.core.rate_limit import limiter
+from app.core.rate_limit import limiter, rate_limit_exceeded_handler
 from app.api.v1.router import api_router
 from app.api.v1.endpoints.websockets import manager as ws_manager
 from app.models import base  # Import all models
@@ -337,7 +336,9 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore
+# Registered with our own handler so a 429 also carries `Retry-After` (and
+# `retry_after`) — see app/core/rate_limit.py.
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)  # type: ignore
 
 
 # Middleware registration order is REVERSED by Starlette: the LAST middleware

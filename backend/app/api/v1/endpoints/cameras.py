@@ -2,9 +2,10 @@
 
 import logging
 import secrets
+from datetime import datetime, time as dt_time, timedelta, timezone
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,6 +32,7 @@ from app.services.cctv_service import (
     build_hls_url,
     build_rtsp_url,
     delete_mediamtx_path,
+    list_playback_segments,
     mask_rtsp_host,
     mediamtx_configured,
     probe_rtsp_stream,
@@ -725,3 +727,66 @@ async def delete_camera(
             camera_id,
         )
     return {"message": "ลบกล้องเรียบร้อย"}
+
+
+@router.get("/{camera_id}/playback", response_model=dict)
+@limiter.limit("60/minute")
+async def list_camera_playback(
+    camera_id: int,
+    request: Request,
+    current_user: CameraUserDep,
+    db: DbDep,
+    raw_day: str = Query(..., alias="date", description="วันที่ต้องการดู (YYYY-MM-DD)"),
+):
+    """Recorded segments for one day, so the wall can be replayed, not only watched.
+
+    Recording is the MediaMTX edge's job (``record: yes`` in mediamtx/start.sh);
+    this endpoint only asks its playback server what exists and hands the browser
+    a manifest URL per segment. Nothing is stored here, so a workspace whose edge
+    has recording off answers ``400`` with the reason instead of an empty list
+    that reads as "nothing was recorded".
+    """
+    _ = request
+    result = await db.execute(
+        select(UserCamera).where(
+            UserCamera.id == camera_id,
+            UserCamera.user_id == current_user.id,
+            UserCamera.status == "active",
+        )
+    )
+    camera = result.scalar_one_or_none()
+    if camera is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบกล้องนี้")
+
+    if not mediamtx_configured():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="เซิร์ฟเวอร์กล้องยังไม่ได้ตั้งค่า จึงยังไม่มีภาพย้อนหลัง",
+        )
+
+    try:
+        day = datetime.strptime(raw_day, "%Y-%m-%d").date()
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="รูปแบบวันที่ต้องเป็น YYYY-MM-DD",
+        ) from exc
+
+    day_start = datetime.combine(day, dt_time.min, tzinfo=timezone.utc)
+    day_end = day_start + timedelta(days=1)
+    segments = await list_playback_segments(
+        camera.stream_key, day_start.isoformat(), day_end.isoformat()
+    )
+    if segments is None:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="อ่านรายการภาพย้อนหลังจากเซิร์ฟเวอร์กล้องไม่สำเร็จ",
+        )
+
+    return {
+        "data": {
+            "camera_id": camera.id,
+            "date": day.isoformat(),
+            "segments": segments,
+        }
+    }

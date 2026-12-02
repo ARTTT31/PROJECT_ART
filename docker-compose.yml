@@ -1,0 +1,75 @@
+# Local parity with the deployment.
+#
+# `python -m uvicorn` on SQLite cannot exercise the paths that only exist with
+# shared state: Redis rate-limit buckets (SLOWAPI_STORAGE_URI) and the
+# cross-instance WebSocket fan-out (WS_BROADCAST_REDIS_URL). Those are shipped
+# code that nothing ran, so a bug in them could only surface in production.
+#
+#   docker compose up --build
+#   open http://localhost:3000   (API on http://localhost:8080)
+#
+# The secrets here are local-only throwaways; production reads its own env.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: workspace
+      POSTGRES_PASSWORD: workspace
+      POSTGRES_DB: workspace
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U workspace -d workspace"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://workspace:workspace@db:5432/workspace
+      SECRET_KEY: local-compose-secret-key-please-change-me
+      DEBUG: "true"
+      COOKIE_SECURE: "false"
+      REGISTRATION_MODE: open
+      EMAIL_BACKEND: console
+      # The two shared-state paths this stack exists to exercise.
+      SLOWAPI_STORAGE_URI: redis://redis:6379/0
+      WS_BROADCAST_REDIS_URL: redis://redis:6379/1
+      REQUIRE_SHARED_STATE: "true"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Migrations stay the only schema authority, so the container applies them
+    # before it serves a request.
+    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8080"]
+
+  frontend:
+    build: ./frontend
+    environment:
+      API_INTERNAL_URL: http://backend:8080
+      NEXT_PUBLIC_USE_SAME_ORIGIN_API: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  db-data:
