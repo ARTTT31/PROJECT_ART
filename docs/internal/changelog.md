@@ -3377,3 +3377,30 @@ sideways now fit.
 - **Verified:** `npx tsc --noEmit` clean, `npm run build` succeeds, `npx vitest run` → **536 passed /
   83 files**, `npx eslint` clean on every changed file. The pages were not opened in a browser, so
   the visual result of the accent grid and the phone layouts is unverified.
+
+## 375px Pass: Dashboard, Audit, Notifications and Dialogs (December 2, 2026)
+
+Checked in a real browser at 375×812 against a local backend (dev server + SQLite), on the pages the
+previous pass did not touch. No page scrolled horizontally: `document.scrollWidth` equalled the
+viewport on `/dashboard`, `/audit` and `/notifications`, and the audit rows already stack into cards.
+
+- **Dashboard view filter broke its labels.** `ทั้งหมด / ประจำวัน / การทำงาน / การเงิน & ตลาด` needed
+  ~330px of label inside 284px of card, so each chip wrapped mid-word ("ประจำ / วัน") and the row grew
+  two lines. It is now a 2×2 grid below `sm` (every label whole, every chip one line at 30px) and the
+  original single pill row from `sm` up.
+- **The camera dialog clipped its own buttons.** `DialogContent` carried `max-h-[90vh]
+  overflow-y-auto` around a `DialogBody` that already scrolled itself, so the content outgrew the box
+  and *Cancel* / *Add camera* sat below its edge (measured: the footer at 836px inside a dialog that
+  ended at 771px). The dialog is a flex column now, the body owns the scroll (`min-h-0 flex-1`) and
+  both buttons sit inside the 780px box at 375px.
+- **The camera stream-type picker truncated every option.** Four segments per 343px dialog cut the
+  labels to "กล้อง …" and "HLS (…", which named nothing; they read `RTSP / HLS / ภาพนิ่ง / MJPEG` now
+  and the URL field below explains the format.
+- **Audit pagination** buttons were 30px tall; they are 34px with more horizontal padding.
+- Checked and left alone: the widget-manager dialog (343×780, inner scroll, no clipped fields),
+  notification cards, the widget grid (cards stay inside the column; the compact S/M/L control is
+  deliberately small and documented as an opt-out), and the `500` on the quick-notes widget — that
+  one is the local SQLite file missing `user_quick_notes`, not the code.
+- **Verified:** `npx tsc --noEmit` clean, `npx eslint` clean on the three touched pages,
+  `npx vitest run` → **536 passed / 83 files**. The screenshots of each page at 375px are in
+  `mobile-audit/`.

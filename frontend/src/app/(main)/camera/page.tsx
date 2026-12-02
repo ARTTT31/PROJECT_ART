@@ -1564,7 +1564,11 @@ export default function CameraPage() {
 
         {/* ── Add / Edit Camera Dialog ─────────────────────────────────── */}
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[540px]">
+          {/* A column, not a second scroller: the old `overflow-y-auto` here
+              wrapped a body that already scrolled itself, so on a 375px phone
+              the height ran past the dialog and the Cancel/Add buttons sat
+              below its edge. */}
+          <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-[540px]">
             <DialogHeader>
               <DialogTitle>
                 {editingCameraId
@@ -1579,8 +1583,12 @@ export default function CameraPage() {
               </DialogDescription>
             </DialogHeader>
 
-            <form onSubmit={handleSaveCamera} autoComplete="off">
-              <DialogBody className="space-y-3">
+            <form
+              onSubmit={handleSaveCamera}
+              autoComplete="off"
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              <DialogBody className="min-h-0 flex-1 space-y-3">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label
@@ -1633,9 +1641,12 @@ export default function CameraPage() {
                     }}
                     options={[
                       ...(!editingCameraId
-                        ? [{ value: 'rtsp' as const, label: tr('กล้อง RTSP', 'RTSP') }]
+                        // Short labels on purpose: four segments in a 343px
+                        // dialog truncated to "กล้อง …" and "HLS (…", which
+                        // named nothing. The field below explains the URL.
+                        ? [{ value: 'rtsp' as const, label: 'RTSP' }]
                         : []),
-                      { value: 'hls' as const, label: 'HLS (.m3u8)' },
+                      { value: 'hls' as const, label: 'HLS' },
                       { value: 'snapshot' as const, label: tr('ภาพนิ่ง', 'Snapshot') },
                       { value: 'mjpeg' as const, label: 'MJPEG' },
                     ]}
@@ -1711,7 +1722,7 @@ export default function CameraPage() {
                               htmlFor="camera-port"
                               className="block text-xs font-semibold text-[var(--ink)]"
                             >
-                              {tr('Port (พอร์ตภายนอก)', 'External Port')}
+                              {tr('พอร์ต (ภายนอก)', 'External Port')}
                             </label>
                             <input
                               id="camera-port"

@@ -668,7 +668,7 @@ export default function AuditPage() {
               type="button"
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={!hasPrev || loading}
-              className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-3 py-1.5 font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] disabled:opacity-40"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-3.5 py-2 font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] disabled:opacity-40"
             >
               <ChevronLeft size={14} aria-hidden="true" /> ก่อนหน้า
             </button>
@@ -679,7 +679,7 @@ export default function AuditPage() {
               type="button"
               onClick={() => setPage((current) => current + 1)}
               disabled={!hasNext || loading}
-              className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-3 py-1.5 font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] disabled:opacity-40"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-3.5 py-2 font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] disabled:opacity-40"
             >
               ถัดไป <ChevronRight size={14} aria-hidden="true" />
             </button>
