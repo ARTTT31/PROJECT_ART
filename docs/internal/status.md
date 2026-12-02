@@ -61,7 +61,7 @@ is still from the 2026-11-22 pass.
 | Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 94 source files |
 | Migrations | `alembic upgrade head` + `alembic check` on a throwaway SQLite file | full chain applies, **no drift** |
 | Frontend tests | `cd frontend && npx vitest run` | **537 passed**, 83 files (2026-12-02) |
-| Bundle budget | `cd frontend && npm run check:bundle` | total 3635 KB across 80 chunks, largest 567 KB (within `bundle-budget.json`) |
+| Bundle budget | `cd frontend && npm run check:bundle` | total 3634 KB across 80 chunks, largest 567 KB (within `bundle-budget.json`) |
 | i18n ratchet | `cd frontend && npm run check:i18n` | no file grew past `scripts/i18n-baseline.json` (130 files checked) |
 | Frontend types | `npx tsc --noEmit` | clean |
 | Frontend lint | `npx eslint .` | clean (0 errors, 0 warnings) |

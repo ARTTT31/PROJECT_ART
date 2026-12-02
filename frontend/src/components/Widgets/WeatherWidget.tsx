@@ -789,8 +789,8 @@ export default function WeatherWidget({
                     key={item.rawTime}
                     className={`flex flex-col items-center justify-center rounded-apple-widget p-2 text-center transition-all duration-150 ${
                       item.isCurrent
-                        ? 'bg-[var(--accent-soft)] ring-1 ring-[var(--accent-ring)] shadow-2xs'
-                        : 'bg-[var(--surface)] shadow-2xs ring-1 ring-[var(--hairline)] hover:-translate-y-0.5'
+                        ? 'bg-[var(--accent-soft)] ring-1 ring-[var(--accent-ring)]'
+                        : 'bg-[var(--surface)] ring-1 ring-[var(--hairline)] hover:bg-[var(--surface-grouped)]'
                     } ${width < 2 && index === 4 ? 'hidden sm:flex' : ''}`}
                   >
                     <span

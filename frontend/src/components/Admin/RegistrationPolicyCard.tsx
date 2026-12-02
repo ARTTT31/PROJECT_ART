@@ -109,7 +109,7 @@ export function RegistrationPolicyCard() {
                       : 'border-[var(--hairline-strong)] bg-[var(--surface)]'
                   }`}
                 >
-                  {selected && <Check size={11} strokeWidth={3.2} />}
+                  {selected && <Check size={11} />}
                 </span>
 
                 <span className="mt-2 text-[13px] font-semibold leading-snug text-[var(--ink)]">

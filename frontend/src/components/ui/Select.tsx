@@ -223,7 +223,6 @@ export default function Select({
         </span>
         <ChevronDown
           size={size === 'sm' ? 12 : 15}
-          strokeWidth={2.4}
           aria-hidden="true"
           className={`shrink-0 text-[var(--ink-tertiary)] transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
         />
@@ -278,7 +277,7 @@ export default function Select({
                     >
                       <span className="truncate">{option.label}</span>
                       {isSelected && (
-                        <Check size={13} strokeWidth={3} aria-hidden="true" className="shrink-0" />
+                        <Check size={13} aria-hidden="true" className="shrink-0" />
                       )}
                     </button>
                   );

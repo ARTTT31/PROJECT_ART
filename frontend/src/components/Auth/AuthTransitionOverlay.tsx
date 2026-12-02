@@ -48,7 +48,7 @@ export default function AuthTransitionOverlay({
             }`}
           >
             {tone === 'success' ? (
-              <Check size={15} strokeWidth={3} />
+              <Check size={15} />
             ) : (
               <Loader2 size={14} className="animate-spin" />
             )}

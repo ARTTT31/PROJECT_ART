@@ -275,7 +275,6 @@ export default function DateRangePicker({
         )}
         <ChevronDown
           size={13}
-          strokeWidth={2.4}
           aria-hidden="true"
           className={`shrink-0 text-[var(--ink-tertiary)] transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
         />

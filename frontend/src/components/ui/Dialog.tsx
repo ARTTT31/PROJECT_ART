@@ -24,88 +24,95 @@ const DialogPortal = DialogPrimitive.Portal;
 
 const DialogClose = DialogPrimitive.Close;
 
-const DialogOverlay = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Overlay
-    ref={ref}
-    className={cn(
-      // Liquid Glass UI: Semi-transparent overlay with backdrop blur
-      'fixed inset-0 z-[1000]',
-      'bg-[var(--scrim)] backdrop-blur-md',
-      // Smooth fade-in animation
-      'data-[state=open]:animate-in data-[state=closed]:animate-out',
-      'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-      className,
-    )}
-    {...props}
-  />
-));
-DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
-
-const DialogContent = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
-  <DialogPortal>
-    <DialogOverlay />
-    <DialogPrimitive.Content
+function DialogOverlay({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithRef<typeof DialogPrimitive.Overlay>) {
+  return (
+    <DialogPrimitive.Overlay
       ref={ref}
       className={cn(
-        // Positioning
-        'fixed left-[50%] top-[50%] z-[1001]',
-        'translate-x-[-50%] translate-y-[-50%]',
-        // Sizing
-        'w-[calc(100vw-2rem)] max-w-lg',
-        'max-h-[calc(100dvh-2rem)]',
-        // Apple HIG: 24px squircle radius, white surface, ring depth
-        'bg-[var(--surface)] rounded-apple-lg ring-1 ring-[var(--hairline)]',
-        // Shadow: Apple modal elevation
-        'shadow-[0_32px_80px_rgba(0,0,0,0.14),0_8px_24px_rgba(0,0,0,0.06)]',
-        // Overflow handling
-        'overflow-hidden',
-        // Focus styles
-        'focus:outline-hidden focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2',
-        // Animations
+        // Liquid Glass UI: Semi-transparent overlay with backdrop blur
+        'fixed inset-0 z-[1000]',
+        'bg-[var(--scrim)] backdrop-blur-md',
+        // Smooth fade-in animation
         'data-[state=open]:animate-in data-[state=closed]:animate-out',
         'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-        'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
-        'data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%]',
-        'data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]',
-        // Duration
-        'duration-200',
         className,
       )}
       {...props}
-    >
-      {children}
-      <DialogPrimitive.Close
+    />
+  );
+}
+DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
+
+function DialogContent({
+  className,
+  children,
+  ref,
+  ...props
+}: React.ComponentPropsWithRef<typeof DialogPrimitive.Content>) {
+  return (
+    <DialogPortal>
+      <DialogOverlay />
+      <DialogPrimitive.Content
+        ref={ref}
         className={cn(
           // Positioning
-          'absolute right-4 top-4',
+          'fixed left-[50%] top-[50%] z-[1001]',
+          'translate-x-[-50%] translate-y-[-50%]',
           // Sizing
-          'h-8 w-8',
-          // Styling
-          'rounded-full',
-          'inline-flex items-center justify-center',
-          // Colors
-          'text-[var(--ink-tertiary)] hover:text-[var(--ink)]',
-          'hover:bg-[var(--surface-chip)]',
-          // Transitions
-          'transition-all duration-150 active:scale-[0.95]',
-          // Focus ring
-          'focus:outline-hidden focus:ring-2 focus:ring-[var(--accent)]',
-          // Disabled state
-          'disabled:pointer-events-none disabled:opacity-50',
+          'w-[calc(100vw-2rem)] max-w-lg',
+          'max-h-[calc(100dvh-2rem)]',
+          // Apple HIG: 24px squircle radius, white surface, ring depth
+          'bg-[var(--surface)] rounded-apple-lg ring-1 ring-[var(--hairline)]',
+          // Shadow: Apple modal elevation
+          'shadow-[0_32px_80px_rgba(0,0,0,0.14),0_8px_24px_rgba(0,0,0,0.06)]',
+          // Overflow handling
+          'overflow-hidden',
+          // Focus styles
+          'focus:outline-hidden focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2',
+          // Animations
+          'data-[state=open]:animate-in data-[state=closed]:animate-out',
+          'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+          'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+          'data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%]',
+          'data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]',
+          // Duration
+          'duration-200',
+          className,
         )}
-        aria-label="ปิดหน้าต่าง"
+        {...props}
       >
-        <X className="h-4 w-4" aria-hidden="true" />
-      </DialogPrimitive.Close>
-    </DialogPrimitive.Content>
-  </DialogPortal>
-));
+        {children}
+        <DialogPrimitive.Close
+          className={cn(
+            // Positioning
+            'absolute right-4 top-4',
+            // Sizing
+            'h-8 w-8',
+            // Styling
+            'rounded-full',
+            'inline-flex items-center justify-center',
+            // Colors
+            'text-[var(--ink-tertiary)] hover:text-[var(--ink)]',
+            'hover:bg-[var(--surface-chip)]',
+            // Transitions
+            'transition-all duration-150 active:scale-[0.95]',
+            // Focus ring
+            'focus:outline-hidden focus:ring-2 focus:ring-[var(--accent)]',
+            // Disabled state
+            'disabled:pointer-events-none disabled:opacity-50',
+          )}
+          aria-label="ปิดหน้าต่าง"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </DialogPrimitive.Close>
+      </DialogPrimitive.Content>
+    </DialogPortal>
+  );
+}
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
@@ -140,40 +147,46 @@ const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 );
 DialogFooter.displayName = 'DialogFooter';
 
-const DialogTitle = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title
-    ref={ref}
-    className={cn(
-      // Typography (from design system: Title scale)
-      'text-xl font-semibold leading-tight tracking-tight',
-      // Color (Ink from design system)
-      'text-[var(--ink)]',
-      className,
-    )}
-    {...props}
-  />
-));
+function DialogTitle({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithRef<typeof DialogPrimitive.Title>) {
+  return (
+    <DialogPrimitive.Title
+      ref={ref}
+      className={cn(
+        // Typography (from design system: Title scale)
+        'text-xl font-semibold leading-tight tracking-tight',
+        // Color (Ink from design system)
+        'text-[var(--ink)]',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
 DialogTitle.displayName = DialogPrimitive.Title.displayName;
 
-const DialogDescription = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Description>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Description
-    ref={ref}
-    className={cn(
-      // Typography (from design system: Body scale)
-      'text-sm leading-relaxed',
-      // Color (Muted from design system)
-      'text-[var(--ink-secondary)]',
-      className,
-    )}
-    {...props}
-  />
-));
+function DialogDescription({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithRef<typeof DialogPrimitive.Description>) {
+  return (
+    <DialogPrimitive.Description
+      ref={ref}
+      className={cn(
+        // Typography (from design system: Body scale)
+        'text-sm leading-relaxed',
+        // Color (Muted from design system)
+        'text-[var(--ink-secondary)]',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
 DialogDescription.displayName = DialogPrimitive.Description.displayName;
 
 /**
@@ -190,24 +203,26 @@ DialogDescription.displayName = DialogPrimitive.Description.displayName;
  *     {children}
  *   </DialogContent>
  */
-const DialogTitleSR = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title ref={ref} className={cn('sr-only', className)} {...props} />
-));
+function DialogTitleSR({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithRef<typeof DialogPrimitive.Title>) {
+  return <DialogPrimitive.Title ref={ref} className={cn('sr-only', className)} {...props} />;
+}
 DialogTitleSR.displayName = 'DialogTitleSR';
 
 /**
  * DialogDescriptionSR — visually hidden DialogDescription for screen readers only.
  * Pair with DialogTitleSR when a dialog has no visible header section.
  */
-const DialogDescriptionSR = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Description>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Description ref={ref} className={cn('sr-only', className)} {...props} />
-));
+function DialogDescriptionSR({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithRef<typeof DialogPrimitive.Description>) {
+  return <DialogPrimitive.Description ref={ref} className={cn('sr-only', className)} {...props} />;
+}
 DialogDescriptionSR.displayName = 'DialogDescriptionSR';
 
 const DialogBody = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

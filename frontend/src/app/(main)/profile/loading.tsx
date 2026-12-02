@@ -3,7 +3,7 @@ export default function ProfileLoading() {
     <div className="space-y-5 pb-12" aria-label="กำลังโหลดหน้าโปรไฟล์" aria-busy="true">
       {/* Hero identity card */}
       <div className="flex animate-pulse items-center gap-4 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6">
-        <div className="h-16 w-16 shrink-0 rounded-2xl bg-[var(--surface-chip)]" />
+        <div className="h-16 w-16 shrink-0 rounded-apple-lg bg-[var(--surface-chip)]" />
         <div className="space-y-2">
           <div className="h-5 w-40 rounded-full bg-[var(--surface-chip)]" />
           <div className="h-3.5 w-48 rounded-full bg-[var(--surface-grouped)]" />

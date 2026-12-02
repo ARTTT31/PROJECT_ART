@@ -134,7 +134,7 @@ export default function UserEditPanel({
                     : 'bg-[var(--surface-chip)] text-[var(--ink-faint)] group-hover:text-[var(--ink-muted)]'
                 }`}
               >
-                <User size={18} strokeWidth={2.5} />
+                <User size={18} />
               </div>
               <div>
                 <span
@@ -171,7 +171,7 @@ export default function UserEditPanel({
                     : 'bg-[var(--surface-chip)] text-[var(--ink-faint)] group-hover:text-[var(--ink-muted)]'
                 }`}
               >
-                <ShieldAlert size={18} strokeWidth={2.5} />
+                <ShieldAlert size={18} />
               </div>
               <div>
                 <span

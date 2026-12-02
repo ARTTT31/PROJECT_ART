@@ -1301,7 +1301,7 @@ export default function CameraPage() {
           </div>
         ) : streams.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] px-6 py-16 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--surface-grouped)] text-[var(--ink-muted)]">
+            <div className="flex h-14 w-14 items-center justify-center rounded-apple-lg bg-[var(--surface-grouped)] text-[var(--ink-muted)]">
               <Camera size={26} aria-hidden="true" />
             </div>
             <h2 className="mt-4 text-base font-bold text-[var(--ink)]">

@@ -275,7 +275,7 @@ export default function WorkspaceBackupCard() {
         <DialogContent className="sm:max-w-[440px]">
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--warning-surface)] text-[var(--warning-ink)]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--warning-soft)] text-[var(--warning-ink)]">
                 <AlertTriangle className="h-4 w-4" />
               </div>
               <DialogTitle>ยืนยันการกู้คืนข้อมูล</DialogTitle>

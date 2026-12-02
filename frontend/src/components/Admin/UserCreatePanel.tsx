@@ -135,9 +135,9 @@ export default function UserCreatePanel({
                   }`}
                 >
                   {role === 'admin' ? (
-                    <ShieldAlert size={18} strokeWidth={2.5} />
+                    <ShieldAlert size={18} />
                   ) : (
-                    <User size={18} strokeWidth={2.5} />
+                    <User size={18} />
                   )}
                 </div>
                 <div>

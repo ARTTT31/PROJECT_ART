@@ -240,7 +240,7 @@ export default function RegisterPage() {
                 tr('สมัครสมาชิกเพื่อเริ่มต้นใช้งานแดชบอร์ด', 'Sign up to start using the dashboard')}
             </p>
             <p className="login-clock">
-              <Clock size={15} strokeWidth={2} aria-hidden="true" className="login-clock-icon" />
+              <Clock size={15} aria-hidden="true" className="login-clock-icon" />
               <time
                 suppressHydrationWarning
                 className="login-clock-time"
@@ -270,7 +270,7 @@ export default function RegisterPage() {
             /* Registration closed state */
             <div className="auth-state" role="status">
               <span className="auth-state-icon auth-state-icon--neutral" aria-hidden="true">
-                <Lock size={28} strokeWidth={2.1} />
+                <Lock size={28} />
               </span>
               <h2 className="auth-state-title">
                 {tr('ปิดรับสมัครสมาชิกชั่วคราว', 'Sign-ups are temporarily closed')}

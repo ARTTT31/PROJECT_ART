@@ -3506,4 +3506,20 @@ buttons hover to it. Verified in the browser at 375px that the tinted avatar com
 - **Verified:** Backend `pytest -q` → **817 passed / 84.32%** (Python 3.14.6), `flake8 app`,
   `mypy app` (94 files), `alembic upgrade head` + `alembic check` clean; Frontend `vitest run` →
   **537 passed / 83 files**, `tsc --noEmit`, `eslint .`, `check:i18n` (130 files checked),
-  `next build`, `check:bundle` (3635 KB across 80 chunks, largest 567 KB) all pass.
+  `next build`, `check:bundle` (3634 KB across 80 chunks, largest 567 KB) all pass.
+
+## UX/UI & React 19 Token Sweep (December 2, 2026)
+
+- **Replaced two undefined CSS custom properties** that left icon chips transparent:
+  `ShareTargetClient.tsx` (`--accent-tint` → `--accent-soft` / `--accent-text`) and
+  `WorkspaceBackupCard.tsx` (`--warning-surface` → `--warning-soft`).
+- **Aligned remaining Apple HIG details:** dropped card/tile shadows and hover lift on
+  `ShareTargetClient.tsx` and `WeatherWidget.tsx` hourly tiles, switched `rounded-2xl` to
+  `rounded-apple-lg` in `camera/page.tsx` and `profile/loading.tsx`, and removed ad-hoc Lucide
+  `strokeWidth` props across 9 files so `globals.css` (`1.75`) governs consistently.
+- **React 19 ref prop in `Dialog.tsx`:** converted `DialogOverlay`, `DialogContent`,
+  `DialogTitle`, `DialogDescription`, `DialogTitleSR`, and `DialogDescriptionSR` from
+  `React.forwardRef` to direct `ref` props.
+- **Verified:** `vitest run` → **537 passed / 83 files**, `tsc --noEmit`, `eslint .`,
+  `check:i18n`, `next build`, `check:bundle` (3634 KB across 80 chunks, largest 567 KB) clean,
+  and zero undefined CSS tokens or `forwardRef` calls remain in `frontend/src/`.

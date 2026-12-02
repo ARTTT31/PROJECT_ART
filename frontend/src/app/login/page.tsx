@@ -89,7 +89,7 @@ function LoginHeader({ now, tagline }: { now: Date; tagline: string }) {
       <h1 className="login-title">{companyName}</h1>
       <p className="login-tagline">{tagline || companyTagline}</p>
       <p className="login-clock">
-        <Clock size={15} strokeWidth={2} aria-hidden="true" className="login-clock-icon" />
+        <Clock size={15} aria-hidden="true" className="login-clock-icon" />
         <time suppressHydrationWarning className="login-clock-time" dateTime={now.toISOString()}>
           {tr('{time} น.', '{time}', { time: formatTime(now) })}
         </time>
