@@ -40,6 +40,7 @@ from app.core.brand_logo import (
     validate_logo_content,
 )
 from app.core.branding import normalise_personal_workspace_name
+from app.core.company_holidays import parse_company_calendar
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.rate_limit import get_real_client_ip, limiter
@@ -469,6 +470,9 @@ async def export_my_data(
         "quick_notes": await items.read_quick_notes(current_user.id),
         "reminders": await items.read_reminders(current_user.id),
         "watchlist": await items.read_watchlist(current_user.id),
+        "company_holidays": parse_company_calendar(
+            getattr(current_user, "company_holidays", None)
+        ),
     }
 
     def _stamp(value):

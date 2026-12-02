@@ -39,6 +39,7 @@ PROFILE_COLUMNS = (
     "finance_deleted",
     "watchlist",
     "main_menu",
+    "company_holidays",
 )
 
 # ── Page-level access (users.accessible_pages) ───────────────────────────

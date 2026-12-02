@@ -38,6 +38,7 @@ AUTH_DEFERRED_COLUMNS = (
     # re-select explicitly via ``load_profile_columns``.
     "workspace_logo",
     "main_menu",
+    "company_holidays",
 )
 
 

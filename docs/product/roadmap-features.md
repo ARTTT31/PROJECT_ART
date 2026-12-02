@@ -30,7 +30,7 @@
 | `/register`, `/verify-email` | Registration policy and email verification |
 | `/forgot-password`, `/reset-password` | Self-service password recovery — single-use emailed link, 30-minute TTL, clears lockout and revokes every session on success |
 | `/dashboard` | Widget grid — rearrange, resize (S/M/L), show/hide |
-| `/profile` | Name/email/password, 2FA, own devices, Quick Links, main-menu config, per-account branding, AI provider, data export |
+| `/profile` | Name/email/password, 2FA, own devices, Quick Links, main-menu config, per-account branding, per-account holiday calendar, external channels, data export & self-erasure |
 | `/notifications` | Full alert archive with read/dismissed state |
 | `/admin` | Admin console — registration policy, pending approvals, user management, per-page audience (which accounts may open a page) |
 | `/audit` | Searchable/filterable activity log (admin only) |
@@ -47,12 +47,12 @@
 | รายรับ – รายจ่ายวันนี้ (finance) | S/M/L | Per-account rows (`finance_entries`) via `/profile/finance`; summary dialog with monthly/all-time totals, categories, 6-month trend, CSV export, undo and a monthly budget |
 | รายการติดตาม (watchlist) | S/M/L | Yahoo Finance quotes via `/market/quotes` |
 | แปลงสกุลเงิน (converter) | S/M/L | Frankfurter rates via `/market/summary` |
-| วันหยุดนักขัตฤกษ์ (holidays) | S/M/L | Confirmed Thai calendars bundled in the repo (2026, 2027) |
+| วันหยุดนักขัตฤกษ์ (holidays) | S/M/L | Per-account `/planner/holidays` (PDF/vision import), falling back to confirmed Thai calendars bundled in the repo (2026, 2027) |
 | สภาพอากาศ & PM 2.5 (weather) | S/M/L | Open-Meteo + MET Norway (weather), Open-Meteo (AQI), BigDataCloud + OSM Nominatim (geocode), via backend proxy |
 | ราคาน้ำมัน (oil price) | S/M/L | Bangchak Open Web API, via the backend proxy |
 | QR Code | S/M/L | Client-side |
 | โฟกัส / Pomodoro (focus) | S/M/L | Client-side; 25/5/15-minute sessions, counters and a closing chime |
-| ปฏิทิน & แพลนเนอร์ (calendar) | S/M/L | Thai holidays bundled in the repo + per-account `/planner` reminders |
+| ปฏิทิน & แพลนเนอร์ (calendar) | S/M/L | Per-account `/planner/holidays` + per-account `/planner/reminders` |
 | ผลพรีเมียร์ลีก (epl) | S/M/L | Premier League scores and standings via `/football/premier-league` + `/football/standings`, with a 10-minute localStorage cache and a manual refresh |
 
 ### Platform
@@ -86,10 +86,12 @@
   and motion themselves stay owned by `DESIGN.md`.
 - **Market data:** authenticated proxy for exchange rates, Thai gold, COMEX gold, the SET index,
   watchlist quotes and OHLC candles; every provider degrades independently.
-- **Notifications:** notification bell with derived alerts (holidays, weather, oil prices) plus
-  a live WebSocket feed. The socket authenticates during the handshake and the connection
-  registry is capped per user; broadcasts are admin-only and fan out through Redis pub/sub
-  when `WS_BROADCAST_REDIS_URL` is set.
+- **Notifications:** notification bell with derived alerts (holidays, weather, oil prices),
+  `/api/v1/notifications` hydration (camera shares, daily/market digests), Web Push, and a live
+  WebSocket feed. The socket authenticates during the handshake (`cookie`, `Bearer`, or single-use
+  ticket) and the connection registry is capped per user; admin broadcasts reach all sockets while
+  camera-share invites target only the recipient, fanning out through Redis pub/sub when
+  `WS_BROADCAST_REDIS_URL` is set.
 - **Resilience:** the weather/geocode proxies retry throttled upstreams and automatically fail over
   to secondary providers (MET Norway for weather forecast, OpenStreetMap Nominatim for GPS address lookup);
   fall back to stale data and persist the last known good payload in `weather_cache`; oil prices use the

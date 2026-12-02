@@ -120,7 +120,7 @@ export function ThemeCard() {
                 }}
                 className="h-2.5 w-2.5 rounded-full ring-1 ring-[var(--swatch-edge)]"
               />
-              {THEME_ACCENTS.find((entry) => entry.id === accent)?.label ?? 'ฟ้า'}
+              {THEME_ACCENTS.find((entry) => entry.id === accent)?.label ?? THEME_ACCENTS[0].label}
             </span>
           </div>
           {/* Swatch tiles: a round colour disc with the name underneath. The

@@ -195,7 +195,7 @@ function fillWall(ids: string[], list: CameraStreamConfig[], count: number): str
 
 export default function CameraPage() {
   const { user, updateUser } = useAuth();
-  const { tr } = useI18n();
+  const { t, tr } = useI18n();
   const [streams, setStreams] = useState<CameraStreamConfig[]>(() => createDefaultStreams());
   const [activeCameraId, setActiveCameraId] = useState<string>('1');
   const [refreshing, setRefreshing] = useState(false);
@@ -1206,14 +1206,14 @@ export default function CameraPage() {
       <div className="flex flex-col gap-5">
         {shareInvites.length > 0 && (
           <section
-            aria-label={tr('คำขอแชร์กล้อง', 'Camera share requests')}
+            aria-label={t('camera.shareRequests')}
             className="rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-5"
           >
             <h2 className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--ink)]">
               <span className="flex h-8 w-8 items-center justify-center rounded-apple-md bg-[var(--accent-soft)] text-[var(--accent-text)]">
                 <Share2 size={15} aria-hidden="true" />
               </span>
-              {tr('คำขอแชร์กล้อง ({count})', 'Camera share requests ({count})', {
+              {t('camera.shareRequestsCount', {
                 count: shareInvites.length,
               })}
             </h2>
@@ -1240,7 +1240,7 @@ export default function CameraPage() {
                       className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
                     >
                       <Check size={13} aria-hidden="true" />
-                      {tr('รับกล้อง', 'Accept')}
+                      {t('camera.acceptShare')}
                     </button>
                     <button
                       type="button"
@@ -1249,7 +1249,7 @@ export default function CameraPage() {
                       className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-chip)] px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] disabled:opacity-50"
                     >
                       <X size={13} aria-hidden="true" />
-                      {tr('ปฏิเสธ', 'Decline')}
+                      {t('camera.declineShare')}
                     </button>
                   </div>
                 </li>
@@ -1648,7 +1648,7 @@ export default function CameraPage() {
                     options={[
                       ...(!editingCameraId
                         // Short labels on purpose: four segments in a 343px
-                        // dialog truncated to "กล้อง …" and "HLS (…", which
+                        // dialog truncated the long RTSP/HLS names, which
                         // named nothing. The field below explains the URL.
                         ? [{ value: 'rtsp' as const, label: 'RTSP' }]
                         : []),

@@ -541,8 +541,8 @@ export default function DashboardPage() {
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           {/* Two columns on a phone, one pill row from `sm`. Four Thai labels
               need ~330px, more than a 375px screen leaves, so a single row
-              either broke the words ("ประจำ / วัน") or clipped the last chip
-              mid-label; a 2x2 block keeps every label whole and tappable. */}
+              either broke the words mid-label or clipped the last chip; a 2x2
+              block keeps every label whole and tappable. */}
           <div className="grid w-full grid-cols-2 gap-1 rounded-apple-lg bg-[var(--surface-grouped)] p-1 ring-1 ring-[var(--hairline)] sm:inline-flex sm:w-auto sm:items-center sm:rounded-full">
             {DASHBOARD_VIEWS.map((v) => {
               const active = currentView === v.id;

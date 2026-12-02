@@ -105,7 +105,13 @@ const th = {
   'card.companyHolidays.subtitle.edit':
     'อัปโหลด PDF ประกาศวันหยุดของบริษัท ระบบจะอ่านวันที่ให้ตรวจสอบก่อนบันทึก',
   'card.companyHolidays.subtitle.read':
-    'ปฏิทินวันหยุดที่บริษัทประกาศ — สมาชิกทุกคนดูและอัปโหลด PDF ได้',
+    'ปฏิทินวันหยุดของบัญชีนี้ — ดูและอัปโหลด PDF แยกเฉพาะบัญชี',
+  'bell.openCameras': 'เปิดหน้ากล้อง →',
+  'common.retry': 'ลองอีกครั้ง',
+  'camera.shareRequests': 'คำขอแชร์กล้อง',
+  'camera.shareRequestsCount': 'คำขอแชร์กล้อง ({count})',
+  'camera.acceptShare': 'รับกล้อง',
+  'camera.declineShare': 'ปฏิเสธ',
 
   'dashboard.moveWidget': 'ย้ายวิดเจ็ต {name}',
   'dashboard.toggleWidget': 'สลับวิดเจ็ต {name}',
@@ -234,7 +240,13 @@ const en: Record<keyof typeof th, string> = {
   'card.companyHolidays.subtitle.edit':
     'Upload the company holiday PDF; the dates are read for you to review before saving',
   'card.companyHolidays.subtitle.read':
-    'The company holiday calendar — every member can read it and upload the PDF',
+    'Your account’s holiday calendar — upload and manage your own PDF privately',
+  'bell.openCameras': 'Open cameras →',
+  'common.retry': 'Retry',
+  'camera.shareRequests': 'Camera share requests',
+  'camera.shareRequestsCount': 'Camera share requests ({count})',
+  'camera.acceptShare': 'Accept',
+  'camera.declineShare': 'Decline',
 
   'dashboard.moveWidget': 'Move widget {name}',
   'dashboard.toggleWidget': 'Toggle widget {name}',

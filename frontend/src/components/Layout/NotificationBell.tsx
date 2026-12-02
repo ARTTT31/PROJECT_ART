@@ -52,6 +52,7 @@ import {
   syncHistoryToServer,
 } from '@/lib/notifications/history';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { setAppBadge, clearAppBadge } from '@/utils/appBadge';
 import { readWorkspaceSnapshot } from '@/lib/widgetSnapshot';
@@ -180,6 +181,7 @@ async function fetchWsTicket(): Promise<string | null> {
 
 export default function NotificationBell() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const [notifications, setNotifications] = useState<Notification[]>([...store]);
   const [open, setOpen] = useState(false);
   const [readIds, setReadIds] = useState<Set<string>>(() => {
@@ -194,11 +196,15 @@ export default function NotificationBell() {
   const panelRef = useRef<HTMLDivElement>(null);
   const serverIdsRef = useRef<Set<string>>(new Set());
 
-  // Workspace holidays, read from the shared calendar the PDF import writes.
+  // Personal holiday calendar imported by this account.
   // The bundled public list is not used here either, so the bell never warns
-  // about a day this workplace did not publish.
+  // about a day this account did not save.
   const [companyHolidays, setCompanyHolidays] = useState<CompanyHolidayInput[]>([]);
   useEffect(() => {
+    if (!user?.id) {
+      setCompanyHolidays([]);
+      return;
+    }
     let cancelled = false;
     void (async () => {
       try {
@@ -217,7 +223,7 @@ export default function NotificationBell() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user?.id]);
 
   // ── Smart Notifications Generator ──────────────────────────────────────────
   useEffect(() => {
@@ -893,7 +899,7 @@ export default function NotificationBell() {
                             }}
                             className="text-[11px] font-semibold text-[var(--accent-text)] hover:underline"
                           >
-                            เปิดหน้ากล้อง →
+                            {t('bell.openCameras')}
                           </Link>
                         )}
                       </div>

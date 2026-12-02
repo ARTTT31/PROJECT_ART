@@ -206,8 +206,8 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
             </h2>
             <p className="mt-0.5 text-[12px] leading-snug text-[var(--ink-muted)]">
               {tr(
-                'ปฏิทินนี้ใช้กับวิดเจ็ตวันหยุด การนับถอยหลัง และสรุปประจำวันของทุกคน',
-                'This calendar drives the holiday widget, its countdown and the daily digest',
+                'ปฏิทินนี้ใช้กับวิดเจ็ตวันหยุด การนับถอยหลัง และสรุปประจำวันของบัญชีนี้',
+                'This calendar drives the holiday widget, its countdown and the daily digest for this account',
               )}
             </p>
           </div>
@@ -375,12 +375,12 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
             <p className="max-w-sm text-[11.5px] leading-relaxed text-[var(--ink-muted)]">
               {canEdit
                 ? tr(
-                    'อัปโหลดประกาศจากฝ่ายบุคคล หรือเพิ่มวันเอง แล้วกดบันทึกเพื่อให้ทุกคนใน workspace เห็นตรงกัน',
-                    'Upload the HR announcement or add the days yourself, then save so everyone sees the same list.',
+                    'อัปโหลดประกาศจากฝ่ายบุคคล หรือเพิ่มวันเอง แล้วกดบันทึกไว้ใช้งานในบัญชีนี้',
+                    'Upload the HR announcement or add the days yourself, then save to use them in this account.',
                   )
                 : tr(
-                    'ยังไม่มีข้อมูลปีนี้ รอผู้ดูแล workspace นำเข้าปฏิทิน',
-                    'Nothing for this year yet — a workspace member has to import it.',
+                    'ยังไม่มีข้อมูลปีนี้สำหรับบัญชีนี้',
+                    'No holidays saved for this year yet.',
                   )}
             </p>
           </div>

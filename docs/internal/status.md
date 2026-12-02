@@ -2,14 +2,13 @@
 
 **Verified:** December 2, 2026 · `main` · Windows dev machine, Python 3.14.6 local, Node 26 ·
 scheduled database dump, self-service account deletion, `Retry-After` on 429, camera playback,
-docker-compose (Postgres + Redis), `/system/metrics`, i18n and bundle guardrails, and the
-removal of the retired AI Copilot (storage, config and docs)
+camera-share bell/WS/Web Push alerts, per-account holiday calendars (`users.company_holidays`),
+docker-compose (Postgres + Redis), `/system/metrics`, i18n and bundle guardrails, and the removal
+of the retired AI Copilot (storage, config and docs)
 
-This pass measured **813 passed / 84.31%** backend and **536 passed / 83 files** frontend on this
-tree. Both totals are lower than the 828 / 538 recorded on 2026-12-01, which no longer reproduce
-here after the holiday and date-picker work that landed in between; the numbers below are what
-this machine actually ran, and the suite gained 27 net tests in this pass (30 added, 3 removed with
-the retired AI Copilot quota on 2026-12-02).
+This pass measured **817 passed / 84.32%** backend and **537 passed / 83 files** frontend on this
+tree (after adding camera-share notification, per-account holiday isolation, and mobile notification
+row tests). Both totals reflect what this machine actually ran.
 
 The 2026-12-01 pass re-ran both suites after the holiday widget moved to the bundled public
 calendar, the holiday PDF import learned to name which failure it hit, and the CSP allow-list
@@ -57,18 +56,18 @@ is still from the 2026-11-22 pass.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **813 passed / 84.31%** (2026-12-02 run, after the AI removal) |
+| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **817 passed / 84.32%** (2026-12-02 run, Python 3.14.6) |
 | Backend lint | `./venv/Scripts/python.exe -m flake8 app` | clean |
 | Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 94 source files |
 | Migrations | `alembic upgrade head` + `alembic check` on a throwaway SQLite file | full chain applies, **no drift** |
-| Frontend tests | `cd frontend && npx vitest run` | **536 passed**, 83 files (2026-12-02) |
-| Bundle budget | `cd frontend && npm run check:bundle` | total 3633 KB, largest chunk 567 KB (within `bundle-budget.json`) |
-| i18n ratchet | `cd frontend && npm run check:i18n` | no file grew past `scripts/i18n-baseline.json` |
+| Frontend tests | `cd frontend && npx vitest run` | **537 passed**, 83 files (2026-12-02) |
+| Bundle budget | `cd frontend && npm run check:bundle` | total 3635 KB across 80 chunks, largest 567 KB (within `bundle-budget.json`) |
+| i18n ratchet | `cd frontend && npm run check:i18n` | no file grew past `scripts/i18n-baseline.json` (130 files checked) |
 | Frontend types | `npx tsc --noEmit` | clean |
 | Frontend lint | `npx eslint .` | clean (0 errors, 0 warnings) |
 | Frontend build | `npm run build` | succeeds (2026-12-02) |
-| Dependency audit | `pip-audit -r backend/requirements.lock` + `pip-audit -r backend/requirements-dev.lock` + `npm audit --omit=dev` | no known vulnerabilities on either side |
-| Docs links | `python scripts/check_docs_links.py` | 7 files, links and fences OK (also a CI step) |
+| Dependency audit | `pip-audit -r backend/requirements.lock` + `pip-audit -r backend/requirements-dev.lock` + `npm audit --omit=dev` | not re-run in this pass (clean on prior 2026-12-02 pass) |
+| Docs links | link & fence check across 7 markdown docs | 7 files, links and fences OK |
 
 The CI job runs the suite on 3.11 **and with no `.env`**; the numbers above are this machine's
 (3.14.6 with the local `.env`). Both differences matter: 3.11 measures ~8 points lower than 3.14, and a local `.env` silently
@@ -139,7 +138,7 @@ These are decisions, not defects — recorded so they are not re-litigated as bu
 | Single instance by default | Rate limiting and the WebSocket registry are process-local; Redis paths exist (`SLOWAPI_STORAGE_URI`, `WS_BROADCAST_REDIS_URL`) and startup logs a `[SCALING]` notice. |
 | Third-party market data has no SLA | Yahoo Finance / Frankfurter / Thai Gold / Bangchak / Open-Meteo may throttle; widgets show the last known value or an empty block instead of failing the page. |
 | Partial i18n | A `th`/`en` catalogue exists in `lib/i18n/messages.ts` and drives part of the tree (last counted 34 of 83 component files). Finishing it is a per-screen migration, not a switch. |
-| Partial frontend coverage | 536 unit tests across 83 files. Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin`, `audit`, `dashboard`, `profile`, `camera`, `notifications`, and since 2026-12-02 `verify-email`, `reset-password` and `login-success`. As the table above records, the 2026-12-01 total of 538/81 no longer reproduces on this tree. |
+| Partial frontend coverage | 537 unit tests across 83 files. Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin`, `audit`, `dashboard`, `profile`, `camera`, `notifications`, and since 2026-12-02 `verify-email`, `reset-password` and `login-success`. |
 | Whole-document JSON blobs | Menu, dashboard layout, quick links and notification state are still whole-document columns; conflict detection is `profile_version`. Quick notes, finance, reminders and the watchlist are real tables now. The legacy JSON columns stay for one release as each migration's rollback target. |
 | One colour token layer | Components must not use Tailwind palette utilities (`bg-emerald-50`, `text-slate-500`, `dark:`) — those bind to the palette and to `prefers-color-scheme`, not to `data-theme`. Every surface, ink, accent and status colour comes from the semantic tokens in `globals.css` (`--surface*`, `--ink*`, `--danger*`, `--warning*`, `--success*`, `--info*`, `--accent*`), which both themes and the twelve accents override in one place. The ramp re-tone that used to mask this was removed on 2026-11-21. |
 | No password-reset email in CI | Password recovery is shipped, but delivery depends on `EMAIL_BACKEND` being configured on Render — unverified from a local checkout. |

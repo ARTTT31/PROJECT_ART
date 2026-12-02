@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import CameraPage from './page';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
+import { messages, type MessageKey } from '@/lib/i18n/messages';
 import { showToast } from '@/utils/sweetalert';
 
 vi.mock('@/hooks/useAuth', () => ({
@@ -10,11 +11,15 @@ vi.mock('@/hooks/useAuth', () => ({
 }));
 
 vi.mock('@/lib/i18n/I18nProvider', () => ({
-  useI18n: () => ({
-    tr: (th: string, _en?: string, vars?: Record<string, string | number>) =>
-      th.replace(/\{(\w+)\}/g, (match, key: string) => String(vars?.[key] ?? match)),
-    t: (key: string) => key,
-  }),
+  useI18n: () => {
+    const format = (template: string, vars?: Record<string, string | number>) =>
+      template.replace(/\{(\w+)\}/g, (match, key: string) => String(vars?.[key] ?? match));
+    return {
+      tr: (th: string, _en?: string, vars?: Record<string, string | number>) => format(th, vars),
+      t: (key: MessageKey, vars?: Record<string, string | number>) =>
+        format(messages.th[key] ?? key, vars),
+    };
+  },
 }));
 
 vi.mock('@/components/Auth/PageAccessGuard', () => ({

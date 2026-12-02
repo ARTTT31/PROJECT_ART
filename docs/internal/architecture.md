@@ -126,10 +126,10 @@ There is no AI chat endpoint. The only model call in the service is the holiday 
 | `/profile` | `/me`, quick notes, finance, watchlist, layout, main menu, camera config, external channels, avatar, sessions |
 | `/audit` | admin activity log with search/pagination |
 | `/market`, `/oil-prices`, `/football`, `/weather` | authenticated-or-anonymous upstream proxies (see §7) |
-| `/planner` | personal reminders |
+| `/planner` | per-account holiday calendar (`/planner/holidays`, stored in `users.company_holidays`, PDF/vision import) and personal reminders (`/planner/reminders`, `user_reminders`) |
 | `/notifications` | notification log / history |
-| `/ws` | `/notifications` WebSocket + admin `broadcast` |
-| `/cameras` | per-account RTSP/HLS cameras: list, probe, create, `POST /{id}/activate` (publishes the MediaMTX path from the stored credentials), delete. Cameras live in `user_cameras`, never in the profile JSON |
+| `/ws` | `/notifications` WebSocket (admin broadcasts plus targeted per-user `target_user_id` delivery such as camera-share invites) |
+| `/cameras` | per-account RTSP/HLS cameras (`user_cameras`): list, probe, create, `POST /{id}/activate`, share offers (`pending` → accept/decline/revoke), daily playback (`GET /{id}/playback`), delete |
 | `/system` | admin-only health report, plus `PUT /pages/{page_id}/audience` — who may open a page (writes `users.accessible_pages`; the workspace switch and this list must both allow it) |
 
 Middleware order is reversed by Starlette — the last added is the outermost — so the effective order
@@ -147,11 +147,12 @@ Two persistence styles coexist:
 1. **Relational tables** — `users`, `sessions`, `audit_logs`, `email_tokens`, `system_settings`,
    `notification_logs`, `weather_cache`, `finance_entries`, `finance_settings`,
    `finance_deleted_entries`, `user_quick_notes`, `user_reminders`, `user_watchlist` and
-   `user_cameras` (encrypted camera URLs), plus the AI settings columns on `users`.
+   `user_cameras` (encrypted camera URLs).
 2. **Whole-document JSON columns on `users`** — dashboard layout, main menu order, quick links, the
    camera *layout* (which camera, name, colour), accessible pages, notification/channel settings,
-   notification read/dismissed state and web-push subscriptions. Quick notes, planner reminders and
-   the watchlist left this set on 2026-11-29.
+   notification read/dismissed state, web-push subscriptions and per-account imported
+   `company_holidays`. Quick notes, planner reminders and the watchlist left this set on
+   2026-11-29.
 
 The JSON columns are replaced wholesale on write and are last-write-wins between devices; every such
 write bumps `users.profile_version`, so a client that sent `base_version` gets a `409` (with
@@ -178,7 +179,7 @@ Every schema change is an Alembic revision; the suite builds its schema from the
 production (`AUTO_CREATE_TABLES` is a local convenience only).
 
 `secret_box.py` seals stored secrets with a Fernet key derived from `SECRET_KEY`. Currently used for
-the per-account AI API key; VAPID private keys are sealed the same way.
+per-account RTSP camera credentials (`user_cameras.rtsp_url_encrypted`) and VAPID private keys.
 
 ---
 
@@ -204,13 +205,17 @@ reach and page-scoped APIs enforce it server-side.
 
 ## 6. Notifications and realtime
 
-- **Derived alerts.** `NotificationBell` builds alerts from widgets' data (holidays, PM 2.5, oil
-  prices, welcome); read and dismissed ids sync through `GET/PUT /api/v1/profile/notification-state`
-  (U2, closed), with localStorage kept as the offline copy the bell merges and republishes on mount.
-- **WebSocket.** `/api/v1/ws/notifications` authenticates during the handshake (cookie or `Bearer`),
-  rejects anonymous clients with `1008`, caps the registry at 200 connections / 3 per user and closes
-  over-capacity handshakes with `1013`. Broadcasts are admin-only; `WS_BROADCAST_REDIS_URL` fans out
-  across instances, otherwise it is process-local.
+- **Derived and server alerts.** `NotificationBell` builds alerts from widgets' data (holidays,
+  PM 2.5, oil prices, welcome), hydrates durable server notifications from `/api/v1/notifications`
+  (camera-share invites, daily/market digests), and syncs read/dismissed ids through
+  `GET/PUT /api/v1/profile/notification-state` (U2, closed) plus `/api/v1/notifications/read-all`,
+  with localStorage kept as the offline fallback.
+- **WebSocket.** `/api/v1/ws/notifications` authenticates during the handshake (cookie, `Bearer`, or
+  single-use `POST /ws/ticket`), rejects anonymous clients with `1008`, caps the registry at 200
+  connections / 3 per user and closes over-capacity handshakes with `1013`. Admin broadcasts fan out
+  to every socket while targeted payloads (`target_user_id`, e.g. camera-share invites) deliver only
+  to that user's sockets; `WS_BROADCAST_REDIS_URL` fans out across instances, otherwise it is
+  process-local.
 - **Web Push.** VAPID keys resolve at startup (env → DB → generated), the private key is sealed with
   `secret_box`, and a user keeps up to five device subscriptions. Endpoints are validated before they
   are stored; a missing VAPID key no longer produces a fake subscription.

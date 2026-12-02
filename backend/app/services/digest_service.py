@@ -40,7 +40,6 @@ from app.api.v1.endpoints.oil_prices import (
 from app.core.company_holidays import parse_company_calendar
 from app.models.finance import FinanceEntry, FinanceSettings
 from app.models.personal_items import PersonalReminderRow, QuickNoteRow, WatchlistRow
-from app.models.system_setting import SystemSetting
 from app.models.user import User
 from app.services.weather_cache import get_latest_for_namespace
 
@@ -285,12 +284,12 @@ async def build_market_summary_for_user(
     return "\n".join(lines)
 
 
-async def _get_today_company_holidays(db: AsyncSession, today: date) -> list[str]:
+def _get_user_today_company_holidays(user: User, today: date) -> list[str]:
     try:
-        setting = await db.get(SystemSetting, "company_calendar")
-        if not setting or not setting.value:
+        raw = getattr(user, "company_holidays", None)
+        if not raw:
             return []
-        calendar = parse_company_calendar(setting.value)
+        calendar = parse_company_calendar(raw)
         today_iso = today.isoformat()
         items = calendar.get(today.year, [])
         return [
@@ -299,7 +298,7 @@ async def _get_today_company_holidays(db: AsyncSession, today: date) -> list[str
             if item.get("date") == today_iso and str(item.get("title") or "").strip()
         ]
     except Exception as exc:
-        logger.warning("Failed to read company calendar for daily digest: %s", exc)
+        logger.warning("Failed to read company calendar for user %s: %s", getattr(user, "id", None), exc)
         return []
 
 
@@ -359,14 +358,12 @@ async def _get_today_air_quality_line(db: AsyncSession) -> Optional[str]:
 
 
 async def build_daily_digest_context(db: AsyncSession) -> dict[str, Any]:
-    """Load shared daily digest context (date, holidays, weather, AQI) once per run."""
+    """Load shared daily digest context (date, weather, AQI) once per run."""
     today = _bangkok_today()
-    holidays = await _get_today_company_holidays(db, today)
     weather_line = await _get_today_weather_line(db, today)
     aqi_line = await _get_today_air_quality_line(db)
     return {
         "today": today,
-        "holidays": holidays,
         "weather_line": weather_line,
         "aqi_line": aqi_line,
     }
@@ -381,7 +378,7 @@ async def build_daily_summary_for_user(
     ctx = context or await build_daily_digest_context(db)
     today: date = ctx["today"]
     tomorrow = today + timedelta(days=1)
-    holidays: list[str] = ctx["holidays"]
+    holidays = _get_user_today_company_holidays(user, today)
     weather_line: Optional[str] = ctx["weather_line"]
     aqi_line: Optional[str] = ctx.get("aqi_line")
 

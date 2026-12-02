@@ -60,6 +60,11 @@ class User(Base, TimestampMixin):
     # shown next to the holiday calendar (JSON array as text).
     personal_reminders: Mapped[str | None] = mapped_column(Text)
 
+    # Per-account imported holiday calendar (JSON object keyed by CE year).
+    # Stored per user so one account's uploaded PDF/calendar stays private to
+    # that account instead of leaking across users.
+    company_holidays: Mapped[str | None] = mapped_column(Text)
+
     # Sidebar order and which pages are switched on (JSON array as text). Kept
     # per account so arranging the menu on one device follows the user to the
     # next one instead of dying with that browser's localStorage.

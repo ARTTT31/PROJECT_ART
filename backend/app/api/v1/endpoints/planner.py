@@ -1,15 +1,14 @@
-"""Planner API: the company holiday calendar and each account's own reminders.
+"""Planner API: each account's holiday calendar and reminders.
 
 Two surfaces that belong together because the dashboard shows them side by side:
 
-- ``/planner/holidays`` — the workspace calendar. Any signed-in account imports
-  PDF, the extracted dates come back as a *draft*, and only the reviewed list is
-  saved. Everyone signed in can read it.
-- ``/planner/reminders`` — personal entries (ธุระ, ลาหยุด, อื่น ๆ) stored in the
-  same JSON-as-text column pattern as quick notes and the watchlist.
+- ``/planner/holidays`` — each account's own holiday calendar. The account
+  imports a PDF or image, the extracted dates come back as a *draft*, and only
+  the reviewed list is saved onto that account's row.
+- ``/planner/reminders`` — personal entries (ธุระ, ลาหยุด, อื่น ๆ) stored in
+  ``user_reminders``.
 
-The holiday list lives in ``system_settings`` (it is workspace-wide config);
-reminders live on the user row (they are private to one account).
+Both are private to the signed-in account.
 """
 
 import io
@@ -23,12 +22,11 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import get_current_user
+from app.api.dependencies import get_current_user, load_profile_columns
 from app.core.company_holidays import (
     MAX_HOLIDAYS_PER_YEAR,
     MAX_PDF_BYTES,
     MAX_TITLE_LENGTH,
-    SETTING_KEY,
     extract_pdf_images,
     extract_pdf_text,
     parse_company_calendar,
@@ -46,7 +44,6 @@ from app.services.holiday_vision import read_holiday_image
 from app.services.personal_items_service import PersonalItemsService
 from app.core.rate_limit import get_real_client_ip, limiter
 from app.core.utils import utcnow
-from app.models.system_setting import SystemSetting
 from app.models.user import User
 from app.services.audit_service import AuditService
 
@@ -179,9 +176,9 @@ async def _import_from_images(
     )
 
 
-async def _read_calendar(db: AsyncSession) -> tuple[SystemSetting | None, dict[int, list[dict]]]:
-    setting = await db.get(SystemSetting, SETTING_KEY)
-    return setting, parse_company_calendar(setting.value if setting else None)
+async def _read_calendar(db: AsyncSession, current_user: User) -> tuple[User, dict[int, list[dict]]]:
+    user = await load_profile_columns(db, current_user, "company_holidays")
+    return user, parse_company_calendar(user.company_holidays)
 
 
 @router.get("/holidays", response_model=CompanyCalendarResponse)
@@ -191,14 +188,14 @@ async def get_company_calendar(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """The workspace holiday calendar, every imported year."""
-    setting, calendar = await _read_calendar(db)
+    """This account's imported holiday calendar, every saved year."""
+    user, calendar = await _read_calendar(db, current_user)
     return CompanyCalendarResponse(
         years={
             year: [CompanyHolidayItem(**item) for item in items]
             for year, items in calendar.items()
         },
-        updated_at=setting.updated_at.isoformat() if setting and setting.updated_at else None,
+        updated_at=user.updated_at.isoformat() if user.company_holidays and user.updated_at else None,
     )
 
 
@@ -286,7 +283,7 @@ async def save_company_calendar_year(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Replace one year of the workspace calendar with the confirmed list."""
+    """Replace one year of this account's holiday calendar with the confirmed list."""
     for item in payload.items:
         if not item.date.startswith(f"{payload.year}-"):
             raise HTTPException(
@@ -294,24 +291,13 @@ async def save_company_calendar_year(
                 detail=f"วันที่ {item.date} ไม่อยู่ในปี {payload.year}",
             )
 
-    setting, calendar = await _read_calendar(db)
+    user, calendar = await _read_calendar(db, current_user)
     calendar[payload.year] = [item.model_dump() for item in payload.items]
     stored = serialize_company_calendar(calendar)
 
     current_time = utcnow()
-    if setting:
-        setting.value = stored
-        setting.updated_at = current_time
-    else:
-        db.add(
-            SystemSetting(
-                key=SETTING_KEY,
-                value=stored,
-                description="ปฏิทินวันหยุดบริษัทที่แอดมินนำเข้า",
-                created_at=current_time,
-                updated_at=current_time,
-            )
-        )
+    user.company_holidays = stored if stored != "{}" else None
+    user.updated_at = current_time
 
     await AuditService(db).log_action(
         action="UPDATE_COMPANY_HOLIDAYS",
@@ -322,7 +308,7 @@ async def save_company_calendar_year(
     )
     await db.commit()
 
-    _, refreshed = await _read_calendar(db)
+    _, refreshed = await _read_calendar(db, user)
     return CompanyCalendarResponse(
         years={
             year: [CompanyHolidayItem(**item) for item in items]
@@ -340,9 +326,9 @@ async def delete_company_calendar_year(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Drop one year from the workspace calendar."""
-    setting, calendar = await _read_calendar(db)
-    if setting is None or year not in calendar:
+    """Drop one year from this account's holiday calendar."""
+    user, calendar = await _read_calendar(db, current_user)
+    if year not in calendar:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"ไม่พบปฏิทินวันหยุดปี {year}",
@@ -350,8 +336,9 @@ async def delete_company_calendar_year(
 
     calendar.pop(year, None)
     current_time = utcnow()
-    setting.value = serialize_company_calendar(calendar)
-    setting.updated_at = current_time
+    stored = serialize_company_calendar(calendar)
+    user.company_holidays = stored if stored != "{}" else None
+    user.updated_at = current_time
 
     await AuditService(db).log_action(
         action="DELETE_COMPANY_HOLIDAYS",

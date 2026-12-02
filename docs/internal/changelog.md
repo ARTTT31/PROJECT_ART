@@ -3479,3 +3479,31 @@ marks one thing per surface — the page's primary action — and everything sma
 already referenced by `WidgetState` but never defined, so its hover resolved to nothing. Tinted
 buttons hover to it. Verified in the browser at 375px that the tinted avatar computes to
 `color(srgb 0 0.4 0.8 / 0.26)` with accent initials, and that the token resolves in both themes.
+
+## Camera-Share Bell Delivery, Mobile Notification Rows & Per-Account Holidays (December 2, 2026)
+
+- **Camera shares reach the bell in real time and across reloads (`d48e6c9`).** `ConnectionManager`
+  gained `send_to_user` and `broadcast` routes `target_user_id` payloads exclusively to that
+  recipient's sockets; `POST /api/v1/cameras/{id}/share` now publishes the targeted WebSocket
+  frame and calls `send_web_push_to_user(..., url="/camera")`, while `accept`, `decline` and
+  `revoke` mark the `camera-share-{id}` `NotificationLog` row read. `NotificationBell` hydrates
+  `/api/v1/notifications?limit=30` on mount, syncs `markAllReadOnServer`, links camera-share alerts
+  to `/camera`, and listens for `art-notification-read` dispatched from `/camera`.
+- **Unread notification rows stay rectangular on mobile (`d48e6c9`).** Added `rounded-none` to the
+  row `<button>`s on `/notifications` (and in `CameraPlaybackDialog` / `CameraShareDialog`) so
+  `@layer base { button { border-radius: 9999px; } }` no longer turns tall unread mobile rows into a
+  pale-blue oval.
+- **Imported holiday calendars are now per-account (`20261202_user_company_holidays`).** Moving
+  storage from the global `system_settings` row to `users.company_holidays` keeps one user's
+  uploaded PDF/photo calendar isolated from every other account (e.g. `User01`), and
+  `digest_service._get_user_today_company_holidays` now reads each user's own `company_holidays`
+  column instead of the mismatched `"company_calendar"` key. `NotificationBell` also keys its
+  `/planner/holidays` fetch on `user?.id` and clears on sign-out.
+- **i18n ratchet clean again.** Moved newly added strings (`common.retry`, `bell.openCameras`,
+  `camera.shareRequests*`, `camera.acceptShare`, `camera.declineShare`) into `messages.ts`, reused
+  `THEME_ACCENTS[0].label` in `ThemeCard`, and removed Thai example literals from comments in
+  `dashboard/page.tsx` and `camera/page.tsx`.
+- **Verified:** Backend `pytest -q` → **817 passed / 84.32%** (Python 3.14.6), `flake8 app`,
+  `mypy app` (94 files), `alembic upgrade head` + `alembic check` clean; Frontend `vitest run` →
+  **537 passed / 83 files**, `tsc --noEmit`, `eslint .`, `check:i18n` (130 files checked),
+  `next build`, `check:bundle` (3635 KB across 80 chunks, largest 567 KB) all pass.

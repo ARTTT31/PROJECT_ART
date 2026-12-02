@@ -56,7 +56,7 @@ export default function CameraPlaybackDialog({
   cameraId,
   cameraName,
 }: CameraPlaybackDialogProps) {
-  const { tr } = useI18n();
+  const { t, tr } = useI18n();
   const [dayOffset, setDayOffset] = useState(0);
   const [segments, setSegments] = useState<PlaybackSegment[]>([]);
   const [loading, setLoading] = useState(false);
@@ -188,7 +188,7 @@ export default function CameraPlaybackDialog({
                 onClick={() => setReloadKey((value) => value + 1)}
                 className="shrink-0 rounded-full bg-[var(--surface)] px-2.5 py-1 text-[11px] font-bold text-[var(--danger-ink)] ring-1 ring-[var(--hairline)] transition-colors hover:bg-[var(--surface-grouped)] active:scale-[0.96]"
               >
-                {tr('ลองอีกครั้ง', 'Retry')}
+                {t('common.retry')}
               </button>
             </div>
           ) : segments.length === 0 ? (

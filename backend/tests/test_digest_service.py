@@ -7,7 +7,6 @@ import json
 from app.api.v1.endpoints.market import QuoteItem
 from app.models.finance import FinanceEntry, FinanceSettings
 from app.models.personal_items import PersonalReminderRow, QuickNoteRow, WatchlistRow
-from app.models.system_setting import SystemSetting
 from app.models.weather_cache import WeatherCacheEntry
 from app.services import digest_service
 from app.services import notification_dispatcher as dispatcher
@@ -80,20 +79,16 @@ async def test_daily_summary_includes_holidays_weather_reminders_and_todos(
     monkeypatch.setattr(digest_service, "_bangkok_today", lambda: today)
 
     user = await make_user(email="digest@example.com")
-
-    db_session.add(
-        SystemSetting(
-            key="company_calendar",
-            value=json.dumps(
-                {
-                    "2026": [
-                        {"date": "2026-11-30", "title": "วันประชุมใหญ่ประจำปี"},
-                        {"date": "2026-12-05", "title": "วันพ่อแห่งชาติ"},
-                    ]
-                }
-            ),
-        )
+    other_user = await make_user(email="other@example.com")
+    user.company_holidays = json.dumps(
+        {
+            "2026": [
+                {"date": "2026-11-30", "title": "วันประชุมใหญ่ประจำปี"},
+                {"date": "2026-12-05", "title": "วันพ่อแห่งชาติ"},
+            ]
+        }
     )
+
     db_session.add(
         WeatherCacheEntry(
             key="forecast:13.7563:100.5018:7:Asia/Bangkok",
@@ -193,6 +188,9 @@ async def test_daily_summary_includes_holidays_weather_reminders_and_todos(
     assert "• [ธุระ] นัดพรุ่งนี้" in msg
     assert "เตรียมสไลด์ประชุม" in msg
     assert "โน้ตที่เสร็จแล้ว" not in msg
+
+    other_msg = await digest_service.build_daily_summary_for_user(db_session, other_user)
+    assert "วันประชุมใหญ่ประจำปี" not in other_msg
 
 
 async def test_daily_summary_empty_state_has_clear_body(monkeypatch, make_user, db_session):
