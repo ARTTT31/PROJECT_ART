@@ -1,10 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { usePwaInstall, type BeforeInstallPromptEvent } from './usePwaInstall';
+import {
+  resetPwaInstallState,
+  usePwaInstall,
+  type BeforeInstallPromptEvent,
+} from './usePwaInstall';
 
 describe('usePwaInstall', () => {
   beforeEach(() => {
     sessionStorage.clear();
+    resetPwaInstallState();
     vi.clearAllMocks();
   });
 

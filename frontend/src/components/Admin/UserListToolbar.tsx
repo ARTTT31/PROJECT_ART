@@ -110,23 +110,30 @@ export default function UserListToolbar({
           </button>
         )}
       </div>
-      <button
-        type="button"
-        onClick={handleExport}
-        disabled={users.length === 0}
-        style={{ minHeight: '42px', height: '42px' }}
-        className="w-full lg:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[var(--surface-grouped)] px-5 text-[13px] font-bold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip)] active:scale-95 disabled:opacity-40"
-        title="ส่งออกรายชื่อตามตัวกรองที่เห็นอยู่"
-      >
-        <Download size={14} aria-hidden="true" /> ส่งออก CSV
-      </button>
-      <button
-        onClick={onCreate}
-        style={{ minHeight: '42px', height: '42px' }}
-        className="w-full lg:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 text-[13px] font-bold text-white shadow-xs transition-all hover:bg-[var(--accent-hover)] active:scale-95"
-      >
-        <UserPlus size={14} /> เพิ่มผู้ใช้
-      </button>
+      {/* Side by side on every width: stacked full-width buttons pushed the
+          member list below the fold on a laptop, and on a phone two short
+          actions still fit one row. */}
+      <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center">
+        <button
+          type="button"
+          onClick={handleExport}
+          disabled={users.length === 0}
+          style={{ minHeight: '42px', height: '42px' }}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--surface-grouped)] px-4 text-[13px] font-bold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip)] active:scale-95 disabled:opacity-40 lg:w-auto lg:px-5"
+          title="ส่งออกรายชื่อตามตัวกรองที่เห็นอยู่"
+        >
+          <Download size={14} aria-hidden="true" />
+          <span className="truncate">ส่งออก CSV</span>
+        </button>
+        <button
+          onClick={onCreate}
+          style={{ minHeight: '42px', height: '42px' }}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-4 text-[13px] font-bold text-white shadow-xs transition-all hover:bg-[var(--accent-hover)] active:scale-95 lg:w-auto lg:px-5"
+        >
+          <UserPlus size={14} aria-hidden="true" />
+          <span className="truncate">เพิ่มผู้ใช้</span>
+        </button>
+      </div>
     </div>
   );
 }

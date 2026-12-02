@@ -3342,3 +3342,38 @@ work was mostly wiring and one new capability.
   `flake8` clean, `mypy` clean (94 files), and on a fresh SQLite file both `alembic upgrade head`
   and `alembic check` pass ("No new upgrade operations detected"). The frontend was untouched apart
   from two comments that named the removed Copilot, so its suite was not re-run.
+
+## Install Prompt, Accent Picker and Phone Layouts (December 2, 2026)
+
+The deployed console showed one red line on every page and the profile card's accent grid was the
+densest control in the app; both are fixed, and the phone layouts that only worked by scrolling
+sideways now fit.
+
+- **The PWA install prompt logged an error on every page.** `usePwaInstall` called
+  `preventDefault()` on `beforeinstallprompt` from two mounted components at once, and Chrome answers
+  that with "Banner not shown: beforeinstallpromptevent.preventDefault() called…" whenever the custom
+  banner goes unclicked for the rest of the session. The event is now captured once for the page in a
+  module-level store (`useSyncExternalStore`) shared by the floating banner and the header button, and
+  `preventDefault()` is no longer called — `prompt()` from our own button still works, and the
+  browser's own install affordance stays. `resetPwaInstallState()` exists for the tests, which now
+  reset between cases. The banner also clears the iOS home indicator
+  (`bottom-[max(1rem,env(safe-area-inset-bottom))]`).
+- **The accent picker is a grid of swatch tiles.** Each preset is a 32px colour disc with its name
+  underneath, 4 per row on a phone and 6 from `sm`, selected with a check on the disc plus an accent
+  ring on the tile; the section header shows the current colour and name. It is the same
+  `THEME_ACCENTS` data and the same `data-accent` tokens — only the presentation changed.
+- **Phone layouts:** the admin toolbar's *Export CSV* and *Add user* sat stacked at full width below
+  `lg`, pushing the member list off the first screen; they are now a two-column row at every width.
+  Member-table cells use `px-3 sm:px-5` and the action buttons wrap instead of overflowing, and the
+  camera toolbar's playback / refresh / add buttons collapse to icons (with `sr-only` labels) below
+  `sm`, where four labelled buttons plus the view switch could not fit one row.
+- **`/branding-icon` can no longer 500 every page.** The favicon route is requested on every page; a
+  missing bundled icon file made `readFile` throw, so the route now answers a 1x1 transparent PNG
+  instead of failing.
+- **Not fixed, because it is not ours:** the `503` on each page is the API origin answering
+  *unavailable* (a sleeping Render instance or the Vercel proxy in front of it) — the app's own
+  routes never return it — and the `500`s on `index.m3u8` plus the playback `502` are the camera edge
+  reporting a stream it does not have. Both are surfaced in the UI already.
+- **Verified:** `npx tsc --noEmit` clean, `npm run build` succeeds, `npx vitest run` → **536 passed /
+  83 files**, `npx eslint` clean on every changed file. The pages were not opened in a browser, so
+  the visual result of the accent grid and the phone layouts is unverified.

@@ -42,7 +42,9 @@ export function PwaInstallPrompt() {
       {/* ── Mobile Floating Install Banner ────────────────────────────── */}
       <aside
         aria-label="แนะนำการติดตั้งแอป"
-        className="fixed bottom-4 left-3 right-3 z-40 mx-auto max-w-md transform transition-all duration-300 animate-in fade-in slide-in-from-bottom-5"
+        // `max(…)` keeps the banner above the iOS home indicator on a notched
+        // phone, where a flat 1rem sits on top of the system gesture bar.
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-3 z-40 mx-auto max-w-md transform transition-all duration-300 animate-in fade-in slide-in-from-bottom-5"
       >
         <div className="flex items-center justify-between gap-3 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]/95 p-3.5 shadow-lg backdrop-blur-md">
           <div className="flex items-center gap-3 min-w-0">

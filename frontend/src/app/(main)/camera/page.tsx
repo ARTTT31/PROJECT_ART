@@ -1322,7 +1322,7 @@ export default function CameraPage() {
               The first picture starts on its own: no "play stream" step. */}
             <section className="w-full">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <SegmentedControl
                     label={tr('จำนวนกล้องที่แสดงพร้อมกัน', 'Cameras shown at once')}
                     className="w-auto"
@@ -1366,10 +1366,10 @@ export default function CameraPage() {
                     ].join(' ')}
                   >
                     <Sparkles size={12} aria-hidden="true" />
-                    {tr('ชัดสุด', 'Sharp')}
+                    <span className="hidden sm:inline">{tr('ชัดสุด', 'Sharp')}</span>
                   </button>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 sm:gap-2">
                   <button
                     type="button"
                     onClick={() => setPlaybackCamera(activeCamera ?? null)}
@@ -1385,7 +1385,10 @@ export default function CameraPage() {
                     className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <History size={12} aria-hidden="true" />
-                    {tr('ภาพย้อนหลัง', 'Playback')}
+                    {/* A phone gets the icon and its aria-label; three labelled
+                        buttons plus the view switch did not fit one row. */}
+                    <span className="hidden sm:inline">{tr('ภาพย้อนหลัง', 'Playback')}</span>
+                    <span className="sr-only sm:hidden">{tr('ภาพย้อนหลัง', 'Playback')}</span>
                   </button>
                   <button
                     type="button"
@@ -1398,7 +1401,8 @@ export default function CameraPage() {
                       className={refreshing ? 'animate-spin' : ''}
                       aria-hidden="true"
                     />
-                    {tr('รีเฟรช', 'Refresh')}
+                    <span className="hidden sm:inline">{tr('รีเฟรช', 'Refresh')}</span>
+                    <span className="sr-only sm:hidden">{tr('รีเฟรช', 'Refresh')}</span>
                   </button>
                   <button
                     type="button"
@@ -1407,7 +1411,8 @@ export default function CameraPage() {
                     aria-label={tr('เพิ่มกล้องใหม่', 'Add a camera')}
                   >
                     <Plus size={13} aria-hidden="true" />
-                    {tr('เพิ่มกล้อง', 'Add camera')}
+                    <span className="hidden sm:inline">{tr('เพิ่มกล้อง', 'Add camera')}</span>
+                    <span className="sr-only sm:hidden">{tr('เพิ่มกล้อง', 'Add camera')}</span>
                   </button>
                 </div>
               </div>

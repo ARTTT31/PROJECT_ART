@@ -104,18 +104,35 @@ export function ThemeCard() {
 
         {/* Accent */}
         <div className="rounded-apple-lg bg-[var(--surface-grouped)] p-3 ring-1 ring-[var(--hairline)] sm:p-4">
-          <div className="mb-3">
+          <div className="mb-3 flex items-center justify-between gap-2">
             <span className="text-[12px] font-semibold text-[var(--ink-secondary)]">
               สีหลัก (Accent)
             </span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-muted)] ring-1 ring-[var(--hairline)]">
+              <span
+                aria-hidden="true"
+                style={{
+                  backgroundColor: swatchFill(
+                    THEME_ACCENTS.find((entry) => entry.id === accent)?.color ??
+                      THEME_ACCENTS[0].color,
+                    resolvedMode === 'dark',
+                  ),
+                }}
+                className="h-2.5 w-2.5 rounded-full ring-1 ring-[var(--swatch-edge)]"
+              />
+              {THEME_ACCENTS.find((entry) => entry.id === accent)?.label ?? 'ฟ้า'}
+            </span>
           </div>
-          {/* Name chips rather than bare dots: the colour reads from the bar, the
-              name removes the guessing, and a chip shows its selected state with
-              a ring instead of growing the whole control. */}
+          {/* Swatch tiles: a round colour disc with the name underneath. The
+              disc is the thing being chosen, so it is the largest element — a
+              small square beside a label made every preset look the same at a
+              glance, and the name is still there for anyone who cannot tell two
+              greens apart. Selection shows on the disc (check) and on the tile
+              (accent ring), so it reads at 44px without growing the control. */}
           <div
             role="radiogroup"
             aria-label="สีหลัก"
-            className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-6"
+            className="grid grid-cols-4 gap-2 sm:grid-cols-6"
           >
             {THEME_ACCENTS.map((option) => {
               const selected = accent === option.id;
@@ -150,23 +167,32 @@ export function ThemeCard() {
                     setAccent(ids[next]);
                     document.getElementById(`theme-accent-${ids[next]}`)?.focus();
                   }}
-                  className={`flex min-w-0 items-center gap-2 rounded-apple-md px-2 py-2 text-left transition-all duration-apple-1 active:scale-[0.97] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                  className={`group flex min-w-0 flex-col items-center gap-1.5 rounded-apple-md px-1 py-2.5 transition-all duration-apple-1 active:scale-[0.97] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                     selected
                       ? 'bg-[var(--accent-soft-weak)] ring-[1.5px] ring-[var(--accent)]'
-                      : 'bg-[var(--surface)] ring-1 ring-[var(--hairline)] hover:ring-[var(--hairline-strong)]'
+                      : 'bg-[var(--surface)] ring-1 ring-[var(--hairline)] hover:bg-[var(--surface-subtle)] hover:ring-[var(--hairline-strong)]'
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    style={{ backgroundColor: swatchFill(option.color, resolvedMode === 'dark') }}
-                    className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[4px] ring-1 ring-[var(--swatch-edge)]"
+                    style={{
+                      backgroundColor: swatchFill(
+                        option.color,
+                        resolvedMode === 'dark',
+                      ),
+                    }}
+                    className="flex h-8 w-8 items-center justify-center rounded-full shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)] ring-1 ring-[var(--swatch-edge)] transition-transform duration-apple-1 group-active:scale-[0.94]"
                   >
                     {selected && (
-                      <Check size={12} className="text-white" strokeWidth={3} />
+                      <Check
+                        size={14}
+                        aria-hidden="true"
+                        className="text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.4)]"
+                      />
                     )}
                   </span>
                   <span
-                    className={`min-w-0 truncate text-[12px] font-semibold ${
+                    className={`w-full truncate text-center text-[11px] font-semibold leading-tight ${
                       selected ? 'text-[var(--ink)]' : 'text-[var(--ink-secondary)]'
                     }`}
                   >

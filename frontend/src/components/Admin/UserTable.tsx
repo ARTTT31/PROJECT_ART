@@ -65,22 +65,22 @@ export default function UserTable({
         <table className="w-full text-left text-sm whitespace-nowrap">
           <thead className="bg-[var(--surface-subtle)] text-[var(--ink-muted)] text-[12px] font-bold uppercase tracking-wider">
             <tr>
-              <th className="px-5 py-4 border-b border-[var(--hairline-soft)]">ชื่อผู้ใช้</th>
-              <th className="px-5 py-4 border-b border-[var(--hairline-soft)]">สิทธิ์</th>
+              <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">ชื่อผู้ใช้</th>
+              <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">สิทธิ์</th>
               {statusFilter === 'trash' ? (
                 <>
-                  <th className="px-5 py-4 border-b border-[var(--hairline-soft)]">ลบเมื่อ</th>
-                  <th className="px-5 py-4 border-b border-[var(--hairline-soft)]">เหลือเวลา</th>
+                  <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">ลบเมื่อ</th>
+                  <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">เหลือเวลา</th>
                 </>
               ) : (
                 <>
-                  <th className="px-5 py-4 border-b border-[var(--hairline-soft)]">สถานะ</th>
-                  <th className="px-5 py-4 border-b border-[var(--hairline-soft)]">
+                  <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">สถานะ</th>
+                  <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">
                     ออนไลน์ / ล่าสุด
                   </th>
                 </>
               )}
-              <th className="px-5 py-4 border-b border-[var(--hairline-soft)] text-right">จัดการ</th>
+              <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)] text-right">จัดการ</th>
             </tr>
           </thead>
           <tbody
@@ -89,13 +89,13 @@ export default function UserTable({
             {statusFilter === 'trash'
               ? filteredTrash.map((t) => (
                   <tr key={t.id} className="hover:bg-[var(--surface-grouped)] transition-colors">
-                    <td className="px-5 py-4">
+                    <td className="px-3 py-4 sm:px-5">
                       <div className="font-semibold text-[var(--ink)] text-[14px]">{t.name}</div>
                       <div className="text-[13px] text-[var(--ink-muted)] mt-0.5">
                         {t.email || t.username}
                       </div>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-3 py-4 sm:px-5">
                       {t.role === 'admin' ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[var(--info-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--info-ink)] ring-1 ring-inset ring-[var(--info-soft)]">
                           <ShieldAlert size={11} /> Admin
@@ -106,10 +106,10 @@ export default function UserTable({
                         </span>
                       )}
                     </td>
-                    <td className="px-5 py-4 text-[13px] font-medium text-[var(--ink-muted)]">
+                    <td className="px-3 py-4 sm:px-5 text-[13px] font-medium text-[var(--ink-muted)]">
                       {formatDateTime(t.deleted_at)}
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-3 py-4 sm:px-5">
                       <span
                         className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset ${
                           t.days_remaining <= 3
@@ -120,8 +120,8 @@ export default function UserTable({
                         {remainingLabel(t.days_remaining)}
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-right">
-                      <div className="inline-flex items-center gap-2">
+                    <td className="px-3 py-4 sm:px-5 text-right">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-2">
                         <button
                           onClick={() => onRestore(t)}
                           disabled={trashBusyId === t.id}
@@ -150,13 +150,13 @@ export default function UserTable({
               : statusFilter === 'pending'
                 ? filteredPending.map((p) => (
                     <tr key={p.id} className="hover:bg-[var(--surface-grouped)] transition-colors">
-                      <td className="px-5 py-4">
+                      <td className="px-3 py-4 sm:px-5">
                         <div className="font-semibold text-[var(--ink)] text-[14px]">{p.name}</div>
                         <div className="text-[13px] text-[var(--ink-muted)] mt-0.5">
                           {p.email || p.username}
                         </div>
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="px-3 py-4 sm:px-5">
                         {p.role === 'admin' ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-[var(--info-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--info-ink)] ring-1 ring-inset ring-[var(--info-soft)]">
                             <ShieldAlert size={11} /> Admin
@@ -167,14 +167,14 @@ export default function UserTable({
                           </span>
                         )}
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="px-3 py-4 sm:px-5">
                         <span className="inline-flex items-center gap-1 rounded-full bg-[var(--warning-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--warning-ink)] ring-1 ring-inset ring-[var(--warning-soft)]">
                           <Clock size={11} /> รออนุมัติ
                         </span>
                       </td>
-                      <td className="px-5 py-4 text-[12px] text-[var(--ink-tertiary)]">—</td>
-                      <td className="px-5 py-4 text-right">
-                        <div className="inline-flex items-center gap-2">
+                      <td className="px-3 py-4 sm:px-5 text-[12px] text-[var(--ink-tertiary)]">—</td>
+                      <td className="px-3 py-4 sm:px-5 text-right">
+                        <div className="inline-flex flex-wrap items-center justify-end gap-2">
                           <button
                             onClick={() => onApprove(p)}
                             disabled={pendingBusyId === p.id}
@@ -204,13 +204,13 @@ export default function UserTable({
                     const isSelf = currentUser?.id === u.id;
                     return (
                       <tr key={u.id} className="hover:bg-[var(--surface-grouped)] transition-colors">
-                        <td className="px-5 py-4">
+                        <td className="px-3 py-4 sm:px-5">
                           <div className="font-semibold text-[var(--ink)] text-[14px]">{u.name}</div>
                           <div className="text-[13px] text-[var(--ink-muted)] mt-0.5">
                             {u.email || u.username}
                           </div>
                         </td>
-                        <td className="px-5 py-4">
+                        <td className="px-3 py-4 sm:px-5">
                           {u.role === 'admin' ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--info-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--info-ink)] ring-1 ring-inset ring-[var(--info-soft)]">
                               <ShieldAlert size={11} /> Admin
@@ -221,7 +221,7 @@ export default function UserTable({
                             </span>
                           )}
                         </td>
-                        <td className="px-5 py-4">
+                        <td className="px-3 py-4 sm:px-5">
                           {u.status === 'pending' ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--warning-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--warning-ink)] ring-1 ring-inset ring-[var(--warning-soft)]">
                               <Clock size={11} /> รออนุมัติ
@@ -236,7 +236,7 @@ export default function UserTable({
                             </span>
                           )}
                         </td>
-                        <td className="px-5 py-4">
+                        <td className="px-3 py-4 sm:px-5">
                           {(u.active_sessions ?? 0) > 0 ? (
                             <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[var(--success-ink)]">
                               <span
@@ -258,8 +258,8 @@ export default function UserTable({
                             </span>
                           )}
                         </td>
-                        <td className="px-5 py-4 text-right">
-                          <div className="inline-flex items-center gap-2">
+                        <td className="px-3 py-4 sm:px-5 text-right">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-2">
                             {u.status === 'pending' ? (
                               <>
                                 <button
@@ -325,10 +325,10 @@ export default function UserTable({
                   <tr>
                     <td
                       colSpan={5}
-                      className="px-5 py-10 text-center text-[13px] font-medium text-[var(--ink-muted)]"
+                      className="px-3 py-10 sm:px-5 text-center text-[13px] font-medium text-[var(--ink-muted)]"
                     >
                       {isFetching ? (
-                        <span className="inline-flex items-center gap-2">
+                        <span className="inline-flex flex-wrap items-center justify-end gap-2">
                           <Loader2 size={15} className="animate-spin text-[var(--accent-text)]" />{' '}
                           กำลังโหลดข้อมูล...
                         </span>
@@ -345,10 +345,10 @@ export default function UserTable({
                     <tr>
                       <td
                         colSpan={4}
-                        className="px-5 py-10 text-center text-[13px] font-medium text-[var(--ink-muted)]"
+                        className="px-3 py-10 sm:px-5 text-center text-[13px] font-medium text-[var(--ink-muted)]"
                       >
                         {isFetching ? (
-                          <span className="inline-flex items-center gap-2">
+                          <span className="inline-flex flex-wrap items-center justify-end gap-2">
                             <Loader2 size={15} className="animate-spin text-[var(--accent-text)]" />{' '}
                             กำลังโหลดข้อมูล...
                           </span>
@@ -364,10 +364,10 @@ export default function UserTable({
                     <tr>
                       <td
                         colSpan={4}
-                        className="px-5 py-10 text-center text-[13px] font-medium text-[var(--ink-muted)]"
+                        className="px-3 py-10 sm:px-5 text-center text-[13px] font-medium text-[var(--ink-muted)]"
                       >
                         {isFetching ? (
-                          <span className="inline-flex items-center gap-2">
+                          <span className="inline-flex flex-wrap items-center justify-end gap-2">
                             <Loader2 size={15} className="animate-spin text-[var(--accent-text)]" />{' '}
                             กำลังโหลดข้อมูล...
                           </span>

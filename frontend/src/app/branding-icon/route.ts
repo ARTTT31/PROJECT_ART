@@ -20,6 +20,21 @@ const DEFAULT_SIZE = 192;
 
 export const dynamic = 'force-dynamic';
 
+/** Copy into a plain ArrayBuffer, which is what a Response body accepts. */
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer as ArrayBuffer;
+}
+
+/** 1x1 transparent PNG, used only when the bundled icon file is missing. */
+const TRANSPARENT_PNG = toArrayBuffer(
+  Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+    'base64',
+  ),
+);
+
 function parseSize(value: string | null): number {
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return DEFAULT_SIZE;
@@ -99,6 +114,14 @@ export async function GET(request: Request) {
     }
   }
 
-  const fallbackBytes = await readFile(join(process.cwd(), 'public', fallbackName));
+  // The favicon is requested on every page, so a missing bundled file must not
+  // turn into a 500 on every page. A 1x1 transparent PNG keeps the response a
+  // valid image; the tab simply shows no custom icon.
+  let fallbackBytes: ArrayBuffer;
+  try {
+    fallbackBytes = toArrayBuffer(await readFile(join(process.cwd(), 'public', fallbackName)));
+  } catch {
+    fallbackBytes = TRANSPARENT_PNG;
+  }
   return new NextResponse(fallbackBytes, { status: 200, headers });
 }
