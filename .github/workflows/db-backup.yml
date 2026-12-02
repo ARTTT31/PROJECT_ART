@@ -17,7 +17,7 @@ jobs:
   dump:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Report a missing DATABASE_URL
         if: ${{ secrets.DATABASE_URL == '' }}
@@ -45,7 +45,7 @@ jobs:
 
       - name: Keep the dump for 14 days
         if: ${{ secrets.DATABASE_URL != '' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: workspace-db-${{ github.run_id }}
           path: backups/workspace-*.sql.gz
