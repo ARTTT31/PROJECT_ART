@@ -63,6 +63,26 @@ def parse_bangchak_tomorrow_changes(raw_data: Any) -> List[Dict[str, Any]]:
     return changes
 
 
+def _fuel_detail_lines(changes: List[Dict[str, Any]], limit: int = 6) -> List[str]:
+    """One line per fuel whose price moves, biggest change first.
+
+    The alert used to name two fuels in a sentence. The full list is what makes
+    the message worth keeping: which grade, from what price to what price.
+    """
+    ordered = sorted(changes, key=lambda c: abs(float(c["diff"])), reverse=True)
+    lines: List[str] = []
+    for change in ordered[:limit]:
+        diff = float(change["diff"])
+        sign = "+" if diff > 0 else ""
+        lines.append(
+            f"• {change['name']}: {float(change['today']):.2f} → "
+            f"{float(change['tomorrow']):.2f} บาท/ลิตร ({sign}{diff:.2f})"
+        )
+    if len(ordered) > limit:
+        lines.append(f"• ...และอีก {len(ordered) - limit} รายการ")
+    return lines
+
+
 async def check_fuel_price_changes() -> List[Dict[str, Any]]:
     """Fetch live data from Bangchak API and check tomorrow's changes."""
     try:
@@ -95,7 +115,12 @@ async def dispatch_fuel_warning_if_changed(
     Returns:
         Summary dict of the operation.
     """
-    today_str = datetime.datetime.now(ZoneInfo("Asia/Bangkok")).date().strftime("%Y-%m-%d")
+    bangkok_now = datetime.datetime.now(ZoneInfo("Asia/Bangkok"))
+    today_str = bangkok_now.date().strftime("%Y-%m-%d")
+    # The announcement happens in the evening and the price applies from the next
+    # retail day, so the message has to say when it was detected — that is the
+    # number a user compares against the pump sign.
+    detected_label = bangkok_now.strftime("%d/%m/%Y %H:%M")
 
     # 1. De-duplication check
     if not force:
@@ -138,6 +163,14 @@ async def dispatch_fuel_warning_if_changed(
         )
     else:
         return {"sent": False, "reason": "No net price difference", "changes": []}
+
+    stamp_line = f"⏰ ตรวจพบเมื่อ {detected_label} น. • มีผลตั้งแต่พรุ่งนี้"
+    detail = _fuel_detail_lines(changes)
+    # A blank line keeps the sentence and the price table from reading as one
+    # paragraph in Telegram / LINE.
+    body = "\n".join([body, stamp_line, "", *detail]) if detail else "\n".join(
+        [body, stamp_line]
+    )
 
     # 3. Find active users and dispatch
     stmt = select(User).where(User.is_active.is_(True))
@@ -187,7 +220,13 @@ async def dispatch_fuel_warning_if_changed(
                         if await send_to_channel(http_client, "line", config, msg):
                             external_count += 1
                     if config.get("telegram_bot_token") and config.get("telegram_chat_id"):
-                        if await send_to_channel(http_client, "telegram", config, msg):
+                        if await send_to_channel(
+                            http_client,
+                            "telegram",
+                            config,
+                            msg,
+                            deep_link="/dashboard?action=oil-prices",
+                        ):
                             external_count += 1
                     if config.get("webhook_url"):
                         if await send_to_channel(http_client, "webhook", config, msg):

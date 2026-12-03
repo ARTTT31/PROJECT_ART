@@ -3523,3 +3523,82 @@ buttons hover to it. Verified in the browser at 375px that the tinted avatar com
 - **Verified:** `vitest run` → **537 passed / 83 files**, `tsc --noEmit`, `eslint .`,
   `check:i18n`, `next build`, `check:bundle` (3634 KB across 80 chunks, largest 567 KB) clean,
   and zero undefined CSS tokens or `forwardRef` calls remain in `frontend/src/`.
+
+## Playback Played a URL the Edge Never Serves (December 3, 2026)
+
+"ภาพย้อนหลัง" opened, listed clips, and then showed nothing. The listing was right; the URL was
+not. MediaMTX's playback server exposes exactly two routes — `/list` and `/get` — and the code
+addressed it as if it were the live HLS listener.
+
+- **`/_playback/{path}/index.m3u8` does not exist.** The December 2 pass logged the resulting `500`
+  as "the camera edge reporting a stream it does not have", but the manifest never existed to
+  fetch: the HLS listener serves live paths only. Recordings now come from
+  `/_playback/get?path=…&start=…&duration=…&format=fmp4`, which is the usage MediaMTX documents —
+  fMP4 is browser-native, so `CameraPlaybackDialog` renders a plain `<video controls>` and no
+  longer borrows the live wall's hls.js player for recordings it cannot parse.
+- **A whole day is one stream.** The endpoint also returns `stream_url` for 00:00 → now (capped at
+  the request's own clock), so the wall can be watched back continuously with native seeking; the
+  ten-minute segments stay in the list as jump points, now labelled `09:00–09:10`.
+- **Nothing was being recorded most of the day.** `sourceOnDemand: yes` stops the source whenever
+  the last viewer leaves, and MediaMTX records only a running source — so a camera had footage for
+  the minutes somebody watched live and none for the rest. Continuous recording is now the default
+  in both places that define a path (`mediamtx/start.sh` and the Control API registration) via
+  `CCTV_RECORD_ALWAYS` (default `1`); `CCTV_RECORD_ALWAYS=0` keeps the cheaper live-only shape.
+- **The working tree could not compile.** `PersonalReminders.tsx` carried a duplicated `className`
+  line inside the delete button, which failed `tsc` for the whole project; removed. Three files from
+  the in-flight UI pass still fail `tsc` (`dashboard/page.tsx`'s narrowed `label`, `QuickLinkDialog`
+  `labelEn`/`titleEn`/`toneEn`, `ThemeCard` accent lookups) and are untouched here.
+- **Verified:** backend `pytest -q` → **819 passed / 84.48%**, `flake8 app tests` and `mypy app`
+  (94 files) clean, including a new endpoint test that pins `/get` URLs and `stream_url`, and a new
+  test for the `CCTV_RECORD_ALWAYS=0` path. Frontend `npx vitest run` on the camera page →
+  **3 passed**, `eslint` clean on both edited files. **Not verified:** no MediaMTX instance (and no
+  camera) is reachable from this machine, so an actual recorded clip was never played — the
+  `/get` protocol is taken from MediaMTX 1.21.4's own documentation and source, and the dialog was
+  not opened in a browser.
+
+## Telegram Alerts Actually Look Like Alerts (December 3, 2026)
+
+Telegram received every digest as one flat block of text: no bold, no hierarchy, no timestamp, and
+no way back into the app.
+
+- **Sent as HTML, not plain text.** `format_telegram_html()` bolds the headline and each section
+  header (`📌 นัดหมาย… (3 รายการ):` was previously indistinguishable from a row), keeps the `•`
+  rows as they are, escapes user copy (`<` in a note would otherwise make the Bot API answer 400)
+  and appends `<i>Workspace · 03/12/2026 17:05 น.</i>`. Link previews are disabled so no card
+  unfolds under the message.
+- **A button back into the app.** Alerts now carry an inline keyboard `เปิด Workspace` pointing at
+  the matching route (`/dashboard?action=oil-prices` for fuel, `/dashboard` for the digests),
+  built from `FRONTEND_URL`.
+- **Markup can never swallow an alert.** A `400` from the Bot API resends the same message as plain
+  text instead of counting as a failed notification; length is capped below Telegram's 4096 limit.
+- **The fuel alert lists every moving grade.** It used to name two fuels in one sentence; it now
+  adds a price table (`Gasohol 95: 36.05 → 36.55 บาท/ลิตร (+0.50)`, up to six, biggest first).
+- **The Test button shows the same layout**, so a correct channel no longer looks different from the
+  alerts it will send.
+- **Verified:** `pytest` on the dispatcher, digest, fuel and external-notification suites →
+  **38 passed**; `flake8 app tests` and `mypy app` (94 files) clean. `test_notification_dispatcher`
+  now pins the HTML payload, the section bolding, the escaped copy, the button URL and the plain-text
+  fallback; `test_digest_service`'s exact-text assertion became a per-account HTML assertion. The
+  rendered HTML was printed from the real formatter, but **not sent to a live bot** — no Telegram
+  token is configured here.
+
+## Fuel Alert Fires When the Price Is Announced (December 3, 2026)
+
+Bangchak publishes tomorrow's retail prices in the evening — usually between 17:00 and 18:00, but
+not on a fixed minute — and the scheduler only looked at 17:xx. A late announcement was never seen
+that evening: the first message a user got was the next morning's 08:00 digest, with the new price
+already at the pump.
+
+- **The check window is now polled.** `_notification_scheduler_loop` claims a five-minute bucket
+  across 16:00–23:59 (`scheduler:fuel_warning`), so an announcement at 19:40 is sent by 19:45
+  instead of the next morning. The service's existing same-day guard (`last_fuel_warning_date`)
+  stops the calls after the first send, so the extra buckets cost one indexed read, not an API call.
+- **The message says when it was detected.** The body now carries
+  `⏰ ตรวจพบเมื่อ 03/12/2026 19:45 น. • มีผลตั้งแต่พรุ่งนี้` above the per-grade price table added in
+  the previous pass, so the alert is checkable against the real announcement.
+- **Verified:** `pytest` on the fuel, dispatcher, digest and external-notification suites →
+  **38 passed**, `flake8 app tests` + `mypy app` clean. **Not verified:** the scheduler window itself
+  is not unit-tested (the loop is an infinite task created in `lifespan`); the behaviour pinned by
+  tests is the message content and the same-day guard. A sleeping Render instance still pauses the
+  loop, so an announcement that arrives while the service is asleep is only picked up once traffic
+  wakes it — that limitation predates this change and is unchanged.

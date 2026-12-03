@@ -224,11 +224,17 @@ async def _notification_scheduler_loop(check_interval_seconds: int = 60) -> None
                             ),
                         )
 
-            # 3. Fuel price change early warning, hourly during 17:00–17:59
-            #    (covers the 17:00 and 17:30 checks without a second window at 18:00)
-            if current_hour == 17:
+            # 3. Fuel price change early warning. Bangchak publishes tomorrow's
+            #    retail prices in the evening — usually between 17:00 and 18:00,
+            #    but not on a fixed minute. One check at 17:xx meant a late
+            #    announcement was never seen that evening, and the first message a
+            #    user got was the next morning's digest with the new prices
+            #    already in effect. The window is now polled every 5 minutes, and
+            #    the service's same-day guard stops the calls after the first send.
+            if 16 <= current_hour <= 23:
+                bucket = f"{day}T{current_hour:02d}:{bangkok_now.minute // 5}"
                 async with SessionLocal() as db:
-                    if await claim_slot(db, "fuel_warning", f"{day}T{current_hour:02d}"):
+                    if await claim_slot(db, "fuel_warning", bucket):
                         from app.services.fuel_warning_service import dispatch_fuel_warning_if_changed
                         await dispatch_fuel_warning_if_changed(db)
 
