@@ -57,13 +57,17 @@ def _client(monkeypatch, responses) -> FakeClient:
     return fake
 
 
-def test_hls_url_encodes_the_window(monkeypatch, mediamtx) -> None:
-    url = cctv_service.build_playback_hls_url(
-        "cam_a", "2026-12-02T00:00:00+00:00", "2026-12-02T00:10:00+00:00"
-    )
+def test_playback_url_targets_the_get_route(monkeypatch, mediamtx) -> None:
+    """MediaMTX's playback server has no HLS manifest: recordings come from
+    `/get` as fMP4, which a plain `<video>` element plays."""
+    url = cctv_service.build_playback_url("cam_a", "2026-12-02T00:00:00+00:00", 600)
 
-    assert url.startswith(f"{mediamtx}/_playback/cam_a/index.m3u8?")
+    assert url.startswith(f"{mediamtx}/_playback/get?")
+    assert "path=cam_a" in url
     assert "start=2026-12-02T00%3A00%3A00%2B00%3A00" in url
+    assert "duration=600" in url
+    assert "format=fmp4" in url
+    assert "index.m3u8" not in url
 
 
 @pytest.mark.asyncio
@@ -93,7 +97,8 @@ async def test_segments_gain_an_end_and_a_playable_url(monkeypatch, mediamtx) ->
     only = segments[0]
     assert only["start"] == "2026-12-02T03:00:00Z"
     assert only["duration"] == 600
-    assert str(only["hls_url"]).startswith(f"{mediamtx}/_playback/cam_a/index.m3u8?")
+    assert str(only["url"]).startswith(f"{mediamtx}/_playback/get?")
+    assert "duration=600" in str(only["url"])
 
 
 @pytest.mark.asyncio

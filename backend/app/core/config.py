@@ -486,6 +486,9 @@ class Settings(BaseSettings):
     # RTSP cameras that the backend probes and registers on MediaMTX via /_control/*.
     CCTV_MEDIAMTX_URL: str = ""
     CCTV_CONTROL_SECRET: str = ""
+    # Keep the edge pulling every camera even with no viewer, so recordings exist
+    # for "ภาพย้อนหลัง". Off = MediaMTX only records while somebody watches live.
+    CCTV_RECORD_ALWAYS: bool = True
 
     # Outbound bandwidth for the admin card on /camera. Optional: with no key the
     # endpoint answers "not configured" and the card is hidden, so a workspace

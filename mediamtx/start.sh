@@ -13,6 +13,16 @@ NAME="${CCTV_PATH:-camera1}"
 SRC="${CCTV_RTSP_URL:-}"
 CONTROL_SECRET="${CCTV_CONTROL_SECRET:-}"
 ORIGINS="${CCTV_ALLOWED_ORIGINS:-*}"
+# Recording is what makes the wall replayable, and MediaMTX records only while
+# the source is running. sourceOnDemand therefore means "no viewer, no footage":
+# continuous recording is the default, and CCTV_RECORD_ALWAYS=0 restores the
+# cheaper on-demand behaviour for a workspace that only wants live video.
+RECORD_ALWAYS="${CCTV_RECORD_ALWAYS:-1}"
+if [ "$RECORD_ALWAYS" = "0" ]; then
+  ON_DEMAND="yes"
+else
+  ON_DEMAND="no"
+fi
 CONFIG="${CCTV_CONFIG_PATH:-/mediamtx.yml}"
 CADDYFILE="${CCTV_CADDYFILE_PATH:-/etc/caddy/Caddyfile}"
 
@@ -76,13 +86,13 @@ if [ -n "$SRC" ]; then
 paths:
   $NAME:
     source: "$SRC"
-    sourceOnDemand: yes
+    sourceOnDemand: $ON_DEMAND
     sourceOnDemandCloseAfter: 30s
     rtspTransport: tcp
     # Recording is what makes the wall replayable. Segments are 10 minutes and
     # older ones are deleted after 7 days so a single camera cannot fill the
-    # disk. sourceOnDemand means nothing is recorded while nobody watches,
-    # which is the affordable default on a small instance.
+    # disk. sourceOnDemand is off by default (see CCTV_RECORD_ALWAYS above), so
+    # the day has footage even when nobody watched it live.
     record: yes
     recordPath: /recordings/%path/%Y-%m-%d_%H-%M-%S-%f
     recordFormat: fmp4
@@ -110,8 +120,10 @@ if [ -n "$CONTROL_SECRET" ]; then
     reverse_proxy 127.0.0.1:9997
   }
   # The segment list is an API call (the backend sends the control secret); the
-  # HLS manifests and segments are what a <video> element fetches, and it cannot
-  # attach an Authorization header, so only /list stays gated.
+  # recorded stream itself is what a <video> element fetches, and it cannot
+  # attach an Authorization header, so only /list stays gated. MediaMTX's
+  # playback server has two routes — /list and /get — and /get is the fMP4
+  # stream the player renders.
   handle_path /_playback/* {
     # Exact match, not a wildcard: `handle_path` has already stripped the
     # /_playback prefix, and a matcher that does not hit leaves the list

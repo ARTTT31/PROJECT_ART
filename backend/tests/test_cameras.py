@@ -486,3 +486,52 @@ async def test_share_camera_notifies_recipient_via_ws_and_marks_read_on_decision
         )
     ).scalar_one()
     assert log_row.read_at is not None
+
+
+@pytest.mark.asyncio
+async def test_playback_returns_get_streams_and_a_whole_day_url(
+    client, db_session, monkeypatch
+) -> None:
+    """The dialog plays what `/get` streams, so the response has to hand out
+    `/get` URLs — not the `index.m3u8` that the playback server does not serve."""
+    user = await seed_account(db_session, email=TEST_USER_EMAIL)
+    monkeypatch.setattr(settings, "CCTV_MEDIAMTX_URL", "https://cctv.example.com")
+    monkeypatch.setattr(settings, "CCTV_CONTROL_SECRET", "top-secret-control")
+
+    camera = UserCamera(
+        user_id=user.id,
+        stream_key="cam_playback",
+        name="หน้าร้าน",
+        rtsp_url_encrypted=encrypt_secret("rtsp://user:pass@58.9.110.55:49110/stream2"),
+        masked_host="58.9.110.55:49110/stream2",
+    )
+    db_session.add(camera)
+    await db_session.commit()
+    await db_session.refresh(camera)
+
+    async def fake_segments(stream_key: str, start: str, end: str):
+        assert stream_key == "cam_playback"
+        assert start.startswith("2026-12-02T00:00:00")
+        assert end.startswith("2026-12-03T00:00:00")
+        return [
+            {
+                "start": "2026-12-02T03:00:00Z",
+                "duration": 600.0,
+                "url": "https://cctv.example.com/_playback/get?path=cam_playback",
+            }
+        ]
+
+    monkeypatch.setattr("app.api.v1.endpoints.cameras.list_playback_segments", fake_segments)
+    await _login(client, user.email, TEST_USER_PASSWORD)
+
+    res = await client.get(
+        f"/api/v1/cameras/{camera.id}/playback?date=2026-12-02"
+    )
+    assert res.status_code == 200, res.text
+    data = res.json()["data"]
+    assert data["segments"][0]["url"].endswith("/_playback/get?path=cam_playback")
+    stream_url = data["stream_url"]
+    assert "/_playback/get?" in stream_url
+    assert "path=cam_playback" in stream_url
+    assert "duration=" in stream_url and "format=fmp4" in stream_url
+    assert "index.m3u8" not in stream_url

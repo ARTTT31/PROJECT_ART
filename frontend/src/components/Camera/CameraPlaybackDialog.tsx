@@ -10,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/Dialog';
-import HlsPlayer from '@/components/Camera/HlsPlayer';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { apiMessage } from '@/lib/api/apiMessage';
 import { useI18n } from '@/lib/i18n/I18nProvider';
@@ -18,7 +17,12 @@ import { useI18n } from '@/lib/i18n/I18nProvider';
 interface PlaybackSegment {
   start: string;
   duration: number;
-  hls_url: string;
+  url: string;
+}
+
+interface Playing {
+  url: string;
+  label: string;
 }
 
 interface CameraPlaybackDialogProps {
@@ -43,12 +47,20 @@ function formatTime(iso: string): string {
   return parsed.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
 }
 
+function formatRange(start: string, duration: number): string {
+  const parsed = new Date(start);
+  if (Number.isNaN(parsed.getTime())) return start;
+  const end = new Date(parsed.getTime() + duration * 1000);
+  return `${formatTime(start)}–${formatTime(end.toISOString())}`;
+}
+
 /**
  * Recorded video for one camera and one day.
  *
- * Only the segment list is fetched: the picture itself is an HLS manifest on
- * the same edge that serves live video, so the browser plays it with the player
- * that already handles cold starts and renditions.
+ * MediaMTX's playback server has no HLS manifest for recordings — only `/get`,
+ * which streams a recorded window as fragmented MP4. That is what a `<video>`
+ * element plays directly, so this dialog does not use the live wall's HLS
+ * player: pointing it at an `index.m3u8` under `/_playback` was a dead URL.
  */
 export default function CameraPlaybackDialog({
   open,
@@ -59,9 +71,13 @@ export default function CameraPlaybackDialog({
   const { t, tr } = useI18n();
   const [dayOffset, setDayOffset] = useState(0);
   const [segments, setSegments] = useState<PlaybackSegment[]>([]);
+  const [dayStream, setDayStream] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [playing, setPlaying] = useState<PlaybackSegment | null>(null);
+  const [playing, setPlaying] = useState<Playing | null>(null);
+  // The recorded stream is fetched straight from the edge; when it fails the
+  // player shows a dead frame unless we say so.
+  const [videoError, setVideoError] = useState(false);
   // The edge answers 502 while it is asleep or restarting; without this the
   // dialog was a dead end and the only way to try again was to close it.
   const [reloadKey, setReloadKey] = useState(0);
@@ -74,7 +90,9 @@ export default function CameraPlaybackDialog({
     setLoading(true);
     setError('');
     setSegments([]);
+    setDayStream('');
     setPlaying(null);
+    setVideoError(false);
 
     void (async () => {
       try {
@@ -89,11 +107,11 @@ export default function CameraPlaybackDialog({
         }
         const list = body?.data?.segments;
         if (Array.isArray(list)) setSegments(list as PlaybackSegment[]);
+        const stream = body?.data?.stream_url;
+        if (typeof stream === 'string') setDayStream(stream);
       } catch {
         if (!cancelled) {
-          setError(
-            tr('เชื่อมต่อเซิร์ฟเวอร์กล้องไม่ได้', 'Could not reach the camera server'),
-          );
+          setError(tr('เชื่อมต่อเซิร์ฟเวอร์กล้องไม่ได้', 'Could not reach the camera server'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -104,6 +122,12 @@ export default function CameraPlaybackDialog({
       cancelled = true;
     };
   }, [open, cameraId, day, tr, reloadKey]);
+
+  const play = (url: string, label: string) => {
+    if (!url) return;
+    setVideoError(false);
+    setPlaying({ url, label });
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -150,26 +174,36 @@ export default function CameraPlaybackDialog({
 
           {playing ? (
             <div className="overflow-hidden rounded-apple-widget bg-black">
-              <div className="aspect-video w-full">
-                <HlsPlayer
-                  src={playing.hls_url}
-                  enabled
-                  refreshKey={0}
-                  label={tr('ภาพย้อนหลัง', 'Recorded video')}
-                />
-              </div>
+              {/* fMP4 from MediaMTX's /get: `controls` gives the viewer the
+                  pause/seek they need to find the moment they came for. */}
+              <video
+                key={playing.url}
+                src={playing.url}
+                controls
+                autoPlay
+                playsInline
+                preload="auto"
+                aria-label={tr('ภาพย้อนหลัง', 'Recorded video')}
+                onError={() => setVideoError(true)}
+                className="aspect-video w-full bg-black"
+              />
               <div className="flex items-center justify-between gap-2 px-3 py-2">
-                <span className="text-[12px] text-white/80">
-                  {formatTime(playing.start)}
+                <span className="min-w-0 truncate text-[12px] text-white/80">
+                  {playing.label}
                 </span>
                 <button
                   type="button"
                   onClick={() => setPlaying(null)}
-                  className="rounded-full px-3 py-1 text-[12px] font-semibold text-white/90 hover:bg-white/10"
+                  className="shrink-0 rounded-full px-3 py-1 text-[12px] font-semibold text-white/90 hover:bg-white/10"
                 >
                   {tr('กลับไปที่รายการ', 'Back to list')}
                 </button>
               </div>
+              {videoError && (
+                <p role="alert" className="px-3 pb-2 text-[11px] leading-relaxed text-white/70">
+                  {t('camera.playbackUnavailable')}
+                </p>
+              )}
             </div>
           ) : loading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-[12px] text-[var(--ink-muted)]">
@@ -194,29 +228,38 @@ export default function CameraPlaybackDialog({
           ) : segments.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-8 text-center text-[12px] text-[var(--ink-muted)]">
               <Film size={20} aria-hidden="true" />
-              {tr(
-                'วันนี้ยังไม่มีภาพที่บันทึกไว้',
-                'Nothing was recorded on this day',
-              )}
+              {tr('วันนี้ยังไม่มีภาพที่บันทึกไว้', 'Nothing was recorded on this day')}
             </div>
           ) : (
-            <ul className="max-h-64 divide-y divide-[var(--hairline)] overflow-y-auto rounded-apple-widget border border-[var(--hairline)]">
-              {segments.map((segment) => (
-                <li key={segment.start}>
-                  <button
-                    type="button"
-                    onClick={() => setPlaying(segment)}
-                    className="flex w-full items-center justify-between gap-3 rounded-none px-3 py-2.5 text-left transition-colors hover:bg-[var(--surface-grouped)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
-                  >
-                    <span className="text-[13px] font-medium text-[var(--ink)]">
-                      {formatTime(segment.start)} · {Math.round(segment.duration / 60)}{' '}
-                      {tr('นาที', 'min')}
-                    </span>
-                    <Play size={14} className="shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <div className="space-y-2">
+              {dayStream && (
+                <button
+                  type="button"
+                  onClick={() => play(dayStream, t('camera.playbackWholeDayShort'))}
+                  className="flex w-full items-center justify-center gap-2 rounded-apple-widget bg-[var(--accent-soft)] px-3 py-2.5 text-[13px] font-semibold text-[var(--accent-text)] ring-1 ring-[var(--accent-border)] transition-colors hover:bg-[var(--accent-soft-hover)] active:scale-[0.98]"
+                >
+                  <Play size={14} aria-hidden="true" />
+                  {t('camera.playbackWholeDay')}
+                </button>
+              )}
+              <ul className="max-h-64 divide-y divide-[var(--hairline)] overflow-y-auto rounded-apple-widget border border-[var(--hairline)]">
+                {segments.map((segment) => (
+                  <li key={segment.start}>
+                    <button
+                      type="button"
+                      onClick={() => play(segment.url, formatRange(segment.start, segment.duration))}
+                      className="flex w-full items-center justify-between gap-3 rounded-none px-3 py-2.5 text-left transition-colors hover:bg-[var(--surface-grouped)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
+                    >
+                      <span className="text-[13px] font-medium text-[var(--ink)]">
+                        {formatRange(segment.start, segment.duration)} ·{' '}
+                        {Math.round(segment.duration / 60)} {tr('นาที', 'min')}
+                      </span>
+                      <Play size={14} className="shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </DialogBody>
       </DialogContent>

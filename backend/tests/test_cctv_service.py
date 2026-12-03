@@ -102,8 +102,23 @@ async def test_sync_adds_a_path(monkeypatch, mediamtx) -> None:
     method, url, kwargs = fake.calls[0]
     assert (method, url) == ("POST", f"{mediamtx}/_control/v3/config/paths/add/cam_a")
     assert kwargs["headers"] == {"Authorization": "Bearer control-secret"}
-    assert kwargs["json"]["sourceOnDemand"] is True
+    # Continuous recording by default: playback is empty for any hour the source
+    # was not running, and `sourceOnDemand` stops it as soon as the last viewer
+    # leaves.
+    assert kwargs["json"]["sourceOnDemand"] is False
     assert kwargs["json"]["source"] == "rtsp://203.0.113.5:554/stream2"
+
+
+@pytest.mark.asyncio
+async def test_sync_keeps_the_source_on_demand_when_recording_is_off(
+    monkeypatch, mediamtx
+) -> None:
+    monkeypatch.setattr(settings, "CCTV_RECORD_ALWAYS", False)
+    fake = _client(monkeypatch, [FakeResponse(201)])
+
+    assert await sync_mediamtx_path("cam_a", "rtsp://203.0.113.5:554/stream2") is True
+
+    assert fake.calls[0][2]["json"]["sourceOnDemand"] is True
 
 
 @pytest.mark.asyncio

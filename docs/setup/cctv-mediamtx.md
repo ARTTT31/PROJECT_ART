@@ -72,6 +72,8 @@ Environment:
 | `CCTV_PATH` | `camera1` | Becomes the manifest path: `/{CCTV_PATH}/index.m3u8` |
 | `CCTV_RTSP_URL` | `rtsp://ART%40IOT31:<password>@<ddns-host>:15554/stream2` | **Secret.** Must be the H.264 `/stream2`; `/stream1` is H.265 |
 | `CCTV_ALLOWED_ORIGINS` | `https://<frontend-origin>` | Comma-separated CORS allow-list. `*` accepts anyone; tighten it before real use |
+| `CCTV_RECORD_ALWAYS` | `1` (default) | Keep pulling every camera with no viewer so recordings exist for "ภาพย้อนหลัง". `0` = `sourceOnDemand`: nothing is recorded unless somebody is watching live |
+| `CCTV_CONTROL_SECRET` | random string | Required for the Control API and for the playback segment list; without it playback answers "not configured" |
 
 `CCTV_RTSP_URL` is the only value the image needs; without it the container exits at boot with `CCTV_RTSP_URL is required`. Never commit it — put it in the Render dashboard (`sync: false` in `render.yaml`).
 
@@ -89,6 +91,36 @@ NEXT_PUBLIC_CCTV_STREAMS=[{"id":"front-door","name":"หน้าร้าน","
 
 - `next.config.js` derives `media-src` / `connect-src` from this variable and already allows `https://*.onrender.com`, so no CSP edit is needed for the onrender hostname. A custom domain has to be added the same way (it is parsed from the variable at build time).
 - The list seeds the page only when the account has **no saved layout**. If `user.camera_config` (or the account-scoped `localStorage` key) exists, it wins: edit that camera to *HLS Live* with the manifest URL, or clear the saved layout.
+
+---
+
+## 4b. Playback (ภาพย้อนหลัง)
+
+MediaMTX's playback server exposes **exactly two routes**, `/list` and `/get`. There is no
+HLS manifest for recordings — the HLS listener serves the live path only — so a player must
+use `/get`, which streams a recorded window as fragmented MP4 (browser-native, playable in a
+plain `<video>` tag).
+
+- `GET /api/v1/cameras/{id}/playback?date=YYYY-MM-DD` asks `/_playback/list?path=…&start=…&end=…`
+  (the backend sends `CCTV_CONTROL_SECRET`, because a `<video>` cannot attach an Authorization
+  header) and returns each segment as `{start, duration, url}`, plus `stream_url` for the whole
+  day (00:00 → now).
+- Playback is only as complete as the recording. MediaMTX records only while the source runs,
+  and `sourceOnDemand` stops the source when the last viewer leaves — that is why
+  `CCTV_RECORD_ALWAYS=1` (the default) is required for a day that can actually be replayed.
+  Seven days are kept (`168h`); a 720p stream at 24 h/day needs roughly 10–20 GB of disk per
+  camera, which is the cost of a replayable wall.
+
+```bash
+# 1. Segments for a day (gated, needs the control secret)
+curl -sS -H "Authorization: Bearer $CCTV_CONTROL_SECRET" \
+  "$CCTV/_playback/list?path=camera1&start=2026-12-02T00:00:00%2B07:00&end=2026-12-03T00:00:00%2B07:00"
+# 2. The recorded stream itself (what the dialog plays)
+curl -sS -o /tmp/clip.mp4 -w '%{http_code} %{content_type}\n' \
+  "$CCTV/_playback/get?path=camera1&start=2026-12-02T09%3A00%3A00%2B07%3A00&duration=600"
+# 3. Still no picture? Check the edge is recording at all:
+#    Render log must show [path camera1] recording started
+```
 
 ---
 

@@ -33,6 +33,7 @@ from app.schemas.camera import (
 )
 from app.services.cctv_service import (
     build_hls_url,
+    build_playback_url,
     build_rtsp_url,
     delete_mediamtx_path,
     list_playback_segments,
@@ -838,10 +839,21 @@ async def list_camera_playback(
             detail="อ่านรายการภาพย้อนหลังจากเซิร์ฟเวอร์กล้องไม่สำเร็จ",
         )
 
+    # One URL for the whole day, so the wall can be watched back continuously
+    # instead of one 10-minute clip at a time. A day that has not happened yet
+    # (or a future clock) has nothing to stream.
+    played_until = min(day_end, datetime.now(_BANGKOK))
+    stream_seconds = max(0.0, (played_until - day_start).total_seconds())
+
     return {
         "data": {
             "camera_id": camera.id,
             "date": day.isoformat(),
             "segments": segments,
+            "stream_url": (
+                build_playback_url(camera.stream_key, day_start.isoformat(), stream_seconds)
+                if stream_seconds > 0
+                else ""
+            ),
         }
     }

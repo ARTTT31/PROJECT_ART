@@ -8,7 +8,6 @@ import hashlib
 import logging
 import re
 from dataclasses import dataclass
-from datetime import datetime, timedelta
 from urllib.parse import quote, unquote, urlencode, urlsplit, urlunsplit
 
 import httpx
@@ -310,7 +309,11 @@ async def sync_mediamtx_path(stream_key: str, rtsp_url: str) -> bool:
     # with no error to explain why.
     payload = {
         "source": rtsp_url,
-        "sourceOnDemand": True,
+        # Playback can only replay what the edge recorded, and MediaMTX records
+        # only while the source is running. With `sourceOnDemand` a camera
+        # produced footage only when somebody happened to be watching live, so
+        # "ภาพย้อนหลัง" was empty for every hour nobody watched.
+        "sourceOnDemand": not settings.CCTV_RECORD_ALWAYS,
         "sourceOnDemandCloseAfter": "30s",
         "rtspTransport": "tcp",
         "record": True,
@@ -345,17 +348,30 @@ async def sync_mediamtx_path(stream_key: str, rtsp_url: str) -> bool:
         return False
 
 
-def build_playback_hls_url(stream_key: str, start: str, end: str) -> str:
-    """HLS manifest for a recorded window, served by MediaMTX's playback server.
+def build_playback_url(stream_key: str, start: str, duration: float) -> str:
+    """URL that streams a recorded window back as fragmented MP4.
 
-    The edge proxies playback under ``/_playback`` (see mediamtx/start.sh), so the
-    browser requests the same origin it already trusts for live video.
+    MediaMTX's playback server exposes exactly two routes — ``/list`` and
+    ``/get``. It has no HLS manifest for recordings (the HLS listener serves the
+    live path only), so the old ``{path}/index.m3u8`` URL answered 404 and the
+    dialog could never start a picture. ``/get`` answers fMP4 that a plain
+    ``<video>`` element plays, which is the usage MediaMTX documents.
+
+    The edge proxies playback under ``/_playback`` (see mediamtx/start.sh), so
+    the browser requests the same origin it already trusts for live video.
     """
     base = settings.CCTV_MEDIAMTX_URL.strip().rstrip("/")
     if not base:
         return ""
-    query = urlencode({"start": start, "end": end})
-    return f"{base}/_playback/{stream_key}/index.m3u8?{query}"
+    query = urlencode(
+        {
+            "path": stream_key,
+            "start": start,
+            "duration": round(duration, 3),
+            "format": "fmp4",
+        }
+    )
+    return f"{base}/_playback/get?{query}"
 
 
 async def list_playback_segments(
@@ -406,19 +422,10 @@ async def list_playback_segments(
             {
                 "start": segment_start,
                 "duration": duration,
-                "hls_url": build_playback_hls_url(stream_key, segment_start, _add_seconds(segment_start, duration)),
+                "url": build_playback_url(stream_key, segment_start, duration),
             }
         )
     return segments
-
-
-def _add_seconds(timestamp: str, seconds: float) -> str:
-    """``timestamp + seconds`` as RFC 3339; the input is returned if unparseable."""
-    try:
-        parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
-    except ValueError:
-        return timestamp
-    return (parsed + timedelta(seconds=seconds)).isoformat()
 
 
 async def delete_mediamtx_path(stream_key: str) -> bool:

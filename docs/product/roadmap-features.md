@@ -106,8 +106,11 @@
   ความปลอดภัย → "ลบบัญชีของฉัน" lets an account erase itself with its password plus a typed
   confirmation (`DELETE /api/v1/profile/me`, 30-day admin-restorable window).
 - **Camera playback:** recordings are written by the MediaMTX edge (10-minute fmp4 segments, 7-day
-  retention) and listed per day by `GET /api/v1/cameras/{id}/playback?date=YYYY-MM-DD`; the wall's
-  "ภาพย้อนหลัง" dialog plays them through the same HLS player.
+  retention, continuous by default with `CCTV_RECORD_ALWAYS=1`) and listed per day by
+  `GET /api/v1/cameras/{id}/playback?date=YYYY-MM-DD`. Playback uses the server's `/get` route —
+  the only recorded-video route MediaMTX has — so the wall's "ภาพย้อนหลัง" dialog plays fMP4 in a
+  native `<video>` with controls, and offers the whole day as one stream plus the segments as jump
+  points.
 - **Operations:** Sentry (opt-in via `SENTRY_DSN`), `/health` (liveness + database status) and
   `/health/ready` (503 when the database is down), `GET /api/v1/system/metrics` (admin-only counters
   plus the last claimed slot of every scheduled job) plus an admin-only system health report,

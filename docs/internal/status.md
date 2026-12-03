@@ -44,6 +44,12 @@ is still from the 2026-11-22 pass.
 > and caps the rendition per tile size so four simultaneous HLS streams stay affordable on Render.
 > Cameras themselves live in `user_cameras` and are reached through `/api/v1/cameras`; the pause
 > note that used to sit here is history (see `changelog.md`, 2026-11-29).
+>
+> **Playback now plays what the edge serves (2026-12-03).** "ภาพย้อนหลัง" was pointing at a
+> `/{path}/index.m3u8` under `/_playback`, which MediaMTX's playback server does not have — it
+> exposes `/list` and `/get` only, and `/get` answers fMP4 that a `<video>` plays natively. The
+> dialog uses that, can play a whole day as one stream, and recording is continuous by default
+> (`CCTV_RECORD_ALWAYS=1`) because a source stopped by `sourceOnDemand` records nothing.
 
 > **What this file is.** The single place that states what is true *right now*: verified numbers, what
 > that verification covered, and every known gap with its status. `architecture.md` explains how the
@@ -56,7 +62,7 @@ is still from the 2026-11-22 pass.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **817 passed / 84.32%** (2026-12-02 run, Python 3.14.6) |
+| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **822 passed / 84.49%** (2026-12-03 run, Python 3.14.6) |
 | Backend lint | `./venv/Scripts/python.exe -m flake8 app` | clean |
 | Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 94 source files |
 | Migrations | `alembic upgrade head` + `alembic check` on a throwaway SQLite file | full chain applies, **no drift** |

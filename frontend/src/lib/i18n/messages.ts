@@ -112,6 +112,10 @@ const th = {
   'camera.shareRequestsCount': 'คำขอแชร์กล้อง ({count})',
   'camera.acceptShare': 'รับกล้อง',
   'camera.declineShare': 'ปฏิเสธ',
+  'camera.playbackWholeDay': 'เล่นต่อเนื่องทั้งวัน',
+  'camera.playbackWholeDayShort': 'ทั้งวัน',
+  'camera.playbackUnavailable':
+    'เปิดภาพไม่ได้ — เซิร์ฟเวอร์กล้องอาจกำลังตื่น หรือช่วงเวลานี้ถูกบันทึกไว้ไม่ครบ',
 
   'dashboard.moveWidget': 'ย้ายวิดเจ็ต {name}',
   'dashboard.toggleWidget': 'สลับวิดเจ็ต {name}',
@@ -247,6 +251,10 @@ const en: Record<keyof typeof th, string> = {
   'camera.shareRequestsCount': 'Camera share requests ({count})',
   'camera.acceptShare': 'Accept',
   'camera.declineShare': 'Decline',
+  'camera.playbackWholeDay': 'Play the whole day',
+  'camera.playbackWholeDayShort': 'Whole day',
+  'camera.playbackUnavailable':
+    'Could not open the picture — the camera server may be waking up, or this window was not recorded completely.',
 
   'dashboard.moveWidget': 'Move widget {name}',
   'dashboard.toggleWidget': 'Toggle widget {name}',
