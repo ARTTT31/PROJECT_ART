@@ -263,7 +263,11 @@ async def test_dispatch_event_notifications_supports_per_user_message_builder(
 
     assert sent == 2
     texts = {p["json"]["chat_id"]: p["json"]["text"] for p in sent_payloads}
-    assert texts == {"111": f"digest for {u1.id}", "222": f"digest for {u2.id}"}
+    # Each account gets its own digest, rendered as Telegram HTML around the
+    # headline (the footer carries the send time).
+    assert texts["111"].startswith(f"<b>digest for {u1.id}</b>")
+    assert texts["222"].startswith(f"<b>digest for {u2.id}</b>")
+    assert texts["111"] != texts["222"]
 
 
 async def test_market_summary_for_user_appends_watchlist_and_finance(

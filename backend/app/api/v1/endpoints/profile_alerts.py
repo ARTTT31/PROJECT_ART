@@ -18,6 +18,7 @@ from app.core.rate_limit import get_real_client_ip, limiter
 from app.core.url_safety import UnsafeURLError, ensure_public_http_url
 from app.models.user import User
 from app.services.audit_service import AuditService
+from app.services.notification_dispatcher import absolute_app_link, format_telegram_html
 from app.schemas.user import (
     ExternalNotificationDispatchRequest,
     ExternalNotificationTestRequest,
@@ -142,6 +143,19 @@ async def test_external_notification(
     channel = payload.channel
     user_name = current_user.display_name or current_user.username or "ผู้ใช้งาน"
     test_msg = f"🔔 ทดสอบการแจ้งเตือนสำหรับคุณ {user_name} สำเร็จเรียบร้อยแล้ว!"
+    # The Test button has to show the real layout: a plain line here would make a
+    # correctly configured channel look different from the alerts it will send.
+    test_preview = "\n".join(
+        [
+            "🔔 ทดสอบการแจ้งเตือน",
+            f"สวัสดีคุณ {user_name}",
+            "ช่องทาง Telegram เชื่อมต่อและพร้อมส่งรายงานแล้ว",
+            "📋 สิ่งที่จะได้รับ:",
+            "• ⚠️ แจ้งเตือนราคาน้ำมันล่วงหน้า",
+            "• 📈 สรุปตลาด SET / ค่าเงิน / ทอง",
+            "• ☀️ สรุปภารกิจและ To-do ประจำวัน",
+        ]
+    )
 
     # The card's Test button posts only `{channel}` and relies on the saved
     # settings. Without this fallback the endpoint demanded credentials in the
@@ -185,7 +199,22 @@ async def test_external_notification(
                 if not bot_token or not chat_id:
                     raise HTTPException(status_code=400, detail="กรุณาระบุ Telegram Bot Token และ Chat ID")
                 url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
-                res = await client.post(url, json={"chat_id": chat_id, "text": test_msg})
+                payload_json: dict[str, Any] = {
+                    "chat_id": chat_id,
+                    "text": format_telegram_html(test_preview),
+                    "parse_mode": "HTML",
+                    "link_preview_options": {"is_disabled": True},
+                }
+                dashboard = absolute_app_link("/dashboard")
+                if dashboard:
+                    payload_json["reply_markup"] = {
+                        "inline_keyboard": [[{"text": "เปิด Workspace", "url": dashboard}]]
+                    }
+                res = await client.post(url, json=payload_json)
+                if res.status_code == 400:
+                    # Same fallback as the dispatcher: markup must never cost the
+                    # message.
+                    res = await client.post(url, json={"chat_id": chat_id, "text": test_preview})
                 if res.status_code not in (200, 204):
                     # Telegram's own description is the only way to tell a wrong
                     # token from a chat that never started the bot ("chat not

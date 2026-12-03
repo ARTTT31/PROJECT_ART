@@ -6,11 +6,16 @@ to users who have configured external notifications (LINE, Telegram, Webhook).
 
 import json
 import logging
+from datetime import datetime
+from html import escape
 from typing import Any, Awaitable, Callable, Dict, Optional
+from zoneinfo import ZoneInfo
+
 import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.url_safety import UnsafeURLError, ensure_public_http_url
 from app.core.utils import utcnow
 from app.models.notification_log import NotificationLog
@@ -29,11 +34,62 @@ EVENT_PRESENTATION: Dict[str, tuple[str, str, str]] = {
 }
 
 
+_BANGKOK = ZoneInfo("Asia/Bangkok")
+
+# Telegram rejects a message longer than 4096 characters with a 400, and a
+# rejected message is a lost alert. Digests are sized well under this today; the
+# cap is here so a long list cannot turn into silence.
+_TELEGRAM_MAX_TEXT = 3900
+
+
+def absolute_app_link(path: str) -> str:
+    """Turn an in-app path into a URL a Telegram button may open."""
+    candidate = (path or "").strip()
+    if not candidate:
+        return ""
+    if candidate.startswith(("http://", "https://")):
+        return candidate
+    base = (settings.FRONTEND_URL or "").strip().rstrip("/")
+    if not base:
+        return ""
+    return f"{base}/{candidate.lstrip('/')}"
+
+
+def format_telegram_html(message: str, now: Optional[datetime] = None) -> str:
+    """Lay a plain-text digest out for Telegram's HTML parser.
+
+    The digests are written as plain text with ``•`` bullets and dashed numbers,
+    which Telegram renders as one undifferentiated block. The same words are kept
+    — only structure is added: a bold headline, bold section headers, and a
+    timestamp footer so a message read later still says when it was sent.
+    """
+    lines = [line.rstrip() for line in (message or "").strip().splitlines()]
+    rendered: list[str] = []
+    for index, line in enumerate(lines):
+        if not line.strip():
+            if rendered and rendered[-1] != "":
+                rendered.append("")
+            continue
+        text = escape(line.strip(), quote=False)
+        is_headline = index == 0
+        # "📌 นัดหมาย/เตือนความจำวันนี้ (3 รายการ):" is a section header, not a row.
+        is_section = line.rstrip().endswith(":") and len(line) <= 80
+        rendered.append(f"<b>{text}</b>" if is_headline or is_section else text)
+
+    stamp = (now or datetime.now(_BANGKOK)).strftime("%d/%m/%Y %H:%M")
+    rendered.extend(["", f"<i>Workspace · {stamp} น.</i>"])
+    html = "\n".join(rendered).strip()
+    if len(html) > _TELEGRAM_MAX_TEXT:
+        html = html[: _TELEGRAM_MAX_TEXT - 1] + "…"
+    return html
+
+
 async def send_to_channel(
     client: httpx.AsyncClient,
     channel: str,
     target_config: Dict[str, Any],
     message: str,
+    deep_link: str = "",
 ) -> bool:
     """Send a notification message to a specific channel (line, telegram, webhook)."""
     try:
@@ -58,7 +114,31 @@ async def send_to_channel(
             chat_id = (target_config.get("telegram_chat_id") or "").strip()
             if bot_token and chat_id:
                 url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
-                res = await client.post(url, json={"chat_id": chat_id, "text": message})
+                payload: Dict[str, Any] = {
+                    "chat_id": chat_id,
+                    "text": format_telegram_html(message),
+                    "parse_mode": "HTML",
+                    # A link in the body would unfold a preview card under every
+                    # message; the alert itself is the content.
+                    "link_preview_options": {"is_disabled": True},
+                }
+                link = absolute_app_link(deep_link)
+                if link:
+                    payload["reply_markup"] = {
+                        "inline_keyboard": [[{"text": "เปิด Workspace", "url": link}]]
+                    }
+                res = await client.post(url, json=payload)
+                if res.status_code == 400:
+                    # Malformed or over-long markup must not swallow the alert.
+                    logger.warning("Telegram rejected the HTML layout; resending as plain text")
+                    res = await client.post(
+                        url,
+                        json={
+                            "chat_id": chat_id,
+                            "text": message,
+                            "link_preview_options": {"is_disabled": True},
+                        },
+                    )
                 return res.status_code in (200, 204)
 
         elif channel == "webhook":
@@ -89,6 +169,7 @@ async def _dispatch_to_user(
     config: Dict[str, Any],
     event_type: str,
     message: str,
+    deep_link: str = "",
 ) -> int:
     """Send to every configured channel of one user; return successes."""
     events = config.get("events") or {}
@@ -104,7 +185,7 @@ async def _dispatch_to_user(
             sent += 1
 
     if config.get("telegram_bot_token") and config.get("telegram_chat_id"):
-        if await send_to_channel(client, "telegram", config, message):
+        if await send_to_channel(client, "telegram", config, message, deep_link):
             sent += 1
 
     if config.get("webhook_url"):
@@ -210,7 +291,9 @@ async def dispatch_event_notifications(
             )
 
             if config:
-                external_sent += await _dispatch_to_user(client, config, event_type, user_message)
+                external_sent += await _dispatch_to_user(
+                    client, config, event_type, user_message, url
+                )
 
             try:
                 await send_web_push_to_user(db, user, title, user_message, url)

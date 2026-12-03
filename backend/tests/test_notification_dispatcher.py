@@ -7,6 +7,8 @@ refusal, transport errors, per-event opt-out) was unverified.
 """
 
 import json
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -96,7 +98,73 @@ async def test_telegram_requires_both_token_and_chat_id():
 
     assert sent is True
     assert client.calls[0]["url"] == "https://api.telegram.org/bott/sendMessage"
-    assert client.calls[0]["json"] == {"chat_id": "42", "text": "x"}
+    payload = client.calls[0]["json"]
+    assert payload["chat_id"] == "42"
+    # Telegram is sent HTML so the headline and section headers survive the trip.
+    assert payload["parse_mode"] == "HTML"
+    assert payload["text"].startswith("<b>x</b>")
+    assert payload["link_preview_options"] == {"is_disabled": True}
+
+
+async def test_telegram_layout_bolds_sections_and_stamps_the_time():
+    message = "\n".join(
+        [
+            "📌 สรุปภารกิจและรายงานประจำวัน (03/12/2026)",
+            "📌 นัดหมาย/เตือนความจำวันนี้ (2 รายการ):",
+            "• [ธุระ] ส่งรายงาน",
+            "• ราคา < งบ",
+        ]
+    )
+
+    html = dispatcher.format_telegram_html(
+        message, now=datetime(2026, 12, 3, 17, 5, tzinfo=ZoneInfo("Asia/Bangkok"))
+    )
+
+    assert html.startswith("<b>📌 สรุปภารกิจและรายงานประจำวัน (03/12/2026)</b>")
+    assert "<b>📌 นัดหมาย/เตือนความจำวันนี้ (2 รายการ):</b>" in html
+    assert "• [ธุระ] ส่งรายงาน" in html
+    # User copy is escaped, or Telegram answers 400 and the alert is lost.
+    assert "ราคา &lt; งบ" in html
+    assert "<i>Workspace · 03/12/2026 17:05 น.</i>" in html
+
+
+async def test_telegram_button_opens_the_frontend_route(monkeypatch):
+    monkeypatch.setattr(dispatcher.settings, "FRONTEND_URL", "https://app.example/")
+    client = RecordingClient(status_code=200)
+
+    await dispatcher.send_to_channel(
+        client,
+        "telegram",
+        {"telegram_bot_token": "t", "telegram_chat_id": "42"},
+        "หัวข้อ",
+        "/dashboard?action=oil-prices",
+    )
+
+    markup = client.calls[0]["json"]["reply_markup"]
+    assert markup["inline_keyboard"][0][0]["url"] == (
+        "https://app.example/dashboard?action=oil-prices"
+    )
+
+
+async def test_telegram_resends_as_plain_text_when_html_is_rejected(monkeypatch):
+    class RejectingClient(RecordingClient):
+        async def post(self, url, **kwargs):
+            self.calls.append({"url": url, **kwargs})
+            # 400 = the Bot API refused the markup; the retry must succeed.
+            return FakeResponse(400 if "parse_mode" in kwargs["json"] else 200)
+
+    client = RejectingClient()
+    sent = await dispatcher.send_to_channel(
+        client,
+        "telegram",
+        {"telegram_bot_token": "t", "telegram_chat_id": "42"},
+        "หัวข้อ",
+    )
+
+    assert sent is True
+    assert len(client.calls) == 2
+    assert "parse_mode" not in client.calls[1]["json"]
+    assert client.calls[1]["json"]["text"] == "หัวข้อ"
 
 
 async def test_webhook_carries_every_payload_key_the_receivers_expect(monkeypatch):
