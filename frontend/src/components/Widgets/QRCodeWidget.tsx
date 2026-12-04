@@ -7,6 +7,7 @@ import { QRCodeCanvas } from 'qrcode.react';
 import JsBarcode from 'jsbarcode';
 import { showToast } from '@/utils/sweetalert';
 import { useTheme } from '@/context/ThemeContext';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 // ── Types & constants ─────────────────────────────────────────────────────────
 
@@ -56,6 +57,7 @@ export default function QRCodeWidget({
   width?: number;
   onResize?: (size: number) => void;
 }) {
+  const { tr } = useI18n();
   const { resolvedMode } = useTheme();
   // Canvas-based libraries (JsBarcode, QRCodeCanvas) accept only hex/named
   // colors — CSS custom properties do not work. Read the resolved values from
@@ -119,7 +121,10 @@ export default function QRCodeWidget({
         const isNonAscii = /[^\x00-\x7F]/.test(generatedText);
         if (isNonAscii) {
           setError(
-            'บาร์โค้ด Code 128 รองรับเฉพาะภาษาอังกฤษและตัวเลข (สำหรับภาษาไทยแนะนำให้เลือกใช้ QR Code)',
+            tr(
+              'บาร์โค้ด Code 128 รองรับเฉพาะภาษาอังกฤษและตัวเลข (สำหรับภาษาไทยแนะนำให้เลือกใช้ QR Code)',
+              'Code 128 barcodes only support English letters and numbers (use QR Code for Thai text)',
+            ),
           );
           return;
         }
@@ -142,7 +147,9 @@ export default function QRCodeWidget({
           background: surfaceColor,
           valid: (valid) => {
             if (!valid) {
-              setError('รูปแบบข้อความไม่ถูกต้องสำหรับบาร์โค้ด Code 128');
+              setError(
+                tr('รูปแบบข้อความไม่ถูกต้องสำหรับบาร์โค้ด Code 128', 'Invalid text format for Code 128 barcode'),
+              );
             } else {
               setError(null);
             }
@@ -150,10 +157,10 @@ export default function QRCodeWidget({
         });
       } catch (e: any) {
         console.warn('Barcode render error:', e);
-        setError(e.message || 'ไม่สามารถสร้าง Barcode ได้');
+        setError(e.message || tr('ไม่สามารถสร้าง Barcode ได้', 'Could not generate barcode'));
       }
     }
-  }, [generatedText, format, width, inkColor, surfaceColor]);
+  }, [generatedText, format, width, inkColor, surfaceColor, tr]);
 
   // ── Actions: Download PNG (Synchronous & Zero Failure) ───────────────────────
   const downloadImage = () => {
@@ -167,7 +174,7 @@ export default function QRCodeWidget({
       }
 
       if (!canvas) {
-        showToast('ไม่พบรูปภาพสำหรับดาวน์โหลด', 'error');
+        showToast(tr('ไม่พบรูปภาพสำหรับดาวน์โหลด', 'No image found to download'), 'error');
         return;
       }
 
@@ -182,10 +189,10 @@ export default function QRCodeWidget({
       link.click();
       document.body.removeChild(link);
 
-      showToast('ดาวน์โหลดรูปภาพสำเร็จ', 'success');
+      showToast(tr('ดาวน์โหลดรูปภาพสำเร็จ', 'Image downloaded'), 'success');
     } catch (err) {
       console.error('Download error:', err);
-      showToast('ไม่สามารถดาวน์โหลดรูปได้', 'error');
+      showToast(tr('ไม่สามารถดาวน์โหลดรูปได้', 'Could not download image'), 'error');
     }
   };
 
@@ -202,7 +209,7 @@ export default function QRCodeWidget({
       }
 
       if (!canvas) {
-        throw new Error('ไม่พบรูปภาพ');
+        throw new Error(tr('ไม่พบรูปภาพ', 'Image not found'));
       }
 
       // Try modern Clipboard API (image/png)
@@ -215,7 +222,9 @@ export default function QRCodeWidget({
           setCopiedSuccess(true);
           setTimeout(() => setCopiedSuccess(false), 2000);
           showToast(
-            format === 'qrcode' ? 'คัดลอกรูปภาพ QR Code แล้ว' : 'คัดลอกรูปภาพบาร์โค้ดแล้ว',
+            format === 'qrcode'
+              ? tr('คัดลอกรูปภาพ QR Code แล้ว', 'QR code image copied')
+              : tr('คัดลอกรูปภาพบาร์โค้ดแล้ว', 'Barcode image copied'),
             'success',
           );
           return;
@@ -226,16 +235,22 @@ export default function QRCodeWidget({
       await navigator.clipboard.writeText(generatedText);
       setCopiedSuccess(true);
       setTimeout(() => setCopiedSuccess(false), 2000);
-      showToast('คัดลอกข้อความลงคลิปบอร์ดแล้ว', 'info');
+      showToast(tr('คัดลอกข้อความลงคลิปบอร์ดแล้ว', 'Text copied to clipboard'), 'info');
     } catch (err: any) {
       console.warn('Copy image error, fallback to text:', err);
       try {
         await navigator.clipboard.writeText(generatedText);
         setCopiedSuccess(true);
         setTimeout(() => setCopiedSuccess(false), 2000);
-        showToast('คัดลอกข้อความแล้ว (เบราว์เซอร์ไม่รองรับคัดลอกรูป)', 'info');
+        showToast(
+          tr(
+            'คัดลอกข้อความแล้ว (เบราว์เซอร์ไม่รองรับคัดลอกรูป)',
+            'Text copied (browser does not support copying images)',
+          ),
+          'info',
+        );
       } catch {
-        showToast('ไม่สามารถคัดลอกได้', 'error');
+        showToast(tr('ไม่สามารถคัดลอกได้', 'Could not copy'), 'error');
       }
     } finally {
       setCopyingImage(false);
@@ -255,14 +270,17 @@ export default function QRCodeWidget({
       }
 
       if (!canvas) {
-        showToast('ไม่พบรูปภาพสำหรับสั่งพิมพ์', 'error');
+        showToast(tr('ไม่พบรูปภาพสำหรับสั่งพิมพ์', 'No image found to print'), 'error');
         return;
       }
 
       const dataUrl = canvas.toDataURL('image/png');
       const printWindow = window.open('', '_blank');
       if (!printWindow) {
-        showToast('กรุณาอนุญาตป๊อปอัปเพื่อเปิดหน้าต่างสั่งพิมพ์', 'warning');
+        showToast(
+          tr('กรุณาอนุญาตป๊อปอัปเพื่อเปิดหน้าต่างสั่งพิมพ์', 'Please allow pop-ups to open the print window'),
+          'warning',
+        );
         return;
       }
 
@@ -270,7 +288,7 @@ export default function QRCodeWidget({
         <!DOCTYPE html>
         <html>
           <head>
-            <title>พิมพ์ ${format === 'qrcode' ? 'QR Code' : 'Barcode'}</title>
+            <title>${tr('พิมพ์ {type}', 'Print {type}', { type: format === 'qrcode' ? 'QR Code' : 'Barcode' })}</title>
             <meta charset="utf-8" />
             <style>
               /* A separate document: the app's CSS custom properties do not
@@ -320,7 +338,7 @@ export default function QRCodeWidget({
       printWindow.document.close();
     } catch (err) {
       console.error('Print error:', err);
-      showToast('ไม่สามารถสั่งพิมพ์ได้', 'error');
+      showToast(tr('ไม่สามารถสั่งพิมพ์ได้', 'Could not print'), 'error');
     } finally {
       setPrinting(false);
     }
@@ -349,12 +367,14 @@ export default function QRCodeWidget({
                 id="qr-title"
                 className="text-[16px] font-bold tracking-tight text-[var(--ink)] truncate"
               >
-                {format === 'qrcode' ? 'สร้าง QR Code' : 'สร้างบาร์โค้ด Code 128'}
+                {format === 'qrcode'
+                  ? tr('สร้าง QR Code', 'Create QR Code')
+                  : tr('สร้างบาร์โค้ด Code 128', 'Create Code 128 Barcode')}
               </h2>
               <p className="mt-0.5 text-[12px] text-[var(--ink-tertiary)] truncate">
                 {format === 'qrcode'
-                  ? 'แปลงข้อความ หรือ URL เป็น QR Code'
-                  : 'แปลงรหัสสินค้า/ตัวเลข เป็นบาร์โค้ดมาตรฐาน'}
+                  ? tr('แปลงข้อความ หรือ URL เป็น QR Code', 'Turn text or URLs into a QR Code')
+                  : tr('แปลงรหัสสินค้า/ตัวเลข เป็นบาร์โค้ดมาตรฐาน', 'Turn product IDs/numbers into a standard barcode')}
               </p>
             </div>
           </div>
@@ -366,7 +386,7 @@ export default function QRCodeWidget({
         <div
           className="mt-4 flex gap-1 rounded-full bg-[var(--surface-chip)] p-0.5"
           role="group"
-          aria-label="เลือกรูปแบบโค้ด"
+          aria-label={tr('เลือกรูปแบบโค้ด', 'Select code format')}
         >
           {formatOptions.map(({ value: val, label, icon: Icon }) => {
             const isActive = format === val;
@@ -381,7 +401,7 @@ export default function QRCodeWidget({
                 aria-pressed={isActive}
                 className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition-all duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95] ${
                   isActive
-                    ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
+                    ? 'bg-[var(--surface)] text-[var(--ink)]'
                     : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}
               >
@@ -403,18 +423,24 @@ export default function QRCodeWidget({
             }}
             placeholder={
               format === 'qrcode'
-                ? 'พิมพ์ข้อความ, URL, เบอร์โทร หรือ PromptPay...'
-                : 'พิมพ์รหัส เช่น ART-10023, 12345678 (ภาษาอังกฤษ/ตัวเลข)...'
+                ? tr(
+                    'พิมพ์ข้อความ, URL, เบอร์โทร หรือ PromptPay...',
+                    'Enter text, URL, phone number, or PromptPay...',
+                  )
+                : tr(
+                    'พิมพ์รหัส เช่น ART-10023, 12345678 (ภาษาอังกฤษ/ตัวเลข)...',
+                    'Enter code e.g. ART-10023, 12345678 (ASCII/digits)...',
+                  )
             }
             className="w-full rounded-apple-widget bg-[var(--surface-grouped-2)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] transition-all duration-150 focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent)]"
-            aria-label="ข้อความสำหรับสร้างโค้ด"
+            aria-label={tr('ข้อความสำหรับสร้างโค้ด', 'Text to encode')}
           />
         </div>
 
         {/* ── Error Banner ─────────────────────────────────────────────── */}
         {error && (
-          <div className="mt-3 flex items-center gap-2 rounded-apple-widget bg-[var(--warning-soft)] px-3.5 py-2.5 text-[12px] font-medium text-[var(--warning)]">
-            <AlertCircle size={14} className="shrink-0" />
+          <div className="mt-3 flex items-center gap-2 rounded-apple-widget bg-[var(--warning-soft)] px-3.5 py-2.5 text-[12px] font-medium text-[var(--warning-ink)]">
+            <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
@@ -457,17 +483,19 @@ export default function QRCodeWidget({
                   onClick={copyImageToClipboard}
                   disabled={copyingImage}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped-2)] px-4 py-2 text-[12px] font-semibold text-[var(--ink)] transition-all duration-150 hover:bg-[var(--surface-chip)] active:scale-[0.95] disabled:opacity-50"
-                  aria-label="คัดลอกรูปภาพลงคลิปบอร์ด"
+                  aria-label={tr('คัดลอกรูปภาพลงคลิปบอร์ด', 'Copy image to clipboard')}
                 >
                   {copiedSuccess ? (
                     <>
-                      <Check size={14} className="text-[var(--success)]" />
-                      <span className="text-[var(--success)]">คัดลอกแล้ว!</span>
+                      <Check size={14} className="text-[var(--success-ink)]" aria-hidden="true" />
+                      <span className="text-[var(--success-ink)]">{tr('คัดลอกแล้ว!', 'Copied!')}</span>
                     </>
                   ) : (
                     <>
-                      <Copy size={13} />
-                      <span>{copyingImage ? 'กำลังคัดลอก...' : 'คัดลอกรูป'}</span>
+                      <Copy size={13} aria-hidden="true" />
+                      <span>
+                        {copyingImage ? tr('กำลังคัดลอก...', 'Copying...') : tr('คัดลอกรูป', 'Copy image')}
+                      </span>
                     </>
                   )}
                 </button>
@@ -475,11 +503,10 @@ export default function QRCodeWidget({
                 <button
                   type="button"
                   onClick={downloadImage}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-[12px] font-semibold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] active:scale-[0.95] shadow-xs"
-                  aria-label="ดาวน์โหลดรูปภาพ PNG"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-[12px] font-semibold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] active:scale-[0.95]"
                 >
-                  <Download size={13} />
-                  <span>ดาวน์โหลด PNG</span>
+                  <Download size={13} aria-hidden="true" />
+                  <span>{tr('ดาวน์โหลด PNG', 'Download PNG')}</span>
                 </button>
 
                 <button
@@ -487,10 +514,9 @@ export default function QRCodeWidget({
                   onClick={printCode}
                   disabled={printing}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped-2)] px-4 py-2 text-[12px] font-semibold text-[var(--ink)] transition-all duration-150 hover:bg-[var(--surface-chip)] active:scale-[0.95] disabled:opacity-50"
-                  aria-label="พิมพ์โค้ด"
                 >
-                  <Printer size={13} />
-                  <span>{printing ? 'กำลังเตรียม...' : 'สั่งพิมพ์'}</span>
+                  <Printer size={13} aria-hidden="true" />
+                  <span>{printing ? tr('กำลังเตรียม...', 'Preparing...') : tr('สั่งพิมพ์', 'Print')}</span>
                 </button>
               </div>
             </div>
@@ -502,13 +528,18 @@ export default function QRCodeWidget({
               }`}
             >
               <div className="flex h-14 w-14 items-center justify-center rounded-apple-lg bg-[var(--surface-grouped)] text-[var(--ink-tertiary)]">
-                {format === 'qrcode' ? <QrCode size={28} /> : <Barcode size={28} />}
+                {format === 'qrcode' ? <QrCode size={28} aria-hidden="true" /> : <Barcode size={28} aria-hidden="true" />}
               </div>
               <p className="text-[14px] font-semibold text-[var(--ink)]">
-                {format === 'qrcode' ? 'ยังไม่ได้ระบุข้อความ QR Code' : 'ยังไม่ได้ระบุรหัสบาร์โค้ด'}
+                {format === 'qrcode'
+                  ? tr('ยังไม่ได้ระบุข้อความ QR Code', 'No QR Code text yet')
+                  : tr('ยังไม่ได้ระบุรหัสบาร์โค้ด', 'No barcode text yet')}
               </p>
               <p className="max-w-[220px] text-[12px] text-[var(--ink-tertiary)]">
-                พิมพ์ข้อความหรือรหัสสินค้าในช่องด้านบนเพื่อสร้างภาพ
+                {tr(
+                  'พิมพ์ข้อความหรือรหัสสินค้าในช่องด้านบนเพื่อสร้างภาพ',
+                  'Enter text or a product code above to generate an image',
+                )}
               </p>
             </div>
           ) : null}

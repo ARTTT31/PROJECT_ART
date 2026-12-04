@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 export interface SelectOption {
   value: string;
@@ -45,12 +46,14 @@ export default function Select({
   options,
   ariaLabel,
   id,
-  placeholder = 'เลือก…',
+  placeholder,
   disabled = false,
   size = 'sm',
   pill = false,
   className = '',
 }: SelectProps) {
+  const { tr } = useI18n();
+  const resolvedPlaceholder = placeholder ?? tr('เลือก…', 'Select…');
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);

@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Share2, Check, ArrowRight, FileText, ExternalLink, Loader2 } from 'lucide-react';
+import { Share2, Check, ArrowRight, FileText, ExternalLink } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { writeCached } from '@/lib/offline/localStore';
 import { showToast } from '@/utils/sweetalert';
 import { hapticSuccess, hapticTap } from '@/utils/haptics';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 interface ShareTargetClientProps {
   initialTitle?: string;
@@ -19,6 +21,7 @@ export default function ShareTargetClient({
   initialText = '',
   initialUrl = '',
 }: ShareTargetClientProps) {
+  const { tr } = useI18n();
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
 
@@ -58,15 +61,15 @@ export default function ShareTargetClient({
       });
 
       if (!saveRes.ok) {
-        throw new Error('บันทึกไม่สำเร็จ');
+        throw new Error(tr('บันทึกไม่สำเร็จ', 'Failed to save'));
       }
 
       writeCached('profile/quick-notes', { notes: updated });
       hapticSuccess();
-      showToast('บันทึกลงโน้ตด่วนเรียบร้อยแล้ว', 'success');
+      showToast(tr('บันทึกลงโน้ตด่วนเรียบร้อยแล้ว', 'Saved to Quick Notes'), 'success');
       router.push('/dashboard');
     } catch {
-      showToast('เกิดข้อผิดพลาดในการบันทึกข้อมูล', 'error');
+      showToast(tr('เกิดข้อผิดพลาดในการบันทึกข้อมูล', 'Failed to save data'), 'error');
     } finally {
       setIsSaving(false);
     }
@@ -82,10 +85,10 @@ export default function ShareTargetClient({
           </div>
           <div>
             <h1 className="text-apple-headline font-semibold text-[var(--ink)]">
-              แชร์ข้อมูลเข้า Workspace
+              {tr('แชร์ข้อมูลเข้า Workspace', 'Share to Workspace')}
             </h1>
             <p className="text-[12px] text-[var(--ink-muted)]">
-              บันทึกข้อความหรือลิงก์จากแอปอื่นลงในโน้ตด่วน
+              {tr('บันทึกข้อความหรือลิงก์จากแอปอื่นลงในโน้ตด่วน', 'Save text or a link from another app to Quick Notes')}
             </p>
           </div>
         </div>
@@ -94,7 +97,7 @@ export default function ShareTargetClient({
         <div className="mt-5 space-y-3">
           <div>
             <label htmlFor="shared-content" className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1">
-              ข้อความที่จะบันทึก
+              {tr('ข้อความที่จะบันทึก', 'Text to save')}
             </label>
             <textarea
               id="shared-content"
@@ -102,7 +105,7 @@ export default function ShareTargetClient({
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
               className="w-full rounded-apple-md border border-[var(--hairline)] bg-[var(--surface-grouped)] p-3 text-[13px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-hidden"
-              placeholder="พิมพ์ข้อความที่ต้องการบันทึก..."
+              placeholder={tr('พิมพ์ข้อความที่ต้องการบันทึก...', 'Type the text you want to save...')}
             />
           </div>
 
@@ -127,26 +130,27 @@ export default function ShareTargetClient({
 
         {/* Action Buttons */}
         <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-end">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            pill
             onClick={() => router.push('/dashboard')}
-            className="inline-flex items-center justify-center rounded-full px-4 py-2 text-[13px] font-semibold text-[var(--ink-secondary)] transition-all hover:bg-[var(--surface-chip)] active:scale-[0.97]"
+            className="px-4 py-2 text-[13px] font-semibold text-[var(--ink-secondary)]"
           >
-            ยกเลิก
-          </button>
-          <button
-            type="button"
+            {tr('ยกเลิก', 'Cancel')}
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            pill
+            loading={isSaving}
             disabled={isSaving || !noteText.trim()}
             onClick={handleSaveToNotes}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[var(--accent-hover)] disabled:opacity-50 active:scale-[0.97]"
+            className="px-5 text-[13px] font-semibold"
           >
-            {isSaving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Check className="h-4 w-4" />
-            )}
-            <span>บันทึกลงโน้ตด่วน</span>
-          </button>
+            {!isSaving && <Check className="h-4 w-4" aria-hidden="true" />}
+            <span>{tr('บันทึกลงโน้ตด่วน', 'Save to Quick Notes')}</span>
+          </Button>
         </div>
       </div>
     </div>

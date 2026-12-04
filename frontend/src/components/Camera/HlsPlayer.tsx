@@ -332,7 +332,7 @@ export default function HlsPlayer({
             <button
               type="button"
               onClick={() => setRetryKey((key) => key + 1)}
-              className={`inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] font-semibold text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white active:scale-[0.95] ${compact ? 'px-2.5 py-1 text-[10.5px]' : 'px-4 py-2 text-[12px]'}`}
+              className={`inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] font-semibold text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white active:scale-[0.95] ${compact ? 'px-2.5 py-1 text-[11px]' : 'px-4 py-2 text-[12px]'}`}
             >
               <RefreshCw size={compact ? 11 : 13} aria-hidden="true" />
               {tr('ลองใหม่', 'Try again')}
@@ -344,7 +344,7 @@ export default function HlsPlayer({
               href={src}
               target="_blank"
               rel="noopener noreferrer"
-              className={`rounded-full bg-white/15 font-semibold text-white transition-colors hover:bg-white/25 ${compact ? 'px-2.5 py-1 text-[10.5px]' : 'px-4 py-2 text-[12px]'}`}
+              className={`rounded-full bg-white/15 font-semibold text-white transition-colors hover:bg-white/25 ${compact ? 'px-2.5 py-1 text-[11px]' : 'px-4 py-2 text-[12px]'}`}
             >
               {tr('เปิดลิงก์สตรีม', 'Open the stream URL')}
             </a>

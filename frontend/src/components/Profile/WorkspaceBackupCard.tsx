@@ -6,12 +6,13 @@ import {
   Upload,
   Database,
   FileJson,
-  Loader2,
   CheckCircle2,
   AlertTriangle,
 } from 'lucide-react';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { useToast } from '@/components/Toast/ToastProvider';
+import { Button } from '@/components/ui/Button';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import {
   Dialog,
   DialogBody,
@@ -40,6 +41,7 @@ export interface WorkspaceBackupPayload {
 }
 
 export default function WorkspaceBackupCard() {
+  const { locale, tr } = useI18n();
   const { success: showSuccess, error: showError } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -91,10 +93,10 @@ export default function WorkspaceBackupCard() {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      showSuccess('สำเร็จ', 'ดาวน์โหลดไฟล์สำรองข้อมูลเรียบร้อยแล้ว');
+      showSuccess(tr('สำเร็จ', 'Success'), tr('ดาวน์โหลดไฟล์สำรองข้อมูลเรียบร้อยแล้ว', 'Backup file downloaded'));
     } catch (err) {
       console.error('Backup export failed:', err);
-      showError('เกิดข้อผิดพลาด', 'ไม่สามารถส่งออกข้อมูลสำรองได้');
+      showError(tr('เกิดข้อผิดพลาด', 'Error'), tr('ไม่สามารถส่งออกข้อมูลสำรองได้', 'Could not export backup'));
     } finally {
       setIsExporting(false);
     }
@@ -110,13 +112,16 @@ export default function WorkspaceBackupCard() {
       try {
         const parsed = JSON.parse(event.target?.result as string) as WorkspaceBackupPayload;
         if (!parsed || typeof parsed !== 'object' || !parsed.data) {
-          throw new Error('โครงสร้างไฟล์ไม่ถูกต้อง');
+          throw new Error(tr('โครงสร้างไฟล์ไม่ถูกต้อง', 'Invalid backup structure'));
         }
         setPendingBackup(parsed);
         setConfirmModalOpen(true);
       } catch (err) {
         console.error('Parse backup file error:', err);
-        showError('ไฟล์ไม่ถูกต้อง', 'ไฟล์สำรองไม่ถูกต้อง หรือรูปแบบ JSON ผิดพลาด');
+        showError(
+          tr('ไฟล์ไม่ถูกต้อง', 'Invalid file'),
+          tr('ไฟล์สำรองไม่ถูกต้อง หรือรูปแบบ JSON ผิดพลาด', 'Invalid backup file or malformed JSON'),
+        );
       } finally {
         if (fileInputRef.current) fileInputRef.current.value = '';
       }
@@ -163,7 +168,7 @@ export default function WorkspaceBackupCard() {
       }
 
       await Promise.all(tasks);
-      showSuccess('สำเร็จ', 'กู้คืนข้อมูลสำเร็จเรียบร้อยแล้ว!');
+      showSuccess(tr('สำเร็จ', 'Success'), tr('กู้คืนข้อมูลสำเร็จเรียบร้อยแล้ว!', 'Backup restored successfully.'));
       setConfirmModalOpen(false);
       setPendingBackup(null);
 
@@ -171,7 +176,10 @@ export default function WorkspaceBackupCard() {
       window.dispatchEvent(new Event('profile-data-restored'));
     } catch (err) {
       console.error('Restore failed:', err);
-      showError('เกิดข้อผิดพลาด', 'กู้คืนข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+      showError(
+        tr('เกิดข้อผิดพลาด', 'Error'),
+        tr('กู้คืนข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', 'Could not restore backup, please try again'),
+      );
     } finally {
       setIsImporting(false);
     }
@@ -189,14 +197,17 @@ export default function WorkspaceBackupCard() {
       {/* Header */}
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-apple-widget bg-[var(--surface-chip)] text-[var(--accent)]">
-          <Database className="h-5 w-5" />
+          <Database className="h-5 w-5" aria-hidden="true" />
         </div>
         <div>
           <h3 className="text-base font-semibold text-[var(--ink)]">
-            สำรองและกู้คืนข้อมูล (Backup & Restore)
+            {tr('สำรองและกู้คืนข้อมูล (Backup & Restore)', 'Backup & Restore')}
           </h3>
           <p className="text-xs text-[var(--ink-secondary)]">
-            ดาวน์โหลดหรือนำเข้าข้อมูลส่วนตัว (โน้ตด่วน, บันทึกการเงิน, รายการติดตาม) เป็นไฟล์ JSON
+            {tr(
+              'ดาวน์โหลดหรือนำเข้าข้อมูลส่วนตัว (โน้ตด่วน, บันทึกการเงิน, รายการติดตาม) เป็นไฟล์ JSON',
+              'Export or import personal workspace data (Quick Notes, Finance, Watchlist) as JSON',
+            )}
           </p>
         </div>
       </div>
@@ -207,33 +218,34 @@ export default function WorkspaceBackupCard() {
         <div className="flex flex-col justify-between rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-grouped)] p-4">
           <div>
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
-              <Download className="h-4 w-4 text-[var(--accent)]" />
-              <span>ส่งออกข้อมูลสำรอง</span>
+              <Download className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+              <span>{tr('ส่งออกข้อมูลสำรอง', 'Export backup')}</span>
             </div>
             <p className="mt-1 text-xs text-[var(--ink-secondary)] leading-relaxed">
-              รวมโน้ตด่วน, บันทึกรายรับ-รายจ่าย, และรายการติดตามหุ้น/ทองคำ ในคลิกเดียว
+              {tr(
+                'รวมโน้ตด่วน, บันทึกรายรับ-รายจ่าย, และรายการติดตามหุ้น/ทองคำ ในคลิกเดียว',
+                'Bundle quick notes, finance entries, and market watchlist in one file',
+              )}
             </p>
           </div>
 
           <div className="mt-4">
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="sm"
+              loading={isExporting}
               onClick={handleExport}
-              disabled={isExporting}
-              className="flex w-full items-center justify-center gap-2 rounded-apple-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-transform active:scale-[0.95] hover:opacity-95 disabled:opacity-50"
+              className="w-full py-2 font-semibold"
             >
               {isExporting ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>กำลังรวบรวมข้อมูล...</span>
-                </>
+                <span>{tr('กำลังรวบรวมข้อมูล...', 'Packaging data...')}</span>
               ) : (
                 <>
-                  <FileJson className="h-3.5 w-3.5" />
-                  <span>ดาวน์โหลดไฟล์สำรอง (.json)</span>
+                  <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{tr('ดาวน์โหลดไฟล์สำรอง (.json)', 'Download backup (.json)')}</span>
                 </>
               )}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -241,11 +253,14 @@ export default function WorkspaceBackupCard() {
         <div className="flex flex-col justify-between rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-grouped)] p-4">
           <div>
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
-              <Upload className="h-4 w-4 text-[var(--accent)]" />
-              <span>นำเข้าข้อมูลสำรอง</span>
+              <Upload className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+              <span>{tr('นำเข้าข้อมูลสำรอง', 'Import backup')}</span>
             </div>
             <p className="mt-1 text-xs text-[var(--ink-secondary)] leading-relaxed">
-              กู้คืนข้อมูลจากไฟล์ JSON ที่สำรองไว้ พร้อมหน้าต่างตรวจสอบก่อนยืนยัน
+              {tr(
+                'กู้คืนข้อมูลจากไฟล์ JSON ที่สำรองไว้ พร้อมหน้าต่างตรวจสอบก่อนยืนยัน',
+                'Restore saved data from a JSON backup with a preview step before overwriting',
+              )}
             </p>
           </div>
 
@@ -258,14 +273,15 @@ export default function WorkspaceBackupCard() {
               className="hidden"
               id="workspace-backup-upload-input"
             />
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => fileInputRef.current?.click()}
-              className="flex w-full items-center justify-center gap-2 rounded-apple-md border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--ink)] shadow-xs transition-transform active:scale-[0.95] hover:bg-[var(--surface-chip)]"
+              className="w-full bg-[var(--surface)] py-2 font-semibold"
             >
-              <Upload className="h-3.5 w-3.5 text-[var(--ink-secondary)]" />
-              <span>เลือกไฟล์สำรองเพื่อกู้คืน</span>
-            </button>
+              <Upload className="h-3.5 w-3.5 text-[var(--ink-secondary)]" aria-hidden="true" />
+              <span>{tr('เลือกไฟล์สำรองเพื่อกู้คืน', 'Choose backup file')}</span>
+            </Button>
           </div>
         </div>
       </div>
@@ -276,63 +292,76 @@ export default function WorkspaceBackupCard() {
           <DialogHeader>
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--warning-soft)] text-[var(--warning-ink)]">
-                <AlertTriangle className="h-4 w-4" />
+                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
               </div>
-              <DialogTitle>ยืนยันการกู้คืนข้อมูล</DialogTitle>
+              <DialogTitle>{tr('ยืนยันการกู้คืนข้อมูล', 'Confirm backup restore')}</DialogTitle>
             </div>
             <DialogDescription>
-              การกู้คืนจะนำข้อมูลจากไฟล์สำรองมาแทนที่รายการเดิมที่มีอยู่ในปัจจุบัน
+              {tr(
+                'การกู้คืนจะนำข้อมูลจากไฟล์สำรองมาแทนที่รายการเดิมที่มีอยู่ในปัจจุบัน',
+                'Restoring will replace your current personal items with data from this backup.',
+              )}
             </DialogDescription>
           </DialogHeader>
 
           <DialogBody className="space-y-3 py-2">
             <div className="rounded-apple-md border border-[var(--hairline)] bg-[var(--surface-grouped)] p-3 text-xs space-y-2">
-              <div className="font-semibold text-[var(--ink)]">รายการข้อมูลที่พบในไฟล์:</div>
-              <div className="flex items-center justify-between text-[var(--ink-secondary)]">
-                <span>📝 โน้ตด่วน (Quick Notes)</span>
-                <span className="font-medium text-[var(--ink)]">{noteCount} รายการ</span>
+              <div className="font-semibold text-[var(--ink)]">
+                {tr('รายการข้อมูลที่พบในไฟล์:', 'Items found in backup:')}
               </div>
               <div className="flex items-center justify-between text-[var(--ink-secondary)]">
-                <span>💰 รายรับ – รายจ่าย (Finance)</span>
-                <span className="font-medium text-[var(--ink)]">{financeCount} รายการ</span>
+                <span>{tr('📝 โน้ตด่วน (Quick Notes)', '📝 Quick Notes')}</span>
+                <span className="font-medium text-[var(--ink)]">
+                  {tr(`${noteCount} รายการ`, `${noteCount} items`)}
+                </span>
               </div>
               <div className="flex items-center justify-between text-[var(--ink-secondary)]">
-                <span>📈 รายการติดตาม (Watchlist)</span>
-                <span className="font-medium text-[var(--ink)]">{watchlistCount} สัญลักษณ์</span>
+                <span>{tr('💰 รายรับ – รายจ่าย (Finance)', '💰 Finance')}</span>
+                <span className="font-medium text-[var(--ink)]">
+                  {tr(`${financeCount} รายการ`, `${financeCount} entries`)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[var(--ink-secondary)]">
+                <span>{tr('📈 รายการติดตาม (Watchlist)', '📈 Watchlist')}</span>
+                <span className="font-medium text-[var(--ink)]">
+                  {tr(`${watchlistCount} สัญลักษณ์`, `${watchlistCount} symbols`)}
+                </span>
               </div>
             </div>
             <p className="text-[11px] text-[var(--ink-muted)]">
-              วันเวลาที่สำรอง: {pendingBackup?.exportedAt ? new Date(pendingBackup.exportedAt).toLocaleString('th-TH') : 'ไม่ระบุ'}
+              {tr('วันเวลาที่สำรอง:', 'Exported at:')}{' '}
+              {pendingBackup?.exportedAt
+                ? new Date(pendingBackup.exportedAt).toLocaleString(locale === 'en' ? 'en-US' : 'th-TH')
+                : tr('ไม่ระบุ', 'Unknown')}
             </p>
           </DialogBody>
 
           <DialogFooter className="gap-2 sm:gap-0">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setConfirmModalOpen(false)}
               disabled={isImporting}
-              className="rounded-apple-md border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--ink)] active:scale-[0.95]"
+              className="bg-[var(--surface)] px-4 py-2 font-semibold"
             >
-              ยกเลิก
-            </button>
-            <button
-              type="button"
+              {tr('ยกเลิก', 'Cancel')}
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              loading={isImporting}
               onClick={handleConfirmRestore}
-              disabled={isImporting}
-              className="flex items-center justify-center gap-2 rounded-apple-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white shadow-xs active:scale-[0.95] disabled:opacity-50"
+              className="px-4 py-2 font-semibold"
             >
               {isImporting ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>กำลังกู้คืน...</span>
-                </>
+                <span>{tr('กำลังกู้คืน...', 'Restoring...')}</span>
               ) : (
                 <>
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>ยืนยันกู้คืนข้อมูล</span>
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{tr('ยืนยันกู้คืนข้อมูล', 'Restore backup')}</span>
                 </>
               )}
-            </button>
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

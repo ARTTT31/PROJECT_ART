@@ -1,7 +1,8 @@
 'use client';
 
 import type { FormEvent } from 'react';
-import { Check, Loader2, RefreshCw, UserMinus } from 'lucide-react';
+import { Check, Loader2, UserMinus } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import {
   Dialog,
   DialogBody,
@@ -102,7 +103,7 @@ export default function CameraShareDialog({
                 onChange={(event) => onQueryChange(event.target.value)}
                 placeholder={tr('ชื่อหรือ username', 'Name or username')}
                 autoComplete="off"
-                className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] shadow-2xs placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+                className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
               />
             </div>
 
@@ -199,7 +200,7 @@ export default function CameraShareDialog({
                             <span className="truncate text-[13px] font-semibold text-[var(--ink)]">
                               {recipient.name}
                             </span>
-                            <span className="shrink-0 rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-muted)]">
+                            <span className="shrink-0 rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
                               {isPending
                                 ? tr('รอตอบรับ', 'Pending')
                                 : tr('รับแล้ว', 'Accepted')}
@@ -212,22 +213,20 @@ export default function CameraShareDialog({
                           )}
                         </div>
                         {onRevoke && (
-                          <button
-                            type="button"
-                            disabled={isRevoking}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            pill
+                            loading={isRevoking}
                             onClick={() => onRevoke(recipient)}
                             aria-label={tr('ยกเลิกการแชร์กับ {name}', 'Revoke share for {name}', {
                               name: recipient.name,
                             })}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[var(--danger-ink)] transition-colors hover:bg-[var(--danger-soft)] active:scale-[0.95] disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
+                            className="shrink-0 px-2.5 text-[11px] font-semibold text-[var(--danger-ink)] hover:bg-[var(--danger-soft)] focus-visible:ring-[var(--danger)]"
                           >
-                            {isRevoking ? (
-                              <Loader2 size={12} className="animate-spin" aria-hidden="true" />
-                            ) : (
-                              <UserMinus size={12} aria-hidden="true" />
-                            )}
+                            {!isRevoking && <UserMinus size={12} aria-hidden="true" />}
                             {tr('ยกเลิกแชร์', 'Revoke')}
-                          </button>
+                          </Button>
                         )}
                       </li>
                     );
@@ -237,25 +236,21 @@ export default function CameraShareDialog({
             )}
           </DialogBody>
           <DialogFooter>
-            <button
-              type="button"
-              onClick={onCancel}
-              className="rounded-full px-4 py-2 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--surface-chip)]"
-            >
+            <Button variant="ghost" size="sm" pill onClick={onCancel} className="px-4 py-2 font-semibold text-[var(--ink-secondary)]">
               {tr('ยกเลิก', 'Cancel')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
+              variant="primary"
+              size="sm"
+              pill
+              loading={isSharing}
               disabled={isSharing || !target}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="px-5 py-2 font-semibold"
             >
-              {isSharing ? (
-                <RefreshCw size={13} className="animate-spin" />
-              ) : (
-                <Check size={14} />
-              )}
+              {!isSharing && <Check size={14} aria-hidden="true" />}
               {isSharing ? tr('กำลังแชร์…', 'Sharing…') : tr('แชร์กล้อง', 'Share')}
-            </button>
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

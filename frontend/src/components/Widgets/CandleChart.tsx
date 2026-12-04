@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 export interface Candle {
   t: string;
@@ -14,31 +15,46 @@ const UP = 'var(--success)';
 const DOWN = 'var(--danger)';
 
 /** Small quotes (yen is ~0.21 THB) need more decimals than gold at 4,000. */
-function formatPrice(value: number) {
+function formatPrice(value: number, locale: 'th' | 'en') {
   const digits = Math.abs(value) >= 10 ? 2 : 4;
-  return value.toLocaleString('th-TH', {
+  return value.toLocaleString(locale === 'en' ? 'en-US' : 'th-TH', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
 }
 
-const dayFormat = new Intl.DateTimeFormat('th-TH', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'Asia/Bangkok',
-});
+const dayFormats = {
+  th: new Intl.DateTimeFormat('th-TH', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'Asia/Bangkok',
+  }),
+  en: new Intl.DateTimeFormat('en-US', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'Asia/Bangkok',
+  }),
+};
 
-const timeFormat = new Intl.DateTimeFormat('th-TH', {
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  timeZone: 'Asia/Bangkok',
-});
+const timeFormats = {
+  th: new Intl.DateTimeFormat('th-TH', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZone: 'Asia/Bangkok',
+  }),
+  en: new Intl.DateTimeFormat('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZone: 'Asia/Bangkok',
+  }),
+};
 
-function labelFor(iso: string, intraday: boolean) {
+function labelFor(iso: string, intraday: boolean, locale: 'th' | 'en') {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return intraday ? timeFormat.format(date) : dayFormat.format(date);
+  return intraday ? timeFormats[locale].format(date) : dayFormats[locale].format(date);
 }
 
 /**
@@ -58,6 +74,7 @@ export default function CandleChart({
   interval: string;
   label?: string;
 }) {
+  const { locale, tr } = useI18n();
   const intraday = interval === '15m' || interval === '60m';
 
   const chart = useMemo(() => {
@@ -131,15 +148,15 @@ export default function CandleChart({
       ticks: tickIndexes.map((index) => ({
         index,
         x: PAD_LEFT + step * (index + 0.5),
-        text: labelFor(points[index].t, intraday),
+        text: labelFor(points[index].t, intraday, locale),
       })),
     };
-  }, [points, intraday]);
+  }, [points, intraday, locale]);
 
   if (!chart) {
     return (
       <div className="flex h-full items-center justify-center text-[12px] text-[var(--ink-tertiary)]">
-        ยังไม่มีข้อมูลกราฟ
+        {tr('ยังไม่มีข้อมูลกราฟ', 'No chart data')}
       </div>
     );
   }
@@ -154,7 +171,11 @@ export default function CandleChart({
       preserveAspectRatio="none"
       className="h-full w-full"
       role="img"
-      aria-label={`กราฟแท่งเทียน${label ? ` ${label}` : ''} จำนวน ${points.length} แท่ง`}
+      aria-label={tr(
+        'กราฟแท่งเทียน{label} จำนวน {count} แท่ง',
+        'Candlestick chart{label} ({count} bars)',
+        { label: label ? ` ${label}` : '', count: points.length },
+      )}
     >
       {gridlines.map((line) => (
         <g key={line.price}>
@@ -174,7 +195,7 @@ export default function CandleChart({
             fill="var(--ink-faint)"
             className="tabular-nums"
           >
-            {formatPrice(line.price)}
+            {formatPrice(line.price, locale)}
           </text>
         </g>
       ))}
@@ -230,7 +251,7 @@ export default function CandleChart({
         fill="white"
         className="tabular-nums"
       >
-        {formatPrice(last.c)}
+        {formatPrice(last.c, locale)}
       </text>
 
       {ticks.map((tick) => (

@@ -21,7 +21,7 @@ describe('Button', () => {
   it('renders destructive variant with danger styling', () => {
     render(<Button variant="destructive">ลบรายการ</Button>);
     const button = screen.getByRole('button', { name: 'ลบรายการ' });
-    expect(button.className).toContain('text-[var(--danger)]');
+    expect(button.className).toContain('text-[var(--danger-ink)]');
   });
 
   it('handles click events when not disabled', () => {

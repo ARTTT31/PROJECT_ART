@@ -124,7 +124,12 @@ export default function WeatherWidget({
       const aqiJson = aqiRes.ok ? await aqiRes.json().catch(() => null) : null;
 
       if (!weatherJson && !aqiJson) {
-        throw new Error('ไม่สามารถดึงข้อมูลสภาพอากาศได้ในขณะนี้');
+        throw new Error(
+          translateText(
+            'ไม่สามารถดึงข้อมูลสภาพอากาศได้ในขณะนี้',
+            'Could not fetch weather data right now',
+          ),
+        );
       }
 
       let mappedWeather: WeatherData | null = null;
@@ -222,7 +227,12 @@ export default function WeatherWidget({
       if (!nextWeather || !nextAirQuality) {
         // Both halves are needed for the card and nothing is cached to fall
         // back on — this is the genuine "no data" case.
-        throw new Error('ไม่สามารถดึงข้อมูลสภาพอากาศได้ในขณะนี้');
+        throw new Error(
+          translateText(
+            'ไม่สามารถดึงข้อมูลสภาพอากาศได้ในขณะนี้',
+            'Could not fetch weather data right now',
+          ),
+        );
       }
 
       setWeather(nextWeather);
@@ -639,15 +649,15 @@ export default function WeatherWidget({
 
         {/* ── Error Banner ─────────────────────────────────────────────────── */}
         {error && (
-          <div className="mt-3 flex items-center justify-between gap-2 rounded-apple-md bg-[var(--danger-soft)] px-3.5 py-2.5 text-[12px] font-medium text-[var(--danger)]">
+          <div className="mt-3 flex items-center justify-between gap-2 rounded-apple-md bg-[var(--danger-soft)] px-3.5 py-2.5 text-[12px] font-medium text-[var(--danger-ink)]">
             <div className="flex items-center gap-2 min-w-0">
-              <AlertCircle size={14} className="shrink-0 text-[var(--danger)]" />
+              <AlertCircle size={14} className="shrink-0 text-[var(--danger-ink)]" aria-hidden="true" />
               <span className="truncate">{error}</span>
             </div>
             <button
               type="button"
               onClick={() => fetchWeatherData(selectedCity, true)}
-              className="shrink-0 font-bold underline hover:text-[var(--danger)]"
+              className="shrink-0 font-bold underline hover:text-[var(--danger-ink)]"
             >
               {tr('ลองใหม่', 'Try again')}
             </button>
@@ -658,7 +668,7 @@ export default function WeatherWidget({
         {!error && staleNotice && (
           <div className="mt-3 flex items-center justify-between gap-2 rounded-apple-md bg-[var(--warning-soft)] px-3.5 py-2.5 text-[12px] font-medium text-[var(--warning-ink)]">
             <div className="flex items-center gap-2 min-w-0">
-              <AlertCircle size={14} className="shrink-0 text-[var(--warning)]" />
+              <AlertCircle size={14} className="shrink-0 text-[var(--warning-ink)]" aria-hidden="true" />
               <span className="truncate">{staleNotice}</span>
             </div>
             <button
@@ -690,7 +700,7 @@ export default function WeatherWidget({
                 </div>
 
                 <div className="text-right">
-                  <span className="inline-block rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]">
+                  <span className="inline-block rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink)] ring-1 ring-[var(--hairline)]">
                     {displayTemp(weather.tempMax)}° / {displayTemp(weather.tempMin)}°
                   </span>
                   <div className="mt-1 text-[11px] font-medium text-[var(--ink-tertiary)]">
@@ -823,8 +833,8 @@ export default function WeatherWidget({
       <footer className="mt-3.5 flex items-center justify-between border-t border-[var(--hairline)] pt-2.5 text-[11px] text-[var(--ink-tertiary)]">
         <span>{tr('ข้อมูลสภาพอากาศ & ฝุ่นละอองจาก Open-Meteo', 'Weather & air quality data from Open-Meteo')}</span>
         <span>
-          {tr('อัปเดต: {time} น.', 'Updated: {time}', {
-            time: lastUpdated.toLocaleTimeString('th-TH', {
+          {tr('อัปเดต: {time}', 'Updated: {time}', {
+            time: lastUpdated.toLocaleTimeString(locale === 'en' ? 'en-US' : 'th-TH', {
               hour: '2-digit',
               minute: '2-digit',
               second: '2-digit',

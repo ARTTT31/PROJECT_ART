@@ -13,6 +13,7 @@ import {
   writePending,
 } from '@/lib/offline/localStore';
 import { useOnlineStatus } from '@/lib/offline/useOnlineStatus';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 interface WatchlistSymbol {
   symbol: string;
@@ -36,7 +37,6 @@ interface WatchlistSnapshot {
   symbols: WatchlistSymbol[];
   quotes: Record<string, Quote>;
 }
-const priceFormat = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 4 });
 
 /**
  * Followed symbols (stocks / crypto / FX) with the latest quote.
@@ -51,6 +51,11 @@ export default function WatchlistWidget({
   width?: number;
   onResize?: (size: number) => void;
 }) {
+  const { locale, tr } = useI18n();
+  const priceFormat = useMemo(
+    () => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'th-TH', { maximumFractionDigits: 4 }),
+    [locale],
+  );
   // The mirror keeps the list (and its last quotes) readable without a network.
   const [initial] = useState(() => readCached<WatchlistSnapshot>(WATCHLIST_OFFLINE_KEY));
   const [symbols, setSymbols] = useState<WatchlistSymbol[]>(initial?.data.symbols ?? []);
@@ -95,11 +100,13 @@ export default function WatchlistWidget({
     } catch {
       // Stale prices are better than an empty card; only a missing mirror is
       // worth an alert.
-      if (!readCached(WATCHLIST_OFFLINE_KEY)) setError('ดึงราคาล่าสุดไม่สำเร็จ');
+      if (!readCached(WATCHLIST_OFFLINE_KEY)) {
+        setError(tr('ดึงราคาล่าสุดไม่สำเร็จ', 'Failed to fetch latest prices'));
+      }
     } finally {
       setRefreshing(false);
     }
-  }, []);
+  }, [tr]);
 
   const load = useCallback(async () => {
     if (isOffline()) {
@@ -122,11 +129,13 @@ export default function WatchlistWidget({
       writeCached(WATCHLIST_OFFLINE_KEY, { symbols: list, quotes: quotesRef.current });
       await loadQuotes(list);
     } catch {
-      if (!readCached(WATCHLIST_OFFLINE_KEY)) setError('โหลดรายการติดตามไม่สำเร็จ');
+      if (!readCached(WATCHLIST_OFFLINE_KEY)) {
+        setError(tr('โหลดรายการติดตามไม่สำเร็จ', 'Failed to load watchlist'));
+      }
     } finally {
       setLoading(false);
     }
-  }, [loadQuotes]);
+  }, [loadQuotes, tr]);
 
   useEffect(() => {
     void load();
@@ -155,7 +164,12 @@ export default function WatchlistWidget({
         }
       } catch {
         if (sequence === saveSequenceRef.current) {
-          setError('บันทึกในเครื่องแล้ว ระบบจะซิงก์ให้เมื่อกลับมาออนไลน์');
+          setError(
+            tr(
+              'บันทึกในเครื่องแล้ว ระบบจะซิงก์ให้เมื่อกลับมาออนไลน์',
+              'Saved locally · will sync when back online',
+            ),
+          );
         }
       }
     };
@@ -166,7 +180,7 @@ export default function WatchlistWidget({
       () => undefined,
     );
     return queued;
-  }, []);
+  }, [tr]);
 
   // Replay a list change queued while offline (here or in a previous session)
   // once the connection is back, then refresh the prices it needs.
@@ -184,15 +198,20 @@ export default function WatchlistWidget({
   const addSymbol = (customSymbol?: string) => {
     const symbol = (customSymbol ?? draft).trim().toUpperCase();
     if (!SYMBOL_PATTERN.test(symbol)) {
-      setError('ชื่อย่อต้องเป็นตัวอักษรหรือตัวเลข เช่น PTT.BK หรือ BTC-USD');
+      setError(
+        tr(
+          'ชื่อย่อต้องเป็นตัวอักษรหรือตัวเลข เช่น PTT.BK หรือ BTC-USD',
+          'Symbol must contain letters or numbers, e.g. PTT.BK or BTC-USD',
+        ),
+      );
       return;
     }
     if (symbols.some((item) => item.symbol === symbol)) {
-      setError('มีรายการนี้อยู่แล้ว');
+      setError(tr('มีรายการนี้อยู่แล้ว', 'Symbol already in watchlist'));
       return;
     }
     if (symbols.length >= MAX_SYMBOLS) {
-      setError(`ติดตามได้สูงสุด ${MAX_SYMBOLS} รายการ`);
+      setError(tr(`ติดตามได้สูงสุด ${MAX_SYMBOLS} รายการ`, `Up to ${MAX_SYMBOLS} symbols supported`));
       return;
     }
     const next = [...symbols, { symbol }];
@@ -222,7 +241,7 @@ export default function WatchlistWidget({
         className="flex h-full min-h-[300px] items-center justify-center rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-5"
         role="status"
         aria-live="polite"
-        aria-label="กำลังโหลดรายการติดตาม"
+        aria-label={tr('กำลังโหลดรายการติดตาม', 'Loading watchlist')}
       >
         <Loader2 className="h-5 w-5 animate-spin text-[var(--accent-text)]" aria-hidden="true" />
       </div>
@@ -241,12 +260,12 @@ export default function WatchlistWidget({
           </div>
           <div className="min-w-0">
             <h3 id="watchlist-title" className="truncate text-[16px] font-bold tracking-tight text-[var(--ink)]">
-              รายการติดตาม
+              {tr('รายการติดตาม', 'Watchlist')}
             </h3>
             <p className="mt-0.5 truncate text-[12px] text-[var(--ink-tertiary)]">
               {symbols.length > 0
-                ? `${symbols.length} สัญลักษณ์ · เพิ่มขึ้น ${up}`
-                : 'ติดตามหุ้น คริปโต หรือค่าเงินที่สนใจ'}
+                ? tr(`${symbols.length} สัญลักษณ์ · เพิ่มขึ้น ${up}`, `${symbols.length} symbols · ${up} up`)
+                : tr('ติดตามหุ้น คริปโต หรือค่าเงินที่สนใจ', 'Track stocks, crypto, or currencies')}
             </p>
           </div>
         </div>
@@ -265,15 +284,15 @@ export default function WatchlistWidget({
           type="text"
           value={draft}
           onChange={(event) => setDraft(event.target.value.toUpperCase())}
-          placeholder="เพิ่มสัญลักษณ์ เช่น PTT.BK"
-          aria-label="เพิ่มสัญลักษณ์ในรายการติดตาม"
+          placeholder={tr('เพิ่มสัญลักษณ์ เช่น PTT.BK', 'Add symbol, e.g. PTT.BK')}
+          aria-label={tr('เพิ่มสัญลักษณ์ในรายการติดตาม', 'Add symbol to watchlist')}
           maxLength={24}
           className="min-w-0 flex-1 rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[13px] uppercase text-[var(--ink)] placeholder:normal-case placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
         />
         <button
           type="submit"
           disabled={!draft.trim()}
-          aria-label="เพิ่มสัญลักษณ์"
+          aria-label={tr('เพิ่มสัญลักษณ์', 'Add symbol')}
           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] transition-all hover:bg-[var(--accent-soft-hover)] active:scale-95 disabled:opacity-40"
         >
           <Plus size={16} aria-hidden="true" />
@@ -281,7 +300,7 @@ export default function WatchlistWidget({
         <button
           type="button"
           onClick={() => void loadQuotes(symbols)}
-          aria-label="รีเฟรชราคา"
+          aria-label={tr('รีเฟรชราคา', 'Refresh prices')}
           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-grouped-2)] text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)]"
         >
           <RefreshCw size={15} className={refreshing ? 'animate-spin' : undefined} aria-hidden="true" />
@@ -296,13 +315,15 @@ export default function WatchlistWidget({
 
       <ul
         className="mt-3 max-h-[248px] min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5"
-        aria-label="รายการติดตาม"
+        aria-label={tr('รายการติดตาม', 'Watchlist')}
       >
         {symbols.length === 0 ? (
           <li className="flex min-h-[110px] flex-col items-center justify-center rounded-apple-widget border border-dashed border-[var(--hairline)] bg-[var(--surface-subtle)] px-3.5 py-5 text-center text-[13px] text-[var(--ink-tertiary)]">
             <TrendingUp size={20} className="mb-2 text-[var(--ink-faint)]" aria-hidden="true" />
-            <span>ยังไม่มีรายการติดตาม</span>
-            <span className="mt-0.5 text-[11px]">ลองพิมพ์ PTT.BK, AAPL หรือ BTC-USD</span>
+            <span>{tr('ยังไม่มีรายการติดตาม', 'No symbols tracked yet')}</span>
+            <span className="mt-0.5 text-[11px]">
+              {tr('ลองพิมพ์ PTT.BK, AAPL หรือ BTC-USD', 'Try PTT.BK, AAPL, or BTC-USD')}
+            </span>
             <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
               {['SET50', 'PTT.BK', 'BTC-USD', 'AAPL'].map((quick) => (
                 <button
@@ -354,8 +375,8 @@ export default function WatchlistWidget({
                 <button
                   type="button"
                   onClick={() => removeSymbol(item.symbol)}
-                  aria-label={`เลิกติดตาม ${item.symbol}`}
-                  className="shrink-0 rounded-full p-1 text-[var(--ink-tertiary)] opacity-100 transition-colors hover:bg-[var(--surface)] hover:text-[var(--danger)] md:opacity-0 md:group-hover:opacity-100"
+                  aria-label={tr(`เลิกติดตาม ${item.symbol}`, `Remove ${item.symbol}`)}
+                  className="shrink-0 rounded-full p-1 text-[var(--ink-tertiary)] opacity-100 transition-colors hover:bg-[var(--surface)] hover:text-[var(--danger-ink)] md:opacity-0 md:group-hover:opacity-100"
                 >
                   <Trash2 size={13} aria-hidden="true" />
                 </button>
@@ -366,13 +387,13 @@ export default function WatchlistWidget({
       </ul>
 
       <div className="mt-3 flex items-center justify-between border-t border-[var(--hairline-soft)] pt-2 text-[11px] text-[var(--ink-secondary)]">
-        <span>ราคาจาก Yahoo Finance · อาจล่าช้า</span>
+        <span>{tr('ราคาจาก Yahoo Finance · อาจล่าช้า', 'Prices from Yahoo Finance · May be delayed')}</span>
         <span className="inline-flex items-center gap-1">
           {refreshing && <Loader2 size={10} className="animate-spin" aria-hidden="true" />}
           {pendingSync
             ? online
-              ? 'รอซิงก์'
-              : 'บันทึกในเครื่องแล้ว'
+              ? tr('รอซิงก์', 'Pending sync')
+              : tr('บันทึกในเครื่องแล้ว', 'Saved offline')
             : `${symbols.length}/${MAX_SYMBOLS}`}
         </span>
       </div>

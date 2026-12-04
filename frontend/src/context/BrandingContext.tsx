@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { getApiBaseUrl } from '@/lib/api/apiBase';
+import { translateText } from '@/lib/i18n/translate';
 
 export interface BrandingInfo {
   company_name: string;
@@ -276,13 +277,13 @@ export function BrandingProvider({
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          const msg = data?.detail || data?.message || 'ไม่สามารถอัปโหลดโลโก้ได้';
+          const msg = data?.detail || data?.message || translateText('ไม่สามารถอัปโหลดโลโก้ได้', 'Could not upload logo');
           return { success: false, error: typeof msg === 'string' ? msg : JSON.stringify(msg) };
         }
         applyBranding(toBrandingInfo(data));
         return { success: true };
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์';
+        const msg = err instanceof Error ? err.message : translateText('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์', 'Server connection error');
         return { success: false, error: msg };
       } finally {
         setIsLoading(false);
@@ -317,14 +318,14 @@ export function BrandingProvider({
         if (!res.ok) {
           const errData = await res.json().catch(() => ({}));
           const msg =
-            errData.detail || errData.message || 'ไม่สามารถบันทึกข้อมูลการตั้งค่าแบรนด์ได้';
+            errData.detail || errData.message || translateText('ไม่สามารถบันทึกข้อมูลการตั้งค่าแบรนด์ได้', 'Could not save brand settings');
           return { success: false, error: typeof msg === 'string' ? msg : JSON.stringify(msg) };
         }
 
         applyBranding(toBrandingInfo(await res.json()));
         return { success: true };
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์';
+        const msg = err instanceof Error ? err.message : translateText('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์', 'Server connection error');
         return { success: false, error: msg };
       } finally {
         setIsLoading(false);
@@ -350,13 +351,13 @@ export function BrandingProvider({
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          const msg = data?.detail || data?.message || 'ไม่สามารถบันทึกข้อมูลของคุณได้';
+          const msg = data?.detail || data?.message || translateText('ไม่สามารถบันทึกข้อมูลของคุณได้', 'Could not save your workspace settings');
           return { success: false, error: typeof msg === 'string' ? msg : JSON.stringify(msg) };
         }
         setPersonal(toWorkspaceBranding(data));
         return { success: true };
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์';
+        const msg = err instanceof Error ? err.message : translateText('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์', 'Server connection error');
         return { success: false, error: msg };
       } finally {
         setIsLoading(false);
@@ -377,13 +378,13 @@ export function BrandingProvider({
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          const msg = data?.detail || data?.message || 'ไม่สามารถอัปโหลดโลโก้ได้';
+          const msg = data?.detail || data?.message || translateText('ไม่สามารถอัปโหลดโลโก้ได้', 'Could not upload logo');
           return { success: false, error: typeof msg === 'string' ? msg : JSON.stringify(msg) };
         }
         setPersonal(toWorkspaceBranding(data));
         return { success: true };
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์';
+        const msg = err instanceof Error ? err.message : translateText('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์', 'Server connection error');
         return { success: false, error: msg };
       } finally {
         setIsLoading(false);

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { useAuth } from '@/components/Auth/AuthProvider';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { showConfirm, showDeleteConfirm } from '@/utils/sweetalert';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { parseAccessiblePages } from '@/utils/accessiblePages';
@@ -34,6 +35,7 @@ const emptyCreateForm = (): CreateUserForm => ({
 });
 
 export default function UserManagement() {
+  const { locale, tr } = useI18n();
   const { success: showSuccess, error: showError } = useToast();
   // The signed-in admin: deleting your own account is refused by the backend
   // ("คุณไม่สามารถลบบัญชีผู้ใช้ของตัวเองได้"), so the row's button says so
@@ -100,7 +102,10 @@ export default function UserManagement() {
         if (res.ok) {
           setTrash(await res.json());
         } else {
-          showError('ข้อผิดพลาด', 'ไม่สามารถโหลดรายชื่อที่ถูกลบได้');
+          showError(
+            tr('ข้อผิดพลาด', 'Error'),
+            tr('ไม่สามารถโหลดรายชื่อที่ถูกลบได้', 'Could not load deleted users'),
+          );
         }
         return;
       }
@@ -110,7 +115,10 @@ export default function UserManagement() {
         if (res.ok) {
           setPending(await res.json());
         } else {
-          showError('ข้อผิดพลาด', 'ไม่สามารถโหลดคำขอสมัครได้');
+          showError(
+            tr('ข้อผิดพลาด', 'Error'),
+            tr('ไม่สามารถโหลดคำขอสมัครได้', 'Could not load registration requests'),
+          );
         }
         return;
       }
@@ -127,7 +135,10 @@ export default function UserManagement() {
 
       const res = await fetchWithAuth(`/api/v1/users/?${params.toString()}`);
       if (!res.ok) {
-        showError('ข้อผิดพลาด', 'ไม่สามารถโหลดรายชื่อผู้ใช้ได้');
+        showError(
+          tr('ข้อผิดพลาด', 'Error'),
+          tr('ไม่สามารถโหลดรายชื่อผู้ใช้ได้', 'Could not load user list'),
+        );
         return;
       }
 
@@ -140,7 +151,7 @@ export default function UserManagement() {
       setIsFetching(false);
       setInitialLoading(false);
     }
-  }, [debouncedQuery, roleFilter, statusFilter, page, showError]);
+  }, [debouncedQuery, roleFilter, statusFilter, page, showError, tr]);
 
   useEffect(() => {
     loadUsers();
@@ -222,15 +233,21 @@ export default function UserManagement() {
         body: JSON.stringify(payload),
       });
       if (res.ok) {
-        showSuccess('สำเร็จ', 'อัปเดตข้อมูลผู้ใช้เรียบร้อยแล้ว');
+        showSuccess(tr('สำเร็จ', 'Success'), tr('อัปเดตข้อมูลผู้ใช้เรียบร้อยแล้ว', 'User updated.'));
         loadUsers();
         closeEdit();
       } else {
         const data = await res.json().catch(() => ({}));
-        showError('เกิดข้อผิดพลาด', data.detail || 'ไม่สามารถอัปเดตได้');
+        showError(
+          tr('เกิดข้อผิดพลาด', 'Error'),
+          data.detail || tr('ไม่สามารถอัปเดตได้', 'Could not update user'),
+        );
       }
     } catch (e) {
-      showError('ไม่สามารถเชื่อมต่อได้', 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+      showError(
+        tr('ไม่สามารถเชื่อมต่อได้', 'Connection failed'),
+        tr('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'Network error'),
+      );
     } finally {
       setIsSaving(false);
     }
@@ -246,9 +263,11 @@ export default function UserManagement() {
    */
   const handleResetTwoFactor = async (user: AdminUser) => {
     const confirmed = await showConfirm(
-      'รีเซ็ตการยืนยันสองขั้นตอน?',
-      `${displayLabel(user)} จะเข้าสู่ระบบด้วยรหัสผ่านเท่านั้น ` +
-        'และรหัสสำรองเดิมทั้งหมดจะใช้ไม่ได้ — ให้ผู้ใช้ตั้งค่า 2FA ใหม่หลังเข้าสู่ระบบ',
+      tr('รีเซ็ตการยืนยันสองขั้นตอน?', 'Reset two-factor authentication?'),
+      tr(
+        `${displayLabel(user)} จะเข้าสู่ระบบด้วยรหัสผ่านเท่านั้น และรหัสสำรองเดิมทั้งหมดจะใช้ไม่ได้ — ให้ผู้ใช้ตั้งค่า 2FA ใหม่หลังเข้าสู่ระบบ`,
+        `${displayLabel(user)} will sign in with password only and all existing recovery codes will be invalidated.`,
+      ),
     );
     if (!confirmed.isConfirmed) return;
 
@@ -260,7 +279,13 @@ export default function UserManagement() {
       const data = await res.json().catch(() => ({}));
 
       if (res.ok) {
-        showSuccess('รีเซ็ต 2FA แล้ว', `${displayLabel(user)} เข้าใช้รหัสผ่านอย่างเดียวได้แล้ว`);
+        showSuccess(
+          tr('รีเซ็ต 2FA แล้ว', '2FA reset'),
+          tr(
+            `${displayLabel(user)} เข้าใช้รหัสผ่านอย่างเดียวได้แล้ว`,
+            `${displayLabel(user)} can now sign in with password only`,
+          ),
+        );
         setUsers((prev) =>
           prev.map((u) => (u.id === user.id ? { ...u, two_factor_enabled: false } : u)),
         );
@@ -268,10 +293,16 @@ export default function UserManagement() {
           prev && prev.id === user.id ? { ...prev, two_factor_enabled: false } : prev,
         );
       } else {
-        showError('รีเซ็ตไม่สำเร็จ', data.detail || 'ไม่สามารถรีเซ็ต 2FA ได้');
+        showError(
+          tr('รีเซ็ตไม่สำเร็จ', 'Reset failed'),
+          data.detail || tr('ไม่สามารถรีเซ็ต 2FA ได้', 'Could not reset 2FA'),
+        );
       }
     } catch {
-      showError('ไม่สามารถเชื่อมต่อได้', 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+      showError(
+        tr('ไม่สามารถเชื่อมต่อได้', 'Connection failed'),
+        tr('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'Network error'),
+      );
     } finally {
       setResettingTwoFactorId(null);
     }
@@ -286,9 +317,11 @@ export default function UserManagement() {
     const label = displayLabel(user);
     try {
       const confirmed = await showDeleteConfirm(
-        'ลบผู้ใช้งานนี้?',
-        `บัญชี "${label}" จะถูกย้ายเข้าถังขยะ: ผู้ใช้จะถูกออกจากระบบทุกอุปกรณ์ทันที ` +
-          `และกู้คืนได้ภายใน ${retentionDays} วันก่อนระบบลบถาวร`,
+        tr('ลบผู้ใช้งานนี้?', 'Delete this user?'),
+        tr(
+          `บัญชี "${label}" จะถูกย้ายเข้าถังขยะ: ผู้ใช้จะถูกออกจากระบบทุกอุปกรณ์ทันที และกู้คืนได้ภายใน ${retentionDays} วันก่อนระบบลบถาวร`,
+          `Account "${label}" will move to Trash, sign out all devices, and stay recoverable for ${retentionDays} days.`,
+        ),
       );
       if (!confirmed.isConfirmed) return;
 
@@ -308,28 +341,47 @@ export default function UserManagement() {
         setTotal((prev) => (Number.isNaN(prev) ? prev : Math.max(0, prev - 1)));
         const days = data?.data?.retention_days;
         if (typeof days === 'number') setRetentionDays(days);
+        const daysLeft = typeof days === 'number' ? days : retentionDays;
         showSuccess(
-          'ย้ายเข้าถังขยะแล้ว',
-          `ลบบัญชี ${label} — กู้คืนได้ในแท็บ "ถังขยะ" ภายใน ${typeof days === 'number' ? days : retentionDays} วัน`,
+          tr('ย้ายเข้าถังขยะแล้ว', 'Moved to Trash'),
+          tr(
+            `ลบบัญชี ${label} — กู้คืนได้ในแท็บ "ถังขยะ" ภายใน ${daysLeft} วัน`,
+            `Deleted ${label} — recoverable from Trash within ${daysLeft} days`,
+          ),
         );
         return;
       }
 
       if (res.status === 400) {
-        showError('ลบไม่ได้', data.detail || 'คำขอนี้ถูกปฏิเสธ');
+        showError(tr('ลบไม่ได้', 'Cannot delete'), data.detail || tr('คำขอนี้ถูกปฏิเสธ', 'Request rejected'));
       } else if (res.status === 404) {
-        showError('ไม่พบผู้ใช้', 'บัญชีนี้อาจถูกลบไปแล้ว — กำลังโหลดรายชื่อใหม่');
+        showError(
+          tr('ไม่พบผู้ใช้', 'User not found'),
+          tr('บัญชีนี้อาจถูกลบไปแล้ว — กำลังโหลดรายชื่อใหม่', 'This account may already be deleted — refreshing list'),
+        );
         loadUsers();
       } else if (res.status === 429) {
-        showError('ทำรายการบ่อยเกินไป', 'กรุณารอสักครู่แล้วลองใหม่อีกครั้ง');
+        showError(
+          tr('ทำรายการบ่อยเกินไป', 'Too many requests'),
+          tr('กรุณารอสักครู่แล้วลองใหม่อีกครั้ง', 'Please wait a moment and try again'),
+        );
       } else if (res.status === 401 || res.status === 403) {
-        showError('ไม่ได้รับอนุญาต', 'เฉพาะผู้ดูแลระบบเท่านั้นที่ลบผู้ใช้ได้');
+        showError(
+          tr('ไม่ได้รับอนุญาต', 'Unauthorized'),
+          tr('เฉพาะผู้ดูแลระบบเท่านั้นที่ลบผู้ใช้ได้', 'Only admins can delete users'),
+        );
       } else {
-        showError('เกิดข้อผิดพลาด', data.detail || 'ไม่สามารถลบผู้ใช้ได้');
+        showError(
+          tr('เกิดข้อผิดพลาด', 'Error'),
+          data.detail || tr('ไม่สามารถลบผู้ใช้ได้', 'Could not delete user'),
+        );
       }
     } catch (e) {
       console.error(e);
-      showError('ไม่สามารถเชื่อมต่อได้', 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+      showError(
+        tr('ไม่สามารถเชื่อมต่อได้', 'Connection failed'),
+        tr('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'Network error'),
+      );
     } finally {
       deleteInFlight.current = false;
       setDeletingId(null);
@@ -349,15 +401,24 @@ export default function UserManagement() {
     // Validate here so the admin gets a sentence instead of a bare 422, and so
     // the round trip is only spent on a request that can succeed.
     if (username.length < 3) {
-      showError('ข้อมูลไม่ครบถ้วน', 'ชื่อผู้ใช้ต้องมีอย่างน้อย 3 ตัวอักษร');
+      showError(
+        tr('ข้อมูลไม่ครบถ้วน', 'Incomplete details'),
+        tr('ชื่อผู้ใช้ต้องมีอย่างน้อย 3 ตัวอักษร', 'Username must be at least 3 characters'),
+      );
       return;
     }
     if (!displayName) {
-      showError('ข้อมูลไม่ครบถ้วน', 'กรุณากรอกชื่อที่แสดง');
+      showError(
+        tr('ข้อมูลไม่ครบถ้วน', 'Incomplete details'),
+        tr('กรุณากรอกชื่อที่แสดง', 'Please enter a display name'),
+      );
       return;
     }
     if (createForm.password.length < 8) {
-      showError('ข้อมูลไม่ครบถ้วน', 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');
+      showError(
+        tr('ข้อมูลไม่ครบถ้วน', 'Incomplete details'),
+        tr('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร', 'Password must be at least 8 characters'),
+      );
       return;
     }
     // An address is mandatory: without one the account cannot receive a
@@ -365,11 +426,17 @@ export default function UserManagement() {
     // user's e-mail shows a gap. Signing in by username still works — this is
     // about the row being reachable, not about how the person logs in.
     if (!email) {
-      showError('ข้อมูลไม่ครบถ้วน', 'กรุณากรอกอีเมลสำหรับบัญชีนี้');
+      showError(
+        tr('ข้อมูลไม่ครบถ้วน', 'Incomplete details'),
+        tr('กรุณากรอกอีเมลสำหรับบัญชีนี้', 'Please enter an email address'),
+      );
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      showError('อีเมลไม่ถูกต้อง', 'กรุณาตรวจสอบรูปแบบอีเมลอีกครั้ง');
+      showError(
+        tr('อีเมลไม่ถูกต้อง', 'Invalid email'),
+        tr('กรุณาตรวจสอบรูปแบบอีเมลอีกครั้ง', 'Please check the email format'),
+      );
       return;
     }
 
@@ -389,17 +456,26 @@ export default function UserManagement() {
       const data = await res.json().catch(() => ({}));
 
       if (res.ok) {
-        showSuccess('สร้างผู้ใช้สำเร็จ', `เพิ่มบัญชี ${username} เรียบร้อยแล้ว`);
+        showSuccess(
+          tr('สร้างผู้ใช้สำเร็จ', 'User created'),
+          tr(`เพิ่มบัญชี ${username} เรียบร้อยแล้ว`, `Added account ${username}`),
+        );
         setIsCreating(false);
         clearFilters();
         await loadUsers();
         return;
       }
 
-      showError(statusTitle(res.status), apiMessage(data, 'ไม่สามารถสร้างผู้ใช้ได้'));
+      showError(
+        statusTitle(res.status, locale),
+        apiMessage(data, tr('ไม่สามารถสร้างผู้ใช้ได้', 'Could not create user')),
+      );
     } catch (e) {
       console.error(e);
-      showError('ไม่สามารถเชื่อมต่อได้', 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+      showError(
+        tr('ไม่สามารถเชื่อมต่อได้', 'Connection failed'),
+        tr('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'Network error'),
+      );
     } finally {
       setIsCreatingSaving(false);
     }
@@ -418,20 +494,29 @@ export default function UserManagement() {
         setUsers((prev) =>
           prev.map((u) => (u.id === user.id ? { ...u, status: 'active', is_active: true } : u)),
         );
-        showSuccess('อนุมัติแล้ว', `${displayLabel(user)} เข้าใช้งานได้ทันที`);
+        showSuccess(
+          tr('อนุมัติแล้ว', 'Approved'),
+          tr(`${displayLabel(user)} เข้าใช้งานได้ทันที`, `${displayLabel(user)} can now sign in`),
+        );
         return;
       }
 
       if (res.status === 404) {
-        showError('ไม่พบคำขอนี้', 'คำขอนี้อาจถูกตัดสินไปแล้ว — กำลังโหลดรายการใหม่');
+        showError(
+          tr('ไม่พบคำขอนี้', 'Request not found'),
+          tr('คำขอนี้อาจถูกตัดสินไปแล้ว — กำลังโหลดรายการใหม่', 'This request was already processed — refreshing list'),
+        );
         await loadUsers();
         return;
       }
 
-      showError(statusTitle(res.status), apiMessage(data, 'ไม่สามารถอนุมัติได้'));
+      showError(statusTitle(res.status, locale), apiMessage(data, tr('ไม่สามารถอนุมัติได้', 'Could not approve')));
     } catch (e) {
       console.error(e);
-      showError('ไม่สามารถเชื่อมต่อได้', 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+      showError(
+        tr('ไม่สามารถเชื่อมต่อได้', 'Connection failed'),
+        tr('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'Network error'),
+      );
     } finally {
       setPendingBusyId(null);
     }
@@ -443,9 +528,11 @@ export default function UserManagement() {
 
     const label = displayLabel(user);
     const confirmed = await showDeleteConfirm(
-      'ปฏิเสธคำขอสมัครนี้?',
-      `บัญชี "${label}" จะไม่สามารถเข้าสู่ระบบได้ — บันทึกไว้เป็นคำขอที่ถูกปฏิเสธ ` +
-        'และเจ้าของอีเมลนี้สามารถยื่นคำขอใหม่ได้',
+      tr('ปฏิเสธคำขอสมัครนี้?', 'Reject this registration request?'),
+      tr(
+        `บัญชี "${label}" จะไม่สามารถเข้าสู่ระบบได้ — บันทึกไว้เป็นคำขอที่ถูกปฏิเสธ และเจ้าของอีเมลนี้สามารถยื่นคำขอใหม่ได้`,
+        `Account "${label}" will remain rejected and unable to sign in, while the email can submit a new request later.`,
+      ),
     );
     if (!confirmed.isConfirmed) return;
 
@@ -459,20 +546,29 @@ export default function UserManagement() {
         setUsers((prev) =>
           prev.map((u) => (u.id === user.id ? { ...u, status: 'rejected', is_active: false } : u)),
         );
-        showSuccess('ปฏิเสธคำขอแล้ว', `${label} จะไม่สามารถเข้าสู่ระบบได้`);
+        showSuccess(
+          tr('ปฏิเสธคำขอแล้ว', 'Request rejected'),
+          tr(`${label} จะไม่สามารถเข้าสู่ระบบได้`, `${label} will not be allowed to sign in`),
+        );
         return;
       }
 
       if (res.status === 404) {
-        showError('ไม่พบคำขอนี้', 'คำขอนี้อาจถูกตัดสินไปแล้ว — กำลังโหลดรายการใหม่');
+        showError(
+          tr('ไม่พบคำขอนี้', 'Request not found'),
+          tr('คำขอนี้อาจถูกตัดสินไปแล้ว — กำลังโหลดรายการใหม่', 'This request was already processed — refreshing list'),
+        );
         await loadUsers();
         return;
       }
 
-      showError(statusTitle(res.status), apiMessage(data, 'ไม่สามารถปฏิเสธคำขอได้'));
+      showError(statusTitle(res.status, locale), apiMessage(data, tr('ไม่สามารถปฏิเสธคำขอได้', 'Could not reject request')));
     } catch (e) {
       console.error(e);
-      showError('ไม่สามารถเชื่อมต่อได้', 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+      showError(
+        tr('ไม่สามารถเชื่อมต่อได้', 'Connection failed'),
+        tr('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'Network error'),
+      );
     } finally {
       setPendingBusyId(null);
     }
@@ -507,20 +603,29 @@ export default function UserManagement() {
 
       if (res.ok) {
         setTrash((prev) => prev.filter((u) => u.id !== user.id));
-        showSuccess('กู้คืนผู้ใช้สำเร็จ', `${label} กลับมาใช้งานได้ตามปกติแล้ว`);
+        showSuccess(
+          tr('กู้คืนผู้ใช้สำเร็จ', 'User restored'),
+          tr(`${label} กลับมาใช้งานได้ตามปกติแล้ว`, `${label} is active again`),
+        );
         return;
       }
 
       if (res.status === 404) {
-        showError('ไม่พบบัญชีในถังขยะ', 'บัญชีนี้อาจถูกลบถาวรไปแล้ว — กำลังโหลดรายการใหม่');
+        showError(
+          tr('ไม่พบบัญชีในถังขยะ', 'Not found in Trash'),
+          tr('บัญชีนี้อาจถูกลบถาวรไปแล้ว — กำลังโหลดรายการใหม่', 'This account may have been purged — refreshing list'),
+        );
         await loadUsers();
         return;
       }
 
-      showError(statusTitle(res.status), apiMessage(data, 'ไม่สามารถกู้คืนผู้ใช้ได้'));
+      showError(statusTitle(res.status, locale), apiMessage(data, tr('ไม่สามารถกู้คืนผู้ใช้ได้', 'Could not restore user')));
     } catch (e) {
       console.error(e);
-      showError('ไม่สามารถเชื่อมต่อได้', 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+      showError(
+        tr('ไม่สามารถเชื่อมต่อได้', 'Connection failed'),
+        tr('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'Network error'),
+      );
     } finally {
       trashActionInFlight.current = false;
       setTrashBusyId(null);
@@ -533,9 +638,11 @@ export default function UserManagement() {
 
     const label = displayLabel(user);
     const confirmed = await showDeleteConfirm(
-      'ลบบัญชีนี้ถาวร?',
-      `บัญชี "${label}" และประวัติเซสชันจะถูกลบออกจากฐานข้อมูลทันที ` +
-        'และกู้คืนไม่ได้อีก (ประวัติการใช้งานใน Audit Log จะยังอยู่)',
+      tr('ลบบัญชีนี้ถาวร?', 'Delete account permanently?'),
+      tr(
+        `บัญชี "${label}" และประวัติเซสชันจะถูกลบออกจากฐานข้อมูลทันที และกู้คืนไม่ได้อีก (ประวัติการใช้งานใน Audit Log จะยังอยู่)`,
+        `Account "${label}" and its sessions will be permanently erased and cannot be recovered (audit log entries remain).`,
+      ),
     );
     if (!confirmed.isConfirmed) return;
 
@@ -549,14 +656,20 @@ export default function UserManagement() {
 
       if (res.ok) {
         setTrash((prev) => prev.filter((u) => u.id !== user.id));
-        showSuccess('ลบถาวรสำเร็จ', `ลบบัญชี ${label} ออกจากระบบแล้ว`);
+        showSuccess(
+          tr('ลบถาวรสำเร็จ', 'Permanently deleted'),
+          tr(`ลบบัญชี ${label} ออกจากระบบแล้ว`, `Deleted ${label} permanently`),
+        );
         return;
       }
 
-      showError(statusTitle(res.status), apiMessage(data, 'ไม่สามารถลบถาวรได้'));
+      showError(statusTitle(res.status, locale), apiMessage(data, tr('ไม่สามารถลบถาวรได้', 'Could not permanently delete')));
     } catch (e) {
       console.error(e);
-      showError('ไม่สามารถเชื่อมต่อได้', 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+      showError(
+        tr('ไม่สามารถเชื่อมต่อได้', 'Connection failed'),
+        tr('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'Network error'),
+      );
     } finally {
       trashActionInFlight.current = false;
       setTrashBusyId(null);
@@ -641,29 +754,35 @@ export default function UserManagement() {
               <span className="text-[13px] font-medium text-[var(--ink-muted)]">
                 {statusFilter === 'trash'
                   ? debouncedQuery.trim()
-                    ? `พบ ${filteredTrash.length} บัญชีในถังขยะ`
-                    : `${trash.length} บัญชีในถังขยะ`
+                    ? tr(
+                        `พบ ${filteredTrash.length} บัญชีในถังขยะ`,
+                        `Found ${filteredTrash.length} in Trash`,
+                      )
+                    : tr(`${trash.length} บัญชีในถังขยะ`, `${trash.length} in Trash`)
                   : Number.isNaN(total)
-                    ? `หน้า ${page + 1}`
-                    : `พบ ${total} บัญชี · หน้า ${page + 1} / ${Math.max(1, Math.ceil(total / PAGE_SIZE))}`}
+                    ? tr(`หน้า ${page + 1}`, `Page ${page + 1}`)
+                    : tr(
+                        `พบ ${total} บัญชี · หน้า ${page + 1} / ${Math.max(1, Math.ceil(total / PAGE_SIZE))}`,
+                        `${total} accounts · Page ${page + 1} / ${Math.max(1, Math.ceil(total / PAGE_SIZE))}`,
+                      )}
               </span>
               {statusFilter !== 'trash' && (
                 <div className="inline-flex items-center gap-2 self-end sm:self-auto">
                   <button
                     onClick={() => setPage((prev) => Math.max(0, prev - 1))}
                     disabled={page === 0}
-                    aria-label="หน้าก่อนหน้า"
+                    aria-label={tr('หน้าก่อนหน้า', 'Previous page')}
                     className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip-2)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    <ChevronLeft size={13} /> ก่อนหน้า
+                    <ChevronLeft size={13} aria-hidden="true" /> {tr('ก่อนหน้า', 'Previous')}
                   </button>
                   <button
                     onClick={() => setPage((prev) => prev + 1)}
                     disabled={!hasNextPage}
-                    aria-label="หน้าถัดไป"
+                    aria-label={tr('หน้าถัดไป', 'Next page')}
                     className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip-2)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    ถัดไป <ChevronRight size={13} />
+                    {tr('ถัดไป', 'Next')} <ChevronRight size={13} aria-hidden="true" />
                   </button>
                 </div>
               )}

@@ -11,6 +11,7 @@ import {
   UserCheck,
   UserX,
 } from 'lucide-react';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import {
   displayLabel,
   formatDateTime,
@@ -56,6 +57,7 @@ export default function UserTable({
   onEdit: (user: AdminUser) => void;
   onDelete: (user: AdminUser) => void;
 }) {
+  const { locale, tr } = useI18n();
   return (
     <div className="overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] min-h-[420px]">
       <div
@@ -65,22 +67,34 @@ export default function UserTable({
         <table className="w-full text-left text-sm whitespace-nowrap">
           <thead className="bg-[var(--surface-subtle)] text-[var(--ink-muted)] text-[12px] font-bold uppercase tracking-wider">
             <tr>
-              <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">ชื่อผู้ใช้</th>
-              <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">สิทธิ์</th>
+              <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">
+                {tr('ชื่อผู้ใช้', 'User')}
+              </th>
+              <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">
+                {tr('สิทธิ์', 'Role')}
+              </th>
               {statusFilter === 'trash' ? (
                 <>
-                  <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">ลบเมื่อ</th>
-                  <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">เหลือเวลา</th>
+                  <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">
+                    {tr('ลบเมื่อ', 'Deleted')}
+                  </th>
+                  <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">
+                    {tr('เหลือเวลา', 'Time left')}
+                  </th>
                 </>
               ) : (
                 <>
-                  <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">สถานะ</th>
                   <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">
-                    ออนไลน์ / ล่าสุด
+                    {tr('สถานะ', 'Status')}
+                  </th>
+                  <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">
+                    {tr('ออนไลน์ / ล่าสุด', 'Online / Last seen')}
                   </th>
                 </>
               )}
-              <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)] text-right">จัดการ</th>
+              <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)] text-right">
+                {tr('จัดการ', 'Actions')}
+              </th>
             </tr>
           </thead>
           <tbody
@@ -98,11 +112,11 @@ export default function UserTable({
                     <td className="px-3 py-4 sm:px-5">
                       {t.role === 'admin' ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[var(--info-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--info-ink)] ring-1 ring-inset ring-[var(--info-soft)]">
-                          <ShieldAlert size={11} /> Admin
+                          <ShieldAlert size={11} aria-hidden="true" /> Admin
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-chip)] px-2.5 py-1 text-[11px] font-bold text-[var(--ink-secondary)] ring-1 ring-inset ring-[var(--hairline-strong)]">
-                          <User size={11} /> User
+                          <User size={11} aria-hidden="true" /> User
                         </span>
                       )}
                     </td>
@@ -117,7 +131,7 @@ export default function UserTable({
                             : 'bg-[var(--warning-soft)] text-[var(--warning-ink)] ring-[var(--warning)]'
                         }`}
                       >
-                        {remainingLabel(t.days_remaining)}
+                        {remainingLabel(t.days_remaining, locale)}
                       </span>
                     </td>
                     <td className="px-3 py-4 sm:px-5 text-right">
@@ -125,23 +139,23 @@ export default function UserTable({
                         <button
                           onClick={() => onRestore(t)}
                           disabled={trashBusyId === t.id}
-                          aria-label={`กู้คืนผู้ใช้ ${displayLabel(t)}`}
+                          aria-label={tr(`กู้คืนผู้ใช้ ${displayLabel(t)}`, `Restore user ${displayLabel(t)}`)}
                           className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--accent-text)] transition-all hover:bg-[var(--accent-soft)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           {trashBusyId === t.id ? (
-                            <Loader2 size={12} className="animate-spin" />
+                            <Loader2 size={12} className="animate-spin" aria-hidden="true" />
                           ) : (
-                            <RotateCcw size={12} />
+                            <RotateCcw size={12} aria-hidden="true" />
                           )}
-                          กู้คืน
+                          {tr('กู้คืน', 'Restore')}
                         </button>
                         <button
                           onClick={() => onPurge(t)}
                           disabled={trashBusyId === t.id}
-                          aria-label={`ลบถาวร ${displayLabel(t)}`}
+                          aria-label={tr(`ลบถาวร ${displayLabel(t)}`, `Delete permanently ${displayLabel(t)}`)}
                           className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--danger-soft)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--danger-ink)] ring-1 ring-inset ring-[var(--danger-soft)] transition-all hover:bg-[color-mix(in_srgb,var(--danger)_22%,transparent)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                          <Trash2 size={12} /> ลบถาวร
+                          <Trash2 size={12} aria-hidden="true" /> {tr('ลบถาวร', 'Delete forever')}
                         </button>
                       </div>
                     </td>
@@ -159,17 +173,17 @@ export default function UserTable({
                       <td className="px-3 py-4 sm:px-5">
                         {p.role === 'admin' ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-[var(--info-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--info-ink)] ring-1 ring-inset ring-[var(--info-soft)]">
-                            <ShieldAlert size={11} /> Admin
+                            <ShieldAlert size={11} aria-hidden="true" /> Admin
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-chip)] px-2.5 py-1 text-[11px] font-bold text-[var(--ink-secondary)] ring-1 ring-inset ring-[var(--hairline-strong)]">
-                            <User size={11} /> User
+                            <User size={11} aria-hidden="true" /> User
                           </span>
                         )}
                       </td>
                       <td className="px-3 py-4 sm:px-5">
                         <span className="inline-flex items-center gap-1 rounded-full bg-[var(--warning-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--warning-ink)] ring-1 ring-inset ring-[var(--warning-soft)]">
-                          <Clock size={11} /> รออนุมัติ
+                          <Clock size={11} aria-hidden="true" /> {tr('รออนุมัติ', 'Pending')}
                         </span>
                       </td>
                       <td className="px-3 py-4 sm:px-5 text-[12px] text-[var(--ink-tertiary)]">—</td>
@@ -178,23 +192,23 @@ export default function UserTable({
                           <button
                             onClick={() => onApprove(p)}
                             disabled={pendingBusyId === p.id}
-                            aria-label={`อนุมัติคำขอของ ${displayLabel(p)}`}
+                            aria-label={tr(`อนุมัติคำขอของ ${displayLabel(p)}`, `Approve ${displayLabel(p)}`)}
                             className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--accent-text)] ring-1 ring-inset ring-[var(--accent-soft)] transition-all hover:bg-[var(--accent-soft-hover)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             {pendingBusyId === p.id ? (
-                              <Loader2 size={12} className="animate-spin" />
+                              <Loader2 size={12} className="animate-spin" aria-hidden="true" />
                             ) : (
-                              <UserCheck size={12} />
+                              <UserCheck size={12} aria-hidden="true" />
                             )}
-                            อนุมัติ
+                            {tr('อนุมัติ', 'Approve')}
                           </button>
                           <button
                             onClick={() => onReject(p)}
                             disabled={pendingBusyId === p.id}
-                            aria-label={`ปฏิเสธคำขอของ ${displayLabel(p)}`}
+                            aria-label={tr(`ปฏิเสธคำขอของ ${displayLabel(p)}`, `Reject ${displayLabel(p)}`)}
                             className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--danger-soft)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--danger-ink)] ring-1 ring-inset ring-[var(--danger-soft)] transition-all hover:bg-[color-mix(in_srgb,var(--danger)_22%,transparent)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                           >
-                            <UserX size={12} /> ปฏิเสธ
+                            <UserX size={12} aria-hidden="true" /> {tr('ปฏิเสธ', 'Reject')}
                           </button>
                         </div>
                       </td>
@@ -213,26 +227,26 @@ export default function UserTable({
                         <td className="px-3 py-4 sm:px-5">
                           {u.role === 'admin' ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--info-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--info-ink)] ring-1 ring-inset ring-[var(--info-soft)]">
-                              <ShieldAlert size={11} /> Admin
+                              <ShieldAlert size={11} aria-hidden="true" /> Admin
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-chip)] px-2.5 py-1 text-[11px] font-bold text-[var(--ink-secondary)] ring-1 ring-inset ring-[var(--hairline-strong)]">
-                              <User size={11} /> User
+                              <User size={11} aria-hidden="true" /> User
                             </span>
                           )}
                         </td>
                         <td className="px-3 py-4 sm:px-5">
                           {u.status === 'pending' ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--warning-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--warning-ink)] ring-1 ring-inset ring-[var(--warning-soft)]">
-                              <Clock size={11} /> รออนุมัติ
+                              <Clock size={11} aria-hidden="true" /> {tr('รออนุมัติ', 'Pending')}
                             </span>
                           ) : u.is_active ? (
                             <span className="inline-flex items-center rounded-full bg-[var(--success-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--success-ink)] ring-1 ring-inset ring-[var(--success-soft)]">
-                              ปกติ
+                              {tr('ปกติ', 'Active')}
                             </span>
                           ) : (
                             <span className="inline-flex items-center rounded-full bg-[var(--danger-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--danger-ink)] ring-1 ring-inset ring-[var(--danger-soft)]">
-                              ระงับบัญชี
+                              {tr('ระงับบัญชี', 'Suspended')}
                             </span>
                           )}
                         </td>
@@ -243,9 +257,9 @@ export default function UserTable({
                                 aria-hidden="true"
                                 className="h-1.5 w-1.5 rounded-full bg-[var(--success)]"
                               />
-                              ออนไลน์
+                              {tr('ออนไลน์', 'Online')}
                               <span className="font-normal text-[var(--ink-tertiary)]">
-                                · {u.active_sessions} อุปกรณ์
+                                · {tr(`${u.active_sessions} อุปกรณ์`, `${u.active_sessions} device(s)`)}
                               </span>
                             </span>
                           ) : (
@@ -254,7 +268,7 @@ export default function UserTable({
                                 ? formatDateTime(u.last_activity)
                                 : u.last_login
                                   ? formatDateTime(u.last_login)
-                                  : 'ยังไม่เคย'}
+                                  : tr('ยังไม่เคย', 'Never')}
                             </span>
                           )}
                         </td>
@@ -265,23 +279,23 @@ export default function UserTable({
                                 <button
                                   onClick={() => onApprove(u)}
                                   disabled={pendingBusyId === u.id}
-                                  aria-label={`อนุมัติคำขอของ ${displayLabel(u)}`}
+                                  aria-label={tr(`อนุมัติคำขอของ ${displayLabel(u)}`, `Approve ${displayLabel(u)}`)}
                                   className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--accent-text)] ring-1 ring-inset ring-[var(--accent-soft)] transition-all hover:bg-[var(--accent-soft-hover)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                   {pendingBusyId === u.id ? (
-                                    <Loader2 size={12} className="animate-spin" />
+                                    <Loader2 size={12} className="animate-spin" aria-hidden="true" />
                                   ) : (
-                                    <UserCheck size={12} />
+                                    <UserCheck size={12} aria-hidden="true" />
                                   )}
-                                  อนุมัติ
+                                  {tr('อนุมัติ', 'Approve')}
                                 </button>
                                 <button
                                   onClick={() => onReject(u)}
                                   disabled={pendingBusyId === u.id}
-                                  aria-label={`ปฏิเสธคำขอของ ${displayLabel(u)}`}
+                                  aria-label={tr(`ปฏิเสธคำขอของ ${displayLabel(u)}`, `Reject ${displayLabel(u)}`)}
                                   className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--danger-soft)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--danger-ink)] ring-1 ring-inset ring-[var(--danger-soft)] transition-all hover:bg-[color-mix(in_srgb,var(--danger)_22%,transparent)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                                 >
-                                  <UserX size={12} /> ปฏิเสธ
+                                  <UserX size={12} aria-hidden="true" /> {tr('ปฏิเสธ', 'Reject')}
                                 </button>
                               </>
                             ) : (
@@ -290,26 +304,27 @@ export default function UserTable({
                                   onClick={() => onEdit(u)}
                                   className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip-2)] active:scale-95"
                                 >
-                                  <Settings size={12} /> ตั้งค่า
+                                  <Settings size={12} aria-hidden="true" /> {tr('ตั้งค่า', 'Settings')}
                                 </button>
                                 <button
                                   onClick={() => onDelete(u)}
                                   disabled={isSelf || deletingId === u.id}
                                   title={
                                     isSelf
-                                      ? 'ไม่สามารถลบบัญชีของตัวเองได้'
-                                      : `ลบผู้ใช้ ${displayLabel(u)}`
+                                      ? tr('ไม่สามารถลบบัญชีของตัวเองได้', 'Cannot delete your own account')
+                                      : tr(`ลบผู้ใช้ ${displayLabel(u)}`, `Delete user ${displayLabel(u)}`)
                                   }
-                                  aria-label={`ลบผู้ใช้ ${displayLabel(u)}`}
+                                  aria-label={tr(`ลบผู้ใช้ ${displayLabel(u)}`, `Delete user ${displayLabel(u)}`)}
                                   className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--danger-soft)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--danger-ink)] ring-1 ring-inset ring-[var(--danger-soft)] transition-all hover:bg-[color-mix(in_srgb,var(--danger)_22%,transparent)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[var(--danger-soft)]"
                                 >
                                   {deletingId === u.id ? (
                                     <>
-                                      <Loader2 size={12} className="animate-spin" /> กำลังลบ...
+                                      <Loader2 size={12} className="animate-spin" aria-hidden="true" />{' '}
+                                      {tr('กำลังลบ...', 'Deleting...')}
                                     </>
                                   ) : (
                                     <>
-                                      <Trash2 size={12} /> ลบ
+                                      <Trash2 size={12} aria-hidden="true" /> {tr('ลบ', 'Delete')}
                                     </>
                                   )}
                                 </button>
@@ -329,13 +344,13 @@ export default function UserTable({
                     >
                       {isFetching ? (
                         <span className="inline-flex flex-wrap items-center justify-end gap-2">
-                          <Loader2 size={15} className="animate-spin text-[var(--accent-text)]" />{' '}
-                          กำลังโหลดข้อมูล...
+                          <Loader2 size={15} className="animate-spin text-[var(--accent-text)]" aria-hidden="true" />{' '}
+                          {tr('กำลังโหลดข้อมูล...', 'Loading...')}
                         </span>
                       ) : debouncedQuery.trim() ? (
-                        'ไม่พบผู้ใช้ที่ตรงกับเงื่อนไข'
+                        tr('ไม่พบผู้ใช้ที่ตรงกับเงื่อนไข', 'No matching users')
                       ) : (
-                        'ยังไม่มีบัญชีในถังขยะ'
+                        tr('ยังไม่มีบัญชีในถังขยะ', 'Trash is empty')
                       )}
                     </td>
                   </tr>
@@ -349,13 +364,13 @@ export default function UserTable({
                       >
                         {isFetching ? (
                           <span className="inline-flex flex-wrap items-center justify-end gap-2">
-                            <Loader2 size={15} className="animate-spin text-[var(--accent-text)]" />{' '}
-                            กำลังโหลดข้อมูล...
+                            <Loader2 size={15} className="animate-spin text-[var(--accent-text)]" aria-hidden="true" />{' '}
+                            {tr('กำลังโหลดข้อมูล...', 'Loading...')}
                           </span>
                         ) : debouncedQuery.trim() ? (
-                          'ไม่พบคำขอที่ตรงกับเงื่อนไข'
+                          tr('ไม่พบคำขอที่ตรงกับเงื่อนไข', 'No matching requests')
                         ) : (
-                          'ยังไม่มีคำขอสมัครที่รออนุมัติ'
+                          tr('ยังไม่มีคำขอสมัครที่รออนุมัติ', 'No pending registration requests')
                         )}
                       </td>
                     </tr>
@@ -368,13 +383,13 @@ export default function UserTable({
                       >
                         {isFetching ? (
                           <span className="inline-flex flex-wrap items-center justify-end gap-2">
-                            <Loader2 size={15} className="animate-spin text-[var(--accent-text)]" />{' '}
-                            กำลังโหลดข้อมูล...
+                            <Loader2 size={15} className="animate-spin text-[var(--accent-text)]" aria-hidden="true" />{' '}
+                            {tr('กำลังโหลดข้อมูล...', 'Loading...')}
                           </span>
                         ) : isFiltered ? (
-                          'ไม่พบผู้ใช้ที่ตรงกับเงื่อนไข'
+                          tr('ไม่พบผู้ใช้ที่ตรงกับเงื่อนไข', 'No matching users')
                         ) : (
-                          'ยังไม่มีผู้ใช้งานในระบบ'
+                          tr('ยังไม่มีผู้ใช้งานในระบบ', 'No users found')
                         )}
                       </td>
                     </tr>

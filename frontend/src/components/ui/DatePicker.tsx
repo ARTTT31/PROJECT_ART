@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 const THAI_MONTHS_SHORT = [
   'ม.ค.',
@@ -19,6 +20,8 @@ const THAI_MONTHS_SHORT = [
   'ธ.ค.',
 ];
 
+const EN_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 const THAI_MONTHS_FULL = [
   'มกราคม',
   'กุมภาพันธ์',
@@ -34,7 +37,23 @@ const THAI_MONTHS_FULL = [
   'ธันวาคม',
 ];
 
-const WEEKDAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+const EN_MONTHS_FULL = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const WEEKDAYS_TH = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+const WEEKDAYS_EN = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const PANEL_WIDTH = 288;
 const PANEL_HEIGHT = 340;
 
@@ -50,9 +69,12 @@ function fromIso(value: string): Date | null {
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
 }
 
-function formatThaiDate(value: string): string {
+function formatDisplayDate(value: string, locale: 'th' | 'en'): string {
   const date = fromIso(value);
   if (!date) return '';
+  if (locale === 'en') {
+    return `${EN_MONTHS_SHORT[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+  }
   return `${date.getDate()} ${THAI_MONTHS_SHORT[date.getMonth()]} ${date.getFullYear() + 543}`;
 }
 
@@ -106,12 +128,14 @@ export default function DatePicker({
   onChange,
   ariaLabel,
   id,
-  placeholder = 'เลือกวันที่',
+  placeholder,
   disabled = false,
   allowClear = false,
   size = 'md',
   className = '',
 }: DatePickerProps) {
+  const { tr, locale } = useI18n();
+  const resolvedPlaceholder = placeholder ?? tr('เลือกวันที่', 'Select date');
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -188,7 +212,9 @@ export default function DatePicker({
 
   const cells = useMemo(() => buildMonth(cursor), [cursor]);
   const today = useMemo(() => new Date(), []);
-  const display = formatThaiDate(value);
+  const display = formatDisplayDate(value, locale);
+  const monthsFull = locale === 'en' ? EN_MONTHS_FULL : THAI_MONTHS_FULL;
+  const weekdays = locale === 'en' ? WEEKDAYS_EN : WEEKDAYS_TH;
 
   const pickDate = (iso: string) => {
     onChange(iso);
@@ -216,7 +242,7 @@ export default function DatePicker({
         <span className="inline-flex min-w-0 items-center gap-2 truncate">
           <Calendar size={14} className="shrink-0 text-[var(--ink-tertiary)]" aria-hidden="true" />
           <span className={display ? 'truncate text-[var(--ink)]' : 'truncate text-[var(--ink-muted)]'}>
-            {display || placeholder}
+            {display || resolvedPlaceholder}
           </span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-1">
@@ -224,7 +250,7 @@ export default function DatePicker({
             <span
               role="button"
               tabIndex={-1}
-              aria-label="ล้างวันที่"
+              aria-label={tr('ล้างวันที่', 'Clear date')}
               onClick={(event) => {
                 event.stopPropagation();
                 onChange('');
@@ -264,18 +290,19 @@ export default function DatePicker({
             <div className="mb-2.5 flex items-center justify-between gap-1">
               <button
                 type="button"
-                aria-label="เดือนก่อนหน้า"
+                aria-label={tr('เดือนก่อนหน้า', 'Previous month')}
                 onClick={() => setCursor((c) => new Date(c.getFullYear(), c.getMonth() - 1, 1))}
                 className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] active:scale-[0.95]"
               >
                 <ChevronLeft size={15} aria-hidden="true" />
               </button>
               <span className="text-[13px] font-bold text-[var(--ink)]">
-                {THAI_MONTHS_FULL[cursor.getMonth()]} {cursor.getFullYear() + 543}
+                {monthsFull[cursor.getMonth()]}{' '}
+                {locale === 'en' ? cursor.getFullYear() : cursor.getFullYear() + 543}
               </span>
               <button
                 type="button"
-                aria-label="เดือนถัดไป"
+                aria-label={tr('เดือนถัดไป', 'Next month')}
                 onClick={() => setCursor((c) => new Date(c.getFullYear(), c.getMonth() + 1, 1))}
                 className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] active:scale-[0.95]"
               >
@@ -284,7 +311,7 @@ export default function DatePicker({
             </div>
 
             <div className="mb-1 grid grid-cols-7 text-center text-[11px] font-semibold text-[var(--ink-tertiary)]">
-              {WEEKDAYS.map((day) => (
+              {weekdays.map((day) => (
                 <span key={day} className="py-1">
                   {day}
                 </span>
@@ -299,7 +326,7 @@ export default function DatePicker({
                   <button
                     key={cell.iso}
                     type="button"
-                    aria-label={`${cell.date.getDate()} ${THAI_MONTHS_FULL[cell.date.getMonth()]} ${cell.date.getFullYear() + 543}`}
+                    aria-label={`${cell.date.getDate()} ${monthsFull[cell.date.getMonth()]} ${locale === 'en' ? cell.date.getFullYear() : cell.date.getFullYear() + 543}`}
                     aria-pressed={isSelected}
                     onClick={() => pickDate(cell.iso)}
                     className={`relative mx-auto flex h-8 w-8 items-center justify-center rounded-full text-[12px] font-medium tabular-nums transition-colors ${
@@ -328,7 +355,7 @@ export default function DatePicker({
                 onClick={() => pickDate(toIso(new Date()))}
                 className="rounded-full bg-[var(--surface-grouped)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]"
               >
-                วันนี้
+                {tr('วันนี้', 'Today')}
               </button>
               {allowClear && value && (
                 <button
@@ -339,7 +366,7 @@ export default function DatePicker({
                   }}
                   className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)]"
                 >
-                  ล้าง
+                  {tr('ล้าง', 'Clear')}
                 </button>
               )}
             </div>

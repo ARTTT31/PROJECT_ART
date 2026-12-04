@@ -29,10 +29,10 @@ const ACCEPTED = '.pdf,.jpg,.jpeg,.png,.webp';
 /** Thai users read the year as พ.ศ., the API stores ค.ศ. */
 const thaiYear = (ce: number) => ce + 543;
 
-function formatThaiDate(value: string): string {
+function formatHolidayDate(value: string, locale: 'th' | 'en'): string {
   const [year, month, day] = value.split('-').map(Number);
   if (!year || !month || !day) return value;
-  return new Intl.DateTimeFormat('th-TH', {
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'th-TH', {
     day: 'numeric',
     month: 'short',
   }).format(new Date(year, month - 1, day));
@@ -47,7 +47,8 @@ function formatThaiDate(value: string): string {
  * is best-effort and a bad parse must never replace a calendar already in use.
  */
 export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boolean }) {
-  const { t, tr } = useI18n();
+  const { locale, t, tr } = useI18n();
+  const displayYear = (ce: number) => (locale === 'en' ? ce : thaiYear(ce));
   const [year, setYear] = useState(CURRENT_YEAR);
   const [rows, setRows] = useState<HolidayRow[]>([]);
   const [savedYears, setSavedYears] = useState<Record<number, number>>({});
@@ -124,7 +125,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
     } catch (error) {
       setMessage({
         tone: 'error',
-        text: error instanceof Error ? error.message : 'นำเข้าไฟล์ไม่สำเร็จ',
+        text: error instanceof Error ? error.message : tr('นำเข้าไฟล์ไม่สำเร็จ', 'Failed to import file'),
       });
     } finally {
       setImporting(false);
@@ -138,7 +139,10 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
     if (wrongYear) {
       setMessage({
         tone: 'error',
-        text: `วันที่ ${wrongYear.date} ไม่ได้อยู่ในปี ${thaiYear(year)}`,
+        text: tr(
+          `วันที่ ${wrongYear.date} ไม่ได้อยู่ในปี ${thaiYear(year)}`,
+          `Date ${wrongYear.date} is outside year ${year}`,
+        ),
       });
       return;
     }
@@ -159,13 +163,16 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
       }
       setMessage({
         tone: 'ok',
-        text: `บันทึกวันหยุดปี ${thaiYear(year)} จำนวน ${cleaned.length} วันแล้ว`,
+        text: tr(
+          `บันทึกวันหยุดปี ${thaiYear(year)} จำนวน ${cleaned.length} วันแล้ว`,
+          `Saved ${cleaned.length} holidays for ${year}`,
+        ),
       });
       await loadCalendar();
     } catch (error) {
       setMessage({
         tone: 'error',
-        text: error instanceof Error ? error.message : 'บันทึกปฏิทินไม่สำเร็จ',
+        text: error instanceof Error ? error.message : tr('บันทึกปฏิทินไม่สำเร็จ', 'Failed to save calendar'),
       });
     } finally {
       setSaving(false);
@@ -179,10 +186,13 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
       const res = await fetchWithAuth(`/api/v1/planner/holidays/${year}`, { method: 'DELETE' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setRows([]);
-      setMessage({ tone: 'ok', text: `ลบปฏิทินปี ${thaiYear(year)} แล้ว` });
+      setMessage({
+        tone: 'ok',
+        text: tr(`ลบปฏิทินปี ${thaiYear(year)} แล้ว`, `Deleted ${year} holiday calendar`),
+      });
       await loadCalendar();
     } catch {
-      setMessage({ tone: 'error', text: 'ลบปฏิทินไม่สำเร็จ' });
+      setMessage({ tone: 'error', text: tr('ลบปฏิทินไม่สำเร็จ', 'Failed to delete calendar') });
     } finally {
       setSaving(false);
     }
@@ -224,7 +234,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
             <ChevronLeft size={15} aria-hidden="true" />
           </button>
           <span className="min-w-16 text-center text-[13px] font-bold tabular-nums text-[var(--ink)]">
-            {thaiYear(year)}
+            {displayYear(year)}
           </span>
           <button
             type="button"
@@ -317,7 +327,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
                   type="button"
                   onClick={() => void removeYear()}
                   disabled={saving}
-                  className="ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12.5px] font-semibold text-[var(--danger)] transition-colors hover:bg-[var(--danger-soft)] disabled:opacity-50 active:scale-[0.95]"
+                  className="ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12.5px] font-semibold text-[var(--danger-ink)] transition-colors hover:bg-[var(--danger-soft)] disabled:opacity-50 active:scale-[0.95]"
                 >
                   <Trash2 size={14} aria-hidden="true" />
                   {tr('ลบปฏิทินปีนี้', 'Delete this year')}
@@ -369,7 +379,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
             <p className="text-[13px] font-semibold text-[var(--ink)]">
               {tr(
                 `ยังไม่มีวันหยุดของปี ${thaiYear(year)}`,
-                `No holidays saved for ${thaiYear(year)}`,
+                `No holidays saved for ${year}`,
               )}
             </p>
             <p className="max-w-sm text-[11.5px] leading-relaxed text-[var(--ink-muted)]">
@@ -430,7 +440,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
                     setRows((current) => current.filter((_, position) => position !== index))
                   }
                   aria-label={tr(`ลบรายการที่ ${index + 1}`, `Remove row ${index + 1}`)}
-                  className="rounded-full p-1.5 text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] active:scale-[0.95]"
+                  className="rounded-full p-1.5 text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] active:scale-[0.95]"
                 >
                   <Trash2 size={14} aria-hidden="true" />
                 </button>
@@ -448,7 +458,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
                   {row.title}
                 </span>
                 <span className="shrink-0 text-[12px] text-[var(--ink-muted)]">
-                  {formatThaiDate(row.date)}
+                  {formatHolidayDate(row.date, locale)}
                 </span>
               </div>
             ))}
@@ -497,7 +507,10 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
                     : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)] hover:text-[var(--ink)]',
                 ].join(' ')}
               >
-                {thaiYear(entry.year)} · {entry.count} วัน
+                {tr(
+                  `${thaiYear(entry.year)} · ${entry.count} วัน`,
+                  `${entry.year} · ${entry.count} days`,
+                )}
               </button>
             ))}
           </div>

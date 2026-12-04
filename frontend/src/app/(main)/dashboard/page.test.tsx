@@ -15,7 +15,18 @@ vi.mock('@/hooks/useAuth', () => ({
 }));
 
 vi.mock('@/lib/i18n/I18nProvider', () => ({
-  useI18n: () => ({ t: (key: string) => key, tr: (th: string) => th }),
+  useI18n: () => ({
+    t: (key: string) => key,
+    // Thai is this suite's language; `{count}` still has to interpolate, or the
+    // summary line reads as the raw template.
+    tr: (th: string, _en: string, vars?: Record<string, string | number>) =>
+      vars
+        ? Object.entries(vars).reduce(
+            (text, [name, value]) => text.split(`{${name}}`).join(String(value)),
+            th,
+          )
+        : th,
+  }),
 }));
 
 vi.mock('@/components/ui/PageHeader', () => ({

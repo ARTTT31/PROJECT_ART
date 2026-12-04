@@ -3,14 +3,16 @@
  */
 
 import type { ParsedUA } from '@/types';
+import { getActiveLocale, translateText } from '@/lib/i18n/translate';
 
 /**
  * Parse a User-Agent string into human-readable browser + OS info.
  * Intentionally lightweight — no external dependency needed.
  */
 export function parseUserAgent(ua: string | null | undefined): ParsedUA {
+  const unknown = translateText('ไม่ระบุ', 'Unknown');
   if (!ua) {
-    return { browser: 'ไม่ระบุ', os: 'ไม่ระบุ', isMobile: false };
+    return { browser: unknown, os: unknown, isMobile: false };
   }
 
   const lower = ua.toLowerCase();
@@ -20,7 +22,7 @@ export function parseUserAgent(ua: string | null | undefined): ParsedUA {
   // "Chrome/120"), so matching the original would silently drop every version.
 
   // ── OS ───────────────────────────────────────────────
-  let os = 'ไม่ระบุ';
+  let os = unknown;
   if (lower.includes('windows')) {
     if (lower.includes('windows nt 10')) os = 'Windows 10/11';
     else if (lower.includes('windows nt 6.3')) os = 'Windows 8.1';
@@ -45,7 +47,7 @@ export function parseUserAgent(ua: string | null | undefined): ParsedUA {
   }
 
   // ── Browser ──────────────────────────────────────────
-  let browser = 'ไม่ระบุ';
+  let browser = unknown;
   if (lower.includes('edg/')) {
     const ver = lower.match(/edg\/(\d+)/);
     browser = ver ? `Edge ${ver[1]}` : 'Edge';
@@ -84,9 +86,11 @@ export function describeDevice(
     return deviceLabel;
   }
   const parsed = parseUserAgent(userAgent);
-  const parts = [parsed.browser, parsed.os].filter((part) => part && part !== 'ไม่ระบุ');
+  const parts = [parsed.browser, parsed.os].filter(
+    (part) => part && part !== 'ไม่ระบุ' && part !== 'Unknown',
+  );
   if (parts.length > 0) return parts.join(' · ');
-  return deviceLabel || 'ไม่ระบุอุปกรณ์';
+  return deviceLabel || translateText('ไม่ระบุอุปกรณ์', 'Unknown device');
 }
 
 /**
@@ -105,9 +109,10 @@ export function formatRelativeTime(
   absolute: string;
 } {
   if (!isoDate) {
-    return { relative: 'ไม่ระบุ', absolute: '' };
+    return { relative: translateText('ไม่ระบุ', 'Unknown'), absolute: '' };
   }
 
+  const localeTag = getActiveLocale() === 'en' ? 'en-US' : 'th-TH';
   const date = new Date(isoDate);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
@@ -118,15 +123,15 @@ export function formatRelativeTime(
 
   let relative = '';
   if (diffSec < 60) {
-    relative = 'เมื่อสักครู่';
+    relative = translateText('เมื่อสักครู่', 'Just now');
   } else if (diffMin < 60) {
-    relative = `${diffMin} นาทีที่แล้ว`;
+    relative = translateText('{count} นาทีที่แล้ว', '{count} min ago', { count: diffMin });
   } else if (diffHour < 24) {
-    relative = `${diffHour} ชั่วโมงที่แล้ว`;
+    relative = translateText('{count} ชั่วโมงที่แล้ว', '{count} hr ago', { count: diffHour });
   } else if (diffDay < 30) {
-    relative = `${diffDay} วันที่แล้ว`;
+    relative = translateText('{count} วันที่แล้ว', '{count} days ago', { count: diffDay });
   } else {
-    relative = date.toLocaleDateString('th-TH', {
+    relative = date.toLocaleDateString(localeTag, {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
@@ -134,13 +139,13 @@ export function formatRelativeTime(
   }
 
   const absolute =
-    date.toLocaleTimeString('th-TH', {
+    date.toLocaleTimeString(localeTag, {
       hour: '2-digit',
       minute: '2-digit',
       ...(options.seconds === false ? {} : { second: '2-digit' }),
     }) +
     ' ' +
-    date.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+    date.toLocaleDateString(localeTag, { day: 'numeric', month: 'short' });
 
   return { relative, absolute };
 }
@@ -156,7 +161,7 @@ export function formatAPITimestamp(value: string | null | undefined): string {
   const iso = /[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString('th-TH', {
+  return date.toLocaleString(getActiveLocale() === 'en' ? 'en-US' : 'th-TH', {
     timeZone: 'Asia/Bangkok',
     day: 'numeric',
     month: 'short',

@@ -225,51 +225,52 @@ export type QuickLinkIconCategory = 'general' | 'brand';
 export interface QuickLinkIconOption {
   key: QuickLinkIconKey;
   label: string;
+  labelEn?: string;
   category: QuickLinkIconCategory;
   brandColor?: string;
 }
 
 export const QUICK_LINK_ICON_OPTIONS: QuickLinkIconOption[] = [
   // General UI Icons
-  { key: 'link', label: 'ลิงก์', category: 'general' },
-  { key: 'globe', label: 'เว็บไซต์', category: 'general' },
-  { key: 'calendar', label: 'ปฏิทิน', category: 'general' },
-  { key: 'file', label: 'ไฟล์/เอกสาร', category: 'general' },
-  { key: 'bookmark', label: 'บุ๊คมาร์ค', category: 'general' },
-  { key: 'star', label: 'รายการโปรด', category: 'general' },
-  { key: 'settings', label: 'ตั้งค่า', category: 'general' },
-  { key: 'mail', label: 'อีเมล', category: 'general' },
-  { key: 'briefcase', label: 'งาน/โปรเจกต์', category: 'general' },
-  { key: 'home', label: 'หน้าแรก', category: 'general' },
-  { key: 'database', label: 'ฐานข้อมูล', category: 'general' },
-  { key: 'users', label: 'ผู้ใช้', category: 'general' },
-  { key: 'heart', label: 'หัวใจ', category: 'general' },
-  { key: 'music', label: 'เพลง', category: 'general' },
-  { key: 'camera', label: 'กล้อง', category: 'general' },
-  { key: 'shopping', label: 'ช้อปปิ้ง', category: 'general' },
-  { key: 'mappin', label: 'แผนที่', category: 'general' },
-  { key: 'phone', label: 'โทรศัพท์', category: 'general' },
-  { key: 'clock', label: 'นาฬิกา', category: 'general' },
-  { key: 'bell', label: 'กระดิ่ง', category: 'general' },
-  { key: 'chart', label: 'กราฟ', category: 'general' },
-  { key: 'code', label: 'โค้ด', category: 'general' },
-  { key: 'image', label: 'รูปภาพ', category: 'general' },
-  { key: 'video', label: 'วิดีโอ', category: 'general' },
-  { key: 'zap', label: 'สายฟ้า', category: 'general' },
-  { key: 'shield', label: 'โล่', category: 'general' },
-  { key: 'book', label: 'หนังสือ', category: 'general' },
-  { key: 'coffee', label: 'กาแฟ', category: 'general' },
-  { key: 'gamepad', label: 'เกม', category: 'general' },
-  { key: 'headphones', label: 'หูฟัง', category: 'general' },
-  { key: 'layers', label: 'ชั้น', category: 'general' },
-  { key: 'monitor', label: 'จอ', category: 'general' },
-  { key: 'palette', label: 'จานสี', category: 'general' },
-  { key: 'rocket', label: 'จรวด', category: 'general' },
-  { key: 'tag', label: 'แท็ก', category: 'general' },
-  { key: 'target', label: 'เป้าหมาย', category: 'general' },
-  { key: 'trending', label: 'แนวโน้ม', category: 'general' },
-  { key: 'wifi', label: 'ไวไฟ', category: 'general' },
-  { key: 'wrench', label: 'ประแจ', category: 'general' },
+  { key: 'link', label: 'ลิงก์', labelEn: 'Link', category: 'general' },
+  { key: 'globe', label: 'เว็บไซต์', labelEn: 'Website', category: 'general' },
+  { key: 'calendar', label: 'ปฏิทิน', labelEn: 'Calendar', category: 'general' },
+  { key: 'file', label: 'ไฟล์/เอกสาร', labelEn: 'File / document', category: 'general' },
+  { key: 'bookmark', label: 'บุ๊คมาร์ค', labelEn: 'Bookmark', category: 'general' },
+  { key: 'star', label: 'รายการโปรด', labelEn: 'Favourites', category: 'general' },
+  { key: 'settings', label: 'ตั้งค่า', labelEn: 'Settings', category: 'general' },
+  { key: 'mail', label: 'อีเมล', labelEn: 'Email', category: 'general' },
+  { key: 'briefcase', label: 'งาน/โปรเจกต์', labelEn: 'Work / project', category: 'general' },
+  { key: 'home', label: 'หน้าแรก', labelEn: 'Home', category: 'general' },
+  { key: 'database', label: 'ฐานข้อมูล', labelEn: 'Database', category: 'general' },
+  { key: 'users', label: 'ผู้ใช้', labelEn: 'Users', category: 'general' },
+  { key: 'heart', label: 'หัวใจ', labelEn: 'Heart', category: 'general' },
+  { key: 'music', label: 'เพลง', labelEn: 'Music', category: 'general' },
+  { key: 'camera', label: 'กล้อง', labelEn: 'Camera', category: 'general' },
+  { key: 'shopping', label: 'ช้อปปิ้ง', labelEn: 'Shopping', category: 'general' },
+  { key: 'mappin', label: 'แผนที่', labelEn: 'Map', category: 'general' },
+  { key: 'phone', label: 'โทรศัพท์', labelEn: 'Phone', category: 'general' },
+  { key: 'clock', label: 'นาฬิกา', labelEn: 'Clock', category: 'general' },
+  { key: 'bell', label: 'กระดิ่ง', labelEn: 'Bell', category: 'general' },
+  { key: 'chart', label: 'กราฟ', labelEn: 'Chart', category: 'general' },
+  { key: 'code', label: 'โค้ด', labelEn: 'Code', category: 'general' },
+  { key: 'image', label: 'รูปภาพ', labelEn: 'Image', category: 'general' },
+  { key: 'video', label: 'วิดีโอ', labelEn: 'Video', category: 'general' },
+  { key: 'zap', label: 'สายฟ้า', labelEn: 'Bolt', category: 'general' },
+  { key: 'shield', label: 'โล่', labelEn: 'Shield', category: 'general' },
+  { key: 'book', label: 'หนังสือ', labelEn: 'Book', category: 'general' },
+  { key: 'coffee', label: 'กาแฟ', labelEn: 'Coffee', category: 'general' },
+  { key: 'gamepad', label: 'เกม', labelEn: 'Games', category: 'general' },
+  { key: 'headphones', label: 'หูฟัง', labelEn: 'Headphones', category: 'general' },
+  { key: 'layers', label: 'ชั้น', labelEn: 'Layers', category: 'general' },
+  { key: 'monitor', label: 'จอ', labelEn: 'Display', category: 'general' },
+  { key: 'palette', label: 'จานสี', labelEn: 'Palette', category: 'general' },
+  { key: 'rocket', label: 'จรวด', labelEn: 'Rocket', category: 'general' },
+  { key: 'tag', label: 'แท็ก', labelEn: 'Tag', category: 'general' },
+  { key: 'target', label: 'เป้าหมาย', labelEn: 'Target', category: 'general' },
+  { key: 'trending', label: 'แนวโน้ม', labelEn: 'Trending', category: 'general' },
+  { key: 'wifi', label: 'ไวไฟ', labelEn: 'Wi-Fi', category: 'general' },
+  { key: 'wrench', label: 'ประแจ', labelEn: 'Wrench', category: 'general' },
 
   // Brand & Social Icons
   { key: 'google', label: 'Google', category: 'brand', brandColor: '#4285F4' },
@@ -359,21 +360,41 @@ export function resolveQuickLinkUrl(
 export function describeQuickLink(url: string) {
   const value = url.trim();
   if (!value) {
-    return { tone: 'ยังไม่ระบุ', title: 'รอระบุปลายทาง', subtitle: 'ลิงก์นี้จะแสดงใน Sidebar' };
+    return {
+      tone: 'ยังไม่ระบุ',
+      toneEn: 'Not set',
+      title: 'รอระบุปลายทาง',
+      titleEn: 'Destination pending',
+      subtitle: 'ลิงก์นี้จะแสดงใน Sidebar',
+    };
   }
   if (isExternalUrl(value)) {
     try {
       const parsed = new URL(value);
       return {
         tone: 'ภายนอก',
+        toneEn: 'External',
         title: parsed.hostname.replace(/^www\./, '') || value,
+        titleEn: parsed.hostname.replace(/^www\./, '') || value,
         subtitle: parsed.pathname && parsed.pathname !== '/' ? parsed.pathname : 'ลิงก์ภายนอก',
       };
     } catch {
-      return { tone: 'ภายนอก', title: value, subtitle: 'ลิงก์ภายนอก' };
+      return {
+        tone: 'ภายนอก',
+        toneEn: 'External',
+        title: value,
+        titleEn: value,
+        subtitle: 'ลิงก์ภายนอก',
+      };
     }
   }
-  return { tone: 'ภายใน', title: 'เส้นทางภายในระบบ', subtitle: value };
+  return {
+    tone: 'ภายใน',
+    toneEn: 'Internal',
+    title: 'เส้นทางภายในระบบ',
+    titleEn: 'In-app route',
+    subtitle: value,
+  };
 }
 
 const MAIN_MENU_PATHS = new Set(['/dashboard', '/camera', '/admin', '/profile', '/audit']);

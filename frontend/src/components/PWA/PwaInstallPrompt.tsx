@@ -6,6 +6,7 @@ import { Download, Share, PlusSquare, X, Smartphone } from 'lucide-react';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { useBranding } from '@/context/BrandingContext';
 import { brandingVersion } from '@/lib/branding/serverBranding';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import {
   Dialog,
   DialogContent,
@@ -26,6 +27,7 @@ function IosInstallGuide({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { tr } = useI18n();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm rounded-apple-lg">
@@ -34,10 +36,10 @@ function IosInstallGuide({
             <Smartphone size={24} aria-hidden="true" />
           </div>
           <DialogTitle className="text-center text-[16px] font-bold text-[var(--ink)]">
-            วิธีติดตั้งบน iPhone / iPad
+            {tr('วิธีติดตั้งบน iPhone / iPad', 'Install on iPhone / iPad')}
           </DialogTitle>
           <DialogDescription className="text-center text-[12px] text-[var(--ink-muted)]">
-            ติดตั้งแอปลงบนหน้าจอโฮมของคุณใน 3 ขั้นตอนง่าย ๆ
+            {tr('ติดตั้งแอปลงบนหน้าจอโฮมของคุณใน 3 ขั้นตอนง่าย ๆ', 'Add the app to your Home Screen in 3 simple steps')}
           </DialogDescription>
         </DialogHeader>
 
@@ -48,11 +50,12 @@ function IosInstallGuide({
               1
             </span>
             <p className="text-[12px] text-[var(--ink-secondary)] leading-relaxed">
-              แตะปุ่มแชร์{' '}
+              {tr('แตะปุ่มแชร์', 'Tap the Share button')}{' '}
               <span className="inline-flex items-center gap-1 rounded-apple-sm bg-[var(--surface)] px-1.5 py-0.5 font-semibold text-[var(--ink)] ring-1 ring-[var(--hairline)]">
-                <Share size={12} className="text-[var(--info-ink)]" aria-hidden="true" /> แชร์ (Share)
+                <Share size={12} className="text-[var(--info-ink)]" aria-hidden="true" />{' '}
+                {tr('แชร์ (Share)', 'Share')}
               </span>{' '}
-              ที่แถบเมนูด้านล่างของ Safari
+              {tr('ที่แถบเมนูด้านล่างของ Safari', 'in Safari’s bottom toolbar')}
             </p>
           </div>
 
@@ -62,10 +65,10 @@ function IosInstallGuide({
               2
             </span>
             <p className="text-[12px] text-[var(--ink-secondary)] leading-relaxed">
-              เลื่อนลงมาแล้วเลือก{' '}
+              {tr('เลื่อนลงมาแล้วเลือก', 'Scroll down and choose')}{' '}
               <span className="inline-flex items-center gap-1 rounded-apple-sm bg-[var(--surface)] px-1.5 py-0.5 font-semibold text-[var(--ink)] ring-1 ring-[var(--hairline)]">
                 <PlusSquare size={12} className="text-[var(--info-ink)]" aria-hidden="true" />{' '}
-                เพิ่มไปยังหน้าจอโฮม
+                {tr('เพิ่มไปยังหน้าจอโฮม', 'Add to Home Screen')}
               </span>
             </p>
           </div>
@@ -76,8 +79,11 @@ function IosInstallGuide({
               3
             </span>
             <p className="text-[12px] text-[var(--ink-secondary)] leading-relaxed">
-              แตะคำว่า <span className="font-bold text-[var(--ink)]">&ldquo;เพิ่ม&rdquo; (Add)</span>{' '}
-              ที่มุมขวาบนของหน้าจอ
+              {tr('แตะคำว่า', 'Tap')}{' '}
+              <span className="font-bold text-[var(--ink)]">
+                &ldquo;{tr('เพิ่ม', 'Add')}&rdquo;
+              </span>{' '}
+              {tr('ที่มุมขวาบนของหน้าจอ', 'in the top-right corner')}
             </p>
           </div>
         </div>
@@ -88,7 +94,7 @@ function IosInstallGuide({
             onClick={() => onOpenChange(false)}
             className="w-full rounded-apple-md bg-[var(--accent-soft)] py-2 text-[13px] font-bold text-[var(--accent-text)] transition-all hover:bg-[var(--accent-soft-hover)] active:scale-[0.98]"
           >
-            เข้าใจแล้ว
+            {tr('เข้าใจแล้ว', 'Got it')}
           </button>
         </div>
       </DialogContent>
@@ -97,6 +103,7 @@ function IosInstallGuide({
 }
 
 export function PwaInstallPrompt() {
+  const { tr } = useI18n();
   const { isInstallable, isIOS, promptInstall, dismiss } = usePwaInstall();
   const { brandLogoUrl } = useBranding();
   const [showIosGuide, setShowIosGuide] = useState(false);
@@ -123,7 +130,7 @@ export function PwaInstallPrompt() {
     <>
       {/* ── Mobile Floating Install Banner ────────────────────────────── */}
       <aside
-        aria-label="แนะนำการติดตั้งแอป"
+        aria-label={tr('แนะนำการติดตั้งแอป', 'Install app suggestion')}
         // `max(…)` keeps the banner above the iOS home indicator on a notched
         // phone, where a flat 1rem sits on top of the system gesture bar.
         className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-3 z-40 mx-auto max-w-md transform transition-all duration-300 animate-in fade-in slide-in-from-bottom-5"
@@ -145,10 +152,10 @@ export function PwaInstallPrompt() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-bold text-[var(--ink)] leading-tight">
-                ติดตั้งแอปนี้
+                {tr('ติดตั้งแอปนี้', 'Install this app')}
               </p>
               <p className="mt-0.5 truncate text-[11px] text-[var(--ink-muted)]">
-                เพิ่มลงหน้าจอหลักเพื่อเปิดใช้งานแบบเต็มจอ
+                {tr('เพิ่มลงหน้าจอหลักเพื่อเปิดใช้งานแบบเต็มจอ', 'Add to your Home Screen for full-screen access')}
               </p>
             </div>
           </div>
@@ -162,12 +169,12 @@ export function PwaInstallPrompt() {
               className="inline-flex items-center gap-1.5 rounded-apple-md bg-[var(--accent-soft)] px-3 py-1.5 text-[12px] font-bold text-[var(--accent-text)] transition-all duration-150 hover:bg-[var(--accent-soft-hover)] active:scale-[0.95]"
             >
               <Download size={13} aria-hidden="true" />
-              <span>ติดตั้ง</span>
+              <span>{tr('ติดตั้ง', 'Install')}</span>
             </button>
             <button
               type="button"
               onClick={dismiss}
-              aria-label="ปิดคำแนะนำการติดตั้ง"
+              aria-label={tr('ปิดคำแนะนำการติดตั้ง', 'Dismiss install suggestion')}
               className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] active:scale-[0.95]"
             >
               <X size={15} />
@@ -185,6 +192,7 @@ export function PwaInstallPrompt() {
  * Compact pill button for the Top Header bar (Header.tsx)
  */
 export function PwaHeaderButton() {
+  const { tr } = useI18n();
   const { isInstallable, isIOS, promptInstall } = usePwaInstall();
   const [showIosGuide, setShowIosGuide] = useState(false);
 
@@ -202,12 +210,12 @@ export function PwaHeaderButton() {
       <button
         type="button"
         onClick={handleClick}
-        title="ติดตั้งแอปลงในเครื่อง"
-        aria-label="ติดตั้งแอป"
-        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 text-[12px] font-semibold text-[var(--ink)] shadow-2xs transition-all duration-150 hover:bg-[var(--surface-grouped)] hover:text-[var(--accent-text)] active:scale-[0.95]"
+        title={tr('ติดตั้งแอปลงในเครื่อง', 'Install app to this device')}
+        aria-label={tr('ติดตั้งแอป', 'Install app')}
+        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 text-[12px] font-semibold text-[var(--ink)] transition-all duration-150 hover:bg-[var(--surface-grouped)] hover:text-[var(--accent-text)] active:scale-[0.95]"
       >
         <Download size={13} className="text-[var(--accent-text)]" aria-hidden="true" />
-        <span className="hidden xs:inline">ติดตั้งแอป</span>
+        <span className="hidden xs:inline">{tr('ติดตั้งแอป', 'Install app')}</span>
       </button>
 
       <IosInstallGuide open={showIosGuide} onOpenChange={setShowIosGuide} />

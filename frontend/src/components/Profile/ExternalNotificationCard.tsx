@@ -5,6 +5,7 @@ import { SiTelegram } from '@icons-pack/react-simple-icons';
 import { BellRing, Check, Globe, Loader2, Send } from 'lucide-react';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { apiMessage } from '@/lib/api/apiMessage';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { showError, showSuccess } from '@/utils/sweetalert';
 import Switch from '@/components/ui/Switch';
 import { InsetField, SectionCard } from './SectionCard';
@@ -44,31 +45,42 @@ type ExternalChannel = 'telegram' | 'webhook';
 const SUBSCRIPTION_ITEMS: Array<{
   key: keyof NotificationEvents;
   title: string;
+  titleEn: string;
   description: string;
+  descriptionEn: string;
 }> = [
   {
     key: 'all_web_alerts',
     title: 'ส่งทุกแจ้งเตือนที่เข้าเว็บ',
+    titleEn: 'Forward all web alerts',
     description: 'ส่งต่อทันทีทุกครั้งที่มีแจ้งเตือนเข้าเว็บ เช่น สภาพอากาศ ราคาน้ำมัน หรือคำขอแชร์กล้อง',
+    descriptionEn: 'Immediately forward every in-app alert such as weather, fuel prices, or camera share requests.',
   },
   {
     key: 'oil_alert',
     title: 'แจ้งเตือนราคาน้ำมัน',
+    titleEn: 'Fuel price alerts',
     description: 'แจ้งเตือนเมื่อมีการประกาศปรับเปลี่ยนราคาน้ำมันขายปลีก',
+    descriptionEn: 'Notify when retail fuel prices change.',
   },
   {
     key: 'market_alert',
     title: 'สรุปภาพรวมตลาด',
+    titleEn: 'Market summary',
     description: 'แจ้งเตือนภาพรวมตลาดหุ้น อัตราแลกเปลี่ยน และดัชนีสำคัญ',
+    descriptionEn: 'Receive equity, FX, and major index updates.',
   },
   {
     key: 'daily_summary',
     title: 'สรุปภาพรวมประจำวัน',
+    titleEn: 'Daily summary',
     description: 'รับสรุปงาน พยากรณ์อากาศ และภารกิจสำคัญประจำวัน',
+    descriptionEn: 'Get daily tasks, weather outlook, and key highlights.',
   },
 ];
 
 export default function ExternalNotificationCard() {
+  const { tr } = useI18n();
   const [config, setConfig] = useState<ExternalNotificationsState>(DEFAULT_STATE);
   const [activeChannel, setActiveChannel] = useState<ExternalChannel>('telegram');
   const [isLoading, setIsLoading] = useState(true);
@@ -128,13 +140,22 @@ export default function ExternalNotificationCard() {
 
       const data = await res.json();
       if (res.ok) {
-        showSuccess('บันทึกสำเร็จ', 'อัปเดตการตั้งค่าการแจ้งเตือนภายนอกเรียบร้อยแล้ว');
+        showSuccess(
+          tr('บันทึกสำเร็จ', 'Saved'),
+          tr('อัปเดตการตั้งค่าการแจ้งเตือนภายนอกเรียบร้อยแล้ว', 'External notification settings updated'),
+        );
       } else {
-        showError('บันทึกไม่สำเร็จ', apiMessage(data, 'เกิดข้อผิดพลาดในการบันทึก'));
+        showError(
+          tr('บันทึกไม่สำเร็จ', 'Save failed'),
+          apiMessage(data, tr('เกิดข้อผิดพลาดในการบันทึก', 'Could not save settings')),
+        );
       }
     } catch (err) {
       console.error('Save external notifications error:', err);
-      showError('การเชื่อมต่อล้มเหลว', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+      showError(
+        tr('การเชื่อมต่อล้มเหลว', 'Connection failed'),
+        tr('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'Could not reach the server'),
+      );
     } finally {
       setIsSaving(false);
     }
@@ -156,16 +177,29 @@ export default function ExternalNotificationCard() {
 
       const data = await res.json();
       if (res.ok && (data.success || data.data?.success || data.result === 'success')) {
-        showSuccess('ทดสอบสำเร็จ', data.message || `ส่งข้อความทดสอบไปยัง ${channel} สำเร็จแล้ว`);
+        showSuccess(
+          tr('ทดสอบสำเร็จ', 'Test sent'),
+          data.message ||
+            tr(`ส่งข้อความทดสอบไปยัง ${channel} สำเร็จแล้ว`, `Test message sent to ${channel}`),
+        );
       } else {
         showError(
-          'ทดสอบไม่สำเร็จ',
-          apiMessage(data, 'ไม่สามารถส่งข้อความทดสอบได้ ตรวจสอบ Token หรือ Chat ID'),
+          tr('ทดสอบไม่สำเร็จ', 'Test failed'),
+          apiMessage(
+            data,
+            tr(
+              'ไม่สามารถส่งข้อความทดสอบได้ ตรวจสอบ Token หรือ Chat ID',
+              'Could not send test message. Check your token or chat ID.',
+            ),
+          ),
         );
       }
     } catch (err) {
       console.error('Test notification error:', err);
-      showError('การเชื่อมต่อล้มเหลว', 'ไม่สามารถส่งข้อความทดสอบได้');
+      showError(
+        tr('การเชื่อมต่อล้มเหลว', 'Connection failed'),
+        tr('ไม่สามารถส่งข้อความทดสอบได้', 'Could not send test message'),
+      );
     } finally {
       setTestingChannel(null);
     }
@@ -178,8 +212,11 @@ export default function ExternalNotificationCard() {
         iconBg="bg-[var(--success-soft)]"
         iconColor="text-[var(--success-ink)]"
         iconRing="ring-[var(--hairline-strong)]"
-        title="การแจ้งเตือนภายนอก"
-        subtitle="ส่งการแจ้งเตือนออกไปทาง Telegram หรือ Webhook"
+        title={tr('การแจ้งเตือนภายนอก', 'External notifications')}
+        subtitle={tr(
+          'ส่งการแจ้งเตือนออกไปทาง Telegram หรือ Webhook',
+          'Forward notifications via Telegram or Webhook',
+        )}
       >
         <div className="flex items-center justify-center py-8">
           <Loader2 className="h-5 w-5 animate-spin text-[var(--accent)]" />
@@ -198,8 +235,11 @@ export default function ExternalNotificationCard() {
       iconBg="bg-[var(--success-soft)]"
       iconColor="text-[var(--success-ink)]"
       iconRing="ring-[var(--hairline-strong)]"
-      title="การแจ้งเตือนภายนอก"
-      subtitle="ส่งต่อการแจ้งเตือนของบัญชีนี้ไปทาง Telegram หรือ Webhook"
+      title={tr('การแจ้งเตือนภายนอก', 'External notifications')}
+      subtitle={tr(
+        'ส่งต่อการแจ้งเตือนของบัญชีนี้ไปทาง Telegram หรือ Webhook',
+        'Forward this account’s notifications to Telegram or a Webhook',
+      )}
       action={
         <span
           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
@@ -214,7 +254,7 @@ export default function ExternalNotificationCard() {
             }`}
             aria-hidden="true"
           />
-          {hasAnyChannel ? 'เชื่อมต่อแล้ว' : 'ยังไม่ตั้งค่า'}
+          {hasAnyChannel ? tr('เชื่อมต่อแล้ว', 'Connected') : tr('ยังไม่ตั้งค่า', 'Not configured')}
         </span>
       }
     >
@@ -223,7 +263,7 @@ export default function ExternalNotificationCard() {
         <div
           className="grid grid-cols-2 gap-1 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface-grouped)] p-1"
           role="tablist"
-          aria-label="ช่องทางการแจ้งเตือน"
+          aria-label={tr('ช่องทางการแจ้งเตือน', 'Notification channel')}
           onKeyDown={(event) => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
             event.preventDefault();
@@ -242,7 +282,7 @@ export default function ExternalNotificationCard() {
             onClick={() => setActiveChannel('telegram')}
             className={`inline-flex items-center justify-center gap-2 rounded-apple-md px-3 py-2 text-[12.5px] font-semibold transition-all duration-150 active:scale-[0.98] ${
               activeChannel === 'telegram'
-                ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]'
+                ? 'bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--hairline)]'
                 : 'text-[var(--ink-muted)] hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]'
             }`}
           >
@@ -263,7 +303,7 @@ export default function ExternalNotificationCard() {
             onClick={() => setActiveChannel('webhook')}
             className={`inline-flex items-center justify-center gap-2 rounded-apple-md px-3 py-2 text-[12.5px] font-semibold transition-all duration-150 active:scale-[0.98] ${
               activeChannel === 'webhook'
-                ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]'
+                ? 'bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--hairline)]'
                 : 'text-[var(--ink-muted)] hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]'
             }`}
           >
@@ -295,7 +335,7 @@ export default function ExternalNotificationCard() {
                 <div className="min-w-0">
                   <h3 className="text-[13px] font-semibold text-[var(--ink)]">Telegram Bot</h3>
                   <p className="truncate text-[11px] text-[var(--ink-muted)]">
-                    รับแจ้งเตือนผ่านบอท Telegram ของคุณ
+                    {tr('รับแจ้งเตือนผ่านบอท Telegram ของคุณ', 'Receive alerts through your Telegram bot')}
                   </p>
                 </div>
               </div>
@@ -312,7 +352,7 @@ export default function ExternalNotificationCard() {
                 ) : (
                   <Send size={12} aria-hidden="true" />
                 )}
-                <span>ทดสอบส่ง</span>
+                <span>{tr('ทดสอบส่ง', 'Send test')}</span>
               </button>
             </div>
 
@@ -324,15 +364,15 @@ export default function ExternalNotificationCard() {
                 value={config.telegram_bot_token}
                 onChange={(v) => setConfig((prev) => ({ ...prev, telegram_bot_token: v }))}
                 icon={<SiTelegram className="h-4 w-4" aria-hidden="true" />}
-                hint="สร้างได้จาก @BotFather"
+                hint={tr('สร้างได้จาก @BotFather', 'Create via @BotFather')}
               />
               <InsetField
                 label="Chat ID"
-                placeholder="เช่น 123456789 หรือ @channel"
+                placeholder={tr('เช่น 123456789 หรือ @channel', 'e.g. 123456789 or @channel')}
                 value={config.telegram_chat_id}
                 onChange={(v) => setConfig((prev) => ({ ...prev, telegram_chat_id: v }))}
                 icon={<Globe className="h-4 w-4" aria-hidden="true" />}
-                hint="รหัสแชทหรือกลุ่มปลายทาง"
+                hint={tr('รหัสแชทหรือกลุ่มปลายทาง', 'Target chat or group ID')}
               />
             </div>
           </div>
@@ -354,7 +394,10 @@ export default function ExternalNotificationCard() {
                 <div className="min-w-0">
                   <h3 className="text-[13px] font-semibold text-[var(--ink)]">Webhook</h3>
                   <p className="truncate text-[11px] text-[var(--ink-muted)]">
-                    ส่ง JSON ไปยัง Discord, Slack, n8n หรือ API ภายนอก
+                    {tr(
+                      'ส่ง JSON ไปยัง Discord, Slack, n8n หรือ API ภายนอก',
+                      'Send JSON payloads to Discord, Slack, n8n, or external APIs',
+                    )}
                   </p>
                 </div>
               </div>
@@ -369,7 +412,7 @@ export default function ExternalNotificationCard() {
                 ) : (
                   <Send size={12} aria-hidden="true" />
                 )}
-                <span>ทดสอบส่ง</span>
+                <span>{tr('ทดสอบส่ง', 'Send test')}</span>
               </button>
             </div>
 
@@ -380,7 +423,7 @@ export default function ExternalNotificationCard() {
               value={config.webhook_url}
               onChange={(v) => setConfig((prev) => ({ ...prev, webhook_url: v }))}
               icon={<Globe className="h-4 w-4" aria-hidden="true" />}
-              hint="รองรับ HTTP POST JSON"
+              hint={tr('รองรับ HTTP POST JSON', 'Supports HTTP POST JSON')}
             />
           </div>
         )}
@@ -388,21 +431,23 @@ export default function ExternalNotificationCard() {
         {/* Subscription Topics */}
         <div className="space-y-2">
           <h3 className="px-1 text-[12px] font-semibold text-[var(--ink-secondary)]">
-            รายการที่ต้องการส่งต่อ
+            {tr('รายการที่ต้องการส่งต่อ', 'Events to forward')}
           </h3>
           <div className="divide-y divide-[var(--hairline-soft)] overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]">
             {SUBSCRIPTION_ITEMS.map((item) => (
               <div key={item.key} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold text-[var(--ink)]">{item.title}</p>
+                  <p className="text-[13px] font-semibold text-[var(--ink)]">
+                    {tr(item.title, item.titleEn)}
+                  </p>
                   <p className="mt-0.5 text-[11px] leading-snug text-[var(--ink-muted)]">
-                    {item.description}
+                    {tr(item.description, item.descriptionEn)}
                   </p>
                 </div>
                 <div className="shrink-0">
                   <Switch
                     checked={config.events[item.key]}
-                    label={item.title}
+                    label={tr(item.title, item.titleEn)}
                     onChange={(checked) =>
                       setConfig((prev) => ({
                         ...prev,
@@ -419,7 +464,10 @@ export default function ExternalNotificationCard() {
         {/* Footer */}
         <div className="flex flex-col justify-between gap-3 pt-1 sm:flex-row sm:items-center">
           <p className="text-[11px] text-[var(--ink-tertiary)]">
-            ข้อมูลการเชื่อมต่อจะถูกเก็บเป็นความลับเฉพาะบัญชีของคุณเท่านั้น
+            {tr(
+              'ข้อมูลการเชื่อมต่อจะถูกเก็บเป็นความลับเฉพาะบัญชีของคุณเท่านั้น',
+              'Connection credentials are kept private to your account',
+            )}
           </p>
           <button
             type="submit"
@@ -431,7 +479,7 @@ export default function ExternalNotificationCard() {
             ) : (
               <Check size={14} aria-hidden="true" />
             )}
-            <span>{isSaving ? 'กำลังบันทึก…' : 'บันทึกการตั้งค่า'}</span>
+            <span>{isSaving ? tr('กำลังบันทึก…', 'Saving…') : tr('บันทึกการตั้งค่า', 'Save settings')}</span>
           </button>
         </div>
       </form>

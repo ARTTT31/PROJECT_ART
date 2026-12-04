@@ -85,7 +85,7 @@ const PROFILE_TABS: {
 export default function ProfilePage() {
   const router = useRouter();
   const { user: authUser, profileLoaded, updateUser, logout } = useAuth();
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
   const [user, setUser] = useState<AuthUser | null>(authUser);
   const currentUser = user || authUser;
   const [activeTab, setActiveTab] = useState<TabKey>('profile');
@@ -113,7 +113,7 @@ export default function ProfilePage() {
   const enabledPages = useEnabledPages();
   const isAdmin = currentUser?.role === 'admin';
   // The profile card's name is this page's large title (see the h1 below).
-  const headingRef = usePageHeading(currentUser?.name || 'โปรไฟล์');
+  const headingRef = usePageHeading(currentUser?.name || t('page.profile'));
   const filteredMenuItems = mainMenuConfig.filter((item) => {
     if (item.adminOnly && currentUser?.role !== 'admin') return false;
     const pageSwitch = enabledPages.find((p) => p.id === item.id);
@@ -253,7 +253,13 @@ export default function ProfilePage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ main_menu: serialized }),
     }).catch(() => {
-      showError('บันทึกเมนูไม่สำเร็จ', 'การเปลี่ยนแปลงถูกเก็บไว้ในเครื่องนี้ แต่ยังไม่ซิงก์ขึ้นเซิร์ฟเวอร์');
+      showError(
+        tr('บันทึกเมนูไม่สำเร็จ', 'Failed to save menu'),
+        tr(
+          'การเปลี่ยนแปลงถูกเก็บไว้ในเครื่องนี้ แต่ยังไม่ซิงก์ขึ้นเซิร์ฟเวอร์',
+          'Changes are kept on this device but have not synced to the server',
+        ),
+      );
     });
   };
 
@@ -289,7 +295,7 @@ export default function ProfilePage() {
 
     // Validate size (max 1MB)
     if (file.size > 1 * 1024 * 1024) {
-      showToast('ขนาดไฟล์รูปภาพห้ามเกิน 1MB', 'warning');
+      showToast(tr('ขนาดไฟล์รูปภาพห้ามเกิน 1MB', 'Image file size must not exceed 1MB'), 'warning');
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -297,7 +303,7 @@ export default function ProfilePage() {
     // Validate mime type
     const validTypes = ['image/jpeg', 'image/png', 'image/gif'];
     if (!validTypes.includes(file.type)) {
-      showToast('รองรับเฉพาะไฟล์รูปภาพ JPG, PNG, GIF เท่านั้น', 'warning');
+      showToast(tr('รองรับเฉพาะไฟล์รูปภาพ JPG, PNG, GIF เท่านั้น', 'Only JPG, PNG, and GIF images are supported'), 'warning');
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -321,13 +327,13 @@ export default function ProfilePage() {
           setUser((prev) => (prev ? { ...prev, avatar: fresh.avatar } : null));
           window.dispatchEvent(new Event('user-profile-updated'));
         }
-        showSuccess('สำเร็จ', data.message || 'อัปเดตรูปโปรไฟล์เรียบร้อยแล้ว!');
+        showSuccess(tr('สำเร็จ', 'Success'), data.message || tr('อัปเดตรูปโปรไฟล์เรียบร้อยแล้ว!', 'Profile photo updated'));
       } else {
-        showError('เกิดข้อผิดพลาด', apiMessage(data, 'ไม่สามารถอัปโหลดรูปภาพได้'));
+        showError(tr('เกิดข้อผิดพลาด', 'Error'), apiMessage(data, tr('ไม่สามารถอัปโหลดรูปภาพได้', 'Could not upload image')));
       }
     } catch (err) {
       console.error('Avatar upload error:', err);
-      showError('ไม่สามารถเชื่อมต่อได้', 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
+      showError(tr('ไม่สามารถเชื่อมต่อได้', 'Connection failed'), tr('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์', 'Could not connect to the server'));
     } finally {
       setIsUploadingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -356,7 +362,7 @@ export default function ProfilePage() {
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({ detail: '' }));
-        showError('เกิดข้อผิดพลาด', apiMessage(data, 'ไม่สามารถบันทึก Quick Links ได้'));
+        showError(tr('เกิดข้อผิดพลาด', 'Error'), apiMessage(data, tr('ไม่สามารถบันทึก Quick Links ได้', 'Could not save quick links')));
         return false;
       }
       const updatedUser: AuthUser = { ...user, quick_links: raw };
@@ -368,7 +374,7 @@ export default function ProfilePage() {
       return true;
     } catch (error) {
       console.error('Quick links update error:', error);
-      showError('ไม่สามารถเชื่อมต่อได้', 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้');
+      showError(tr('ไม่สามารถเชื่อมต่อได้', 'Connection failed'), tr('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้', 'Could not connect to the server'));
       return false;
     }
   };
@@ -390,7 +396,7 @@ export default function ProfilePage() {
       ? quickLinks.map((l) => (l.id === editingQuickLink.id ? next : l))
       : [...quickLinks, next];
     const ok = await persistQuickLinks(nextLinks);
-    if (ok) showSuccess('สำเร็จ', 'บันทึก Quick Links สำเร็จแล้ว');
+    if (ok) showSuccess(tr('สำเร็จ', 'Success'), tr('บันทึก Quick Links สำเร็จแล้ว', 'Quick links saved'));
     return ok;
   };
 
@@ -406,11 +412,11 @@ export default function ProfilePage() {
   };
 
   const handleDeleteQuickLink = async (id: string) => {
-    const result = await showDeleteConfirm('ลบควิกลิ้งค์?', 'ต้องการลบควิกลิ้งค์นี้ใช่หรือไม่');
+    const result = await showDeleteConfirm(tr('ลบควิกลิ้งค์?', 'Delete quick link?'), tr('ต้องการลบควิกลิ้งค์นี้ใช่หรือไม่', 'Remove this quick link?'));
     if (!result.isConfirmed) return;
     const nextLinks = quickLinks.filter((l) => l.id !== id);
     const ok = await persistQuickLinks(nextLinks);
-    if (ok) showSuccess('สำเร็จ', 'ลบควิกลิ้งค์เรียบร้อยแล้ว');
+    if (ok) showSuccess(tr('สำเร็จ', 'Success'), tr('ลบควิกลิ้งค์เรียบร้อยแล้ว', 'Quick link removed'));
   };
 
   // ── Loading State ─────────────────────────────────────────────
@@ -420,7 +426,9 @@ export default function ProfilePage() {
       <div className="flex min-h-[70vh] items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <div className="h-10 w-10 animate-spin rounded-full border-[3px] border-[var(--surface-grouped)] border-t-[var(--accent)]" />
-          <span className="text-[13px] font-medium text-[var(--ink-muted)]">กำลังโหลดข้อมูลโปรไฟล์…</span>
+          <span className="text-[13px] font-medium text-[var(--ink-muted)]">
+            {tr('กำลังโหลดข้อมูลโปรไฟล์…', 'Loading profile…')}
+          </span>
         </div>
       </div>
     );
@@ -450,7 +458,7 @@ export default function ProfilePage() {
           CLEAN TOP SEGMENTED TABS (Single-column, no double sidebar)
           ══════════════════════════════════════════════════ */}
       <nav
-        aria-label="แท็บตั้งค่าโปรไฟล์"
+        aria-label={tr('แท็บตั้งค่าโปรไฟล์', 'Profile settings tabs')}
         role="tablist"
         onKeyDown={handleTabKeyDown}
         className="grid grid-cols-2 gap-1 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface-grouped)] p-1 sm:grid-cols-4"

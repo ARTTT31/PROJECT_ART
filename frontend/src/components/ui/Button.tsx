@@ -25,13 +25,13 @@ export type ButtonProps = StandardButtonProps | IconOnlyButtonProps;
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] border-transparent shadow-xs',
+    'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] border-transparent',
   secondary:
     'bg-[var(--surface-grouped)] text-[var(--ink)] hover:bg-[var(--surface)] border-[var(--hairline)]',
   ghost:
     'bg-transparent text-[var(--ink)] hover:bg-[var(--surface-grouped)] border-transparent',
   destructive:
-    'bg-[var(--danger-soft)] text-[var(--danger)] hover:bg-[var(--danger)] border-transparent',
+    'bg-[var(--danger-soft)] text-[var(--danger-ink)] hover:bg-[var(--danger)] hover:text-white border-transparent',
   outline:
     'bg-transparent text-[var(--ink)] hover:bg-[var(--surface-grouped)] border-[var(--hairline)]',
 };

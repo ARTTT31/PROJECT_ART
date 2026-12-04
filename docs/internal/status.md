@@ -1,10 +1,17 @@
 # Workspace — Current Status
 
-**Verified:** December 2, 2026 · `main` · Windows dev machine, Python 3.14.6 local, Node 26 ·
+**Verified:** December 4, 2026 · `main` · Windows dev machine, Python 3.14.6 local, Node 26 ·
 scheduled database dump, self-service account deletion, `Retry-After` on 429, camera playback,
 camera-share bell/WS/Web Push alerts, per-account holiday calendars (`users.company_holidays`),
 docker-compose (Postgres + Redis), `/system/metrics`, i18n and bundle guardrails, and the removal
 of the retired AI Copilot (storage, config and docs)
+
+The 2026-12-04 pass finished the frontend copy sweep: 91 files now pass screen copy through
+`tr('ไทย', 'English')` — dashboard, admin, audit, notifications, profile cards, camera dialogs, every
+widget, the shared toasts and the date pickers — and the `check:i18n` baseline was re-recorded after
+it. Verified: frontend **537 passed / 83 files**, `tsc` clean, `eslint` clean (0 errors, 0 warnings),
+`npm run check:i18n` green. The backend was not touched by this pass, so its rows below still come
+from the 2026-12-03 run.
 
 This pass measured **817 passed / 84.32%** backend and **537 passed / 83 files** frontend on this
 tree (after adding camera-share notification, per-account holiday isolation, and mobile notification
@@ -66,9 +73,9 @@ is still from the 2026-11-22 pass.
 | Backend lint | `./venv/Scripts/python.exe -m flake8 app` | clean |
 | Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 94 source files |
 | Migrations | `alembic upgrade head` + `alembic check` on a throwaway SQLite file | full chain applies, **no drift** |
-| Frontend tests | `cd frontend && npx vitest run` | **537 passed**, 83 files (2026-12-02) |
+| Frontend tests | `cd frontend && npx vitest run` | **537 passed**, 83 files (2026-12-04) |
 | Bundle budget | `cd frontend && npm run check:bundle` | total 3634 KB across 80 chunks, largest 567 KB (within `bundle-budget.json`) |
-| i18n ratchet | `cd frontend && npm run check:i18n` | no file grew past `scripts/i18n-baseline.json` (130 files checked) |
+| i18n ratchet | `cd frontend && npm run check:i18n` | green after `--write` re-recorded the baseline (130 files, 43,115 Thai code points — the Thai half of a `tr()` pair counts) |
 | Frontend types | `npx tsc --noEmit` | clean |
 | Frontend lint | `npx eslint .` | clean (0 errors, 0 warnings) |
 | Frontend build | `npm run build` | succeeds (2026-12-02) |
@@ -143,7 +150,7 @@ These are decisions, not defects — recorded so they are not re-litigated as bu
 |---|---|
 | Single instance by default | Rate limiting and the WebSocket registry are process-local; Redis paths exist (`SLOWAPI_STORAGE_URI`, `WS_BROADCAST_REDIS_URL`) and startup logs a `[SCALING]` notice. |
 | Third-party market data has no SLA | Yahoo Finance / Frankfurter / Thai Gold / Bangchak / Open-Meteo may throttle; widgets show the last known value or an empty block instead of failing the page. |
-| Partial i18n | A `th`/`en` catalogue exists in `lib/i18n/messages.ts` and drives part of the tree (last counted 34 of 83 component files). Finishing it is a per-screen migration, not a switch. |
+| Partial i18n | Screen copy is an inline `tr('ไทย', 'English')` pair (swept across 91 files on 2026-12-04) while shared navigation/page/widget labels live in `lib/i18n/messages.ts`. `check:i18n` ratchets the remaining Thai per file, so the count only falls; a third language would need the catalogue, not the inline pairs. |
 | Partial frontend coverage | 537 unit tests across 83 files. Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin`, `audit`, `dashboard`, `profile`, `camera`, `notifications`, and since 2026-12-02 `verify-email`, `reset-password` and `login-success`. |
 | Whole-document JSON blobs | Menu, dashboard layout, quick links and notification state are still whole-document columns; conflict detection is `profile_version`. Quick notes, finance, reminders and the watchlist are real tables now. The legacy JSON columns stay for one release as each migration's rollback target. |
 | One colour token layer | Components must not use Tailwind palette utilities (`bg-emerald-50`, `text-slate-500`, `dark:`) — those bind to the palette and to `prefers-color-scheme`, not to `data-theme`. Every surface, ink, accent and status colour comes from the semantic tokens in `globals.css` (`--surface*`, `--ink*`, `--danger*`, `--warning*`, `--success*`, `--info*`, `--accent*`), which both themes and the twelve accents override in one place. The ramp re-tone that used to mask this was removed on 2026-11-21. |

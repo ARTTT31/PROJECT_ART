@@ -53,7 +53,7 @@ describe('FocusTimerWidget', () => {
     expect(screen.getByText('พัก')).toBeDefined();
 
     // Pause
-    const pauseBtn = screen.getByRole('button', { name: 'หยุดชั่วคราว' });
+    const pauseBtn = screen.getByRole('button', { name: /หยุดชั่วคราว/ });
     fireEvent.click(pauseBtn);
     expect(screen.getByText('เริ่ม')).toBeDefined();
 

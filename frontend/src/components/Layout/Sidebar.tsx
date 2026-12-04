@@ -72,7 +72,7 @@ export default function Sidebar({
   const pathname = usePathname();
   const { companyName, companyTagline, brandLogoUrl } = useBranding();
   const { updateUser } = useAuth();
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
   const enabledPages = useEnabledPages();
 
   // The account's config wins: it is the value that travels between devices.
@@ -262,7 +262,7 @@ export default function Sidebar({
             type="button"
             onClick={onClose}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95] lg:hidden transition-colors"
-            aria-label="ปิดเมนู"
+            aria-label={tr('ปิดเมนู', 'Close menu')}
           >
             <X size={18} aria-hidden="true" />
           </button>
@@ -383,10 +383,10 @@ export default function Sidebar({
               onClose();
               onLogout();
             }}
-            className="flex min-h-[48px] w-full items-center gap-2.5 rounded-apple-md px-3 py-2 text-[14px] font-semibold text-[var(--danger)] transition-all duration-150 hover:bg-[var(--danger-soft)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
+            className="flex min-h-[48px] w-full items-center gap-2.5 rounded-apple-md px-3 py-2 text-[14px] font-semibold text-[var(--danger-ink)] transition-all duration-150 hover:bg-[var(--danger-soft)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
             aria-label={t('nav.logout')}
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-apple-md bg-[var(--danger-soft)] text-[var(--danger)]">
+            <span className="flex h-7 w-7 items-center justify-center rounded-apple-md bg-[var(--danger-soft)] text-[var(--danger-ink)]">
               <LogOut size={16} aria-hidden="true" />
             </span>
             <span>{t('nav.logout')}</span>

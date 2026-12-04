@@ -17,6 +17,7 @@ import {
 export interface MainMenuItemConfig {
   id: string;
   name: string;
+  nameEn?: string;
   href: string;
   icon: string;
   enabled: boolean;
@@ -26,6 +27,7 @@ export interface MainMenuItemConfig {
   /** Only accounts with the admin role see this item in the sidebar. */
   adminOnly?: boolean;
   description?: string;
+  descriptionEn?: string;
 }
 
 export const MAIN_MENU_ICON_MAP: Record<string, LucideIcon> = {
@@ -45,24 +47,29 @@ export const DEFAULT_MAIN_MENU_ITEMS: MainMenuItemConfig[] = [
   {
     id: 'dashboard',
     name: 'หน้าหลัก',
+    nameEn: 'Dashboard',
     href: '/dashboard',
     icon: 'home',
     enabled: true,
     required: true,
     description: 'ศูนย์รวมแดชบอร์ด วิดเจ็ต และข้อมูลประจำวัน',
+    descriptionEn: 'Dashboard, widgets, and daily overview',
   },
   {
     id: 'admin',
     name: 'จัดการระบบ',
+    nameEn: 'Admin',
     href: '/admin',
     icon: 'shield',
     enabled: true,
     adminOnly: true,
     description: 'รวมเครื่องมือจัดการระบบไว้ที่เดียว',
+    descriptionEn: 'All workspace management tools in one place',
   },
   {
     id: 'profile',
     name: 'โปรไฟล์',
+    nameEn: 'Profile',
     href: '/profile',
     icon: 'user',
     enabled: true,
@@ -70,14 +77,17 @@ export const DEFAULT_MAIN_MENU_ITEMS: MainMenuItemConfig[] = [
     // account that hid it, so it stays on like the dashboard.
     required: true,
     description: 'จัดการข้อมูลส่วนตัว ความปลอดภัย และการตั้งค่า',
+    descriptionEn: 'Manage your account, security, and preferences',
   },
   {
     id: 'camera',
     name: 'กล้องวงจรปิด',
+    nameEn: 'Camera',
     href: '/camera',
     icon: 'camera',
     enabled: true,
     description: 'ระบบมอนิเตอร์กล้อง CCTV สดและ Snapshot',
+    descriptionEn: 'Live CCTV monitoring and snapshots',
   },
 ];
 

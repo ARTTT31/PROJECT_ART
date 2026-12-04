@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Loader2, Search, UserRoundCheck } from 'lucide-react';
+import { Check, Search, UserRoundCheck } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import {
   Dialog,
   DialogBody,
@@ -12,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/Dialog';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { canAccessPage } from '@/utils/accessiblePages';
 import type { AdminUser } from './userManagementModel';
 
@@ -39,6 +41,7 @@ export default function PageUsersDialog({
   users,
   onSaved,
 }: PageUsersDialogProps) {
+  const { tr } = useI18n();
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [query, setQuery] = useState('');
   const [saving, setSaving] = useState(false);
@@ -94,13 +97,13 @@ export default function PageUsersDialog({
         user_ids?: number[];
       };
       if (!res.ok) {
-        setError(body.detail || 'บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง');
+        setError(body.detail || tr('บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง', 'Could not save, please try again'));
         return;
       }
       onSaved(page.id, body.user_ids ?? [...selected]);
       onOpenChange(false);
     } catch {
-      setError('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองอีกครั้ง');
+      setError(tr('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองอีกครั้ง', 'Could not reach the server, please try again'));
     } finally {
       setSaving(false);
     }
@@ -110,10 +113,14 @@ export default function PageUsersDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>ใครใช้ “{page?.label ?? ''}” ได้</DialogTitle>
+          <DialogTitle>
+            {tr(`ใครใช้ “${page?.label ?? ''}” ได้`, `Who can access “${page?.label ?? ''}”`)}
+          </DialogTitle>
           <DialogDescription>
-            เลือกบัญชีที่เปิดหน้านี้ให้ — บัญชีที่ไม่ได้เลือกจะไม่เห็นในเมนูและเปิดไม่ได้
-            แม้หน้าจะเปิดอยู่ก็ตาม
+            {tr(
+              'เลือกบัญชีที่เปิดหน้านี้ให้ — บัญชีที่ไม่ได้เลือกจะไม่เห็นในเมนูและเปิดไม่ได้ แม้หน้าจะเปิดอยู่ก็ตาม',
+              'Select accounts allowed to open this page — unassigned accounts cannot see or access it even while enabled workspace-wide.',
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -127,41 +134,44 @@ export default function PageUsersDialog({
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="ค้นหาชื่อหรืออีเมล"
-              aria-label="ค้นหาผู้ใช้"
+              placeholder={tr('ค้นหาชื่อหรืออีเมล', 'Search name or email')}
+              aria-label={tr('ค้นหาผู้ใช้', 'Search users')}
               className="w-full rounded-apple-md bg-[var(--surface-grouped)] py-2.5 pl-9 pr-3 text-[13px] text-[var(--ink)] outline-hidden ring-1 ring-[var(--hairline)] placeholder:text-[var(--ink-tertiary)] focus:bg-[var(--surface)] focus:ring-2 focus:ring-[var(--accent)]"
             />
           </div>
 
-          <div className="flex items-center justify-between text-[11.5px] text-[var(--ink-muted)]">
+          <div className="flex items-center justify-between text-[12px] text-[var(--ink-muted)]">
             <span>
-              เลือกแล้ว {selected.size} / {members.length} บัญชี
+              {tr(
+                `เลือกแล้ว ${selected.size} / ${members.length} บัญชี`,
+                `Selected ${selected.size} / ${members.length} account(s)`,
+              )}
             </span>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => setSelected(new Set(members.map((user) => user.id)))}
-                className="rounded-full px-2 py-1 font-semibold text-[var(--accent)] transition-colors hover:bg-[var(--accent-soft-weak)]"
+                className="rounded-full px-2 py-1 font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-soft-weak)]"
               >
-                ทั้งหมด
+                {tr('ทั้งหมด', 'All')}
               </button>
               <button
                 type="button"
                 onClick={() => setSelected(new Set())}
                 className="rounded-full px-2 py-1 font-semibold text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-grouped)]"
               >
-                ล้าง
+                {tr('ล้าง', 'Clear')}
               </button>
             </div>
           </div>
 
           {members.length === 0 ? (
-            <p className="rounded-apple-md bg-[var(--surface-grouped)] px-4 py-6 text-center text-[12.5px] text-[var(--ink-muted)]">
-              ยังไม่มีบัญชีผู้ใช้ใน workspace นี้
+            <p className="rounded-apple-md bg-[var(--surface-grouped)] px-4 py-6 text-center text-[13px] text-[var(--ink-muted)]">
+              {tr('ยังไม่มีบัญชีผู้ใช้ใน workspace นี้', 'No member accounts in this workspace yet')}
             </p>
           ) : visible.length === 0 ? (
-            <p className="rounded-apple-md bg-[var(--surface-grouped)] px-4 py-6 text-center text-[12.5px] text-[var(--ink-muted)]">
-              ไม่พบบัญชีที่ตรงกับคำค้น
+            <p className="rounded-apple-md bg-[var(--surface-grouped)] px-4 py-6 text-center text-[13px] text-[var(--ink-muted)]">
+              {tr('ไม่พบบัญชีที่ตรงกับคำค้น', 'No matching accounts found')}
             </p>
           ) : (
             <div className="max-h-[46vh] space-y-1 overflow-y-auto pr-0.5">
@@ -196,9 +206,9 @@ export default function PageUsersDialog({
                       <span className="block truncate text-[13px] font-semibold text-[var(--ink)]">
                         {user.name || user.username || user.email || `#${user.id}`}
                       </span>
-                      <span className="block truncate text-[11.5px] text-[var(--ink-muted)]">
+                      <span className="block truncate text-[12px] text-[var(--ink-muted)]">
                         {user.email || user.username || '—'}
-                        {user.is_active ? '' : ' · ระงับการใช้งาน'}
+                        {user.is_active ? '' : ` · ${tr('ระงับการใช้งาน', 'Suspended')}`}
                       </span>
                     </span>
                   </label>
@@ -208,33 +218,33 @@ export default function PageUsersDialog({
           )}
 
           {error && (
-            <p role="alert" className="rounded-apple-md bg-[var(--danger-soft)] px-3 py-2 text-[12px] text-[var(--danger)]">
+            <p role="alert" className="rounded-apple-md bg-[var(--danger-soft)] px-3 py-2 text-[12px] text-[var(--danger-ink)]">
               {error}
             </p>
           )}
         </DialogBody>
 
         <DialogFooter className="flex flex-row items-center justify-end gap-2 border-t-0 px-6 pb-6 pt-1">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="md"
+            pill
             onClick={() => onOpenChange(false)}
-            className="rounded-full bg-[var(--surface-grouped)] px-5 py-2.5 text-[13px] font-bold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip-2)] active:scale-[0.96]"
+            className="border-transparent px-5 text-[13px] font-bold hover:bg-[var(--surface-chip-2)]"
           >
-            ยกเลิก
-          </button>
-          <button
-            type="button"
+            {tr('ยกเลิก', 'Cancel')}
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            pill
+            loading={saving}
             onClick={() => void save()}
-            disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-5 py-2.5 text-[13px] font-bold text-white shadow-xs transition-all hover:bg-[var(--accent-hover)] active:scale-[0.96] disabled:opacity-50"
+            className="px-5 text-[13px] font-bold"
           >
-            {saving ? (
-              <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-            ) : (
-              <UserRoundCheck size={14} aria-hidden="true" />
-            )}
-            บันทึกสิทธิ์
-          </button>
+            {!saving && <UserRoundCheck size={14} aria-hidden="true" />}
+            {tr('บันทึกสิทธิ์', 'Save access')}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

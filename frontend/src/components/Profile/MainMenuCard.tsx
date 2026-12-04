@@ -16,7 +16,7 @@ interface MainMenuCardProps {
  * /admin (the page-switch card), so there is no per-user toggle here.
  */
 export function MainMenuCard({ items, onMove }: MainMenuCardProps) {
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
 
   return (
     <SectionCard
@@ -33,7 +33,7 @@ export function MainMenuCard({ items, onMove }: MainMenuCardProps) {
           return (
             <div
               key={item.id}
-              className="flex items-center gap-3 rounded-apple-lg bg-[var(--surface)] p-3 ring-1 ring-[var(--hairline)] shadow-2xs transition-all duration-150"
+              className="flex items-center gap-3 rounded-apple-lg bg-[var(--surface)] p-3 ring-1 ring-[var(--hairline)] transition-all duration-150"
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-apple-widget bg-[var(--accent-soft)] text-[var(--accent-text)]">
                 <Icon size={18} aria-hidden="true" />
@@ -41,10 +41,12 @@ export function MainMenuCard({ items, onMove }: MainMenuCardProps) {
 
               <div className="min-w-0 flex-1">
                 <span className="text-[13px] font-bold tracking-tight text-[var(--ink)]">
-                  {item.name}
+                  {tr(item.name, item.nameEn ?? item.name)}
                 </span>
                 {item.description && (
-                  <p className="mt-0.5 truncate text-[11px] text-[var(--ink-muted)]">{item.description}</p>
+                  <p className="mt-0.5 truncate text-[11px] text-[var(--ink-muted)]">
+                    {tr(item.description, item.descriptionEn ?? item.description)}
+                  </p>
                 )}
               </div>
 
@@ -53,7 +55,7 @@ export function MainMenuCard({ items, onMove }: MainMenuCardProps) {
                   type="button"
                   onClick={() => onMove(item.id, 'up')}
                   disabled={idx === 0}
-                  aria-label="ย้ายขึ้น"
+                  aria-label={tr('ย้ายขึ้น', 'Move up')}
                   className="flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--ink-faint)] transition-all hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] disabled:opacity-30 disabled:hover:bg-transparent"
                 >
                   <ChevronUp size={14} aria-hidden="true" />
@@ -62,7 +64,7 @@ export function MainMenuCard({ items, onMove }: MainMenuCardProps) {
                   type="button"
                   onClick={() => onMove(item.id, 'down')}
                   disabled={idx === arr.length - 1}
-                  aria-label="ย้ายลง"
+                  aria-label={tr('ย้ายลง', 'Move down')}
                   className="flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--ink-faint)] transition-all hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] disabled:opacity-30 disabled:hover:bg-transparent"
                 >
                   <ChevronDown size={14} aria-hidden="true" />

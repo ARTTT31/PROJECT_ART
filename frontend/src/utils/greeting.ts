@@ -1,5 +1,7 @@
+import { translateText } from '@/lib/i18n/translate';
+
 /**
- * Return appropriate Thai greeting based on the hour of the day (0-23).
+ * Return appropriate greeting based on the hour of the day (0-23).
  *
  * Time ranges:
  * - 05:00 - 11:59: สวัสดีตอนเช้า (Morning)
@@ -11,10 +13,10 @@
  */
 export function getGreeting(date: Date = new Date()): string {
   const hour = date.getHours();
-  if (hour >= 5 && hour < 12) return 'สวัสดีตอนเช้า';
-  if (hour >= 12 && hour < 13) return 'สวัสดีตอนเที่ยง';
-  if (hour >= 13 && hour < 16) return 'สวัสดีตอนบ่าย';
-  if (hour >= 16 && hour < 19) return 'สวัสดีตอนเย็น';
-  if (hour >= 19 && hour < 22) return 'สวัสดีตอนค่ำ';
-  return 'ราตรีสวัสดิ์';
+  if (hour >= 5 && hour < 12) return translateText('สวัสดีตอนเช้า', 'Good morning');
+  if (hour >= 12 && hour < 13) return translateText('สวัสดีตอนเที่ยง', 'Good afternoon');
+  if (hour >= 13 && hour < 16) return translateText('สวัสดีตอนบ่าย', 'Good afternoon');
+  if (hour >= 16 && hour < 19) return translateText('สวัสดีตอนเย็น', 'Good evening');
+  if (hour >= 19 && hour < 22) return translateText('สวัสดีตอนค่ำ', 'Good evening');
+  return translateText('ราตรีสวัสดิ์', 'Good night');
 }

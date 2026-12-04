@@ -5,6 +5,7 @@ import { ArrowLeftRight, Loader2, RefreshCw, Wallet } from 'lucide-react';
 import Select from '@/components/ui/Select';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { readCached, writeCached } from '@/lib/offline/localStore';
 
 interface CurrencyRate {
@@ -33,10 +34,6 @@ function readRatesCache(): CurrencyRate[] | null {
 }
 
 const THB_CODE = 'THB';
-const numberFormat = new Intl.NumberFormat('th-TH', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 export default function CurrencyConverterWidget({
   width = 1,
@@ -45,6 +42,15 @@ export default function CurrencyConverterWidget({
   width?: number;
   onResize?: (size: number) => void;
 }) {
+  const { locale, tr } = useI18n();
+  const numberFormat = useMemo(
+    () =>
+      new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'th-TH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+    [locale],
+  );
   const [rates, setRates] = useState<CurrencyRate[]>(() => ratesCache ?? readRatesCache() ?? []);
   const [loading, setLoading] = useState(() => ratesCache === null && readRatesCache() === null);
   const [error, setError] = useState<string | null>(null);
@@ -71,11 +77,13 @@ export default function CurrencyConverterWidget({
     } catch {
       // With a saved snapshot the conversion stays usable; only a card with no
       // rates at all needs the retry action.
-      if (!ratesCache && !readRatesCache()) setError('โหลดอัตราแลกเปลี่ยนไม่สำเร็จ');
+      if (!ratesCache && !readRatesCache()) {
+        setError(tr('โหลดอัตราแลกเปลี่ยนไม่สำเร็จ', 'Failed to load exchange rates'));
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     if (ratesCache === null) void load();
@@ -90,10 +98,10 @@ export default function CurrencyConverterWidget({
 
   const options = useMemo(
     () => [
-      { code: THB_CODE, name: 'บาทไทย' },
+      { code: THB_CODE, name: tr('บาทไทย', 'Thai Baht') },
       ...rates.map((rate) => ({ code: rate.code, name: rate.name })),
     ],
-    [rates],
+    [rates, tr],
   );
 
   const numericAmount = Number.parseFloat(amount.replace(/,/g, '')) || 0;
@@ -121,10 +129,10 @@ export default function CurrencyConverterWidget({
               id="currency-converter-title"
               className="truncate text-[16px] font-bold tracking-tight text-[var(--ink)]"
             >
-              แปลงสกุลเงิน
+              {tr('แปลงสกุลเงิน', 'Currency converter')}
             </h3>
             <p className="mt-0.5 truncate text-[12px] text-[var(--ink-tertiary)]">
-              ใช้อัตราอ้างอิงรายวันจากธนาคารกลาง
+              {tr('ใช้อัตราอ้างอิงรายวันจากธนาคารกลาง', 'Daily central bank reference rates')}
             </p>
           </div>
         </div>
@@ -134,24 +142,28 @@ export default function CurrencyConverterWidget({
 
       <div className="mt-4 space-y-3">
         <label className="block">
-          <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">จำนวน</span>
+          <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">
+            {tr('จำนวน', 'Amount')}
+          </span>
           <input
             type="text"
             inputMode="decimal"
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
-            aria-label="จำนวนเงินที่ต้องการแปลง"
+            aria-label={tr('จำนวนเงินที่ต้องการแปลง', 'Amount to convert')}
             className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[14px] tabular-nums text-[var(--ink)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
           />
         </label>
 
         <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
           <div className="block">
-            <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">จาก</span>
+            <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">
+              {tr('จาก', 'From')}
+            </span>
             <Select
               value={from}
               onChange={setFrom}
-              ariaLabel="สกุลเงินต้นทาง"
+              ariaLabel={tr('สกุลเงินต้นทาง', 'Source currency')}
               size="md"
               options={options.map((option) => ({ value: option.code, label: option.code }))}
               className="w-full"
@@ -161,18 +173,20 @@ export default function CurrencyConverterWidget({
           <button
             type="button"
             onClick={swap}
-            aria-label="สลับสกุลเงิน"
+            aria-label={tr('สลับสกุลเงิน', 'Swap currencies')}
             className="mb-0.5 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface-grouped-2)] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]"
           >
             <ArrowLeftRight size={15} aria-hidden="true" />
           </button>
 
           <div className="block">
-            <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">เป็น</span>
+            <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">
+              {tr('เป็น', 'To')}
+            </span>
             <Select
               value={to}
               onChange={setTo}
-              ariaLabel="สกุลเงินปลายทาง"
+              ariaLabel={tr('สกุลเงินปลายทาง', 'Target currency')}
               size="md"
               options={options.map((option) => ({ value: option.code, label: option.code }))}
               className="w-full"
@@ -192,7 +206,7 @@ export default function CurrencyConverterWidget({
             onClick={() => void load()}
             className="inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[var(--danger-ink)]"
           >
-            <RefreshCw size={13} aria-hidden="true" /> {error} — ลองใหม่
+            <RefreshCw size={13} aria-hidden="true" /> {error} — {tr('ลองใหม่', 'Retry')}
           </button>
         ) : (
           <>
@@ -211,7 +225,10 @@ export default function CurrencyConverterWidget({
       </div>
 
       <p className="mt-3 border-t border-[var(--hairline-soft)] pt-2 text-[11px] text-[var(--ink-secondary)]">
-        อัตราอ้างอิงจาก Frankfurter · ข้อมูลรายวัน ไม่ใช่ราคาซื้อขายจริงของธนาคาร
+        {tr(
+          'อัตราอ้างอิงจาก Frankfurter · ข้อมูลรายวัน ไม่ใช่ราคาซื้อขายจริงของธนาคาร',
+          'Reference rates from Frankfurter · Daily mid-market, not bank counter rates',
+        )}
       </p>
     </section>
   );

@@ -3602,3 +3602,26 @@ already at the pump.
   tests is the message content and the same-day guard. A sleeping Render instance still pauses the
   loop, so an announcement that arrives while the service is asleep is only picked up once traffic
   wakes it — that limitation predates this change and is unchanged.
+
+## Frontend Copy Sweep: One `tr()` Pair per String (December 4, 2026)
+
+The interface was bilingual on paper only: `lib/i18n/messages.ts` held the shared labels while most
+screens still hardcoded Thai. This pass moved screen copy behind `tr('ไทย', 'English')` across 91
+files — dashboard, admin, audit, notifications, profile cards, camera dialogs, every widget, and the
+shared toasts, date pickers and user-agent helpers.
+
+- **Inline pairs, not new catalogue keys.** Screen copy stays next to its JSX so a missing English
+  string is visible in review; `messages.ts` keeps owning navigation, page and widget labels.
+- **Types follow the copy.** `QuickLinkIconOption` gained `labelEn`, `describeQuickLink()` returns
+  `titleEn`/`toneEn`, and the optional `labelEn` on the theme presets now falls back to `label`
+  instead of passing `undefined` to `tr()`.
+- **`{count}` interpolation is exercised.** The dashboard test's mocked `tr` now interpolates its
+  vars; the summary line had been asserting the raw template.
+- **Two repairs found while checking.** The notification row's `aria-description` (rejected by
+  `jsx-a11y` on a button) became a visually-hidden "ยังไม่ได้อ่าน" span, and `OilPriceWidget` keeps
+  its five-minute schedule stable through a ref instead of an empty dep array over a closure that
+  reads `tr`.
+- **Verified:** `npx vitest run` → **537 passed / 83 files**; `npx tsc --noEmit` clean; `npx eslint .`
+  clean (0 errors, 0 warnings); `npm run check:i18n` green after `--write` re-recorded the baseline
+  (130 files). The backend was not touched. **Not verified:** no screen was re-read in a browser after
+  the sweep — the English copy is type-checked, not looked at.

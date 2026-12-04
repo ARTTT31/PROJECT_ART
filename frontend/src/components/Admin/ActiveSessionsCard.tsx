@@ -15,6 +15,8 @@ import {
 import Select from '@/components/ui/Select';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { apiMessage } from '@/lib/api/apiMessage';
+import { useI18n } from '@/lib/i18n/I18nProvider';
+import { translateText } from '@/lib/i18n/translate';
 import { describeDevice, formatRelativeTime, parseUserAgent } from '@/utils/userAgent';
 import { showRevokeConfirm, showToast } from '@/utils/sweetalert';
 
@@ -35,8 +37,13 @@ export interface AdminSession {
   expires_at: string | null;
 }
 
-function accountLabel(session: AdminSession): string {
-  return session.name || session.username || session.email || `ผู้ใช้ #${session.user_id}`;
+function accountLabel(session: AdminSession, tr: (th: string, en: string) => string): string {
+  return (
+    session.name ||
+    session.username ||
+    session.email ||
+    tr(`ผู้ใช้ #${session.user_id}`, `User #${session.user_id}`)
+  );
 }
 
 /** One account and every device it is signed in on. */
@@ -65,6 +72,7 @@ export default function ActiveSessionsCard({
   /** Account to filter on arrival, e.g. from /audit's "manage devices" link. */
   initialQuery?: string;
 }) {
+  const { locale, tr } = useI18n();
   const [sessions, setSessions] = useState<AdminSession[]>([]);
   const [total, setTotal] = useState<number | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -112,7 +120,9 @@ export default function ActiveSessionsCard({
         const res = await fetchWithAuth(`/api/v1/users/sessions?${params.toString()}`);
         if (!res.ok) {
           const body = await res.json().catch(() => null);
-          throw new Error(apiMessage(body, 'ไม่สามารถโหลดรายการอุปกรณ์ได้'));
+          throw new Error(
+            apiMessage(body, tr('ไม่สามารถโหลดรายการอุปกรณ์ได้', 'Could not load signed-in devices')),
+          );
         }
         const rows = (await res.json()) as AdminSession[];
         const headerTotal = Number.parseInt(res.headers.get('X-Total-Count') ?? '', 10);
@@ -120,12 +130,16 @@ export default function ActiveSessionsCard({
         setTotal(Number.isFinite(headerTotal) ? headerTotal : rows.length);
         setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'ไม่สามารถโหลดรายการอุปกรณ์ได้');
+        setError(
+          err instanceof Error
+            ? err.message
+            : tr('ไม่สามารถโหลดรายการอุปกรณ์ได้', 'Could not load signed-in devices'),
+        );
       } finally {
         setLoading(false);
       }
     },
-    [debouncedQuery, limit, role],
+    [debouncedQuery, limit, role, tr],
   );
 
   useEffect(() => {
@@ -154,11 +168,19 @@ export default function ActiveSessionsCard({
     async (session: AdminSession) => {
       // Forcing out this very device ends the admin's own session, so the
       // prompt has to say that before it happens.
-      const scope = `${accountLabel(session)} · ${describeDevice(session.user_agent, session.device_label)} จะต้องเข้าสู่ระบบใหม่`;
+      const deviceName = describeDevice(session.user_agent, session.device_label);
+      const acct = accountLabel(session, tr);
+      const scope = tr(
+        `${acct} · ${deviceName} จะต้องเข้าสู่ระบบใหม่`,
+        `${acct} · ${deviceName} will need to sign in again`,
+      );
       const confirmed = await showRevokeConfirm(
-        'บังคับออกจากระบบ?',
+        tr('บังคับออกจากระบบ?', 'Force sign out?'),
         currentSessionId === session.session_id
-          ? `${scope} — อุปกรณ์นี้คือเครื่องที่คุณกำลังใช้อยู่ จะหลุดจากระบบทันที และต้องเข้าสู่ระบบใหม่`
+          ? tr(
+              `${scope} — อุปกรณ์นี้คือเครื่องที่คุณกำลังใช้อยู่ จะหลุดจากระบบทันที และต้องเข้าสู่ระบบใหม่`,
+              `${scope} — this is your current device; you will be signed out immediately`,
+            )
           : scope,
       );
       if (!confirmed.isConfirmed) return;
@@ -171,21 +193,28 @@ export default function ActiveSessionsCard({
         );
         const body = await res.json().catch(() => null);
         if (!res.ok) {
-          throw new Error(apiMessage(body, 'ไม่สามารถยกเลิก session ได้'));
+          throw new Error(apiMessage(body, tr('ไม่สามารถยกเลิก session ได้', 'Could not revoke session')));
         }
         if (currentSessionId === session.session_id) {
-          endLocalSession('ออกจากระบบแล้ว กรุณาเข้าสู่ระบบใหม่');
+          endLocalSession(
+            tr('ออกจากระบบแล้ว กรุณาเข้าสู่ระบบใหม่', 'Signed out. Please sign in again.'),
+          );
           return;
         }
-        showToast('บังคับออกจากระบบเรียบร้อยแล้ว', 'success');
+        showToast(tr('บังคับออกจากระบบเรียบร้อยแล้ว', 'Device signed out'), 'success');
         await load(false);
       } catch (err) {
-        showToast(err instanceof Error ? err.message : 'ไม่สามารถยกเลิก session ได้', 'error');
+        showToast(
+          err instanceof Error
+            ? err.message
+            : tr('ไม่สามารถยกเลิก session ได้', 'Could not revoke session'),
+          'error',
+        );
       } finally {
         setBusyId(null);
       }
     },
-    [currentSessionId, endLocalSession, load],
+    [currentSessionId, endLocalSession, load, tr],
   );
 
   // Same endpoint as the per-device button, once per session of this account.
@@ -198,11 +227,17 @@ export default function ActiveSessionsCard({
       const signOutHere = currentSessionId
         ? group.sessions.some((session) => session.session_id === currentSessionId)
         : false;
-      const scope = `${group.label} จะต้องเข้าสู่ระบบใหม่บนทุกอุปกรณ์ (${group.sessions.length} อุปกรณ์)`;
+      const scope = tr(
+        `${group.label} จะต้องเข้าสู่ระบบใหม่บนทุกอุปกรณ์ (${group.sessions.length} อุปกรณ์)`,
+        `${group.label} will be signed out on all ${group.sessions.length} devices`,
+      );
       const confirmed = await showRevokeConfirm(
-        'บังคับออกจากทุกอุปกรณ์?',
+        tr('บังคับออกจากทุกอุปกรณ์?', 'Sign out all devices?'),
         signOutHere
-          ? `${scope} รวมอุปกรณ์นี้ด้วย — คุณจะหลุดจากระบบทันที และต้องเข้าสู่ระบบใหม่`
+          ? tr(
+              `${scope} รวมอุปกรณ์นี้ด้วย — คุณจะหลุดจากระบบทันที และต้องเข้าสู่ระบบใหม่`,
+              `${scope}, including this browser — you will be signed out immediately`,
+            )
           : scope,
       );
       if (!confirmed.isConfirmed) return;
@@ -231,28 +266,39 @@ export default function ActiveSessionsCard({
         if (ownGone) {
           endLocalSession(
             failed === 0
-              ? 'ออกจากทุกอุปกรณ์แล้ว กรุณาเข้าสู่ระบบใหม่'
-              : `เครื่องนี้หลุดจากระบบแล้ว · อีก ${failed} อุปกรณ์ออกไม่สำเร็จ`,
+              ? tr('ออกจากทุกอุปกรณ์แล้ว กรุณาเข้าสู่ระบบใหม่', 'Signed out all devices. Please sign in again.')
+              : tr(
+                  `เครื่องนี้หลุดจากระบบแล้ว · อีก ${failed} อุปกรณ์ออกไม่สำเร็จ`,
+                  `This browser signed out · ${failed} other device(s) failed`,
+                ),
             failed === 0 ? 'success' : 'warning',
           );
           return;
         }
         if (failed === 0) {
-          showToast('บังคับออกจากทุกอุปกรณ์เรียบร้อยแล้ว', 'success');
+          showToast(tr('บังคับออกจากทุกอุปกรณ์เรียบร้อยแล้ว', 'Signed out all devices'), 'success');
         } else {
           showToast(
-            `ออกได้ ${results.length - failed} อุปกรณ์ อีก ${failed} อุปกรณ์ล้มเหลว`,
+            tr(
+              `ออกได้ ${results.length - failed} อุปกรณ์ อีก ${failed} อุปกรณ์ล้มเหลว`,
+              `Signed out ${results.length - failed} device(s), ${failed} failed`,
+            ),
             'error',
           );
         }
         await load(false);
       } catch (err) {
-        showToast(err instanceof Error ? err.message : 'ไม่สามารถยกเลิก session ได้', 'error');
+        showToast(
+          err instanceof Error
+            ? err.message
+            : tr('ไม่สามารถยกเลิก session ได้', 'Could not revoke session'),
+          'error',
+        );
       } finally {
         setBusyGroup(null);
       }
     },
-    [currentSessionId, endLocalSession, load],
+    [currentSessionId, endLocalSession, load, tr],
   );
 
   const groups = useMemo<SessionGroup[]>(() => {
@@ -266,14 +312,14 @@ export default function ActiveSessionsCard({
       }
       byAccount.set(key, {
         key,
-        label: accountLabel(session),
+        label: accountLabel(session, tr),
         role: session.role,
         email: session.email,
         sessions: [session],
       });
     }
     return Array.from(byAccount.values());
-  }, [sessions]);
+  }, [sessions, tr]);
 
   const hasMore = total !== null && sessions.length < total;
 
@@ -292,10 +338,13 @@ export default function ActiveSessionsCard({
               id="active-sessions-heading"
               className="text-[15px] font-semibold text-[var(--ink)]"
             >
-              อุปกรณ์ที่กำลังเข้าสู่ระบบ
+              {tr('อุปกรณ์ที่กำลังเข้าสู่ระบบ', 'Active sessions')}
             </h2>
-            <p className="text-[11.5px] leading-snug text-[var(--ink-muted)]">
-              ใครออนไลน์อยู่ ใช้อุปกรณ์อะไร และเข้ามาล่าสุดเมื่อไร
+            <p className="text-[12px] leading-snug text-[var(--ink-muted)]">
+              {tr(
+                'ใครออนไลน์อยู่ ใช้อุปกรณ์อะไร และเข้ามาล่าสุดเมื่อไร',
+                'See who is online, their devices, and recent activity',
+              )}
             </p>
           </div>
         </div>
@@ -304,7 +353,7 @@ export default function ActiveSessionsCard({
           type="button"
           onClick={() => void load()}
           disabled={loading}
-          aria-label="รีเฟรชรายการอุปกรณ์"
+          aria-label={tr('รีเฟรชรายการอุปกรณ์', 'Refresh active sessions')}
           className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 text-[12px] font-semibold text-[var(--ink)] transition-all hover:bg-[var(--surface-grouped)] active:scale-[0.95] disabled:opacity-50"
         >
           <RefreshCw
@@ -312,7 +361,7 @@ export default function ActiveSessionsCard({
             aria-hidden="true"
             className={loading ? 'animate-spin' : undefined}
           />
-          รีเฟรช
+          {tr('รีเฟรช', 'Refresh')}
           {total !== null && (
             <span className="ml-0.5 rounded-full bg-[var(--surface-grouped)] px-1.5 py-0.5 text-[11px] tabular-nums text-[var(--ink-secondary)]">
               {total}
@@ -323,7 +372,7 @@ export default function ActiveSessionsCard({
 
       <div className="flex flex-wrap items-center gap-2 border-b border-[var(--hairline-soft)] px-4 py-2.5 sm:px-5">
         <label className="relative min-w-[180px] flex-1">
-          <span className="sr-only">ค้นหาอุปกรณ์หรือผู้ใช้</span>
+          <span className="sr-only">{tr('ค้นหาอุปกรณ์หรือผู้ใช้', 'Search devices or users')}</span>
           <Search
             size={13}
             aria-hidden="true"
@@ -333,20 +382,20 @@ export default function ActiveSessionsCard({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="ค้นหาชื่อ อีเมล หรืออุปกรณ์"
+            placeholder={tr('ค้นหาชื่อ อีเมล หรืออุปกรณ์', 'Search name, email, or device')}
             className="h-8 w-full rounded-full border border-[var(--hairline)] bg-[var(--surface-grouped)] pl-8 pr-3 text-[12px] font-medium text-[var(--ink)] outline-hidden transition-all placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:ring-2 focus:ring-[var(--accent-ring)]"
           />
         </label>
 
         <Select
           id="session-role-filter"
-          ariaLabel="กรองตามบทบาท"
+          ariaLabel={tr('กรองตามบทบาท', 'Filter by role')}
           value={role}
           onChange={(value) => setRole(value as '' | 'user' | 'admin')}
           options={[
-            { value: '', label: 'ทุกบทบาท' },
-            { value: 'admin', label: 'แอดมิน' },
-            { value: 'user', label: 'ผู้ใช้ทั่วไป' },
+            { value: '', label: tr('ทุกบทบาท', 'All roles') },
+            { value: 'admin', label: tr('แอดมิน', 'Admin') },
+            { value: 'user', label: tr('ผู้ใช้ทั่วไป', 'User') },
           ]}
           size="sm"
           pill
@@ -368,7 +417,7 @@ export default function ActiveSessionsCard({
           <Loader2
             size={20}
             className="animate-spin text-[var(--ink-tertiary)]"
-            aria-label="กำลังโหลดรายการอุปกรณ์"
+            aria-label={tr('กำลังโหลดรายการอุปกรณ์', 'Loading sessions')}
           />
         </div>
       ) : sessions.length === 0 ? (
@@ -378,18 +427,24 @@ export default function ActiveSessionsCard({
             // signed out, not that a search misspelled something. Offer the way
             // back to the history that sent the admin here.
             <>
-              <p>บัญชีนี้ไม่ได้เข้าสู่ระบบอยู่บนอุปกรณ์ใดเลย — อาจออกจากระบบไปแล้ว หรือถูกบังคับออก</p>
+              <p>
+                {tr(
+                  'บัญชีนี้ไม่ได้เข้าสู่ระบบอยู่บนอุปกรณ์ใดเลย — อาจออกจากระบบไปแล้ว หรือถูกบังคับออก',
+                  'This account has no active device sessions — it may have signed out or been revoked.',
+                )}
+              </p>
               <Link
                 href={`/audit?q=${encodeURIComponent(initialQuery.trim())}`}
                 className="mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-semibold text-[var(--accent-text)] ring-1 ring-[var(--hairline)] transition-all hover:bg-[var(--accent-soft)] active:scale-[0.95]"
               >
-                <FileText size={13} aria-hidden="true" /> ดูบันทึกกิจกรรมของบัญชีนี้
+                <FileText size={13} aria-hidden="true" />{' '}
+                {tr('ดูบันทึกกิจกรรมของบัญชีนี้', 'View account audit log')}
               </Link>
             </>
           ) : debouncedQuery || role ? (
-            'ไม่พบอุปกรณ์ที่ตรงกับตัวกรอง'
+            tr('ไม่พบอุปกรณ์ที่ตรงกับตัวกรอง', 'No sessions match the filter')
           ) : (
-            'ยังไม่มีอุปกรณ์ที่เข้าสู่ระบบอยู่'
+            tr('ยังไม่มีอุปกรณ์ที่เข้าสู่ระบบอยู่', 'No active sessions')
           )}
         </div>
       ) : (
@@ -401,8 +456,8 @@ export default function ActiveSessionsCard({
                   {group.label}
                 </span>
                 {group.role === 'admin' && (
-                  <span className="rounded-full bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent-text)]">
-                    แอดมิน
+                  <span className="rounded-full bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--accent-text)]">
+                    {tr('แอดมิน', 'Admin')}
                   </span>
                 )}
                 {group.email && group.email !== group.label && (
@@ -411,14 +466,17 @@ export default function ActiveSessionsCard({
                   </span>
                 )}
                 <span className="ml-auto shrink-0 text-[11px] tabular-nums text-[var(--ink-tertiary)]">
-                  {group.sessions.length} อุปกรณ์
+                  {tr(`${group.sessions.length} อุปกรณ์`, `${group.sessions.length} device(s)`)}
                 </span>
                 {group.sessions.length > 1 && (
                   <button
                     type="button"
                     onClick={() => void revokeAll(group)}
                     disabled={busyGroup === group.key}
-                    aria-label={`บังคับ ${group.label} ออกจากทุกอุปกรณ์`}
+                    aria-label={tr(
+                      `บังคับ ${group.label} ออกจากทุกอุปกรณ์`,
+                      `Force sign out ${group.label} from all devices`,
+                    )}
                     className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold text-[var(--danger-ink)] transition-colors hover:bg-[var(--danger-soft)] active:scale-[0.95] disabled:opacity-50"
                   >
                     {busyGroup === group.key ? (
@@ -426,7 +484,7 @@ export default function ActiveSessionsCard({
                     ) : (
                       <LogOut size={12} aria-hidden="true" />
                     )}
-                    ออกจากทุกอุปกรณ์
+                    {tr('ออกจากทุกอุปกรณ์', 'Sign out all')}
                   </button>
                 )}
               </div>
@@ -455,25 +513,25 @@ export default function ActiveSessionsCard({
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <p className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-semibold text-[var(--ink)]">
+                        <p className="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-[var(--ink)]">
                           <span className="truncate">{device}</span>
                           {session.is_online && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--success-ink)]">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-soft)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--success-ink)]">
                               <span
                                 aria-hidden="true"
                                 className="h-1 w-1 rounded-full bg-[var(--success)]"
                               />
-                              ออนไลน์
+                              {tr('ออนไลน์', 'Online')}
                             </span>
                           )}
                           {isCurrent && (
-                            <span className="rounded-full bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent-text)]">
-                              อุปกรณ์นี้
+                            <span className="rounded-full bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--accent-text)]">
+                              {tr('อุปกรณ์นี้', 'This device')}
                             </span>
                           )}
                         </p>
                         <p className="mt-0.5 text-[11px] text-[var(--ink-tertiary)]" title={absolute}>
-                          ใช้งานล่าสุด {relative}
+                          {tr(`ใช้งานล่าสุด ${translateText(relative, locale)}`, `Last active ${translateText(relative, locale)}`)}
                         </p>
                       </div>
 
@@ -481,8 +539,11 @@ export default function ActiveSessionsCard({
                         type="button"
                         onClick={() => void revoke(session)}
                         disabled={busyId === session.session_id}
-                        aria-label={`บังคับ ${group.label} ออกจาก ${device}`}
-                        title="บังคับออกจากระบบ"
+                        aria-label={tr(
+                          `บังคับ ${group.label} ออกจาก ${device}`,
+                          `Force sign out ${group.label} from ${device}`,
+                        )}
+                        title={tr('บังคับออกจากระบบ', 'Force sign out')}
                         className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-apple-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] active:scale-[0.95] disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
                       >
                         {busyId === session.session_id ? (
@@ -508,7 +569,9 @@ export default function ActiveSessionsCard({
             disabled={loading}
             className="inline-flex h-8 items-center rounded-full border border-[var(--hairline)] px-4 text-[12px] font-semibold text-[var(--ink)] transition-all hover:bg-[var(--surface-grouped)] active:scale-[0.95] disabled:opacity-50"
           >
-            {loading ? 'กำลังโหลด…' : `โหลดเพิ่ม (${sessions.length}/${total})`}
+            {loading
+              ? tr('กำลังโหลด…', 'Loading…')
+              : tr(`โหลดเพิ่ม (${sessions.length}/${total})`, `Load more (${sessions.length}/${total})`)}
           </button>
         </div>
       )}

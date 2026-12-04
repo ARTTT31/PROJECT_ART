@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
+import { translateText } from '@/lib/i18n/translate';
 import { showToast } from '@/utils/sweetalert';
 
 export interface UseWebPushReturn {
@@ -159,7 +160,13 @@ export function useWebPush(): UseWebPushReturn {
 
   const subscribe = useCallback(async (): Promise<boolean> => {
     if (!isSupported) {
-      showToast('เบราว์เซอร์นี้ไม่รองรับ Web Push Notification', 'warning');
+      showToast(
+        translateText(
+          'เบราว์เซอร์นี้ไม่รองรับ Web Push Notification',
+          'This browser does not support Web Push Notifications',
+        ),
+        'warning',
+      );
       return false;
     }
 
@@ -169,13 +176,24 @@ export function useWebPush(): UseWebPushReturn {
       setPermission(perm);
 
       if (perm !== 'granted') {
-        showToast('คุณยังไม่ได้อนุญาตการแจ้งเตือนจากเบราว์เซอร์', 'warning');
+        showToast(
+          translateText(
+            'คุณยังไม่ได้อนุญาตการแจ้งเตือนจากเบราว์เซอร์',
+            'Browser notifications are not allowed yet',
+          ),
+          'warning',
+        );
         return false;
       }
 
       const reg = await navigator.serviceWorker.ready;
       if (!reg.pushManager) {
-        throw new Error('เบราว์เซอร์นี้ไม่รองรับ Web Push Notification');
+        throw new Error(
+          translateText(
+            'เบราว์เซอร์นี้ไม่รองรับ Web Push Notification',
+            'This browser does not support Web Push Notifications',
+          ),
+        );
       }
 
       // Start from a clean subscription: an existing one may be bound to an older
@@ -190,14 +208,31 @@ export function useWebPush(): UseWebPushReturn {
       }
 
       if (!(await registerWithServer(reg))) {
-        throw new Error('ไม่สามารถบันทึกการสมัครรับแจ้งเตือนได้');
+        throw new Error(
+          translateText(
+            'ไม่สามารถบันทึกการสมัครรับแจ้งเตือนได้',
+            'Could not save notification subscription',
+          ),
+        );
       }
 
       setIsSubscribed(true);
-      showToast('เปิดรับการแจ้งเตือนบนเบราว์เซอร์สำเร็จ', 'success');
+      showToast(
+        translateText(
+          'เปิดรับการแจ้งเตือนบนเบราว์เซอร์สำเร็จ',
+          'Browser notifications enabled',
+        ),
+        'success',
+      );
       return true;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการเปิดแจ้งเตือน';
+      const msg =
+        err instanceof Error
+          ? err.message
+          : translateText(
+              'เกิดข้อผิดพลาดในการเปิดแจ้งเตือน',
+              'Could not enable notifications',
+            );
       showToast(msg, 'error');
       return false;
     } finally {
@@ -225,14 +260,28 @@ export function useWebPush(): UseWebPushReturn {
       });
 
       if (!res.ok) {
-        throw new Error('ไม่สามารถยกเลิกการแจ้งเตือนได้');
+        throw new Error(
+          translateText(
+            'ไม่สามารถยกเลิกการแจ้งเตือนได้',
+            'Could not disable notifications',
+          ),
+        );
       }
 
       setIsSubscribed(false);
-      showToast('ยกเลิกการรับแจ้งเตือนบนเบราว์เซอร์แล้ว', 'info');
+      showToast(
+        translateText(
+          'ยกเลิกการรับแจ้งเตือนบนเบราว์เซอร์แล้ว',
+          'Browser notifications disabled',
+        ),
+        'info',
+      );
       return true;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการยกเลิก';
+      const msg =
+        err instanceof Error
+          ? err.message
+          : translateText('เกิดข้อผิดพลาดในการยกเลิก', 'Could not unsubscribe');
       showToast(msg, 'error');
       return false;
     } finally {
@@ -242,7 +291,13 @@ export function useWebPush(): UseWebPushReturn {
 
   const sendTestNotification = useCallback(async (): Promise<boolean> => {
     if (!isSupported) {
-      showToast('เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน', 'warning');
+      showToast(
+        translateText(
+          'เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน',
+          'This browser does not support notifications',
+        ),
+        'warning',
+      );
       return false;
     }
 
@@ -250,7 +305,13 @@ export function useWebPush(): UseWebPushReturn {
       const perm = await Notification.requestPermission();
       setPermission(perm);
       if (perm !== 'granted') {
-        showToast('กรุณาอนุญาตการแจ้งเตือนจากเบราว์เซอร์ก่อนทดสอบ', 'warning');
+        showToast(
+          translateText(
+            'กรุณาอนุญาตการแจ้งเตือนจากเบราว์เซอร์ก่อนทดสอบ',
+            'Please allow browser notifications before testing',
+          ),
+          'warning',
+        );
         return false;
       }
     }
@@ -262,13 +323,18 @@ export function useWebPush(): UseWebPushReturn {
       });
 
       if (!res.ok) {
-        throw new Error('ส่งการแจ้งเตือนทดสอบไม่สำเร็จ');
+        throw new Error(
+          translateText(
+            'ส่งการแจ้งเตือนทดสอบไม่สำเร็จ',
+            'Failed to send test notification',
+          ),
+        );
       }
 
       const resData = await res.json();
       const notif = resData.notification || {
         title: 'Workspace',
-        body: 'ทดสอบการแจ้งเตือนสำเร็จ!',
+        body: translateText('ทดสอบการแจ้งเตือนสำเร็จ!', 'Test notification succeeded!'),
         url: '/dashboard',
       };
 
@@ -291,10 +357,22 @@ export function useWebPush(): UseWebPushReturn {
         }
       }
 
-      showToast('ส่งการแจ้งเตือนทดสอบเรียบร้อยแล้ว', 'success');
+      showToast(
+        translateText(
+          'ส่งการแจ้งเตือนทดสอบเรียบร้อยแล้ว',
+          'Test notification sent',
+        ),
+        'success',
+      );
       return true;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'ไม่สามารถแสดงการแจ้งเตือนได้';
+      const msg =
+        err instanceof Error
+          ? err.message
+          : translateText(
+              'ไม่สามารถแสดงการแจ้งเตือนได้',
+              'Could not display notification',
+            );
       showToast(msg, 'error');
       return false;
     } finally {

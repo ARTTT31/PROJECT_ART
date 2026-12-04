@@ -17,6 +17,7 @@ import {
 import WidgetSizeToggle from './WidgetSizeToggle';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import DatePicker from '@/components/ui/DatePicker';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -119,17 +120,20 @@ function parseIso(iso: string): Date {
   return new Date(`${iso}T12:00:00`);
 }
 
-function formatDay(iso: string | null): string {
+function formatDay(iso: string | null, locale: 'th' | 'en' = 'th'): string {
   if (!iso) return '';
   const date = iso.length === 10 ? parseIso(iso) : new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+  return date.toLocaleDateString(locale === 'en' ? 'en-US' : 'th-TH', {
+    day: 'numeric',
+    month: 'short',
+  });
 }
 
-function formatFullDay(iso: string): string {
+function formatFullDay(iso: string, locale: 'th' | 'en' = 'th'): string {
   const date = parseIso(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString('th-TH', {
+  return date.toLocaleDateString(locale === 'en' ? 'en-US' : 'th-TH', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -137,11 +141,14 @@ function formatFullDay(iso: string): string {
   });
 }
 
-function formatTime(iso: string | null): string {
+function formatTime(iso: string | null, locale: 'th' | 'en' = 'th'): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleTimeString(locale === 'en' ? 'en-US' : 'th-TH', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 function loadCache<T>(key: string): { savedAt: number; data: T } | null {
@@ -191,6 +198,7 @@ export default function PremierLeagueWidget({
   width?: number;
   onResize?: (size: number) => void;
 }) {
+  const { locale, tr } = useI18n();
   const [activeTab, setActiveTab] = useState<'matches' | 'standings'>('matches');
   const [data, setData] = useState<FootballData | null>(null);
   const [standingsData, setStandingsData] = useState<StandingsData | null>(null);
@@ -216,11 +224,15 @@ export default function PremierLeagueWidget({
         signal: controller.signal,
       });
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`, { cause: 'โหลดผลพรีเมียร์ลีกไม่สำเร็จ' });
+        throw new Error(`HTTP ${res.status}`, {
+          cause: tr('โหลดผลพรีเมียร์ลีกไม่สำเร็จ', 'Failed to load Premier League results'),
+        });
       }
       const result = (await res.json()) as FootballData;
       if (!result.success || !Array.isArray(result.events)) {
-        throw new Error('invalid payload', { cause: 'รูปแบบข้อมูลไม่ถูกต้อง' });
+        throw new Error('invalid payload', {
+          cause: tr('รูปแบบข้อมูลไม่ถูกต้อง', 'Invalid data format'),
+        });
       }
       setData(result);
       setFromCache(false);
@@ -228,12 +240,15 @@ export default function PremierLeagueWidget({
     } catch (err) {
       if ((err as Error)?.name === 'AbortError') return;
       console.warn('Premier League fetch failed:', err);
-      setError((err as { cause?: string })?.cause || 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ');
+      setError(
+        (err as { cause?: string })?.cause ||
+          tr('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', 'Could not reach the server'),
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [tr]);
 
   const loadStandings = useCallback(async (opts?: { refresh?: boolean }) => {
     const cached = loadCache<StandingsData>(STANDINGS_CACHE_KEY);
@@ -324,20 +339,23 @@ export default function PremierLeagueWidget({
               id="epl-widget-title"
               className="truncate text-[15px] font-bold tracking-tight text-[var(--ink)]"
             >
-              พรีเมียร์ลีก
+              {tr('พรีเมียร์ลีก', 'Premier League')}
             </h2>
             <p className="mt-0.5 truncate text-[11px] text-[var(--ink-tertiary)]">
               {loading || refreshing
-                ? 'กำลังอัปเดต...'
+                ? tr('กำลังอัปเดต...', 'Updating...')
                 : data?.is_live
-                  ? 'กำลังแข่งขัน · อัปเดตทุกนาที'
+                  ? tr('กำลังแข่งขัน · อัปเดตทุกนาที', 'Live · Updating every minute')
                   : fromCache
-                    ? 'แสดงข้อมูลจากแคช'
+                    ? tr('แสดงข้อมูลจากแคช', 'Showing cached data')
                     : data?.is_stale
-                      ? 'ข้อมูลอาจไม่เป็นปัจจุบัน'
+                      ? tr('ข้อมูลอาจไม่เป็นปัจจุบัน', 'Data may be outdated')
                       : activeTab === 'standings'
-                        ? 'ตารางคะแนนฤดูกาล 2026/27'
-                        : `${finished.length} ผล · ${upcoming.length} โปรแกรม`}
+                        ? tr('ตารางคะแนนฤดูกาล 2026/27', '2026/27 Standings')
+                        : tr('{finished} ผล · {upcoming} โปรแกรม', '{finished} results · {upcoming} upcoming', {
+                            finished: finished.length,
+                            upcoming: upcoming.length,
+                          })}
             </p>
           </div>
         </div>
@@ -352,8 +370,8 @@ export default function PremierLeagueWidget({
                 void load(selectedDate, { refresh: true });
               }
             }}
-            aria-label="รีเฟรชผลพรีเมียร์ลีก"
-            title="รีเฟรช"
+            aria-label={tr('รีเฟรชผลพรีเมียร์ลีก', 'Refresh Premier League results')}
+            title={tr('รีเฟรช', 'Refresh')}
             className="flex h-6 w-6 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95]"
           >
             <RefreshCw
@@ -373,22 +391,22 @@ export default function PremierLeagueWidget({
           onClick={() => setActiveTab('matches')}
           className={`flex-1 rounded-[9px] py-1 text-center text-xs font-semibold transition-all ${
             activeTab === 'matches'
-              ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs'
+              ? 'bg-[var(--surface)] text-[var(--ink)]'
               : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
           }`}
         >
-          ผล & โปรแกรม
+          {tr('ผล & โปรแกรม', 'Matches')}
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('standings')}
           className={`flex-1 rounded-[9px] py-1 text-center text-xs font-semibold transition-all ${
             activeTab === 'standings'
-              ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs'
+              ? 'bg-[var(--surface)] text-[var(--ink)]'
               : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
           }`}
         >
-          ตารางคะแนน
+          {tr('ตารางคะแนน', 'Standings')}
         </button>
       </div>
 
@@ -400,7 +418,7 @@ export default function PremierLeagueWidget({
             <button
               type="button"
               onClick={() => shiftDay(-1)}
-              aria-label="วันก่อนหน้า"
+              aria-label={tr('วันก่อนหน้า', 'Previous day')}
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95]"
             >
               <ChevronLeft size={15} aria-hidden="true" />
@@ -409,7 +427,7 @@ export default function PremierLeagueWidget({
             <DatePicker
               value={anchorDate}
               onChange={(val) => setSelectedDate(val || null)}
-              ariaLabel="เลือกวันที่ดูผลพรีเมียร์ลีก"
+              ariaLabel={tr('เลือกวันที่ดูผลพรีเมียร์ลีก', 'Select date for Premier League matches')}
               size="sm"
               allowClear={Boolean(selectedDate)}
               className="min-w-0 flex-1 rounded-full"
@@ -418,7 +436,7 @@ export default function PremierLeagueWidget({
             <button
               type="button"
               onClick={() => shiftDay(1)}
-              aria-label="วันถัดไป"
+              aria-label={tr('วันถัดไป', 'Next day')}
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95]"
             >
               <ChevronRight size={15} aria-hidden="true" />
@@ -428,16 +446,16 @@ export default function PremierLeagueWidget({
               <button
                 type="button"
                 onClick={() => setSelectedDate(null)}
-                className="small-control shrink-0 rounded-full bg-[var(--accent-soft)] px-2 py-1 text-[10px] font-bold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-soft-weak)]"
+                className="small-control shrink-0 rounded-full bg-[var(--accent-soft)] px-2 py-1 text-[11px] font-bold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-soft-weak)]"
               >
-                ล่าสุด
+                {tr('ล่าสุด', 'Latest')}
               </button>
             )}
           </div>
 
           {/* ── Error ────────────────────────────────────────────────────── */}
           {error && (
-            <div className="mt-2.5 flex items-center justify-between gap-2 rounded-apple-widget bg-[var(--danger-soft)] px-3 py-2 text-[12px] font-medium text-[var(--danger)]">
+            <div className="mt-2.5 flex items-center justify-between gap-2 rounded-apple-widget bg-[var(--danger-soft)] px-3 py-2 text-[12px] font-medium text-[var(--danger-ink)]">
               <span className="flex min-w-0 items-center gap-1.5">
                 <AlertCircle size={13} className="shrink-0" aria-hidden="true" />
                 <span className="truncate">{error}</span>
@@ -447,14 +465,18 @@ export default function PremierLeagueWidget({
                 onClick={() => void load(selectedDate, { refresh: true })}
                 className="shrink-0 font-bold underline"
               >
-                ลองใหม่
+                {tr('ลองใหม่', 'Retry')}
               </button>
             </div>
           )}
 
           {/* ── Match List ──────────────────────────────────────────────── */}
           {loadingFirst ? (
-            <div className="mt-3 space-y-2" role="status" aria-label="กำลังโหลดผลพรีเมียร์ลีก">
+            <div
+              className="mt-3 space-y-2"
+              role="status"
+              aria-label={tr('กำลังโหลดผลพรีเมียร์ลีก', 'Loading Premier League results')}
+            >
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
@@ -465,13 +487,13 @@ export default function PremierLeagueWidget({
           ) : events.length === 0 ? (
             !error && (
               <p className="mt-6 flex flex-1 items-center justify-center text-center text-sm text-[var(--ink-secondary)]">
-                ไม่มีแมตช์ในวันที่เลือก
+                {tr('ไม่มีแมตช์ในวันที่เลือก', 'No matches on this date')}
               </p>
             )
           ) : (
             <div className="mt-2.5 max-h-80 space-y-2.5 overflow-y-auto pr-0.5">
               {live.length > 0 && (
-                <MatchGroup label="กำลังแข่งขัน">
+                <MatchGroup label={tr('กำลังแข่งขัน', 'Live')}>
                   {live.map((match) => (
                     <MatchRow key={match.id} match={match} live />
                   ))}
@@ -479,7 +501,7 @@ export default function PremierLeagueWidget({
               )}
 
               {shownFinished.length > 0 && (
-                <MatchGroup label="ผลการแข่งขัน">
+                <MatchGroup label={tr('ผลการแข่งขัน', 'Results')}>
                   {shownFinished.map((match) => (
                     <MatchRow key={match.id} match={match} />
                   ))}
@@ -487,7 +509,7 @@ export default function PremierLeagueWidget({
               )}
 
               {upcoming.length > 0 && (
-                <MatchGroup label="โปรแกรมถัดไป">
+                <MatchGroup label={tr('โปรแกรมถัดไป', 'Upcoming')}>
                   {upcoming.map((match) => (
                     <MatchRow key={match.id} match={match} />
                   ))}
@@ -502,7 +524,7 @@ export default function PremierLeagueWidget({
       {activeTab === 'standings' && (
         <div className="mt-2.5 flex-1 overflow-hidden flex flex-col">
           {standingsLoading && !standingsData ? (
-            <div className="space-y-2 py-4" role="status" aria-label="กำลังโหลดตารางคะแนน">
+            <div className="space-y-2 py-4" role="status" aria-label={tr('กำลังโหลดตารางคะแนน', 'Loading standings')}>
               {[1, 2, 3, 4, 5, 6].map((i) => (
                 <div
                   key={i}
@@ -512,23 +534,23 @@ export default function PremierLeagueWidget({
             </div>
           ) : !standingsData?.standings?.length ? (
             <p className="mt-8 text-center text-sm text-[var(--ink-secondary)]">
-              ไม่พบข้อมูลตารางคะแนน
+              {tr('ไม่พบข้อมูลตารางคะแนน', 'No standings data')}
             </p>
           ) : (
             <div className="flex flex-col h-full">
               <div className="max-h-80 overflow-y-auto pr-0.5">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-[var(--hairline)] text-[10px] font-bold text-[var(--ink-tertiary)] uppercase tracking-wider">
+                    <tr className="border-b border-[var(--hairline)] text-[11px] font-bold text-[var(--ink-tertiary)] uppercase tracking-wider">
                       <th className="py-1.5 pl-1 w-6 text-center">#</th>
-                      <th className="py-1.5 pl-2">ทีม</th>
-                      <th className="py-1.5 px-1 text-center w-8">แข่ง</th>
-                      <th className="py-1.5 px-1 text-center w-8">ชนะ</th>
-                      <th className="py-1.5 px-1 text-center w-8">เสมอ</th>
-                      <th className="py-1.5 px-1 text-center w-8">แพ้</th>
+                      <th className="py-1.5 pl-2">{tr('ทีม', 'Team')}</th>
+                      <th className="py-1.5 px-1 text-center w-8">{tr('แข่ง', 'MP')}</th>
+                      <th className="py-1.5 px-1 text-center w-8">{tr('ชนะ', 'W')}</th>
+                      <th className="py-1.5 px-1 text-center w-8">{tr('เสมอ', 'D')}</th>
+                      <th className="py-1.5 px-1 text-center w-8">{tr('แพ้', 'L')}</th>
                       <th className="py-1.5 px-1 text-center w-9">+/-</th>
                       <th className="py-1.5 pr-2 text-right w-10 font-extrabold text-[var(--ink)]">
-                        แต้ม
+                        {tr('แต้ม', 'Pts')}
                       </th>
                     </tr>
                   </thead>
@@ -545,7 +567,7 @@ export default function PremierLeagueWidget({
                         >
                           <td className="py-1.5 pl-1 text-center font-bold">
                             <span
-                              className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] ${
+                              className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[11px] ${
                                 isTop4
                                   ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] font-extrabold'
                                   : isEuropa
@@ -602,7 +624,7 @@ export default function PremierLeagueWidget({
               </div>
 
               {/* ── Table Legend ────────────────────────────────────────── */}
-              <div className="mt-2 pt-2 border-t border-[var(--hairline-soft)] flex items-center justify-between text-[10px] text-[var(--ink-tertiary)]">
+              <div className="mt-2 pt-2 border-t border-[var(--hairline-soft)] flex items-center justify-between text-[11px] text-[var(--ink-tertiary)]">
                 <span className="flex items-center gap-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" /> 1-4 UCL
                 </span>
@@ -610,7 +632,7 @@ export default function PremierLeagueWidget({
                   <span className="h-1.5 w-1.5 rounded-full bg-[var(--warning)]" /> 5 UEL
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--danger)]" /> 18-20 ตกชั้น
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--danger)]" /> {tr('18-20 ตกชั้น', '18-20 Relegation')}
                 </span>
               </div>
             </div>
@@ -626,7 +648,7 @@ export default function PremierLeagueWidget({
 function MatchGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--ink-tertiary)]">
+      <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-tertiary)]">
         {label}
       </p>
       <ul className="space-y-1.5">{children}</ul>
@@ -635,6 +657,7 @@ function MatchGroup({ label, children }: { label: string; children: React.ReactN
 }
 
 function MatchRow({ match, live = false }: { match: FootballMatch; live?: boolean }) {
+  const { locale, tr } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const hasScore = match.home.score !== null && match.away.score !== null;
   const hasGoals = Boolean(match.goals && match.goals.length > 0);
@@ -675,19 +698,19 @@ function MatchRow({ match, live = false }: { match: FootballMatch; live?: boolea
                 </>
               ) : (
                 <span className="text-[12px] font-bold text-[var(--ink)]">
-                  {formatTime(match.kickoff) || '—'}
+                  {formatTime(match.kickoff, locale) || '—'}
                 </span>
               )}
             </div>
             {hasDetails && (
               <span className="text-[var(--ink-tertiary)] hover:text-[var(--ink)] transition-colors">
-                {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                {expanded ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
               </span>
             )}
           </div>
         </div>
 
-        <div className="mt-1.5 flex items-center gap-1.5 text-[10px] font-medium text-[var(--ink-tertiary)]">
+        <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[var(--ink-tertiary)]">
           {live ? (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--danger)] px-1.5 py-0.5 font-bold text-white">
               <span className="h-1 w-1 animate-pulse rounded-full bg-white" aria-hidden="true" />
@@ -696,9 +719,9 @@ function MatchRow({ match, live = false }: { match: FootballMatch; live?: boolea
           ) : (
             <span className="shrink-0 rounded-full bg-[var(--surface-chip)] px-1.5 py-0.5 font-bold text-[var(--ink-secondary)]">
               {match.state === 'pre'
-                ? formatDay(match.kickoff)
+                ? formatDay(match.kickoff, locale)
                 : match.kickoff
-                  ? `${formatDay(match.kickoff)} · ${match.detail || 'FT'}`
+                  ? `${formatDay(match.kickoff, locale)} · ${match.detail || 'FT'}`
                   : match.detail || 'FT'}
             </span>
           )}
@@ -717,8 +740,8 @@ function MatchRow({ match, live = false }: { match: FootballMatch; live?: boolea
           {/* Goals */}
           {hasGoals && (
             <div className="space-y-1">
-              <p className="text-[10px] font-bold text-[var(--ink-tertiary)] uppercase tracking-wider">
-                ผู้ทำประตู
+              <p className="text-[11px] font-bold text-[var(--ink-tertiary)] uppercase tracking-wider">
+                {tr('ผู้ทำประตู', 'Goalscorers')}
               </p>
               <div className="space-y-0.5">
                 {match.goals?.map((g, idx) => (
@@ -727,7 +750,11 @@ function MatchRow({ match, live = false }: { match: FootballMatch; live?: boolea
                     <span className="font-semibold">{g.player}</span>
                     <span className="text-[var(--ink-muted)]">
                       {g.clock}
-                      {g.type === 'penalty' ? ' (จุดโทษ)' : g.type === 'own_goal' ? ' (OG)' : ''}
+                      {g.type === 'penalty'
+                        ? tr(' (จุดโทษ)', ' (Pen)')
+                        : g.type === 'own_goal'
+                          ? ' (OG)'
+                          : ''}
                     </span>
                   </div>
                 ))}
@@ -738,14 +765,14 @@ function MatchRow({ match, live = false }: { match: FootballMatch; live?: boolea
           {/* Cards */}
           {hasCards && (
             <div className="space-y-1">
-              <p className="text-[10px] font-bold text-[var(--ink-tertiary)] uppercase tracking-wider">
-                ใบเตือน / ใบแดง
+              <p className="text-[11px] font-bold text-[var(--ink-tertiary)] uppercase tracking-wider">
+                {tr('ใบเตือน / ใบแดง', 'Cards')}
               </p>
               <div className="flex flex-wrap gap-2 text-[11px]">
                 {match.cards?.map((c, idx) => (
                   <span
                     key={idx}
-                    className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[10px] font-medium bg-[var(--surface-chip)]"
+                    className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium bg-[var(--surface-chip)]"
                   >
                     <span>{c.type === 'red' ? '🟥' : '🟨'}</span>
                     <span className="font-semibold text-[var(--ink)]">{c.player}</span>
@@ -765,7 +792,7 @@ function MatchRow({ match, live = false }: { match: FootballMatch; live?: boolea
 
           {/* Venue & Attendance */}
           {(match.venue || match.attendance) && (
-            <div className="flex flex-wrap items-center gap-3 pt-1 text-[10px] text-[var(--ink-tertiary)] border-t border-[var(--hairline-soft)]">
+            <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-[var(--ink-tertiary)] border-t border-[var(--hairline-soft)]">
               {match.venue && (
                 <span className="flex items-center gap-1">
                   <MapPin size={11} aria-hidden="true" />
@@ -775,7 +802,11 @@ function MatchRow({ match, live = false }: { match: FootballMatch; live?: boolea
               {typeof match.attendance === 'number' && (
                 <span className="flex items-center gap-1">
                   <Users size={11} aria-hidden="true" />
-                  <span>ผู้ชม: {match.attendance.toLocaleString()} คน</span>
+                  <span>
+                    {tr('ผู้ชม: {count} คน', 'Attendance: {count}', {
+                      count: match.attendance.toLocaleString(locale === 'en' ? 'en-US' : 'th-TH'),
+                    })}
+                  </span>
                 </span>
               )}
             </div>
@@ -790,7 +821,7 @@ function TeamLogo({ team }: { team: FootballTeam }) {
   if (!team.logo) {
     return (
       <span
-        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--surface-chip)] text-[9px] font-bold text-[var(--ink-secondary)]"
+        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--surface-chip)] text-[11px] font-bold text-[var(--ink-secondary)]"
         aria-hidden="true"
       >
         {team.name.slice(0, 1)}

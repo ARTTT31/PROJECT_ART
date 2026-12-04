@@ -6,6 +6,7 @@ import Select from '@/components/ui/Select';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import CandleChart, { type Candle } from './CandleChart';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { fetchShared } from './sharedFetch';
 
 interface CurrencyRate {
@@ -66,19 +67,19 @@ const plain = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 });
 
 // The backend serves candles only for these instruments; anything else is a
 // 404 there, so the picker offers exactly the supported set.
-const CHART_ASSETS: Array<[string, string]> = [
-  ['gold', 'ทองคำ COMEX · USD/oz'],
-  ['USD', 'ดอลลาร์สหรัฐ → บาท'],
-  ['EUR', 'ยูโร → บาท'],
-  ['GBP', 'ปอนด์อังกฤษ → บาท'],
-  ['JPY', 'เยนญี่ปุ่น → บาท'],
+const CHART_ASSETS: Array<[string, string, string]> = [
+  ['gold', 'ทองคำ COMEX · USD/oz', 'COMEX Gold · USD/oz'],
+  ['USD', 'ดอลลาร์สหรัฐ → บาท', 'US Dollar → THB'],
+  ['EUR', 'ยูโร → บาท', 'Euro → THB'],
+  ['GBP', 'ปอนด์อังกฤษ → บาท', 'British Pound → THB'],
+  ['JPY', 'เยนญี่ปุ่น → บาท', 'Japanese Yen → THB'],
 ];
 
-const CHART_INTERVALS: Array<[string, string]> = [
-  ['15m', '15 นาที'],
-  ['60m', '1 ชั่วโมง'],
-  ['1d', '1 วัน'],
-  ['1wk', '1 สัปดาห์'],
+const CHART_INTERVALS: Array<[string, string, string]> = [
+  ['15m', '15 นาที', '15 min'],
+  ['60m', '1 ชั่วโมง', '1 hour'],
+  ['1d', '1 วัน', '1 day'],
+  ['1wk', '1 สัปดาห์', '1 week'],
 ];
 
 interface CandleSeries {
@@ -112,14 +113,15 @@ function saveCache(data: MarketSummary) {
 }
 
 /** Show HH:mm:ss in Bangkok time for ISO timestamps; other strings pass through. */
-function formatUpdated(value: string | null | undefined): string {
+function formatUpdated(value: string | null | undefined, locale: 'th' | 'en' = 'th'): string {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
+  const intlLocale = locale === 'en' ? 'en-US' : 'th-TH';
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return date.toLocaleDateString('th-TH', { timeZone: 'UTC' });
+    return date.toLocaleDateString(intlLocale, { timeZone: 'UTC' });
   }
-  return date.toLocaleTimeString('th-TH', {
+  return date.toLocaleTimeString(intlLocale, {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -134,6 +136,7 @@ export default function MarketWidget({
   width?: number;
   onResize?: (size: number) => void;
 }) {
+  const { locale, tr } = useI18n();
   const [data, setData] = useState<MarketSummary | null>(null);
   const [currencySourceId, setCurrencySourceId] = useState('frankfurter');
   const [currencyCode, setCurrencyCode] = useState('USD');
@@ -165,12 +168,12 @@ export default function MarketWidget({
       saveCache(payload);
     } catch (err) {
       if ((err as { name?: string })?.name === 'AbortError') return;
-      setError('โหลดข้อมูลตลาดไม่สำเร็จ');
+      setError(tr('โหลดข้อมูลตลาดไม่สำเร็จ', 'Failed to load market data'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     const cached = loadCache();
@@ -236,7 +239,7 @@ export default function MarketWidget({
         className="flex h-full min-h-[300px] items-center justify-center rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-5"
         role="status"
         aria-live="polite"
-        aria-label="กำลังโหลดข้อมูลตลาด"
+        aria-label={tr('กำลังโหลดข้อมูลตลาด', 'Loading market data')}
       >
         <div className="grid w-full animate-pulse grid-cols-1 gap-3 sm:grid-cols-3">
           {[1, 2, 3].map((i) => (
@@ -266,16 +269,18 @@ export default function MarketWidget({
               id="market-title"
               className="truncate text-[16px] font-bold tracking-tight text-[var(--ink)]"
             >
-              ค่าเงิน · ทอง · SET
+              {tr('ค่าเงิน · ทอง · SET', 'FX · Gold · SET')}
             </h3>
             <p className="mt-0.5 truncate text-[12px] text-[var(--ink-tertiary)]">
               {refreshing
-                ? 'กำลังอัปเดต...'
+                ? tr('กำลังอัปเดต...', 'Updating...')
                 : data?.is_stale
-                  ? 'ข้อมูลบางส่วนอาจไม่เป็นปัจจุบัน'
+                  ? tr('ข้อมูลบางส่วนอาจไม่เป็นปัจจุบัน', 'Some data may be outdated')
                   : currency?.updated_at
-                    ? `ข้อมูลอ้างอิง ${formatUpdated(currency.updated_at)}`
-                    : 'อัตราแลกเปลี่ยน ราคาทอง และดัชนีตลาด'}
+                    ? tr('ข้อมูลอ้างอิง {time}', 'Updated {time}', {
+                        time: formatUpdated(currency.updated_at, locale),
+                      })
+                    : tr('อัตราแลกเปลี่ยน ราคาทอง และดัชนีตลาด', 'Exchange rates, gold prices, and market index')}
             </p>
           </div>
         </div>
@@ -284,7 +289,7 @@ export default function MarketWidget({
       </div>
 
       {error && (
-        <div className="mt-3 flex items-center justify-between gap-2 rounded-apple-widget bg-[var(--danger-soft)] px-3 py-2 text-[12px] font-medium text-[var(--danger)]">
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-apple-widget bg-[var(--danger-soft)] px-3 py-2 text-[12px] font-medium text-[var(--danger-ink)]">
           <span className="flex min-w-0 items-center gap-1.5">
             <AlertCircle size={13} className="shrink-0" aria-hidden="true" />
             <span className="truncate">{error}</span>
@@ -294,7 +299,7 @@ export default function MarketWidget({
             onClick={() => void load({ refresh: true })}
             className="shrink-0 font-bold underline"
           >
-            ลองใหม่
+            {tr('ลองใหม่', 'Retry')}
           </button>
         </div>
       )}
@@ -310,17 +315,20 @@ export default function MarketWidget({
               htmlFor="market-gold-source"
               className="text-[11px] font-semibold tracking-wide text-[var(--ink-muted)]"
             >
-              ทองคำ
+              {tr('ทองคำ', 'Gold')}
             </label>
           </div>
           <Select
             id="market-gold-source"
-            ariaLabel="เลือกแหล่งราคาทอง"
+            ariaLabel={tr('เลือกแหล่งราคาทอง', 'Select gold price source')}
             value={gold?.id ?? goldSourceId}
             onChange={setGoldSourceId}
             options={goldSources.map((source) => ({
               value: source.id,
-              label: source.id === 'comex_gold' ? 'COMEX Gold Futures (USD/oz)' : 'ทองคำแท่งไทย 96.5%',
+              label:
+                source.id === 'comex_gold'
+                  ? 'COMEX Gold Futures (USD/oz)'
+                  : tr('ทองคำแท่งไทย 96.5%', 'Thai Gold Bar 96.5%'),
             }))}
             className="mt-2.5 w-full"
           />
@@ -329,13 +337,17 @@ export default function MarketWidget({
               {gold.buy != null && gold.sell != null ? (
                 <div className="mt-2 space-y-1">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-[11px] text-[var(--ink-muted)]">รับซื้อ / บาททองคำ</span>
+                    <span className="text-[11px] text-[var(--ink-muted)]">
+                      {tr('รับซื้อ / บาททองคำ', 'Buy / Baht-gold')}
+                    </span>
                     <span className="tabular-nums text-[16px] font-extrabold leading-none text-[var(--ink)]">
                       {money.format(gold.buy)}
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-[11px] text-[var(--ink-muted)]">ขายออก</span>
+                    <span className="text-[11px] text-[var(--ink-muted)]">
+                      {tr('ขายออก', 'Sell')}
+                    </span>
                     <span className="tabular-nums text-[16px] font-extrabold leading-none text-[var(--warning-ink)]">
                       {money.format(gold.sell)}
                     </span>
@@ -364,11 +376,13 @@ export default function MarketWidget({
                 </div>
               )}
               <p className="mt-2 truncate text-[11px] text-[var(--ink-tertiary)]" title={gold.updated_at ?? ''}>
-                {gold.market || gold.updated_at || 'ราคาล่าสุด'}
+                {gold.market || gold.updated_at || tr('ราคาล่าสุด', 'Latest price')}
               </p>
             </>
           ) : (
-            <p className="mt-3 text-[12px] text-[var(--ink-tertiary)]">ยังไม่มีข้อมูลราคาทอง</p>
+            <p className="mt-3 text-[12px] text-[var(--ink-tertiary)]">
+              {tr('ยังไม่มีข้อมูลราคาทอง', 'No gold data yet')}
+            </p>
           )}
         </div>
 
@@ -378,7 +392,9 @@ export default function MarketWidget({
             <span className="flex h-6 w-6 items-center justify-center rounded-apple-md bg-[var(--accent-soft)] text-[var(--accent-text)]">
               <TrendingUp size={12} aria-hidden="true" />
             </span>
-            <span className="text-[11px] font-semibold tracking-wide text-[var(--ink-muted)]">ดัชนี SET</span>
+            <span className="text-[11px] font-semibold tracking-wide text-[var(--ink-muted)]">
+              {tr('ดัชนี SET', 'SET Index')}
+            </span>
           </div>
           {setIndex ? (
             <>
@@ -402,11 +418,13 @@ export default function MarketWidget({
                 </div>
               </div>
               <p className="mt-2 truncate text-[11px] text-[var(--ink-tertiary)]">
-                {formatUpdated(setIndex.updated_at) || 'ปิดตลาด'}
+                {formatUpdated(setIndex.updated_at, locale) || tr('ปิดตลาด', 'Market closed')}
               </p>
             </>
           ) : (
-            <p className="mt-3 text-[12px] text-[var(--ink-tertiary)]">ยังไม่มีข้อมูลดัชนี</p>
+            <p className="mt-3 text-[12px] text-[var(--ink-tertiary)]">
+              {tr('ยังไม่มีข้อมูลดัชนี', 'No index data yet')}
+            </p>
           )}
         </div>
 
@@ -420,17 +438,17 @@ export default function MarketWidget({
               htmlFor="market-currency"
               className="text-[11px] font-semibold tracking-wide text-[var(--ink-muted)]"
             >
-              ค่าเงิน
+              {tr('ค่าเงิน', 'Currency')}
             </label>
           </div>
           <Select
             id="market-currency"
-            ariaLabel="เลือกสกุลเงิน"
+            ariaLabel={tr('เลือกสกุลเงิน', 'Select currency')}
             value={selectedCurrencyCode}
             onChange={setCurrencyCode}
             options={rates.map((rate) => ({
               value: rate.code,
-              label: `${rate.code} · ${rate.name}${rate.unit > 1 ? ` (ต่อ ${rate.unit})` : ''}`,
+              label: `${rate.code} · ${rate.name}${rate.unit > 1 ? tr(' (ต่อ {unit})', ' (per {unit})', { unit: rate.unit }) : ''}`,
             }))}
             className="mt-2.5 w-full"
           />
@@ -440,24 +458,32 @@ export default function MarketWidget({
                 <span className="tabular-nums text-[22px] font-extrabold leading-none tracking-tight text-[var(--ink)]">
                   {money.format(selectedRate.thb)}
                 </span>
-                <span className="text-[11px] font-medium text-[var(--ink-muted)]">บาท</span>
+                <span className="text-[11px] font-medium text-[var(--ink-muted)]">
+                  {tr('บาท', 'THB')}
+                </span>
               </div>
               <p className="mt-1.5 text-[11px] text-[var(--ink-tertiary)]">
-                ต่อ {selectedRate.unit} {selectedRate.code} · {selectedRate.name}
+                {tr('ต่อ {unit} {code} · {name}', 'Per {unit} {code} · {name}', {
+                  unit: selectedRate.unit,
+                  code: selectedRate.code,
+                  name: selectedRate.name,
+                })}
               </p>
             </div>
           ) : (
-            <p className="mt-3 text-[12px] text-[var(--ink-tertiary)]">ยังไม่มีข้อมูลอัตราแลกเปลี่ยน</p>
+            <p className="mt-3 text-[12px] text-[var(--ink-tertiary)]">
+              {tr('ยังไม่มีข้อมูลอัตราแลกเปลี่ยน', 'No exchange rate data')}
+            </p>
           )}
           <label
             htmlFor="market-currency-source"
             className="mt-auto pt-3 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--ink-tertiary)]"
           >
-            แหล่งข้อมูล
+            {tr('แหล่งข้อมูล', 'Data source')}
           </label>
           <Select
             id="market-currency-source"
-            ariaLabel="เลือกแหล่งข้อมูลค่าเงิน"
+            ariaLabel={tr('เลือกแหล่งข้อมูลค่าเงิน', 'Select currency source')}
             value={currency?.id ?? ''}
             onChange={setCurrencySourceId}
             options={currencySources.map((source) => ({
@@ -476,24 +502,25 @@ export default function MarketWidget({
             className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--ink-muted)]"
           >
             <TrendingUp size={12} aria-hidden="true" />
-            กราฟแท่งเทียน
+            {tr('กราฟแท่งเทียน', 'Candlestick')}
           </label>
           <Select
             id="market-chart-asset"
-            ariaLabel="เลือกสินทรัพย์ในกราฟ"
+            ariaLabel={tr('เลือกสินทรัพย์ในกราฟ', 'Select chart asset')}
             value={chartAsset}
             onChange={setChartAsset}
-            options={CHART_ASSETS.map(([value, name]) => ({ value, label: name }))}
+            options={CHART_ASSETS.map(([value, name, nameEn]) => ({ value, label: tr(name, nameEn) }))}
           />
           <Select
-            ariaLabel="เลือกช่วงเวลาแท่งเทียน"
+            ariaLabel={tr('เลือกช่วงเวลาแท่งเทียน', 'Select candlestick interval')}
             value={chartInterval}
             onChange={setChartInterval}
-            options={CHART_INTERVALS.map(([value, name]) => ({ value, label: name }))}
+            options={CHART_INTERVALS.map(([value, name, nameEn]) => ({ value, label: tr(name, nameEn) }))}
           />
         </div>
         <span className="text-[11px] text-[var(--ink-tertiary)]">
-          {candleLabel ? `${candleLabel} · ` : ''}กราฟจาก Yahoo Finance
+          {candleLabel ? `${candleLabel} · ` : ''}
+          {tr('กราฟจาก Yahoo Finance', 'Chart by Yahoo Finance')}
         </span>
       </div>
       <div className="mt-2 h-[280px] w-full overflow-hidden rounded-apple-widget bg-[var(--surface)] ring-1 ring-[var(--hairline)] sm:h-[320px]">
@@ -514,11 +541,14 @@ export default function MarketWidget({
 
       <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--ink-secondary)]">
         <span>
-          อัตราค่าเงิน:{' '}
+          {tr('อัตราค่าเงิน:', 'FX rates:')}{' '}
           <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer" className="underline">
             Frankfurter
           </a>
-          {' · กราฟจาก Yahoo Finance · ทองแท่งไทยจากสมาคมค้าทองคำ'}
+          {tr(
+            ' · กราฟจาก Yahoo Finance · ทองแท่งไทยจากสมาคมค้าทองคำ',
+            ' · Charts via Yahoo Finance · Thai Gold Traders Assoc.',
+          )}
         </span>
         {refreshing && <Loader2 size={10} className="animate-spin" aria-hidden="true" />}
       </div>

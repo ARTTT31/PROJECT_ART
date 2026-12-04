@@ -42,16 +42,22 @@ export interface CreateUserForm {
 }
 
 export const AVAILABLE_PAGES = [
-  { id: 'dashboard', label: 'หน้าหลัก (Dashboard)' },
-  { id: 'profile', label: 'หน้าโปรไฟล์ (Profile)' },
-  { id: 'camera', label: 'กล้อง (Camera)' },
+  { id: 'dashboard', label: 'หน้าหลัก (Dashboard)', labelEn: 'Dashboard' },
+  { id: 'profile', label: 'หน้าโปรไฟล์ (Profile)', labelEn: 'Profile' },
+  { id: 'camera', label: 'กล้อง (Camera)', labelEn: 'Camera' },
 ];
 
 export const PAGE_SIZE = 10;
 
-/** Thai label for a trash row's remaining restore window. */
-export const remainingLabel = (days: number) =>
-  days <= 0 ? 'หมดเวลาแล้ว' : `กู้คืนได้อีก ${days} วัน`;
+/** Label for a trash row's remaining restore window. */
+export const remainingLabel = (days: number, locale: 'th' | 'en' = 'th') =>
+  days <= 0
+    ? locale === 'en'
+      ? 'Expired'
+      : 'หมดเวลาแล้ว'
+    : locale === 'en'
+      ? `${days} day(s) left`
+      : `กู้คืนได้อีก ${days} วัน`;
 
 /**
  * Format an API timestamp for the trash table. The backend stores naive UTC, so
@@ -60,15 +66,15 @@ export const remainingLabel = (days: number) =>
  */
 export const formatDateTime = (value: string): string => formatAPITimestamp(value);
 
-/** Short Thai title for an HTTP failure, shared by the action handlers. */
-export const statusTitle = (status: number): string => {
-  if (status === 400) return 'ทำรายการไม่ได้';
-  if (status === 401 || status === 403) return 'ไม่ได้รับอนุญาต';
-  if (status === 404) return 'ไม่พบข้อมูล';
-  if (status === 409) return 'ข้อมูลซ้ำ';
-  if (status === 422) return 'ข้อมูลไม่ถูกต้อง';
-  if (status === 429) return 'ทำรายการบ่อยเกินไป';
-  return 'เกิดข้อผิดพลาด';
+/** Short localized title for an HTTP failure, shared by the action handlers. */
+export const statusTitle = (status: number, locale: 'th' | 'en' = 'th'): string => {
+  if (status === 400) return locale === 'en' ? 'Invalid request' : 'ทำรายการไม่ได้';
+  if (status === 401 || status === 403) return locale === 'en' ? 'Unauthorized' : 'ไม่ได้รับอนุญาต';
+  if (status === 404) return locale === 'en' ? 'Not found' : 'ไม่พบข้อมูล';
+  if (status === 409) return locale === 'en' ? 'Duplicate data' : 'ข้อมูลซ้ำ';
+  if (status === 422) return locale === 'en' ? 'Invalid data' : 'ข้อมูลไม่ถูกต้อง';
+  if (status === 429) return locale === 'en' ? 'Too many requests' : 'ทำรายการบ่อยเกินไป';
+  return locale === 'en' ? 'Error' : 'เกิดข้อผิดพลาด';
 };
 
 /**
@@ -95,21 +101,37 @@ export const displayLabel = (u: AdminUser) => u.email || u.username || u.name;
 export interface FilterOption {
   value: string;
   label: string;
+  labelEn?: string;
   icon?: ReactNode;
 }
 
 export const ROLE_OPTIONS: FilterOption[] = [
-  { value: '', label: 'ทุกสิทธิ์', icon: <User size={13} className="text-[var(--ink-tertiary)]" /> },
-  { value: 'admin', label: 'Admin', icon: <ShieldAlert size={13} className="text-[var(--info-ink)]" /> },
-  { value: 'user', label: 'User', icon: <User size={13} className="text-[var(--ink-secondary)]" /> },
+  {
+    value: '',
+    label: 'ทุกสิทธิ์',
+    labelEn: 'All roles',
+    icon: <User size={13} className="text-[var(--ink-tertiary)]" />,
+  },
+  {
+    value: 'admin',
+    label: 'Admin',
+    labelEn: 'Admin',
+    icon: <ShieldAlert size={13} className="text-[var(--info-ink)]" />,
+  },
+  {
+    value: 'user',
+    label: 'User',
+    labelEn: 'User',
+    icon: <User size={13} className="text-[var(--ink-secondary)]" />,
+  },
 ];
 
 // Status filter is text-only on purpose: the coloured dots and icons added
 // noise to a short list the admin reads at a glance.
 export const STATUS_OPTIONS: FilterOption[] = [
-  { value: '', label: 'ทุกสถานะ' },
-  { value: 'active', label: 'ใช้งานปกติ' },
-  { value: 'suspended', label: 'ระงับบัญชี' },
-  { value: 'pending', label: 'รออนุมัติ' },
-  { value: 'trash', label: 'ถังขยะ (ลบแล้ว)' },
+  { value: '', label: 'ทุกสถานะ', labelEn: 'All statuses' },
+  { value: 'active', label: 'ใช้งานปกติ', labelEn: 'Active' },
+  { value: 'suspended', label: 'ระงับบัญชี', labelEn: 'Suspended' },
+  { value: 'pending', label: 'รออนุมัติ', labelEn: 'Pending' },
+  { value: 'trash', label: 'ถังขยะ (ลบแล้ว)', labelEn: 'Trash (deleted)' },
 ];

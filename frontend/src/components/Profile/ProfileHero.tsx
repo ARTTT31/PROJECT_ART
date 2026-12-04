@@ -2,6 +2,7 @@
 
 import type { ChangeEvent, RefObject } from 'react';
 import { AtSign, Camera, Loader2, Mail, ShieldAlert, User } from 'lucide-react';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 export default function ProfileHero({
   name,
@@ -26,6 +27,7 @@ export default function ProfileHero({
   onPickAvatar: () => void;
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
+  const { tr } = useI18n();
   return (
     <section className="overflow-hidden rounded-apple-lg bg-[var(--surface)] border border-[var(--hairline)] p-5 sm:p-7 transition-colors">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
@@ -38,13 +40,17 @@ export default function ProfileHero({
               accept="image/jpeg,image/png,image/gif"
               onChange={onAvatarFileSelect}
               className="hidden"
-              aria-label="อัปโหลดรูปโปรไฟล์"
+              aria-label={tr('อัปโหลดรูปโปรไฟล์', 'Upload profile photo')}
             />
 
             {avatar ? (
               <div className="relative h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-apple-lg ring-4 ring-[var(--hairline-soft)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={avatar} alt={name || 'โปรไฟล์'} className="h-full w-full object-cover" />
+                <img
+                  src={avatar}
+                  alt={name || tr('โปรไฟล์', 'Profile')}
+                  className="h-full w-full object-cover"
+                />
                 {isUploadingAvatar && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-xs">
                     <Loader2 size={20} className="animate-spin text-white" />
@@ -68,8 +74,8 @@ export default function ProfileHero({
               type="button"
               onClick={onPickAvatar}
               disabled={isUploadingAvatar}
-              title="เปลี่ยนรูปโปรไฟล์ (ไม่เกิน 1MB)"
-              aria-label="เปลี่ยนรูปโปรไฟล์"
+              title={tr('เปลี่ยนรูปโปรไฟล์ (ไม่เกิน 1MB)', 'Change profile photo (max 1 MB)')}
+              aria-label={tr('เปลี่ยนรูปโปรไฟล์', 'Change profile photo')}
               className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--hairline)] transition-transform hover:scale-110 active:scale-95 disabled:opacity-50"
             >
               <Camera size={13} className="text-[var(--accent-text)]" />
@@ -82,23 +88,23 @@ export default function ProfileHero({
                 ref={headingRef}
                 className="truncate text-apple-title2 font-semibold text-[var(--ink)]"
               >
-                {name || 'ผู้ใช้งาน'}
+                {name || tr('ผู้ใช้งาน', 'User')}
               </h1>
               {isAdmin ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[var(--info-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--info-ink)] ring-1 ring-[var(--info-soft)]">
-                  <ShieldAlert size={11} /> จัดการระบบ (Admin)
+                  <ShieldAlert size={11} aria-hidden="true" /> {tr('จัดการระบบ (Admin)', 'Admin')}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-chip)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--ink-secondary)] ring-1 ring-[var(--hairline-strong)]">
-                  <User size={11} /> ผู้ใช้ทั่วไป (User)
+                  <User size={11} aria-hidden="true" /> {tr('ผู้ใช้ทั่วไป (User)', 'User')}
                 </span>
               )}
             </div>
 
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--ink-muted)]">
               <span className="inline-flex items-center gap-1">
-                <Mail size={12} className="text-[var(--ink-tertiary)]" />
-                {email || 'ไม่ได้ระบุอีเมล'}
+                <Mail size={12} className="text-[var(--ink-tertiary)]" aria-hidden="true" />
+                {email || tr('ไม่ได้ระบุอีเมล', 'No email')}
               </span>
               {username && (
                 <span className="inline-flex items-center gap-1">

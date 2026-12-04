@@ -53,6 +53,7 @@ import {
 } from '@/lib/notifications/history';
 import { useAuth } from '@/hooks/useAuth';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { translateText } from '@/lib/i18n/translate';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { setAppBadge, clearAppBadge } from '@/utils/appBadge';
 import { readWorkspaceSnapshot } from '@/lib/widgetSnapshot';
@@ -87,30 +88,33 @@ const typeIcon = {
 
 const levelMeta = {
   info: {
-    label: 'ข้อมูล',
+    th: 'ข้อมูล',
+    en: 'Info',
     itemClass: 'bg-[var(--info-soft)] border-[var(--hairline)]',
     badgeClass: 'bg-[var(--info-soft)] text-[var(--info-ink)]',
     iconWrapClass: 'bg-[var(--info-soft)] text-[var(--info-ink)]',
   },
   warning: {
-    label: 'แจ้งเตือน',
+    th: 'แจ้งเตือน',
+    en: 'Warning',
     itemClass: 'bg-[var(--warning-soft)] border-[var(--hairline)]',
     badgeClass: 'bg-[var(--warning-soft)] text-[var(--warning-ink)]',
     iconWrapClass: 'bg-[var(--warning-soft)] text-[var(--warning-ink)]',
   },
   danger: {
-    label: 'สำคัญเร่งด่วน',
+    th: 'สำคัญเร่งด่วน',
+    en: 'Critical',
     itemClass: 'bg-[var(--danger-soft)] border-[var(--hairline)]',
     badgeClass: 'bg-[var(--danger-soft)] text-[var(--danger-ink)]',
     iconWrapClass: 'bg-[var(--danger-soft)] text-[var(--danger-ink)]',
   },
 };
 
-const typeLabel = {
-  holiday: 'วันหยุด',
-  weather: 'สภาพอากาศ',
-  oilprice: 'ราคาน้ำมัน',
-  system: 'ระบบ',
+const typeLabel: Record<Notification['type'], { th: string; en: string }> = {
+  holiday: { th: 'วันหยุด', en: 'Holiday' },
+  weather: { th: 'สภาพอากาศ', en: 'Weather' },
+  oilprice: { th: 'ราคาน้ำมัน', en: 'Oil price' },
+  system: { th: 'ระบบ', en: 'System' },
 };
 
 const READ_STORAGE_KEY = 'artNotificationReadV2';
@@ -181,7 +185,7 @@ async function fetchWsTicket(): Promise<string | null> {
 
 export default function NotificationBell() {
   const { user } = useAuth();
-  const { t } = useI18n();
+  const { t, tr, locale } = useI18n();
   const [notifications, setNotifications] = useState<Notification[]>([...store]);
   const [open, setOpen] = useState(false);
   const [readIds, setReadIds] = useState<Set<string>>(() => {
@@ -254,8 +258,15 @@ export default function NotificationBell() {
             id,
             type: 'holiday',
             level: 'info',
-            title: `วันนี้เป็นวันหยุดนักขัตฤกษ์: ${nextHoliday.title} 🎉`,
-            body: `สุขสันต์วันหยุด ขอให้พักผ่อนอย่างมีความสุขครับ`,
+            title: translateText(
+              'วันนี้เป็นวันหยุดนักขัตฤกษ์: {title} 🎉',
+              'Public holiday today: {title} 🎉',
+              { title: nextHoliday.title },
+            ),
+            body: translateText(
+              'สุขสันต์วันหยุด ขอให้พักผ่อนอย่างมีความสุขครับ',
+              'Happy holiday! Enjoy your day off.',
+            ),
             at: now,
           });
         }
@@ -266,8 +277,21 @@ export default function NotificationBell() {
             id,
             type: 'holiday',
             level: 'info',
-            title: `ใกล้ถึงวันหยุด: ${nextHoliday.title} 🏖️`,
-            body: `อีก ${nextHoliday.daysLeft} วัน จะถึงวันหยุด (${nextHoliday.dayOfWeek} ${nextHoliday.day} ${nextHoliday.monthName})`,
+            title: translateText(
+              'ใกล้ถึงวันหยุด: {title} 🏖️',
+              'Upcoming holiday: {title} 🏖️',
+              { title: nextHoliday.title },
+            ),
+            body: translateText(
+              'อีก {days} วัน จะถึงวันหยุด ({dayOfWeek} {day} {month})',
+              'In {days} days ({dayOfWeek} {day} {month})',
+              {
+                days: nextHoliday.daysLeft,
+                dayOfWeek: nextHoliday.dayOfWeek,
+                day: nextHoliday.day,
+                month: nextHoliday.monthName,
+              },
+            ),
             at: now,
           });
         }
@@ -292,8 +316,16 @@ export default function NotificationBell() {
                 id,
                 type: 'weather',
                 level: 'danger',
-                title: `วิกฤตฝุ่น PM 2.5 ใน${cityName} ระดับสีแดง 🔴`,
-                body: `ค่าฝุ่น PM 2.5 พุ่งสูงถึง ${pm25} µg/m³ ส่งผลกระทบต่อสุขภาพอย่างยิ่ง ควรสวมหน้ากาก N95 และหลีกเลี่ยงกิจกรรมกลางแจ้ง`,
+                title: translateText(
+                  'วิกฤตฝุ่น PM 2.5 ใน{city} ระดับสีแดง 🔴',
+                  'Critical PM2.5 in {city} 🔴',
+                  { city: cityName },
+                ),
+                body: translateText(
+                  'ค่าฝุ่น PM 2.5 พุ่งสูงถึง {pm25} µg/m³ ส่งผลกระทบต่อสุขภาพอย่างยิ่ง ควรสวมหน้ากาก N95 และหลีกเลี่ยงกิจกรรมกลางแจ้ง',
+                  'PM2.5 is {pm25} µg/m³ (unhealthy). Wear an N95 mask and avoid outdoor activity.',
+                  { pm25 },
+                ),
                 at: now,
               });
             }
@@ -304,8 +336,16 @@ export default function NotificationBell() {
                 id,
                 type: 'weather',
                 level: 'warning',
-                title: `แจ้งเตือนฝุ่น PM 2.5 ใน${cityName} ระดับสีส้ม 🟠`,
-                body: `ค่าฝุ่น PM 2.5 อยู่ที่ ${pm25} µg/m³ เริ่มมีผลกระทบต่อสุขภาพ กลุ่มเสี่ยงควรลดระยะเวลาทำกิจกรรมกลางแจ้ง`,
+                title: translateText(
+                  'แจ้งเตือนฝุ่น PM 2.5 ใน{city} ระดับสีส้ม 🟠',
+                  'High PM2.5 alert in {city} 🟠',
+                  { city: cityName },
+                ),
+                body: translateText(
+                  'ค่าฝุ่น PM 2.5 อยู่ที่ {pm25} µg/m³ เริ่มมีผลกระทบต่อสุขภาพ กลุ่มเสี่ยงควรลดระยะเวลาทำกิจกรรมกลางแจ้ง',
+                  'PM2.5 is {pm25} µg/m³. Sensitive groups should limit outdoor activity.',
+                  { pm25 },
+                ),
                 at: now,
               });
             }
@@ -316,8 +356,16 @@ export default function NotificationBell() {
                 id,
                 type: 'weather',
                 level: 'info',
-                title: `คุณภาพอากาศใน${cityName}อยู่ในเกณฑ์ดีมาก 🌿`,
-                body: `ค่าฝุ่น PM 2.5 อยู่ที่ ${pm25} µg/m³ อากาศบริสุทธิ์ เหมาะกับการทำกิจกรรมกลางแจ้ง`,
+                title: translateText(
+                  'คุณภาพอากาศใน{city}อยู่ในเกณฑ์ดีมาก 🌿',
+                  'Great air quality in {city} 🌿',
+                  { city: cityName },
+                ),
+                body: translateText(
+                  'ค่าฝุ่น PM 2.5 อยู่ที่ {pm25} µg/m³ อากาศบริสุทธิ์ เหมาะกับการทำกิจกรรมกลางแจ้ง',
+                  'PM2.5 is {pm25} µg/m³ — clean air, great for outdoor activities.',
+                  { pm25 },
+                ),
                 at: now,
               });
             }
@@ -331,8 +379,15 @@ export default function NotificationBell() {
               id,
               type: 'weather',
               level: 'warning',
-              title: `โอกาสเกิดฝนตกสูง ${rainProb}% 🌧️`,
-              body: `พยากรณ์อากาศระบุว่ามีโอกาสเกิดฝนตกสูง อย่าลืมพกร่มก่อนออกจากอาคาร`,
+              title: translateText(
+                'โอกาสเกิดฝนตกสูง {prob}% 🌧️',
+                'High rain chance ({prob}%) 🌧️',
+                { prob: rainProb },
+              ),
+              body: translateText(
+                'พยากรณ์อากาศระบุว่ามีโอกาสเกิดฝนตกสูง อย่าลืมพกร่มก่อนออกจากอาคาร',
+                'Forecast shows high rain probability — remember an umbrella.',
+              ),
               at: now,
             });
           }
@@ -350,17 +405,24 @@ export default function NotificationBell() {
           const id = `oil-change-${oilSnapshot.updateDate || now.toISOString().slice(0, 10)}`;
             if (!dismissedSet.has(id)) {
               const hasUp = changed.some((c) => c.diff > 0);
+              const unit = translateText('บาท', 'THB');
               const summary = changed
                 .slice(0, 3)
-                .map((c) => `${c.name} ${c.diff > 0 ? '+' : ''}${c.diff} บาท`)
+                .map((c) => `${c.name} ${c.diff > 0 ? '+' : ''}${c.diff} ${unit}`)
                 .join(', ');
 
               smartAlerts.push({
                 id,
                 type: 'oilprice',
                 level: hasUp ? 'warning' : 'info',
-                title: `แจ้งเตือนการปรับราคาน้ำมัน ${hasUp ? '📈' : '📉'}`,
-                body: `ราคาน้ำมันมีการเปลี่ยนแปลง: ${summary}${changed.length > 3 ? ' และอื่นๆ' : ''}`,
+                title: `${translateText('แจ้งเตือนการปรับราคาน้ำมัน', 'Fuel price update')} ${hasUp ? '📈' : '📉'}`,
+                body: translateText(
+                  'ราคาน้ำมันมีการเปลี่ยนแปลง: {summary}',
+                  'Fuel prices updated: {summary}',
+                  {
+                    summary: `${summary}${changed.length > 3 ? translateText(' และอื่นๆ', ' and more') : ''}`,
+                  },
+                ),
                 at: now,
               });
             }
@@ -379,8 +441,11 @@ export default function NotificationBell() {
           id: sysId,
           type: 'system',
           level: 'info',
-          title: 'ระบบพร้อมใช้งาน ✨',
-          body: 'คุณสามารถปรับแต่ง จัดเรียงวิดเจ็ต และตั้งค่าลิงก์ด่วนได้ตามต้องการ',
+          title: translateText('ระบบพร้อมใช้งาน ✨', 'Workspace ready ✨'),
+          body: translateText(
+            'คุณสามารถปรับแต่ง จัดเรียงวิดเจ็ต และตั้งค่าลิงก์ด่วนได้ตามต้องการ',
+            'Customize your widgets and quick links anytime.',
+          ),
           at: now,
         });
         if (typeof sessionStorage !== 'undefined') {
@@ -420,8 +485,15 @@ export default function NotificationBell() {
             id: `admin-pending-${count}`,
             type: 'system',
             level: 'warning',
-            title: `มีคำขอสมัครใหม่รออนุมัติ ${count} รายการ`,
-            body: 'เปิดหน้าจัดการผู้ใช้เพื่อตรวจสอบและอนุมัติสมาชิกใหม่',
+            title: translateText(
+              'มีคำขอสมัครใหม่รออนุมัติ {count} รายการ',
+              '{count} pending sign-up requests',
+              { count },
+            ),
+            body: translateText(
+              'เปิดหน้าจัดการผู้ใช้เพื่อตรวจสอบและอนุมัติสมาชิกใหม่',
+              'Open Admin to review and approve new members',
+            ),
             at: new Date(),
           },
         ]);
@@ -752,7 +824,7 @@ export default function NotificationBell() {
   };
 
   const formatTime = (date: Date) =>
-    date.toLocaleString('th-TH', {
+    date.toLocaleString(locale === 'en' ? 'en-US' : 'th-TH', {
       day: 'numeric',
       month: 'short',
       hour: '2-digit',
@@ -766,17 +838,22 @@ export default function NotificationBell() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         className="relative flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink)] transition-all duration-150 hover:bg-[var(--surface-chip)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-        aria-label={`การแจ้งเตือน${unreadCount > 0 ? ` (${unreadCount} รายการใหม่)` : ''}`}
+        aria-label={`${tr('การแจ้งเตือน', 'Notifications')}${
+          unreadCount > 0 ? ` (${unreadCount} ${tr('รายการใหม่', 'new')})` : ''
+        }`}
         aria-haspopup="true"
         aria-expanded={open}
       >
-        <Bell size={19} />
-        {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[11px] font-bold text-white shadow-xs ring-2 ring-[var(--surface)]">
-            {unreadCount > 9 ? '9+' : unreadCount}
-          </span>
-        )}
+        <Bell size={19} aria-hidden="true" />
       </button>
+      {unreadCount > 0 && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[11px] font-bold text-white ring-2 ring-[var(--surface)]"
+        >
+          {unreadCount > 9 ? '9+' : unreadCount}
+        </span>
+      )}
 
       {open && (
         <div className="absolute right-0 z-50 mt-2.5 w-[min(calc(100vw-2rem),26rem)] overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--glass-95)] backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.14)] animate-in fade-in zoom-in-95 duration-150">
@@ -784,17 +861,21 @@ export default function NotificationBell() {
           <div className="flex items-start justify-between gap-4 border-b border-[var(--hairline)] px-5 py-4 bg-[var(--glass-40)]">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[16px] font-bold text-[var(--ink)]">การแจ้งเตือน</span>
+                <span className="text-[16px] font-bold text-[var(--ink)]">
+                  {tr('การแจ้งเตือน', 'Notifications')}
+                </span>
                 {unreadCount > 0 && (
-                  <span className="rounded-full bg-[var(--danger-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--danger)]">
-                    {unreadCount} ใหม่
+                  <span className="rounded-full bg-[var(--danger-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--danger-ink)]">
+                    {unreadCount} {tr('ใหม่', 'new')}
                   </span>
                 )}
               </div>
               <p className="mt-0.5 text-[12px] text-[var(--ink-tertiary)]">
                 {notifications.length > 0
-                  ? `ทั้งหมด ${notifications.length} รายการ`
-                  : 'ไม่มีการแจ้งเตือนในขณะนี้'}
+                  ? tr('ทั้งหมด {count} รายการ', '{count} items total', {
+                      count: notifications.length,
+                    })
+                  : tr('ไม่มีการแจ้งเตือนในขณะนี้', 'No notifications right now')}
               </p>
             </div>
 
@@ -804,7 +885,7 @@ export default function NotificationBell() {
                 onClick={() => setOpen(false)}
                 className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12px] font-semibold text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)]"
               >
-                ประวัติ
+                {tr('ประวัติ', 'History')}
               </Link>
               {notifications.length > 0 && (
                 <>
@@ -812,17 +893,17 @@ export default function NotificationBell() {
                     type="button"
                     onClick={markAllRead}
                     className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12px] font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-soft)] transition-colors"
-                    title="ทำเครื่องหมายว่าอ่านแล้วทั้งหมด"
+                    title={tr('ทำเครื่องหมายว่าอ่านแล้วทั้งหมด', 'Mark all as read')}
                   >
                     <CheckCheck size={14} />
-                    <span>อ่านแล้ว</span>
+                    <span>{tr('อ่านแล้ว', 'Mark read')}</span>
                   </button>
                   <button
                     type="button"
                     onClick={clearAllNotifications}
-                    className="inline-flex items-center justify-center rounded-full h-7 w-7 text-[var(--ink-tertiary)] hover:text-[var(--danger)] hover:bg-[var(--danger-soft)] transition-colors"
-                    title="ล้างการแจ้งเตือนทั้งหมด"
-                    aria-label="ล้างทั้งหมด"
+                    className="inline-flex items-center justify-center rounded-full h-7 w-7 text-[var(--ink-tertiary)] hover:text-[var(--danger-ink)] hover:bg-[var(--danger-soft)] transition-colors"
+                    title={tr('ล้างการแจ้งเตือนทั้งหมด', 'Clear all notifications')}
+                    aria-label={tr('ล้างทั้งหมด', 'Clear all')}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -835,13 +916,17 @@ export default function NotificationBell() {
           <div className="max-h-[26rem] overflow-y-auto p-3 space-y-2.5">
             {notifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-apple-lg border border-dashed border-[var(--hairline)] bg-[var(--surface-grouped)] px-6 py-10 text-center text-[var(--ink-tertiary)]">
-                <div className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink-tertiary)] shadow-xs ring-1 ring-[var(--hairline)]">
+                <div className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink-tertiary)] ring-1 ring-[var(--hairline)]">
                   <Bell size={20} />
                 </div>
-                <span className="text-[13px] font-bold text-[var(--ink)]">ไม่มีการแจ้งเตือนใหม่</span>
+                <span className="text-[13px] font-bold text-[var(--ink)]">
+                  {tr('ไม่มีการแจ้งเตือนใหม่', 'No new notifications')}
+                </span>
                 <p className="mt-0.5 text-[12px] text-[var(--ink-tertiary)]">
-                  ระบบจะแจ้งเตือนอัตโนมัติเมื่อใกล้ถึงวันหยุด มีข้อมูลสภาพอากาศสำคัญ
-                  หรือราคาน้ำมันเปลี่ยนแปลง
+                  {tr(
+                    'ระบบจะแจ้งเตือนอัตโนมัติเมื่อใกล้ถึงวันหยุด มีข้อมูลสภาพอากาศสำคัญ หรือราคาน้ำมันเปลี่ยนแปลง',
+                    'Alerts appear automatically for upcoming holidays, weather advisories, and fuel price changes.',
+                  )}
                 </p>
               </div>
             ) : (
@@ -853,12 +938,12 @@ export default function NotificationBell() {
                     key={n.id}
                     className={`relative flex gap-3 rounded-apple-lg border p-3.5 transition-all duration-150 ${
                       meta.itemClass
-                    } ${isRead ? 'opacity-60' : 'shadow-xs ring-1 ring-[var(--hairline)]'}`}
+                    } ${isRead ? 'opacity-60' : 'ring-1 ring-[var(--hairline)]'}`}
                   >
                     {!isRead && (
                       <span
                         className="absolute right-3.5 top-3.5 h-2 w-2 rounded-full bg-[var(--accent)]"
-                        aria-label="ยังไม่ได้อ่าน"
+                        aria-label={tr('ยังไม่ได้อ่าน', 'Unread')}
                       />
                     )}
 
@@ -870,14 +955,14 @@ export default function NotificationBell() {
 
                     <div className="min-w-0 flex-1 pr-6">
                       <div className="mb-1 flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface)] px-2 py-0.5 text-[11px] font-bold text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface)] px-2 py-0.5 text-[11px] font-bold text-[var(--ink)] ring-1 ring-[var(--hairline)]">
                           {typeIcon[n.type]}
-                          <span>{typeLabel[n.type]}</span>
+                          <span>{tr(typeLabel[n.type].th, typeLabel[n.type].en)}</span>
                         </span>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${meta.badgeClass}`}
                         >
-                          {meta.label}
+                          {tr(meta.th, meta.en)}
                         </span>
                       </div>
 
@@ -888,7 +973,8 @@ export default function NotificationBell() {
 
                       <div className="mt-1.5 flex items-center justify-between gap-2">
                         <span className="text-[11px] font-medium text-[var(--ink-tertiary)]">
-                          {formatTime(n.at)} น.
+                          {formatTime(n.at)}
+                          {locale === 'en' ? '' : ' น.'}
                         </span>
                         {n.id.startsWith('camera-share-') && (
                           <Link
@@ -909,7 +995,7 @@ export default function NotificationBell() {
                       type="button"
                       onClick={() => dismiss(n.id)}
                       className="absolute right-2.5 top-8 rounded-full p-1 text-[var(--ink-tertiary)] hover:text-[var(--ink)] hover:bg-[var(--surface-chip)] transition-colors"
-                      aria-label="ปิดการแจ้งเตือนนี้"
+                      aria-label={tr('ปิดการแจ้งเตือนนี้', 'Dismiss this notification')}
                     >
                       <X size={13} />
                     </button>

@@ -19,6 +19,7 @@ import { RegistrationPolicyCard } from '@/components/Admin/RegistrationPolicyCar
 import PageAccessCard from '@/components/Admin/PageAccessCard';
 import UserManagement from '@/components/Admin/UserManagement';
 import { usePageHeading } from '@/components/ui/PageHeader';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 interface Stat {
   value: number | null;
@@ -37,8 +38,9 @@ const EMPTY_STAT: Stat = { value: null, loading: true };
  * checks the admin role server-side.
  */
 export default function AdminPage() {
+  const { tr } = useI18n();
   const { user, status } = useAuth();
-  const headingRef = usePageHeading('จัดการระบบ');
+  const headingRef = usePageHeading(tr('จัดการระบบ', 'Admin'));
   const router = useRouter();
   const isClient = status !== 'loading';
   const isAdmin = user?.role === 'admin';
@@ -137,16 +139,21 @@ export default function AdminPage() {
             className="mt-0.5 shrink-0 text-[var(--warning-ink)]"
           />
           <div className="min-w-0">
-            <p className="text-[13px] font-bold text-[var(--ink)]">ต้องเปิด 2FA ก่อนใช้ส่วนผู้ดูแล</p>
+            <p className="text-[13px] font-bold text-[var(--ink)]">
+              {tr('ต้องเปิด 2FA ก่อนใช้ส่วนผู้ดูแล', 'Enable 2FA before using the admin area')}
+            </p>
             <p className="mt-0.5 text-[12px] leading-relaxed text-[var(--ink-secondary)]">
               {adminBlocked ||
-                'บัญชีผู้ดูแลระบบต้องเปิดการยืนยันสองขั้นตอน (2FA) ก่อนใช้งานส่วนผู้ดูแล — เปิดได้ที่โปรไฟล์ → ตั้งค่าความปลอดภัย'}
+                tr(
+                  'บัญชีผู้ดูแลระบบต้องเปิดการยืนยันสองขั้นตอน (2FA) ก่อนใช้งานส่วนผู้ดูแล — เปิดได้ที่โปรไฟล์ → ตั้งค่าความปลอดภัย',
+                  'Admin accounts must enable two-factor authentication (2FA) before using admin controls — enable it in Profile → Security',
+                )}
             </p>
             <Link
               href="/profile"
               className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--accent-text)] hover:underline active:scale-[0.98]"
             >
-              ไปที่โปรไฟล์เพื่อเปิด 2FA
+              {tr('ไปที่โปรไฟล์เพื่อเปิด 2FA', 'Go to profile to enable 2FA')}
               <ArrowRight size={13} aria-hidden="true" />
             </Link>
           </div>
@@ -169,10 +176,13 @@ export default function AdminPage() {
                 ref={headingRef}
                 className="text-[15px] font-semibold text-[var(--ink)]"
               >
-                จัดการระบบ
+                {tr('จัดการระบบ', 'Admin')}
               </h1>
-              <p className="text-[11.5px] leading-snug text-[var(--ink-muted)]">
-                คำขอสมัคร สิทธิ์การใช้งาน และประวัติกิจกรรมของทั้ง workspace
+              <p className="text-[12px] leading-snug text-[var(--ink-muted)]">
+                {tr(
+                  'คำขอสมัคร สิทธิ์การใช้งาน และประวัติกิจกรรมของทั้ง workspace',
+                  'Sign-up requests, access permissions, and workspace activity logs',
+                )}
               </p>
             </div>
           </div>
@@ -186,12 +196,14 @@ export default function AdminPage() {
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ink-muted)]">
                 <FileText size={13} aria-hidden="true" />
-                บันทึกกิจกรรม
+                {tr('บันทึกกิจกรรม', 'Activity log')}
               </p>
               <p className="mt-1 text-[20px] font-extrabold leading-none tabular-nums text-[var(--ink)]">
                 {events.loading ? '—' : (events.value ?? '—')}
               </p>
-              <p className="mt-1 text-[11px] text-[var(--ink-tertiary)]">รายการที่บันทึกไว้ทั้งหมด</p>
+              <p className="mt-1 text-[11px] text-[var(--ink-tertiary)]">
+                {tr('รายการที่บันทึกไว้ทั้งหมด', 'Total recorded events')}
+              </p>
             </div>
             <ArrowRight
               size={15}
@@ -207,12 +219,14 @@ export default function AdminPage() {
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ink-muted)]">
                 <UserPlus size={13} aria-hidden="true" />
-                รออนุมัติ
+                {tr('รออนุมัติ', 'Pending approval')}
               </p>
               <p className="mt-1 text-[20px] font-extrabold leading-none tabular-nums text-[var(--ink)]">
                 {pending.loading ? '—' : (pending.value ?? '—')}
               </p>
-              <p className="mt-1 text-[11px] text-[var(--ink-tertiary)]">คำขอสมัครสมาชิกที่รอการตัดสินใจ</p>
+              <p className="mt-1 text-[11px] text-[var(--ink-tertiary)]">
+                {tr('คำขอสมัครสมาชิกที่รอการตัดสินใจ', 'Sign-up requests awaiting review')}
+              </p>
             </div>
             <ArrowRight
               size={15}
@@ -224,7 +238,10 @@ export default function AdminPage() {
 
         <div className="flex items-center gap-1.5 border-t border-[var(--hairline-soft)] px-4 py-2 text-[11px] text-[var(--ink-tertiary)] sm:px-5">
           <Clock3 size={11} aria-hidden="true" />
-          ข้อมูลอัปเดตเมื่อเปิดหน้านี้ — กดรีเฟรชเพื่อดูใหม่
+          {tr(
+            'ข้อมูลอัปเดตเมื่อเปิดหน้านี้ — กดรีเฟรชเพื่อดูใหม่',
+            'Snapshot captured on load — refresh to update',
+          )}
         </div>
       </section>
 

@@ -2,6 +2,7 @@
 
 import type { MainMenuItemConfig } from './mainMenu';
 import type { QuickLink, QuickLinkIconKey } from './quickLinks';
+import { translateText } from '@/lib/i18n/translate';
 
 /**
  * "You keep opening this — save it as a shortcut?"
@@ -43,12 +44,12 @@ const AUTH_PATHS = [
   '/login-success',
 ];
 
-const PAGE_META: Record<string, { label: string; icon: QuickLinkIconKey }> = {
-  dashboard: { label: 'หน้าหลัก', icon: 'home' },
-  camera: { label: 'กล้องวงจรปิด', icon: 'camera' },
-  audit: { label: 'บันทึกกิจกรรม', icon: 'shield' },
-  admin: { label: 'จัดการระบบ', icon: 'shield' },
-  profile: { label: 'โปรไฟล์', icon: 'users' },
+const PAGE_META: Record<string, { label: string; labelEn: string; icon: QuickLinkIconKey }> = {
+  dashboard: { label: 'หน้าหลัก', labelEn: 'Dashboard', icon: 'home' },
+  camera: { label: 'กล้องวงจรปิด', labelEn: 'Camera', icon: 'camera' },
+  audit: { label: 'บันทึกกิจกรรม', labelEn: 'Activity log', icon: 'shield' },
+  admin: { label: 'จัดการระบบ', labelEn: 'Admin', icon: 'shield' },
+  profile: { label: 'โปรไฟล์', labelEn: 'Profile', icon: 'users' },
 };
 
 /** Strip query/hash and trailing slashes; null for pages we ignore. */
@@ -129,7 +130,9 @@ function describePath(path: string): { label: string; icon: QuickLinkIconKey } {
   // A page root keeps its product name; a deep link is named by its own last
   // segment ("gate-1" is more useful than a second "กล้องวงจรปิด") but keeps the
   // page's icon so it still looks like it belongs there.
-  if (known && segments.length === 1) return known;
+  if (known && segments.length === 1) {
+    return { label: translateText(known.label, known.labelEn), icon: known.icon };
+  }
   const last = segments[segments.length - 1] ?? path;
   return { label: last.replace(/[-_]+/g, ' '), icon: known?.icon ?? 'link' };
 }

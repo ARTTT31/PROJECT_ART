@@ -25,14 +25,7 @@ import {
   summarize,
   toCsv,
 } from '@/lib/finance/summary';
-
-const money = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 });
-
-/** Compact label for chart tooltips: "12,500" grows unreadable in a bar. */
-const compact = new Intl.NumberFormat('th-TH', {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-});
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 /**
  * Summary view for the finance widget: one period at a time (a month, or every
@@ -55,6 +48,19 @@ export default function FinanceSummaryDialog({
   budget?: number | null;
   onBudgetChange?: (value: number | null) => void;
 }) {
+  const { locale, tr } = useI18n();
+  const money = useMemo(
+    () => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'th-TH', { maximumFractionDigits: 2 }),
+    [locale],
+  );
+  const compact = useMemo(
+    () =>
+      new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'th-TH', {
+        notation: 'compact',
+        maximumFractionDigits: 1,
+      }),
+    [locale],
+  );
   const options = useMemo(() => monthOptions(entries), [entries]);
   const [period, setPeriod] = useState<string>(options[0]?.key ?? ALL_PERIOD);
   const [search, setSearch] = useState('');
@@ -129,10 +135,13 @@ export default function FinanceSummaryDialog({
             </span>
             <div className="min-w-0">
               <DialogTitle className="text-[17px] text-[var(--ink)]">
-                ภาพรวมรายรับ – รายจ่าย
+                {tr('ภาพรวมรายรับ – รายจ่าย', 'Income & Expense Summary')}
               </DialogTitle>
               <DialogDescription className="mt-0.5 text-[12px] text-[var(--ink-tertiary)]">
-                สรุปตามเดือน หมวดหมู่ และเทียบกับ 6 เดือนล่าสุด
+                {tr(
+                  'สรุปตามเดือน หมวดหมู่ และเทียบกับ 6 เดือนล่าสุด',
+                  'Monthly breakdown, categories, and 6-month trend',
+                )}
               </DialogDescription>
             </div>
           </div>
@@ -141,16 +150,16 @@ export default function FinanceSummaryDialog({
         <DialogBody className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[12px] font-semibold text-[var(--ink-muted)]">
-              ช่วงเวลา
+              {tr('ช่วงเวลา', 'Period')}
             </span>
             <Select
               id="finance-period"
-              ariaLabel="ช่วงเวลาของรายงาน"
+              ariaLabel={tr('ช่วงเวลาของรายงาน', 'Report period')}
               value={period}
               onChange={setPeriod}
               options={[
                 ...options.map((option) => ({ value: option.key, label: option.label })),
-                { value: ALL_PERIOD, label: 'ทุกเดือน (สะสม)' },
+                { value: ALL_PERIOD, label: tr('ทุกเดือน (สะสม)', 'All time') },
               ]}
               size="md"
               className="min-w-0 flex-1"
@@ -159,19 +168,25 @@ export default function FinanceSummaryDialog({
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-apple-widget bg-[var(--success-soft)] px-3 py-2.5">
-              <span className="block text-[11px] font-semibold text-[var(--success-ink)]">รายรับ</span>
+              <span className="block text-[11px] font-semibold text-[var(--success-ink)]">
+                {tr('รายรับ', 'Income')}
+              </span>
               <span className="mt-0.5 block tabular-nums text-[15px] font-extrabold text-[var(--ink)]">
                 {money.format(totals.income)}
               </span>
             </div>
             <div className="rounded-apple-widget bg-[var(--danger-soft)] px-3 py-2.5">
-              <span className="block text-[11px] font-semibold text-[var(--danger-ink)]">รายจ่าย</span>
+              <span className="block text-[11px] font-semibold text-[var(--danger-ink)]">
+                {tr('รายจ่าย', 'Expense')}
+              </span>
               <span className="mt-0.5 block tabular-nums text-[15px] font-extrabold text-[var(--ink)]">
                 {money.format(totals.expense)}
               </span>
             </div>
             <div className="rounded-apple-widget bg-[var(--surface-grouped)] px-3 py-2.5">
-              <span className="block text-[11px] font-semibold text-[var(--ink-muted)]">คงเหลือ</span>
+              <span className="block text-[11px] font-semibold text-[var(--ink-muted)]">
+                {tr('คงเหลือ', 'Balance')}
+              </span>
               <span
                 className={`mt-0.5 block tabular-nums text-[15px] font-extrabold ${
                   totals.balance < 0 ? 'text-[var(--danger-ink)]' : 'text-[var(--ink)]'
@@ -181,7 +196,9 @@ export default function FinanceSummaryDialog({
               </span>
             </div>
             <div className="rounded-apple-widget bg-[var(--surface-grouped)] px-3 py-2.5">
-              <span className="block text-[11px] font-semibold text-[var(--ink-muted)]">รายการ</span>
+              <span className="block text-[11px] font-semibold text-[var(--ink-muted)]">
+                {tr('รายการ', 'Entries')}
+              </span>
               <span className="mt-0.5 block tabular-nums text-[15px] font-extrabold text-[var(--ink)]">
                 {totals.count}
               </span>
@@ -192,7 +209,7 @@ export default function FinanceSummaryDialog({
             <div className="rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[12px] font-semibold text-[var(--ink-muted)]">
-                  งบรายจ่ายต่อเดือน
+                  {tr('งบรายจ่ายต่อเดือน', 'Monthly budget')}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <input
@@ -200,8 +217,8 @@ export default function FinanceSummaryDialog({
                     inputMode="decimal"
                     value={budgetDraft}
                     onChange={(event) => setBudgetDraft(event.target.value)}
-                    placeholder="เช่น 15000"
-                    aria-label="งบรายจ่ายต่อเดือน"
+                    placeholder={tr('เช่น 15000', 'e.g. 15000')}
+                    aria-label={tr('งบรายจ่ายต่อเดือน', 'Monthly budget')}
                     className="w-[104px] rounded-apple-md border border-[var(--hairline-strong)] bg-[var(--surface)] px-2 py-1 text-[12px] tabular-nums text-[var(--ink)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
                   />
                   <button
@@ -209,7 +226,7 @@ export default function FinanceSummaryDialog({
                     onClick={saveBudget}
                     className="rounded-full bg-[var(--accent)] px-3 py-1 text-[12px] font-bold text-white transition-colors hover:bg-[var(--accent-hover)]"
                   >
-                    บันทึกงบ
+                    {tr('บันทึกงบ', 'Save budget')}
                   </button>
                   {budget !== null && (
                     <button
@@ -220,7 +237,7 @@ export default function FinanceSummaryDialog({
                       }}
                       className="rounded-full bg-[var(--surface-grouped)] px-2.5 py-1 text-[12px] font-semibold text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)]"
                     >
-                      ล้าง
+                      {tr('ล้าง', 'Clear')}
                     </button>
                   )}
                 </div>
@@ -230,7 +247,10 @@ export default function FinanceSummaryDialog({
                 <div className="mt-2">
                   <div className="flex items-baseline justify-between gap-2 text-[11px]">
                     <span className="text-[var(--ink-tertiary)]">
-                      รายจ่ายในช่วงนี้ {money.format(monthExpense)} จากงบ {money.format(budget)}
+                      {tr(
+                        `รายจ่ายในช่วงนี้ ${money.format(monthExpense)} จากงบ ${money.format(budget)}`,
+                        `Spent ${money.format(monthExpense)} of ${money.format(budget)}`,
+                      )}
                     </span>
                     <span
                       className={`tabular-nums font-bold ${
@@ -254,7 +274,10 @@ export default function FinanceSummaryDialog({
                   </div>
                   {overBudget && (
                     <p className="mt-1 text-[11px] font-semibold text-[var(--danger-ink)]">
-                      เกินงบไป {money.format(monthExpense - budget)} แล้ว
+                      {tr(
+                        `เกินงบไป ${money.format(monthExpense - budget)} แล้ว`,
+                        `Over budget by ${money.format(monthExpense - budget)}`,
+                      )}
                     </p>
                   )}
                 </div>
@@ -265,15 +288,17 @@ export default function FinanceSummaryDialog({
           {/* Trend — always the last six months, independent of the picker. */}
           <div className="rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-3 py-3">
             <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-[var(--ink-muted)]">6 เดือนล่าสุด</span>
+              <span className="text-[12px] font-semibold text-[var(--ink-muted)]">
+                {tr('6 เดือนล่าสุด', 'Last 6 months')}
+              </span>
               <div className="flex items-center gap-3 text-[11px] text-[var(--ink-muted)]">
                 <span className="inline-flex items-center gap-1">
                   <span className="h-2 w-2 rounded-full bg-[var(--success)]" aria-hidden="true" />
-                  รายรับ
+                  {tr('รายรับ', 'Income')}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <span className="h-2 w-2 rounded-full bg-[var(--danger)]" aria-hidden="true" />
-                  รายจ่าย
+                  {tr('รายจ่าย', 'Expense')}
                 </span>
               </div>
             </div>
@@ -284,8 +309,14 @@ export default function FinanceSummaryDialog({
                   key={point.key}
                   className="flex min-w-0 flex-1 flex-col items-center gap-1"
                   role="img"
-                  aria-label={`${point.label} รายรับ ${money.format(point.income)} รายจ่าย ${money.format(point.expense)}`}
-                  title={`${point.label}: รับ ${compact.format(point.income)} / จ่าย ${compact.format(point.expense)}`}
+                  aria-label={tr(
+                    `${point.label} รายรับ ${money.format(point.income)} รายจ่าย ${money.format(point.expense)}`,
+                    `${point.label} income ${money.format(point.income)} expense ${money.format(point.expense)}`,
+                  )}
+                  title={tr(
+                    `${point.label}: รับ ${compact.format(point.income)} / จ่าย ${compact.format(point.expense)}`,
+                    `${point.label}: +${compact.format(point.income)} / -${compact.format(point.expense)}`,
+                  )}
                 >
                   <div className="flex h-[64px] w-full items-end justify-center gap-1">
                     <span
@@ -311,7 +342,10 @@ export default function FinanceSummaryDialog({
           {categories.length > 0 && (
             <div className="rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-3 py-3">
               <span className="text-[12px] font-semibold text-[var(--ink-muted)]">
-                แยกตามหมวด ({typeFilter === 'income' ? 'รายรับ' : 'รายจ่าย'})
+                {tr(
+                  `แยกตามหมวด (${typeFilter === 'income' ? 'รายรับ' : 'รายจ่าย'})`,
+                  `By category (${typeFilter === 'income' ? 'Income' : 'Expense'})`,
+                )}
               </span>
               <ul className="mt-2 space-y-2">
                 {categories.map((row) => (
@@ -347,21 +381,21 @@ export default function FinanceSummaryDialog({
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="ค้นหารายการหรือหมวดหมู่"
-                aria-label="ค้นหารายการ"
+                placeholder={tr('ค้นหารายการหรือหมวดหมู่', 'Search title or category')}
+                aria-label={tr('ค้นหารายการ', 'Search entries')}
                 className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] py-1.5 pl-8 pr-3 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
               />
             </div>
             <div
               className="inline-flex rounded-full bg-[var(--surface-chip)] p-0.5"
               role="group"
-              aria-label="กรองประเภทรายการ"
+              aria-label={tr('กรองประเภทรายการ', 'Filter entry type')}
             >
               {(
                 [
-                  ['all', 'ทั้งหมด'],
-                  ['income', 'รายรับ'],
-                  ['expense', 'รายจ่าย'],
+                  ['all', tr('ทั้งหมด', 'All')],
+                  ['income', tr('รายรับ', 'Income')],
+                  ['expense', tr('รายจ่าย', 'Expense')],
                 ] as const
               ).map(([value, text]) => (
                 <button
@@ -370,7 +404,7 @@ export default function FinanceSummaryDialog({
                   onClick={() => setTypeFilter(value)}
                   aria-pressed={typeFilter === value}
                   className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                    typeFilter === value ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs' : 'text-[var(--ink-muted)]'
+                    typeFilter === value ? 'bg-[var(--surface)] text-[var(--ink)]' : 'text-[var(--ink-muted)]'
                   }`}
                 >
                   {text}
@@ -385,8 +419,8 @@ export default function FinanceSummaryDialog({
               <div className="flex min-h-[92px] flex-col items-center justify-center rounded-apple-widget border border-dashed border-[var(--hairline)] bg-[var(--surface-subtle)] px-3 py-4 text-center text-[13px] text-[var(--ink-tertiary)]">
                 <Wallet size={18} className="mb-1.5 text-[var(--ink-faint)]" aria-hidden="true" />
                 {periodEntries.length === 0
-                  ? 'ยังไม่มีรายการในช่วงนี้'
-                  : 'ไม่พบรายการที่ตรงกับเงื่อนไข'}
+                  ? tr('ยังไม่มีรายการในช่วงนี้', 'No entries in this period')
+                  : tr('ไม่พบรายการที่ตรงกับเงื่อนไข', 'No matching entries')}
               </div>
             ) : (
               days.map((day) => (
@@ -394,7 +428,10 @@ export default function FinanceSummaryDialog({
                   <div className="flex items-baseline justify-between gap-2 pb-1.5">
                     <span className="text-[12px] font-bold text-[var(--ink-muted)]">{day.label}</span>
                     <span className="tabular-nums text-[11px] font-semibold text-[var(--ink-tertiary)]">
-                      รับ {money.format(day.income)} · จ่าย {money.format(day.expense)}
+                      {tr(
+                        `รับ ${money.format(day.income)} · จ่าย ${money.format(day.expense)}`,
+                        `+${money.format(day.income)} · −${money.format(day.expense)}`,
+                      )}
                     </span>
                   </div>
                   <ul className="space-y-1">
@@ -414,7 +451,8 @@ export default function FinanceSummaryDialog({
                           />
                         )}
                         <span className="min-w-0 flex-1 truncate text-[13px] text-[var(--ink)]">
-                          {entry.label || (entry.type === 'income' ? 'รายรับ' : 'รายจ่าย')}
+                          {entry.label ||
+                            (entry.type === 'income' ? tr('รายรับ', 'Income') : tr('รายจ่าย', 'Expense'))}
                           {entry.category && (
                             <span className="ml-1.5 rounded-full bg-[var(--surface)] px-1.5 py-0.5 text-[11px] text-[var(--ink-muted)] ring-1 ring-[var(--hairline)]">
                               {entry.category}
@@ -446,14 +484,14 @@ export default function FinanceSummaryDialog({
             className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-4 py-2 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] disabled:opacity-40"
           >
             <Download size={13} aria-hidden="true" />
-            ส่งออก CSV ({periodEntries.length})
+            {tr(`ส่งออก CSV (${periodEntries.length})`, `Export CSV (${periodEntries.length})`)}
           </button>
           <button
             type="button"
             onClick={() => onOpenChange(false)}
             className="rounded-full bg-[var(--accent)] px-5 py-2 text-[13px] font-bold text-white transition-colors hover:bg-[var(--accent-hover)]"
           >
-            เสร็จสิ้น
+            {tr('เสร็จสิ้น', 'Done')}
           </button>
         </DialogFooter>
       </DialogContent>

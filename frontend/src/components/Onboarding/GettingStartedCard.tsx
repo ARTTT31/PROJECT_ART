@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Bell, Check, Lightbulb, Search, Sparkles, X } from 'lucide-react';
 import type { AuthUser } from '@/types';
 import { openCommandPalette } from '@/components/Layout/CommandPalette';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 const DISMISS_KEY = 'art_onboarding_dismissed';
 const PALETTE_KEY = 'art_onboarding_palette';
@@ -34,6 +35,7 @@ export default function GettingStartedCard({
   user: AuthUser | null;
   profileLoaded?: boolean;
 }) {
+  const { tr } = useI18n();
   const [ready, setReady] = useState(false);
   const [dismissed, setDismissed] = useState(true);
   const [paletteTried, setPaletteTried] = useState(false);
@@ -56,14 +58,14 @@ export default function GettingStartedCard({
       id: 'links',
       done: linksDone,
       icon: <Sparkles size={15} aria-hidden="true" />,
-      title: 'เพิ่มทางลัดที่ใช้บ่อย',
-      description: 'เว็บที่คุณเปิดทุกวันจะอยู่บนแถบด้านข้าง',
+      title: tr('เพิ่มทางลัดที่ใช้บ่อย', 'Add frequent quick links'),
+      description: tr('เว็บที่คุณเปิดทุกวันจะอยู่บนแถบด้านข้าง', 'Your daily sites appear right on the sidebar'),
       action: (
         <Link
           href="/profile"
           className="text-[12px] font-bold text-[var(--accent-text)] hover:underline"
         >
-          ไปที่โปรไฟล์
+          {tr('ไปที่โปรไฟล์', 'Go to profile')}
         </Link>
       ),
     },
@@ -71,14 +73,14 @@ export default function GettingStartedCard({
       id: 'notifications',
       done: notificationsGranted,
       icon: <Bell size={15} aria-hidden="true" />,
-      title: 'เปิดการแจ้งเตือน',
-      description: 'รับแจ้งเตือนวันหยุด ราคาน้ำมัน และอากาศ',
+      title: tr('เปิดการแจ้งเตือน', 'Enable notifications'),
+      description: tr('รับแจ้งเตือนวันหยุด ราคาน้ำมัน และอากาศ', 'Get holiday, oil price, and weather alerts'),
       action: (
         <Link
           href="/notifications"
           className="text-[12px] font-bold text-[var(--accent-text)] hover:underline"
         >
-          ตั้งค่า
+          {tr('ตั้งค่า', 'Settings')}
         </Link>
       ),
     },
@@ -86,8 +88,8 @@ export default function GettingStartedCard({
       id: 'palette',
       done: paletteTried,
       icon: <Search size={15} aria-hidden="true" />,
-      title: 'ลองค้นหาด้วย Ctrl K',
-      description: 'กระโดดไปหน้า โน้ต หรือรายการติดตามได้ทันที',
+      title: tr('ลองค้นหาด้วย Ctrl K', 'Try searching with Ctrl K'),
+      description: tr('กระโดดไปหน้า โน้ต หรือรายการติดตามได้ทันที', 'Jump to any page, note, or watchlist item'),
       action: (
         <button
           type="button"
@@ -98,7 +100,7 @@ export default function GettingStartedCard({
           }}
           className="text-[12px] font-bold text-[var(--accent-text)] hover:underline"
         >
-          เปิดค้นหา
+          {tr('เปิดค้นหา', 'Open search')}
         </button>
       ),
     },
@@ -122,10 +124,10 @@ export default function GettingStartedCard({
               id="getting-started-heading"
               className="text-[15px] font-bold tracking-tight text-[var(--ink)]"
             >
-              เริ่มต้นใช้งานใน 3 ขั้น
+              {tr('เริ่มต้นใช้งานใน 3 ขั้น', 'Get started in 3 steps')}
             </h2>
             <p className="mt-0.5 text-[12px] text-[var(--ink-muted)]">
-              ทำเสร็จแล้ว {doneCount}/{steps.length} ขั้น
+              {tr('ทำเสร็จแล้ว {done}/{total} ขั้น', 'Completed {done}/{total} steps', { done: doneCount, total: steps.length })}
             </p>
           </div>
         </div>
@@ -135,7 +137,7 @@ export default function GettingStartedCard({
             localStorage.setItem(DISMISS_KEY, '1');
             setDismissed(true);
           }}
-          aria-label="ไม่ต้องแสดงคำแนะนำการเริ่มต้นอีก"
+          aria-label={tr('ไม่ต้องแสดงคำแนะนำการเริ่มต้นอีก', 'Dismiss getting started guide')}
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-all hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] active:scale-[0.95]"
         >
           <X size={16} aria-hidden="true" />

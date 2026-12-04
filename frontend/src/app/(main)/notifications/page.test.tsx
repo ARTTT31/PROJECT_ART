@@ -64,8 +64,9 @@ describe('/notifications', () => {
     // instead of inheriting the global pill radius as a large blue oval.
     const rowButton = screen.getByRole('button', { name: /วันหยุดพิเศษ/ });
     expect(rowButton.className).toContain('rounded-none');
-    // Two entries, one of them still unread.
-    expect(screen.getByText(/ยังไม่ได้อ่าน/)).toBeDefined();
+    // Two entries, one of them still unread (the counter and the row's
+    // screen-reader label both say so).
+    expect(screen.getAllByText(/ยังไม่ได้อ่าน/).length).toBeGreaterThan(1);
     expect(screen.getByText(/ซิงก์กับบัญชีแล้ว/)).toBeDefined();
   });
 });

@@ -39,20 +39,25 @@ function swatchFill(color: string, dark: boolean) {
  * controls do, and a footer explaining storage scope only competed with them.
  */
 export function ThemeCard() {
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
   const { mode, accent, resolvedMode, setMode, setAccent, resetTheme } = useTheme();
 
   const handleReset = () => {
     resetTheme();
-    showToast('กลับไปใช้ธีมเริ่มต้นแล้ว', 'success');
+    showToast(tr('กลับไปใช้ธีมเริ่มต้นแล้ว', 'Theme reset to default'), 'success');
   };
+
+  const selectedAccent =
+    THEME_ACCENTS.find((entry) => entry.id === accent) ?? THEME_ACCENTS[0];
 
   const modeSummary =
     mode === 'system'
-      ? `ตามระบบ · ${resolvedMode === 'dark' ? 'มืด' : 'สว่าง'}`
+      ? `${tr('ตามระบบ', 'System')} · ${
+          resolvedMode === 'dark' ? tr('มืด', 'Dark') : tr('สว่าง', 'Light')
+        }`
       : mode === 'dark'
-        ? 'มืด'
-        : 'สว่าง';
+        ? tr('มืด', 'Dark')
+        : tr('สว่าง', 'Light');
 
   return (
     <SectionCard
@@ -66,12 +71,12 @@ export function ThemeCard() {
         <button
           type="button"
           onClick={handleReset}
-          aria-label="กลับไปใช้ค่าเริ่มต้น"
-          title="กลับไปใช้ค่าเริ่มต้น"
+          aria-label={tr('กลับไปใช้ค่าเริ่มต้น', 'Reset to default')}
+          title={tr('กลับไปใช้ค่าเริ่มต้น', 'Reset to default')}
           className="inline-flex h-8 w-8 items-center justify-center gap-1.5 rounded-full bg-[var(--surface)] text-[12px] font-bold text-[var(--ink-muted)] ring-1 ring-[var(--hairline)] transition-all hover:bg-[var(--surface-grouped)] active:scale-[0.95] sm:h-auto sm:w-auto sm:px-3 sm:py-1.5"
         >
           <RotateCcw size={12} aria-hidden="true" />
-          <span className="hidden sm:inline">ค่าเริ่มต้น</span>
+          <span className="hidden sm:inline">{tr('ค่าเริ่มต้น', 'Default')}</span>
         </button>
       }
     >
@@ -80,7 +85,7 @@ export function ThemeCard() {
         <div className="rounded-apple-lg bg-[var(--surface-grouped)] p-3 ring-1 ring-[var(--hairline)] sm:p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <span className="text-[12px] font-semibold text-[var(--ink-secondary)]">
-              โหมดการแสดงผล
+              {tr('โหมดการแสดงผล', 'Appearance mode')}
             </span>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-muted)] ring-1 ring-[var(--hairline)]">
               {MODE_ICON[mode]}
@@ -88,13 +93,13 @@ export function ThemeCard() {
             </span>
           </div>
           <SegmentedControl
-            label="โหมดการแสดงผล"
+            label={tr('โหมดการแสดงผล', 'Appearance mode')}
             fullWidth
             value={mode}
             onChange={setMode}
             options={THEME_MODES.map((option) => ({
               value: option.id,
-              label: option.label,
+              label: tr(option.label, option.labelEn ?? option.label),
               // A phone's segment is ~85px wide; the icon alone takes a fifth of
               // that, so "ตามระบบ" was truncated to "ตามร…".
               icon: <span className="hidden sm:inline-flex">{MODE_ICON[option.id]}</span>,
@@ -106,21 +111,20 @@ export function ThemeCard() {
         <div className="rounded-apple-lg bg-[var(--surface-grouped)] p-3 ring-1 ring-[var(--hairline)] sm:p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <span className="text-[12px] font-semibold text-[var(--ink-secondary)]">
-              สีหลัก (Accent)
+              {tr('สีหลัก (Accent)', 'Accent color')}
             </span>
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-muted)] ring-1 ring-[var(--hairline)]">
               <span
                 aria-hidden="true"
                 style={{
                   backgroundColor: swatchFill(
-                    THEME_ACCENTS.find((entry) => entry.id === accent)?.color ??
-                      THEME_ACCENTS[0].color,
+                    selectedAccent.color,
                     resolvedMode === 'dark',
                   ),
                 }}
                 className="h-2.5 w-2.5 rounded-full ring-1 ring-[var(--swatch-edge)]"
               />
-              {THEME_ACCENTS.find((entry) => entry.id === accent)?.label ?? THEME_ACCENTS[0].label}
+              {tr(selectedAccent.label, selectedAccent.labelEn ?? selectedAccent.label)}
             </span>
           </div>
           {/* Swatch tiles: a round colour disc with the name underneath. The
@@ -131,19 +135,20 @@ export function ThemeCard() {
               (accent ring), so it reads at 44px without growing the control. */}
           <div
             role="radiogroup"
-            aria-label="สีหลัก"
+            aria-label={tr('สีหลัก', 'Accent color')}
             className="grid grid-cols-4 gap-2 sm:grid-cols-6"
           >
             {THEME_ACCENTS.map((option) => {
               const selected = accent === option.id;
+              const optionLabel = tr(option.label, option.labelEn ?? option.label);
               return (
                 <button
                   key={option.id}
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  aria-label={`ใช้สี ${option.label}`}
-                  title={option.label}
+                  aria-label={tr('ใช้สี {label}', 'Use {label} accent', { label: optionLabel })}
+                  title={optionLabel}
                   id={`theme-accent-${option.id}`}
                   tabIndex={selected ? 0 : -1}
                   onClick={() => setAccent(option.id)}
@@ -196,7 +201,7 @@ export function ThemeCard() {
                       selected ? 'text-[var(--ink)]' : 'text-[var(--ink-secondary)]'
                     }`}
                   >
-                    {option.label}
+                    {tr(option.label, option.labelEn ?? option.label)}
                   </span>
                 </button>
               );

@@ -22,11 +22,11 @@ const defaultWidgets: WidgetConfig[] = [
 
 export type DashboardView = 'all' | 'daily' | 'work' | 'finance';
 
-export const DASHBOARD_VIEWS: Array<{ id: DashboardView; label: string }> = [
-  { id: 'all', label: 'ทั้งหมด' },
-  { id: 'daily', label: 'ประจำวัน' },
-  { id: 'work', label: 'การทำงาน' },
-  { id: 'finance', label: 'การเงิน & ตลาด' },
+export const DASHBOARD_VIEWS: Array<{ id: DashboardView; label: string; labelEn: string }> = [
+  { id: 'all', label: 'ทั้งหมด', labelEn: 'All' },
+  { id: 'daily', label: 'ประจำวัน', labelEn: 'Daily' },
+  { id: 'work', label: 'การทำงาน', labelEn: 'Work' },
+  { id: 'finance', label: 'การเงิน & ตลาด', labelEn: 'Finance & markets' },
 ];
 
 export const VIEW_WIDGET_PRESETS: Record<DashboardView, string[] | null> = {
@@ -39,7 +39,9 @@ export const VIEW_WIDGET_PRESETS: Record<DashboardView, string[] | null> = {
 export interface RolePreset {
   id: string;
   label: string;
+  labelEn?: string;
   description: string;
+  descriptionEn?: string;
   widgetIds: string[];
 }
 
@@ -47,25 +49,33 @@ export const ROLE_PRESETS: RolePreset[] = [
   {
     id: 'executive',
     label: 'ผู้บริหาร & การเงิน',
+    labelEn: 'Executive & Finance',
     description: 'รายรับรายจ่าย, ตลาดหุ้น SET, อัตราแลกเปลี่ยน และรายการติดตาม',
+    descriptionEn: 'Income & expenses, SET index, exchange rates, and watchlist',
     widgetIds: ['finance', 'market', 'watchlist', 'converter', 'calc'],
   },
   {
     id: 'productivity',
     label: 'การทำงาน & โฟกัส',
+    labelEn: 'Work & Focus',
     description: 'โน้ตงานด่วน, โฟกัส Pomodoro, ปฏิทินนัดหมาย และวันหยุดนักขัตฤกษ์',
+    descriptionEn: 'Quick notes, Pomodoro timer, calendar, and public holidays',
     widgetIds: ['notes', 'focustimer', 'calendar', 'holidays', 'qrcode'],
   },
   {
     id: 'fieldwork',
     label: 'เดินทาง & ภาคสนาม',
+    labelEn: 'Travel & Field',
     description: 'สภาพอากาศ PM 2.5, ราคาน้ำมัน, โน้ตงานด่วน และสร้าง QR Code',
+    descriptionEn: 'Weather & PM2.5, fuel prices, quick notes, and QR generator',
     widgetIds: ['weather', 'oilprice', 'notes', 'holidays', 'qrcode'],
   },
   {
     id: 'minimal',
     label: 'มินิมอล (คลีน & รวดเร็ว)',
+    labelEn: 'Minimal (Clean & Fast)',
     description: 'โน้ตด่วน, อุณหภูมิ และราคาน้ำมันล่าสุด',
+    descriptionEn: 'Quick notes, temperature, and latest fuel prices',
     widgetIds: ['notes', 'weather', 'oilprice'],
   },
 ];

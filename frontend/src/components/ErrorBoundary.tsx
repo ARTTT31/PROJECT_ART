@@ -3,6 +3,7 @@
 import React, { Component, ReactNode } from 'react';
 import { AlertTriangle, RotateCcw, Home } from 'lucide-react';
 import Link from 'next/link';
+import { translateText } from '@/lib/i18n/translate';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -63,15 +64,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 <AlertTriangle size={20} aria-hidden="true" />
               </div>
               <div>
-                <h2 className="text-base font-bold text-[var(--ink)]">เกิดข้อผิดพลาด</h2>
-                <p className="text-sm text-[var(--ink-muted)]">ระบบไม่สามารถแสดงส่วนนี้ได้</p>
+                <h2 className="text-base font-bold text-[var(--ink)]">{translateText('เกิดข้อผิดพลาด', 'Something went wrong')}</h2>
+                <p className="text-sm text-[var(--ink-muted)]">{translateText('ระบบไม่สามารถแสดงส่วนนี้ได้', 'This section could not be displayed')}</p>
               </div>
             </div>
 
             {/* Body */}
             <div className="px-6 py-5">
               <p className="text-sm text-[var(--ink-secondary)]">
-                เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถลองโหลดใหม่ หรือกลับไปยังหน้าหลัก
+                {translateText('เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถลองโหลดใหม่ หรือกลับไปยังหน้าหลัก', 'An unexpected error occurred. Try reloading or return to the dashboard.')}
               </p>
               {process.env.NODE_ENV === 'development' && this.state.error && (
                 <pre className="mt-3 max-h-32 overflow-auto rounded-apple-md bg-[var(--surface-chip)] p-3 text-xs text-[var(--danger-ink)]">
@@ -87,14 +88,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 className="art-primary-button inline-flex items-center gap-2 !rounded-apple-widget text-sm"
               >
                 <RotateCcw size={16} aria-hidden="true" />
-                ลองใหม่
+                {translateText('ลองใหม่', 'Try again')}
               </button>
               <Link
                 href="/dashboard"
                 className="art-soft-button inline-flex items-center gap-2 !rounded-apple-widget text-sm"
               >
                 <Home size={16} aria-hidden="true" />
-                กลับหน้าหลัก
+                {translateText('กลับหน้าหลัก', 'Back to dashboard')}
               </Link>
             </div>
           </div>

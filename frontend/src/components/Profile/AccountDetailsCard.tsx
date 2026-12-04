@@ -7,6 +7,7 @@ import { apiMessage } from '@/lib/api/apiMessage';
 import { showError, showSuccess } from '@/utils/sweetalert';
 import { useAuth } from '@/hooks/useAuth';
 import type { AuthUser } from '@/types';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { InsetField, SectionCard } from './SectionCard';
 
 /**
@@ -25,6 +26,7 @@ export default function AccountDetailsCard({
   onUpdated: (patch: { name: string; email: string }) => void;
 }) {
   const { updateUser } = useAuth();
+  const { tr } = useI18n();
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
@@ -50,13 +52,22 @@ export default function AccountDetailsCard({
         updateUser({ name, email });
         onUpdated({ name, email });
         window.dispatchEvent(new Event('user-profile-updated'));
-        showSuccess('สำเร็จ', data.message || 'อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว!');
+        showSuccess(
+          tr('สำเร็จ', 'Success'),
+          data.message || tr('อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว!', 'Profile updated.'),
+        );
       } else {
-        showError('เกิดข้อผิดพลาด', apiMessage(data, 'เกิดข้อผิดพลาดในการอัปเดตโปรไฟล์'));
+        showError(
+          tr('เกิดข้อผิดพลาด', 'Error'),
+          apiMessage(data, tr('เกิดข้อผิดพลาดในการอัปเดตโปรไฟล์', 'Could not update profile')),
+        );
       }
     } catch (error) {
       console.error('Profile update error:', error);
-      showError('ไม่สามารถเชื่อมต่อได้', 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้');
+      showError(
+        tr('ไม่สามารถเชื่อมต่อได้', 'Connection failed'),
+        tr('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้', 'Could not reach the server'),
+      );
     } finally {
       setIsSavingProfile(false);
     }
@@ -68,22 +79,25 @@ export default function AccountDetailsCard({
       iconBg="bg-[var(--success-soft)]"
       iconColor="text-[var(--success-ink)]"
       iconRing="ring-[var(--success-soft)]"
-      title="ข้อมูลส่วนตัว"
-      subtitle="อัปเดตชื่อที่แสดงและอีเมลสำหรับใช้งานในระบบ"
+      title={tr('ข้อมูลส่วนตัว', 'Account details')}
+      subtitle={tr(
+        'อัปเดตชื่อที่แสดงและอีเมลสำหรับใช้งานในระบบ',
+        'Update your display name and sign-in email.',
+      )}
     >
       <form onSubmit={handleUpdateProfile} className="space-y-4">
         <InsetField
           id="profile-name"
-          label="ชื่อที่แสดง"
+          label={tr('ชื่อที่แสดง', 'Display name')}
           value={name}
           onChange={setName}
-          placeholder="เช่น สมชาย ใจดี"
+          placeholder={tr('เช่น สมชาย ใจดี', 'e.g. Alex Morgan')}
           icon={<User size={16} aria-hidden="true" />}
           required
         />
         <InsetField
           id="profile-email"
-          label="อีเมลสำหรับเข้าสู่ระบบ"
+          label={tr('อีเมลสำหรับเข้าสู่ระบบ', 'Sign-in email')}
           type="email"
           value={email}
           onChange={setEmail}
@@ -96,14 +110,16 @@ export default function AccountDetailsCard({
           <button
             type="submit"
             disabled={isSavingProfile}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-2.5 text-[13px] font-bold text-white shadow-xs transition-all duration-150 hover:bg-[var(--accent-hover)] disabled:opacity-50 active:scale-[0.96] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:w-auto"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-2.5 text-[13px] font-bold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] disabled:opacity-50 active:scale-[0.96] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:w-auto"
           >
             {isSavingProfile ? (
               <div className="h-3.5 w-3.5 animate-spin rounded-full border-[2px] border-white/30 border-t-white" />
             ) : (
               <Check size={14} aria-hidden="true" />
             )}
-            {isSavingProfile ? 'กำลังบันทึก…' : 'บันทึกข้อมูลส่วนตัว'}
+            {isSavingProfile
+              ? tr('กำลังบันทึก…', 'Saving…')
+              : tr('บันทึกข้อมูลส่วนตัว', 'Save account details')}
           </button>
         </div>
       </form>

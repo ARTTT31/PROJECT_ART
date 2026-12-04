@@ -2,6 +2,7 @@
 
 import { Download, Loader2, Search, UserPlus } from 'lucide-react';
 import { datedFilename, downloadCsv, toCsv } from '@/lib/csv';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { showConfirm } from '@/utils/sweetalert';
 import FilterDropdown from './FilterDropdown';
 import { ROLE_OPTIONS, STATUS_OPTIONS, type AdminUser } from './userManagementModel';
@@ -31,10 +32,15 @@ export default function UserListToolbar({
   users: AdminUser[];
   onCreate: () => void;
 }) {
+  const { tr } = useI18n();
+
   const handleExport = async () => {
     const confirmed = await showConfirm(
-      'ส่งออกรายชื่อผู้ใช้?',
-      `จะส่งออก ${users.length} รายการตามตัวกรองที่เห็นอยู่เป็นไฟล์ CSV`,
+      tr('ส่งออกรายชื่อผู้ใช้?', 'Export user list?'),
+      tr(
+        `จะส่งออก ${users.length} รายการตามตัวกรองที่เห็นอยู่เป็นไฟล์ CSV`,
+        `Export ${users.length} filtered user(s) as CSV`,
+      ),
     );
     if (!confirmed.isConfirmed) return;
 
@@ -49,9 +55,29 @@ export default function UserListToolbar({
     ]);
     downloadCsv(
       datedFilename('users'),
-      toCsv(['ชื่อ', 'ชื่อผู้ใช้', 'อีเมล', 'สิทธิ์', 'สถานะ', 'สร้างเมื่อ'], rows),
+      toCsv(
+        [
+          tr('ชื่อ', 'Name'),
+          tr('ชื่อผู้ใช้', 'Username'),
+          tr('อีเมล', 'Email'),
+          tr('สิทธิ์', 'Role'),
+          tr('สถานะ', 'Status'),
+          tr('สร้างเมื่อ', 'Created'),
+        ],
+        rows,
+      ),
     );
   };
+
+  const roleOptions = ROLE_OPTIONS.map((opt) => ({
+    ...opt,
+    label: tr(opt.label, opt.labelEn ?? opt.label),
+  }));
+
+  const statusOptions = STATUS_OPTIONS.map((opt) => ({
+    ...opt,
+    label: tr(opt.label, opt.labelEn ?? opt.label),
+  }));
 
   return (
     <div className="relative z-20 flex flex-col gap-3 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-4 lg:flex-row lg:items-center lg:justify-between">
@@ -72,8 +98,8 @@ export default function UserListToolbar({
             type="search"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="ค้นหาชื่อ อีเมล หรือชื่อผู้ใช้"
-            aria-label="ค้นหาผู้ใช้"
+            placeholder={tr('ค้นหาชื่อ อีเมล หรือชื่อผู้ใช้', 'Search name, email, or username')}
+            aria-label={tr('ค้นหาผู้ใช้', 'Search users')}
             style={{
               paddingLeft: '2.75rem',
               borderRadius: '9999px',
@@ -85,16 +111,16 @@ export default function UserListToolbar({
         </label>
         <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center">
           <FilterDropdown
-            ariaLabel="กรองตามสิทธิ์"
+            ariaLabel={tr('กรองตามสิทธิ์', 'Filter by role')}
             value={roleFilter}
             onChange={onRoleFilterChange}
-            options={ROLE_OPTIONS}
+            options={roleOptions}
           />
           <FilterDropdown
-            ariaLabel="กรองตามสถานะ"
+            ariaLabel={tr('กรองตามสถานะ', 'Filter by status')}
             value={statusFilter}
             onChange={onStatusFilterChange}
-            options={STATUS_OPTIONS}
+            options={statusOptions}
             align="right"
             textOnly
           />
@@ -104,9 +130,9 @@ export default function UserListToolbar({
             type="button"
             onClick={onClearFilters}
             className="sr-only"
-            aria-label="ล้างตัวกรอง"
+            aria-label={tr('ล้างตัวกรอง', 'Clear filters')}
           >
-            ล้างตัวกรอง
+            {tr('ล้างตัวกรอง', 'Clear filters')}
           </button>
         )}
       </div>
@@ -120,18 +146,18 @@ export default function UserListToolbar({
           disabled={users.length === 0}
           style={{ minHeight: '42px', height: '42px' }}
           className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--surface-grouped)] px-4 text-[13px] font-bold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip)] active:scale-95 disabled:opacity-40 lg:w-auto lg:px-5"
-          title="ส่งออกรายชื่อตามตัวกรองที่เห็นอยู่"
+          title={tr('ส่งออกรายชื่อตามตัวกรองที่เห็นอยู่', 'Export currently filtered users')}
         >
           <Download size={14} aria-hidden="true" />
-          <span className="truncate">ส่งออก CSV</span>
+          <span className="truncate">{tr('ส่งออก CSV', 'Export CSV')}</span>
         </button>
         <button
           onClick={onCreate}
           style={{ minHeight: '42px', height: '42px' }}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-4 text-[13px] font-bold text-white shadow-xs transition-all hover:bg-[var(--accent-hover)] active:scale-95 lg:w-auto lg:px-5"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-4 text-[13px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] active:scale-95 lg:w-auto lg:px-5"
         >
           <UserPlus size={14} aria-hidden="true" />
-          <span className="truncate">เพิ่มผู้ใช้</span>
+          <span className="truncate">{tr('เพิ่มผู้ใช้', 'Add user')}</span>
         </button>
       </div>
     </div>

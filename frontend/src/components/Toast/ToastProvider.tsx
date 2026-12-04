@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { X, CheckCircle, AlertTriangle, AlertCircle, Info } from 'lucide-react';
 import { onRateLimited } from '@/lib/api/rateLimit';
+import { translateText } from '@/lib/i18n/translate';
 
 /* ── Types ────────────────────────────────────────────── */
 
@@ -82,8 +83,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       onRateLimited(({ retryAfter }) => {
         addToast({
           type: 'warning',
-          title: 'ทำรายการถี่เกินไป',
-          message: `กรุณารออีก ${retryAfter} วินาที แล้วลองใหม่อีกครั้ง · Too many requests, retry in ${retryAfter}s`,
+          title: translateText('ทำรายการถี่เกินไป', 'Too many requests'),
+          message: translateText(
+            'กรุณารออีก {seconds} วินาที แล้วลองใหม่อีกครั้ง',
+            'Please wait {seconds}s and try again',
+            { seconds: retryAfter },
+          ),
           duration: Math.min(Math.max(retryAfter, 5), 12) * 1000,
         });
       }),
@@ -151,7 +156,7 @@ function ToastContainer({ toasts, onRemove }: { toasts: Toast[]; onRemove: (id: 
     // header; top-right on a desktop, where that is the quiet corner.
     <div
       className="pointer-events-none fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[var(--z-toast,1100)] flex flex-col items-center gap-3 sm:inset-x-auto sm:bottom-auto sm:right-6 sm:top-16 sm:items-end"
-      aria-label="การแจ้งเตือน"
+      aria-label={translateText('การแจ้งเตือน', 'Notifications')}
       role="region"
     >
       {toasts.map((toast) => (
@@ -186,7 +191,7 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
       <button
         onClick={() => onRemove(toast.id)}
         className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-        aria-label="ปิดการแจ้งเตือน"
+        aria-label={translateText('ปิดการแจ้งเตือน', 'Close notification')}
       >
         <X size={16} aria-hidden="true" />
       </button>

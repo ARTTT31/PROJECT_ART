@@ -12,19 +12,22 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import WidgetSizeToggle from './WidgetSizeToggle';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 export type TimerMode = 'focus' | 'shortBreak' | 'longBreak';
 
 interface ModeConfig {
   label: string;
+  labelEn: string;
   duration: number; // in seconds
   tag: string;
+  tagEn: string;
 }
 
 const MODES: Record<TimerMode, ModeConfig> = {
-  focus: { label: 'โฟกัส', duration: 25 * 60, tag: '25 นาที' },
-  shortBreak: { label: 'พักสั้น', duration: 5 * 60, tag: '5 นาที' },
-  longBreak: { label: 'พักยาว', duration: 15 * 60, tag: '15 นาที' },
+  focus: { label: 'โฟกัส', labelEn: 'Focus', duration: 25 * 60, tag: '25 นาที', tagEn: '25 min' },
+  shortBreak: { label: 'พักสั้น', labelEn: 'Short break', duration: 5 * 60, tag: '5 นาที', tagEn: '5 min' },
+  longBreak: { label: 'พักยาว', labelEn: 'Long break', duration: 15 * 60, tag: '15 นาที', tagEn: '15 min' },
 };
 
 let sharedAudioCtx: AudioContext | null = null;
@@ -90,6 +93,7 @@ export default function FocusTimerWidget({
   width?: number;
   onResize?: (size: number) => void;
 }) {
+  const { tr } = useI18n();
   const [mode, setMode] = useState<TimerMode>('focus');
   const [timeLeft, setTimeLeft] = useState<number>(MODES.focus.duration);
   const [isRunning, setIsRunning] = useState<boolean>(false);
@@ -200,9 +204,13 @@ export default function FocusTimerWidget({
             <TimerIcon className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-[var(--ink)]">โฟกัส & จับเวลา</h3>
+            <h3 className="text-sm font-semibold text-[var(--ink)]">
+              {tr('โฟกัส & จับเวลา', 'Focus timer')}
+            </h3>
             {width === 1 && (
-              <p className="text-[11px] text-[var(--ink-muted)]">{MODES[mode].label}</p>
+              <p className="text-[11px] text-[var(--ink-muted)]">
+                {tr(MODES[mode].label, MODES[mode].labelEn)}
+              </p>
             )}
           </div>
         </div>
@@ -211,14 +219,22 @@ export default function FocusTimerWidget({
           <button
             type="button"
             onClick={() => setSoundEnabled((v) => !v)}
-            aria-label={soundEnabled ? 'ปิดเสียงเตือน' : 'เปิดเสียงเตือน'}
-            title={soundEnabled ? 'ปิดเสียงเตือน' : 'เปิดเสียงเตือน'}
+            aria-label={
+              soundEnabled
+                ? tr('ปิดเสียงเตือน', 'Mute alert sound')
+                : tr('เปิดเสียงเตือน', 'Enable alert sound')
+            }
+            title={
+              soundEnabled
+                ? tr('ปิดเสียงเตือน', 'Mute alert sound')
+                : tr('เปิดเสียงเตือน', 'Enable alert sound')
+            }
             className="flex h-6 w-6 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] transition-colors active:scale-[0.95]"
           >
             {soundEnabled ? (
-              <Volume2 className="h-3.5 w-3.5" />
+              <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
-              <VolumeX className="h-3.5 w-3.5" />
+              <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
             )}
           </button>
           {onResize && <WidgetSizeToggle value={width} onChange={onResize} />}
@@ -239,11 +255,11 @@ export default function FocusTimerWidget({
                   onClick={() => handleModeChange(m)}
                   className={`rounded-full px-2 py-0.5 font-medium transition-all duration-150 active:scale-[0.95] ${
                     mode === m
-                      ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                      ? 'bg-[var(--surface)] text-[var(--ink)]'
                       : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                   }`}
                 >
-                  {MODES[m].label}
+                  {tr(MODES[m].label, MODES[m].labelEn)}
                 </button>
               ))}
             </div>
@@ -276,7 +292,11 @@ export default function FocusTimerWidget({
                   {formattedTime}
                 </span>
                 <span className="text-[11px] text-[var(--ink-muted)]">
-                  {isRunning ? 'กำลังทำงาน' : timeLeft === 0 ? 'เสร็จสิ้น' : 'หยุดชั่วคราว'}
+                  {isRunning
+                    ? tr('กำลังทำงาน', 'Running')
+                    : timeLeft === 0
+                      ? tr('เสร็จสิ้น', 'Done')
+                      : tr('หยุดชั่วคราว', 'Paused')}
                 </span>
               </div>
             </div>
@@ -286,29 +306,30 @@ export default function FocusTimerWidget({
               <button
                 type="button"
                 onClick={handleTogglePlay}
-                aria-label={isRunning ? 'หยุดชั่วคราว' : 'เริ่มจับเวลา'}
-                className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-xs font-semibold text-white shadow-xs transition-transform active:scale-[0.95] hover:opacity-95"
+                className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-xs font-semibold text-white transition-transform active:scale-[0.95] hover:opacity-95"
               >
                 {isRunning ? (
                   <>
-                    <Pause className="h-3.5 w-3.5 fill-current" />
-                    <span>พัก</span>
+                    <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    <span>{tr('พัก', 'Pause')}</span>
+                    <span className="sr-only">{tr(' (หยุดชั่วคราว)', ' timer')}</span>
                   </>
                 ) : (
                   <>
-                    <Play className="h-3.5 w-3.5 fill-current" />
-                    <span>เริ่ม</span>
+                    <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    <span>{tr('เริ่ม', 'Start')}</span>
+                    <span className="sr-only">{tr('จับเวลา', ' timer')}</span>
                   </>
                 )}
               </button>
               <button
                 type="button"
                 onClick={handleReset}
-                aria-label="รีเซ็ตเวลา"
-                title="รีเซ็ตเวลา"
+                aria-label={tr('รีเซ็ตเวลา', 'Reset timer')}
+                title={tr('รีเซ็ตเวลา', 'Reset timer')}
                 className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--hairline)] bg-[var(--surface-chip)] text-[var(--ink-secondary)] transition-transform hover:text-[var(--ink)] active:scale-[0.95]"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -325,20 +346,20 @@ export default function FocusTimerWidget({
                     onClick={() => handleModeChange(m)}
                     className={`flex-1 rounded-full py-1 text-center font-medium transition-all duration-150 active:scale-[0.95] ${
                       mode === m
-                        ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                        ? 'bg-[var(--surface)] text-[var(--ink)]'
                         : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                     }`}
                   >
-                    {MODES[m].label}
+                    {tr(MODES[m].label, MODES[m].labelEn)}
                   </button>
                 ))}
               </div>
 
               <div className="rounded-apple-md border border-[var(--hairline)] bg-[var(--surface-grouped)] p-3">
                 <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)]">
-                  <span>เป้าหมายรอบวันนี้</span>
+                  <span>{tr('เป้าหมายรอบวันนี้', "Today's sessions")}</span>
                   <span className="font-semibold text-[var(--ink)]">
-                    {completedSessions} รอบ
+                    {tr(`${completedSessions} รอบ`, `${completedSessions} rounds`)}
                   </span>
                 </div>
                 <div className="mt-2 flex items-center gap-1.5">
@@ -354,7 +375,10 @@ export default function FocusTimerWidget({
                   ))}
                 </div>
                 <p className="mt-2 text-[11px] text-[var(--ink-muted)]">
-                  ครบ 4 รอบโฟกัส แนะนำให้พักยาว 15 นาที
+                  {tr(
+                    'ครบ 4 รอบโฟกัส แนะนำให้พักยาว 15 นาที',
+                    'Take a 15-minute long break after every 4 focus rounds',
+                  )}
                 </p>
               </div>
 
@@ -362,29 +386,29 @@ export default function FocusTimerWidget({
                 <button
                   type="button"
                   onClick={handleTogglePlay}
-                  aria-label={isRunning ? 'หยุดชั่วคราว' : 'เริ่มจับเวลา'}
-                  className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-xs font-semibold text-white shadow-xs transition-transform active:scale-[0.95] hover:opacity-95"
+                  aria-label={isRunning ? tr('หยุดชั่วคราว', 'Pause') : tr('เริ่มโฟกัส', 'Start focus')}
+                  className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-xs font-semibold text-white transition-transform active:scale-[0.95] hover:opacity-95"
                 >
                   {isRunning ? (
                     <>
-                      <Pause className="h-3.5 w-3.5 fill-current" />
-                      <span>หยุดชั่วคราว</span>
+                      <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                      <span>{tr('หยุดชั่วคราว', 'Pause')}</span>
                     </>
                   ) : (
                     <>
-                      <Play className="h-3.5 w-3.5 fill-current" />
-                      <span>เริ่มโฟกัส</span>
+                      <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                      <span>{tr('เริ่มโฟกัส', 'Start focus')}</span>
                     </>
                   )}
                 </button>
                 <button
                   type="button"
                   onClick={handleReset}
-                  aria-label="รีเซ็ตเวลา"
+                  aria-label={tr('รีเซ็ตเวลา', 'Reset timer')}
                   className="flex h-9 items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface-chip)] px-3 text-xs font-medium text-[var(--ink-secondary)] transition-transform hover:text-[var(--ink)] active:scale-[0.95]"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>รีเซ็ต</span>
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{tr('รีเซ็ต', 'Reset')}</span>
                 </button>
               </div>
             </div>
@@ -418,7 +442,7 @@ export default function FocusTimerWidget({
                     {formattedTime}
                   </span>
                   <span className="text-xs font-medium text-[var(--ink-muted)]">
-                    {MODES[mode].label}
+                    {tr(MODES[mode].label, MODES[mode].labelEn)}
                   </span>
                 </div>
               </div>
@@ -456,7 +480,7 @@ export default function FocusTimerWidget({
                     {formattedTime}
                   </span>
                   <span className="text-xs font-medium text-[var(--ink-muted)]">
-                    {MODES[mode].label}
+                    {tr(MODES[mode].label, MODES[mode].labelEn)}
                   </span>
                 </div>
               </div>
@@ -465,26 +489,28 @@ export default function FocusTimerWidget({
                 <button
                   type="button"
                   onClick={handleTogglePlay}
-                  aria-label={isRunning ? 'หยุดชั่วคราว' : 'เริ่มจับเวลา'}
                   className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-xs font-semibold text-white transition-transform active:scale-[0.95]"
                 >
-                  {isRunning ? <Pause className="h-3 w-3 fill-current" /> : <Play className="h-3 w-3 fill-current" />}
-                  <span>{isRunning ? 'หยุดชั่วคราว' : 'เริ่ม'}</span>
+                  {isRunning ? <Pause className="h-3 w-3 fill-current" aria-hidden="true" /> : <Play className="h-3 w-3 fill-current" aria-hidden="true" />}
+                  <span>{isRunning ? tr('หยุดชั่วคราว', 'Pause') : tr('เริ่ม', 'Start')}</span>
+                  {!isRunning && <span className="sr-only">{tr('จับเวลา', ' timer')}</span>}
                 </button>
                 <button
                   type="button"
                   onClick={handleReset}
-                  aria-label="รีเซ็ตเวลา"
+                  aria-label={tr('รีเซ็ตเวลา', 'Reset timer')}
                   className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--hairline)] bg-[var(--surface-chip)] text-[var(--ink-secondary)] active:scale-[0.95]"
                 >
-                  <RotateCcw className="h-3 w-3" />
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
                 </button>
               </div>
             </div>
 
             {/* Mode Selector */}
             <div className="flex flex-col gap-2.5">
-              <span className="text-xs font-semibold text-[var(--ink)]">เลือกโหมดการทำงาน</span>
+              <span className="text-xs font-semibold text-[var(--ink)]">
+                {tr('เลือกโหมดการทำงาน', 'Select mode')}
+              </span>
               {(['focus', 'shortBreak', 'longBreak'] as TimerMode[]).map((m) => (
                 <button
                   key={m}
@@ -496,8 +522,10 @@ export default function FocusTimerWidget({
                       : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:text-[var(--ink)]'
                   }`}
                 >
-                  <span>{MODES[m].label}</span>
-                  <span className="text-[11px] text-[var(--ink-muted)]">{MODES[m].tag}</span>
+                  <span>{tr(MODES[m].label, MODES[m].labelEn)}</span>
+                  <span className="text-[11px] text-[var(--ink-muted)]">
+                    {tr(MODES[m].tag, MODES[m].tagEn)}
+                  </span>
                 </button>
               ))}
             </div>
@@ -505,20 +533,33 @@ export default function FocusTimerWidget({
             {/* Stats and Productivity Tips */}
             <div className="flex flex-col gap-2.5 rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-grouped)] p-3.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink)]">
-                <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-                <span>สรุปผลผลิตวันนี้</span>
+                <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                <span>{tr('สรุปผลผลิตวันนี้', "Today's summary")}</span>
               </div>
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[var(--ink-secondary)]">รอบที่เสร็จสมบูรณ์</span>
-                <span className="font-semibold text-[var(--ink)]">{completedSessions} รอบ</span>
+                <span className="text-[var(--ink-secondary)]">
+                  {tr('รอบที่เสร็จสมบูรณ์', 'Completed rounds')}
+                </span>
+                <span className="font-semibold text-[var(--ink)]">
+                  {tr(`${completedSessions} รอบ`, `${completedSessions} rounds`)}
+                </span>
               </div>
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[var(--ink-secondary)]">เวลาโฟกัสสะสม</span>
-                <span className="font-semibold text-[var(--ink)]">{completedSessions * 25} นาที</span>
+                <span className="text-[var(--ink-secondary)]">
+                  {tr('เวลาโฟกัสสะสม', 'Total focus time')}
+                </span>
+                <span className="font-semibold text-[var(--ink)]">
+                  {tr(`${completedSessions * 25} นาที`, `${completedSessions * 25} min`)}
+                </span>
               </div>
               <div className="mt-1 flex items-start gap-1.5 rounded-apple-md bg-[var(--surface)] p-2 text-[11px] text-[var(--ink-muted)]">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[var(--accent)] shrink-0 mt-0.5" />
-                <span>เทคนิค Pomodoro ช่วยลดความล้าของสมองและเพิ่มความต่อเนื่องในการทำงาน</span>
+                <CheckCircle2 className="h-3.5 w-3.5 text-[var(--accent)] shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  {tr(
+                    'เทคนิค Pomodoro ช่วยลดความล้าของสมองและเพิ่มความต่อเนื่องในการทำงาน',
+                    'The Pomodoro technique helps reduce mental fatigue and maintain deep focus.',
+                  )}
+                </span>
               </div>
             </div>
           </div>
@@ -527,11 +568,11 @@ export default function FocusTimerWidget({
 
       {/* Bottom Subtle Status */}
       <div className="flex items-center justify-between border-t border-[var(--hairline)] pt-2 text-[11px] text-[var(--ink-muted)]">
-        <span>รอบที่สำเร็จ: {completedSessions}</span>
+        <span>{tr(`รอบที่สำเร็จ: ${completedSessions}`, `Completed: ${completedSessions}`)}</span>
         <span className="inline-flex items-center gap-1">
           {soundEnabled
-            ? <><Volume2 className="h-3 w-3" aria-hidden="true" /> เสียงเปิด</>
-            : <><VolumeX className="h-3 w-3" aria-hidden="true" /> เสียงปิด</>}
+            ? <><Volume2 className="h-3 w-3" aria-hidden="true" /> {tr('เสียงเปิด', 'Sound on')}</>
+            : <><VolumeX className="h-3 w-3" aria-hidden="true" /> {tr('เสียงปิด', 'Sound muted')}</>}
         </span>
       </div>
     </div>

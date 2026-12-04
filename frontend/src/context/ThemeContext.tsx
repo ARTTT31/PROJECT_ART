@@ -21,6 +21,7 @@ export type AccentId =
 export interface ThemeAccent {
   id: AccentId;
   label: string;
+  labelEn?: string;
   /** Solid colour used for the swatch and by :root[data-accent='…']. */
   color: string;
 }
@@ -29,24 +30,24 @@ export interface ThemeAccent {
 // Labels stay short on purpose: the picker puts a name under each swatch, and a
 // colour is chosen by sight long before the name is read.
 export const THEME_ACCENTS: ThemeAccent[] = [
-  { id: 'blue', label: 'ฟ้า', color: '#0066cc' },
-  { id: 'teal', label: 'ทะเล', color: '#0f766e' },
-  { id: 'cyan', label: 'ฟ้าคราม', color: '#0e7490' },
-  { id: 'green', label: 'เขียว', color: '#15803d' },
-  { id: 'amber', label: 'อำพัน', color: '#b45309' },
-  { id: 'orange', label: 'ส้ม', color: '#c2410c' },
-  { id: 'red', label: 'แดง', color: '#dc2626' },
-  { id: 'pink', label: 'ชมพู', color: '#db2777' },
-  { id: 'purple', label: 'ม่วง', color: '#7c3aed' },
-  { id: 'indigo', label: 'คราม', color: '#4f46e5' },
-  { id: 'slate', label: 'เทาเงิน', color: '#475569' },
-  { id: 'graphite', label: 'ดำเทา', color: '#1d1d1f' },
+  { id: 'blue', label: 'ฟ้า', labelEn: 'Blue', color: '#0066cc' },
+  { id: 'teal', label: 'ทะเล', labelEn: 'Teal', color: '#0f766e' },
+  { id: 'cyan', label: 'ฟ้าคราม', labelEn: 'Cyan', color: '#0e7490' },
+  { id: 'green', label: 'เขียว', labelEn: 'Green', color: '#15803d' },
+  { id: 'amber', label: 'อำพัน', labelEn: 'Amber', color: '#b45309' },
+  { id: 'orange', label: 'ส้ม', labelEn: 'Orange', color: '#c2410c' },
+  { id: 'red', label: 'แดง', labelEn: 'Red', color: '#dc2626' },
+  { id: 'pink', label: 'ชมพู', labelEn: 'Pink', color: '#db2777' },
+  { id: 'purple', label: 'ม่วง', labelEn: 'Purple', color: '#7c3aed' },
+  { id: 'indigo', label: 'คราม', labelEn: 'Indigo', color: '#4f46e5' },
+  { id: 'slate', label: 'เทาเงิน', labelEn: 'Slate', color: '#475569' },
+  { id: 'graphite', label: 'ดำเทา', labelEn: 'Graphite', color: '#1d1d1f' },
 ];
 
-export const THEME_MODES: { id: ThemeMode; label: string }[] = [
-  { id: 'system', label: 'ตามระบบ' },
-  { id: 'light', label: 'สว่าง' },
-  { id: 'dark', label: 'มืด' },
+export const THEME_MODES: { id: ThemeMode; label: string; labelEn?: string }[] = [
+  { id: 'system', label: 'ตามระบบ', labelEn: 'System' },
+  { id: 'light', label: 'สว่าง', labelEn: 'Light' },
+  { id: 'dark', label: 'มืด', labelEn: 'Dark' },
 ];
 
 export const THEME_STORAGE_KEY = 'art_theme_settings';

@@ -15,6 +15,7 @@ import { getApiBaseUrl } from '@/lib/api/apiBase';
 export interface PageSwitch {
   id: string;
   label: string;
+  labelEn?: string;
   required: boolean;
   /** Admin console / activity log: only an admin can open them. */
   adminOnly?: boolean;
@@ -22,11 +23,25 @@ export interface PageSwitch {
 }
 
 export const DEFAULT_PAGE_SWITCHES: PageSwitch[] = [
-  { id: 'dashboard', label: 'หน้าหลัก', required: true, enabled: true },
-  { id: 'admin', label: 'จัดการระบบ', required: false, adminOnly: true, enabled: true },
-  { id: 'audit', label: 'บันทึกกิจกรรม', required: false, adminOnly: true, enabled: true },
-  { id: 'profile', label: 'โปรไฟล์', required: true, enabled: true },
-  { id: 'camera', label: 'กล้องวงจรปิด', required: false, enabled: true },
+  { id: 'dashboard', label: 'หน้าหลัก', labelEn: 'Dashboard', required: true, enabled: true },
+  {
+    id: 'admin',
+    label: 'จัดการระบบ',
+    labelEn: 'Admin',
+    required: false,
+    adminOnly: true,
+    enabled: true,
+  },
+  {
+    id: 'audit',
+    label: 'บันทึกกิจกรรม',
+    labelEn: 'Activity log',
+    required: false,
+    adminOnly: true,
+    enabled: true,
+  },
+  { id: 'profile', label: 'โปรไฟล์', labelEn: 'Profile', required: true, enabled: true },
+  { id: 'camera', label: 'กล้องวงจรปิด', labelEn: 'Camera', required: false, enabled: true },
 ];
 
 /**
@@ -41,6 +56,7 @@ function normaliseSwitches(pages: PageSwitch[]): PageSwitch[] {
     return {
       id: page.id,
       label: page.label || fallback?.label || page.id,
+      labelEn: page.labelEn || fallback?.labelEn,
       required,
       adminOnly,
       enabled: required || adminOnly ? true : page.enabled,

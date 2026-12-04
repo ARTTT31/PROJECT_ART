@@ -10,6 +10,7 @@ import { showConfirm } from '@/utils/sweetalert';
 import AuthGuard from '@/components/Auth/AuthGuard';
 import AuthTransitionOverlay from '@/components/Auth/AuthTransitionOverlay';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -19,6 +20,7 @@ interface DashboardLayoutProps {
 const SIDEBAR_COLLAPSED_KEY = 'art_sidebar_collapsed';
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
+  const { tr } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -92,8 +94,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const handleLogout = async () => {
     const result = await showConfirm(
-      'ต้องการออกจากระบบหรือไม่?',
-      'กดยืนยันเพื่อออกจากระบบ',
+      tr('ต้องการออกจากระบบหรือไม่?', 'Sign out?'),
+      tr('กดยืนยันเพื่อออกจากระบบ', 'Confirm to sign out of this session'),
       { danger: true },
     );
     if (!result.isConfirmed) return;
@@ -115,7 +117,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             <button
               type="button"
               tabIndex={-1}
-              aria-label="ปิดเมนู"
+              aria-label={tr('ปิดเมนู', 'Close menu')}
               className="fixed inset-0 z-30 rounded-none border-none bg-[var(--scrim)] backdrop-blur-xs transition-opacity duration-300 active:scale-100 lg:hidden"
               style={{ borderRadius: 0 }}
               onClick={() => setSidebarOpen(false)}
@@ -167,7 +169,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       {/* Kept outside AuthGuard so it stays visible while the session clear
           unmounts the dashboard. */}
       {isLoggingOut && (
-        <AuthTransitionOverlay title="กำลังออกจากระบบ…" subtitle="แล้วพบกันใหม่เร็ว ๆ นี้" />
+        <AuthTransitionOverlay
+          title={tr('กำลังออกจากระบบ…', 'Signing out…')}
+          subtitle={tr('แล้วพบกันใหม่เร็ว ๆ นี้', 'See you again soon')}
+        />
       )}
     </>
   );

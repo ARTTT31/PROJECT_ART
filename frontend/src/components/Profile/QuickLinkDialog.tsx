@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/Dialog';
 import { InsetField } from './SectionCard';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { showToast } from '@/utils/sweetalert';
 import {
   QUICK_LINK_ICON_MAP,
@@ -50,6 +51,7 @@ interface QuickLinkDialogProps {
  * whole set to the page, which owns persistence.
  */
 export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLinkDialogProps) {
+  const { tr } = useI18n();
   const [label, setLabel] = useState('');
   const [url, setUrl] = useState('');
   const [icon, setIcon] = useState<QuickLinkIconKey>('link');
@@ -76,8 +78,10 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
 
   const previewMeta = useMemo(() => describeQuickLink(url), [url]);
   const PreviewIcon = QUICK_LINK_ICON_MAP[icon];
-  const previewIconLabel =
-    QUICK_LINK_ICON_OPTIONS.find((option) => option.key === icon)?.label ?? 'ลิงก์';
+  const selectedIconOption = QUICK_LINK_ICON_OPTIONS.find((option) => option.key === icon);
+  const previewIconLabel = selectedIconOption
+    ? tr(selectedIconOption.label, selectedIconOption.labelEn ?? selectedIconOption.label)
+    : tr('ลิงก์', 'Link');
 
   const filteredOptions = useMemo(() => {
     if (iconTab === 'all') return QUICK_LINK_ICON_OPTIONS;
@@ -89,15 +93,21 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
     const cleanLabel = label.trim();
     const cleanUrl = url.trim();
     if (!cleanLabel) {
-      showToast('กรุณากรอกชื่อควิกลิ้งค์', 'warning');
+      showToast(tr('กรุณากรอกชื่อควิกลิ้งค์', 'Please enter a quick link name'), 'warning');
       return;
     }
     if (!cleanUrl) {
-      showToast('กรุณากรอกลิงก์ปลายทาง', 'warning');
+      showToast(tr('กรุณากรอกลิงก์ปลายทาง', 'Please enter a destination URL'), 'warning');
       return;
     }
     if (!isQuickLinkUrl(cleanUrl)) {
-      showToast('ลิงก์ต้องขึ้นต้นด้วย http://, https:// หรือ /', 'warning');
+      showToast(
+        tr(
+          'ลิงก์ต้องขึ้นต้นด้วย http://, https:// หรือ /',
+          'URL must start with http://, https://, or /',
+        ),
+        'warning',
+      );
       return;
     }
 
@@ -111,7 +121,13 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
       const clean = value.trim();
       if (!clean) continue;
       if (!isQuickLinkUrl(clean)) {
-        showToast(`ลิงก์ ${key} ต้องขึ้นต้นด้วย http://, https:// หรือ /`, 'warning');
+        showToast(
+          tr(
+            `ลิงก์ ${key} ต้องขึ้นต้นด้วย http://, https:// หรือ /`,
+            `${key} URL must start with http://, https://, or /`,
+          ),
+          'warning',
+        );
         return;
       }
       envs[key] = clean;
@@ -135,11 +151,13 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
           matter how many icon/colour options are on screen. */}
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{link ? 'แก้ไขควิกลิ้งค์' : 'สร้างควิกลิ้งค์ใหม่'}</DialogTitle>
+          <DialogTitle>
+            {link ? tr('แก้ไขควิกลิ้งค์', 'Edit quick link') : tr('สร้างควิกลิ้งค์ใหม่', 'New quick link')}
+          </DialogTitle>
           <DialogDescription>
             {link
-              ? 'ปรับแต่งชื่อ ลิงก์ ไอคอน และสีของลิงก์นี้'
-              : 'เพิ่มทางลัดสำหรับเว็บไซต์หรือหน้าที่คุณใช้งานบ่อย'}
+              ? tr('ปรับแต่งชื่อ ลิงก์ ไอคอน และสีของลิงก์นี้', 'Customize the name, URL, icon, and color')
+              : tr('เพิ่มทางลัดสำหรับเว็บไซต์หรือหน้าที่คุณใช้งานบ่อย', 'Add a shortcut for a frequently used site or page')}
           </DialogDescription>
         </DialogHeader>
 
@@ -158,22 +176,22 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
                 </div>
                 <div className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-bold tracking-tight text-[var(--ink)]">
-                    {label || 'ชื่อลิงก์ (เช่น Gmail)'}
+                    {label || tr('ชื่อลิงก์ (เช่น Gmail)', 'Link name (e.g. Gmail)')}
                   </span>
                   <span className="mt-0.5 block truncate text-[11px] text-[var(--ink-muted)]">
-                    {previewMeta.title}
+                    {tr(previewMeta.title, previewMeta.titleEn ?? previewMeta.title)}
                   </span>
                 </div>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${
-                    previewMeta.tone === 'ภายนอก'
+                    previewMeta.tone === 'ภายนอก' || previewMeta.tone === 'External'
                       ? 'bg-[var(--info-soft)] text-[var(--info-ink)] ring-[var(--hairline)]'
-                      : previewMeta.tone === 'ภายใน'
+                      : previewMeta.tone === 'ภายใน' || previewMeta.tone === 'Internal'
                         ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] ring-[var(--hairline)]'
                         : 'bg-[var(--surface-chip)] text-[var(--ink-secondary)] ring-[var(--hairline)]'
                   }`}
                 >
-                  {previewMeta.tone}
+                  {tr(previewMeta.tone, previewMeta.toneEn ?? previewMeta.tone)}
                 </span>
             </div>
 
@@ -181,19 +199,19 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
             <div className="space-y-3">
               <InsetField
                 id="ql-label"
-                label="ชื่อลิงก์"
+                label={tr('ชื่อลิงก์', 'Label')}
                 value={label}
                 onChange={setLabel}
-                placeholder="เช่น Gmail, งาน IT, Dashboard"
+                placeholder={tr('เช่น Gmail, งาน IT, Dashboard', 'e.g. Gmail, IT Desk, Dashboard')}
                 icon={<Bookmark size={16} aria-hidden="true" />}
                 required
               />
               <InsetField
                 id="ql-url"
-                label="URL / ที่อยู่ลิงก์"
+                label={tr('URL / ที่อยู่ลิงก์', 'URL / Destination')}
                 value={url}
                 onChange={setUrl}
-                placeholder="https://mail.google.com หรือ /dashboard"
+                placeholder={tr('https://mail.google.com หรือ /dashboard', 'https://mail.google.com or /dashboard')}
                 icon={<Link2 size={16} aria-hidden="true" />}
                 required
               />
@@ -206,10 +224,10 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
                 >
                   <Layers size={15} aria-hidden="true" className="text-[var(--ink-tertiary)]" />
                   <span className="flex-1 text-[12px] font-semibold text-[var(--ink-secondary)]">
-                    ลิงก์สภาพแวดล้อม (Staging / Dev)
+                    {tr('ลิงก์สภาพแวดล้อม (Staging / Dev)', 'Environment links (Staging / Dev)')}
                   </span>
                   <span className="text-[11px] text-[var(--ink-tertiary)]">
-                    {stagingUrl.trim() || devUrl.trim() ? 'ตั้งค่าแล้ว' : 'ไม่บังคับ'}
+                    {stagingUrl.trim() || devUrl.trim() ? tr('ตั้งค่าแล้ว', 'Configured') : tr('ไม่บังคับ', 'Optional')}
                   </span>
                   <ChevronDown
                     size={15}
@@ -247,7 +265,7 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
             <div>
               <div className="mb-1.5 ml-1 flex items-center justify-between">
                 <span className="block text-[11px] font-bold tracking-wide uppercase text-[var(--ink-muted)]">
-                  ไอคอน ·{' '}
+                  {tr('ไอคอน', 'Icon')} ·{' '}
                   <span className="text-[var(--accent-text)] font-normal normal-case tracking-normal">
                     {previewIconLabel}
                   </span>
@@ -263,7 +281,7 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
                         : 'text-[var(--ink-muted)] hover:bg-[var(--surface)] ring-1 ring-[var(--hairline)]'
                     }`}
                   >
-                    ทั้งหมด
+                    {tr('ทั้งหมด', 'All')}
                   </button>
                   <button
                     type="button"
@@ -274,7 +292,7 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
                         : 'text-[var(--ink-muted)] hover:bg-[var(--surface)] ring-1 ring-[var(--hairline)]'
                     }`}
                   >
-                    ทั่วไป
+                    {tr('ทั่วไป', 'General')}
                   </button>
                   <button
                     type="button"
@@ -285,7 +303,7 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
                         : 'text-[var(--ink-muted)] hover:bg-[var(--surface)] ring-1 ring-[var(--hairline)]'
                     }`}
                   >
-                    แบรนด์/บริการ
+                    {tr('แบรนด์/บริการ', 'Brands')}
                   </button>
                 </div>
               </div>
@@ -294,6 +312,7 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
                   {filteredOptions.map((option) => {
                     const OptionIcon = QUICK_LINK_ICON_MAP[option.key];
                     const active = icon === option.key;
+                    const optionLabel = tr(option.label, option.labelEn ?? option.label);
                     return (
                       <button
                         key={option.key}
@@ -307,12 +326,12 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
                             setColor(option.brandColor);
                           }
                         }}
-                        title={option.label}
-                        aria-label={option.label}
+                        title={optionLabel}
+                        aria-label={optionLabel}
                         className={[
                           'relative flex h-10 w-10 items-center justify-center rounded-apple-md transition-all duration-150 active:scale-[0.95]',
                           active
-                            ? 'bg-[var(--surface)] shadow-xs ring-2 ring-[var(--accent)]'
+                            ? 'bg-[var(--surface)] ring-2 ring-[var(--accent)]'
                             : 'bg-[var(--glass-60)] hover:bg-[var(--surface)] ring-1 ring-[var(--hairline)] hover:ring-[var(--hairline)]',
                         ].join(' ')}
                       >
@@ -331,7 +350,9 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
             {/* Color Picker */}
             <div>
               <div className="mb-1.5 ml-1 flex items-center justify-between">
-                <span className="text-[11px] font-bold tracking-wide uppercase text-[var(--ink-muted)]">สีของไอคอน</span>
+                <span className="text-[11px] font-bold tracking-wide uppercase text-[var(--ink-muted)]">
+                  {tr('สีของไอคอน', 'Icon color')}
+                </span>
                 <div className="flex items-center gap-1.5">
                   <div
                     className="h-4 w-4 rounded-apple-md ring-1 ring-[var(--hairline-strong)]"
@@ -350,11 +371,11 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
                         key={preset}
                         type="button"
                         onClick={() => setColor(preset)}
-                        aria-label={`สี ${preset}`}
+                        aria-label={tr(`สี ${preset}`, `Color ${preset}`)}
                         className={[
                           'h-7 w-7 rounded-apple-md transition-all duration-150 ring-offset-2 ring-offset-[var(--surface-subtle)]',
                           active
-                            ? 'ring-2 ring-[var(--ink)] scale-110 shadow-xs'
+                            ? 'ring-2 ring-[var(--ink)] scale-110'
                             : 'ring-1 ring-[var(--hairline-strong)] hover:scale-105',
                         ].join(' ')}
                         style={{ backgroundColor: preset }}
@@ -363,13 +384,13 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
                   })}
                   <label className="group relative flex h-7 cursor-pointer items-center justify-center overflow-hidden rounded-apple-md bg-[var(--surface)] text-[var(--ink-muted)] ring-1 ring-[var(--hairline-strong)] transition-all hover:text-[var(--ink)] hover:scale-105 px-2">
                     <Palette size={13} aria-hidden="true" />
-                    <span className="ml-1 text-[11px] font-bold">อื่นๆ</span>
+                    <span className="ml-1 text-[11px] font-bold">{tr('อื่นๆ', 'Custom')}</span>
                     <input
                       type="color"
                       value={color}
                       onChange={(e) => setColor(e.target.value)}
                       className="absolute inset-0 cursor-pointer opacity-0"
-                      aria-label="เลือกสีอื่นๆ"
+                      aria-label={tr('เลือกสีอื่นๆ', 'Pick a custom color')}
                     />
                   </label>
                 </div>
@@ -379,15 +400,15 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
             {/* Validation hint, condensed to one wrapping line. */}
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-apple-md bg-[var(--surface-grouped)] px-3 py-2 text-[11px] text-[var(--ink-muted)]">
               <Info size={13} className="shrink-0 text-[var(--ink-tertiary)]" aria-hidden="true" />
-              <span>รองรับ</span>
-              <code className="rounded bg-[var(--surface)] px-1 py-0.5 text-[var(--accent-text)]">
+              <span>{tr('รองรับ', 'Supports')}</span>
+              <code className="rounded-apple-sm bg-[var(--surface)] px-1 py-0.5 text-[var(--accent-text)]">
                 https://...
               </code>
-              <span>สำหรับเว็บภายนอก และ</span>
-              <code className="rounded bg-[var(--surface)] px-1 py-0.5 text-[var(--accent-text)]">
+              <span>{tr('สำหรับเว็บภายนอก และ', 'for external sites and')}</span>
+              <code className="rounded-apple-sm bg-[var(--surface)] px-1 py-0.5 text-[var(--accent-text)]">
                 /dashboard
               </code>
-              <span>สำหรับหน้าในระบบ</span>
+              <span>{tr('สำหรับหน้าในระบบ', 'for internal pages')}</span>
             </div>
           </DialogBody>
 
@@ -399,15 +420,15 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
               onClick={() => onOpenChange(false)}
               className="w-full sm:w-auto rounded-full bg-[var(--surface-grouped)] px-5 py-2.5 text-[13px] font-bold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip-2)] active:scale-[0.95]"
             >
-              ยกเลิก
+              {tr('ยกเลิก', 'Cancel')}
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-2.5 text-[13px] font-bold text-white shadow-xs transition-all duration-150 hover:bg-[var(--accent-hover)] active:scale-[0.95] disabled:opacity-60"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-2.5 text-[13px] font-bold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] active:scale-[0.95] disabled:opacity-60"
             >
               <Check size={14} aria-hidden="true" />
-              {link ? 'บันทึกการแก้ไข' : 'สร้างลิงก์'}
+              {link ? tr('บันทึกการแก้ไข', 'Save changes') : tr('สร้างลิงก์', 'Create link')}
             </button>
           </DialogFooter>
         </form>

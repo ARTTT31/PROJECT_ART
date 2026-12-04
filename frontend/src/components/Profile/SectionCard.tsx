@@ -44,7 +44,7 @@ export function SectionCard({
                 {title}
               </h2>
               {badge && (
-                <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--ink-muted)] ring-1 ring-[var(--hairline)] shadow-2xs">
+                <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--ink-muted)] ring-1 ring-[var(--hairline)]">
                   {badge}
                 </span>
               )}

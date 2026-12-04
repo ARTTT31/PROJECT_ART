@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { useI18n } from '@/lib/i18n/I18nProvider';
+import { translateText } from '@/lib/i18n/translate';
 
 /**
  * Date-range picker drawn with the app's own tokens.
@@ -30,6 +32,8 @@ const THAI_MONTHS_SHORT = [
   'ธ.ค.',
 ];
 
+const EN_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 const THAI_MONTHS_FULL = [
   'มกราคม',
   'กุมภาพันธ์',
@@ -45,7 +49,23 @@ const THAI_MONTHS_FULL = [
   'ธันวาคม',
 ];
 
-const WEEKDAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+const EN_MONTHS_FULL = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const WEEKDAYS_TH = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+const WEEKDAYS_EN = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 const PANEL_WIDTH = 296;
 const PANEL_HEIGHT = 356;
@@ -64,9 +84,12 @@ function fromIso(value: string): Date | null {
 }
 
 /** `2026-11-16` → `16 พ.ย. 2569` (Buddhist era, as the rest of the app). */
-export function formatThaiDate(value: string): string {
+export function formatThaiDate(value: string, locale: 'th' | 'en' = 'th'): string {
   const date = fromIso(value);
   if (!date) return '';
+  if (locale === 'en') {
+    return `${EN_MONTHS_SHORT[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+  }
   return `${date.getDate()} ${THAI_MONTHS_SHORT[date.getMonth()]} ${date.getFullYear() + 543}`;
 }
 
@@ -116,6 +139,7 @@ export default function DateRangePicker({
   ariaLabel,
   className = '',
 }: DateRangePickerProps) {
+  const { tr, locale } = useI18n();
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -229,13 +253,15 @@ export default function DateRangePicker({
 
   const cells = useMemo(() => buildMonth(cursor), [cursor]);
   const today = new Date();
+  const monthsFull = locale === 'en' ? EN_MONTHS_FULL : THAI_MONTHS_FULL;
+  const weekdays = locale === 'en' ? WEEKDAYS_EN : WEEKDAYS_TH;
 
   const triggerLabel =
     from && to
-      ? `${formatThaiDate(from)} – ${formatThaiDate(to)}`
+      ? `${formatThaiDate(from, locale)} – ${formatThaiDate(to, locale)}`
       : from
-        ? `ตั้งแต่ ${formatThaiDate(from)}`
-        : 'เลือกช่วงวันที่';
+        ? `${tr('ตั้งแต่', 'From')} ${formatThaiDate(from, locale)}`
+        : translateText('เลือกช่วงวันที่', 'Select date range');
 
   return (
     <>
@@ -257,7 +283,7 @@ export default function DateRangePicker({
           <span
             role="button"
             tabIndex={0}
-            aria-label="ล้างช่วงวันที่"
+            aria-label={tr('ล้างช่วงวันที่', 'Clear date range')}
             onClick={(event) => {
               event.stopPropagation();
               onChange({ from: '', to: '' });
@@ -288,7 +314,7 @@ export default function DateRangePicker({
             ref={panelRef}
             id={panelId}
             role="dialog"
-            aria-label="เลือกช่วงวันที่"
+            aria-label={tr('เลือกช่วงวันที่', 'Select date range')}
             style={{
               position: 'fixed',
               left: placement.left,
@@ -302,7 +328,7 @@ export default function DateRangePicker({
             <div className="mb-3 flex items-center justify-between gap-1">
               <button
                 type="button"
-                aria-label="เดือนก่อนหน้า"
+                aria-label={tr('เดือนก่อนหน้า', 'Previous month')}
                 onClick={() =>
                   setCursor((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))
                 }
@@ -311,11 +337,12 @@ export default function DateRangePicker({
                 <ChevronLeft size={15} aria-hidden="true" />
               </button>
               <span className="text-[13px] font-semibold text-[var(--ink)]">
-                {THAI_MONTHS_FULL[cursor.getMonth()]} {cursor.getFullYear() + 543}
+                {monthsFull[cursor.getMonth()]}{' '}
+                {locale === 'en' ? cursor.getFullYear() : cursor.getFullYear() + 543}
               </span>
               <button
                 type="button"
-                aria-label="เดือนถัดไป"
+                aria-label={tr('เดือนถัดไป', 'Next month')}
                 onClick={() =>
                   setCursor((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))
                 }
@@ -326,7 +353,7 @@ export default function DateRangePicker({
             </div>
 
             <div className="mb-1 grid grid-cols-7 gap-0.5">
-              {WEEKDAYS.map((day) => (
+              {weekdays.map((day) => (
                 <span
                   key={day}
                   className="py-1 text-center text-[11px] font-semibold text-[var(--ink-tertiary)]"
@@ -350,10 +377,10 @@ export default function DateRangePicker({
                   <button
                     key={cell.iso}
                     type="button"
-                    aria-label={`${cell.date.getDate()} ${THAI_MONTHS_FULL[cell.date.getMonth()]} ${cell.date.getFullYear() + 543}`}
+                    aria-label={`${cell.date.getDate()} ${monthsFull[cell.date.getMonth()]} ${locale === 'en' ? cell.date.getFullYear() : cell.date.getFullYear() + 543}`}
                     aria-pressed={isStart || isEnd}
                     onClick={() => pick(cell.iso)}
-                    className={`relative flex h-8 items-center justify-center rounded-apple-md text-[12.5px] tabular-nums transition-colors duration-150 active:scale-[0.95] ${
+                    className={`relative flex h-8 items-center justify-center rounded-apple-md text-[13px] tabular-nums transition-colors duration-150 active:scale-[0.95] ${
                       isStart || isEnd
                         ? 'bg-[var(--accent)] font-semibold text-white'
                         : inRange
@@ -379,23 +406,23 @@ export default function DateRangePicker({
               <button
                 type="button"
                 onClick={() => applyPreset(1)}
-                className="rounded-full bg-[var(--surface-grouped)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] active:scale-[0.95]"
+                className="rounded-full bg-[var(--surface-grouped)] px-2.5 py-1 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] active:scale-[0.95]"
               >
-                วันนี้
+                {tr('วันนี้', 'Today')}
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset(7)}
-                className="rounded-full bg-[var(--surface-grouped)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] active:scale-[0.95]"
+                className="rounded-full bg-[var(--surface-grouped)] px-2.5 py-1 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] active:scale-[0.95]"
               >
-                7 วัน
+                {tr('7 วัน', '7 days')}
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset(30)}
-                className="rounded-full bg-[var(--surface-grouped)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] active:scale-[0.95]"
+                className="rounded-full bg-[var(--surface-grouped)] px-2.5 py-1 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] active:scale-[0.95]"
               >
-                30 วัน
+                {tr('30 วัน', '30 days')}
               </button>
               {(from || to) && (
                 <button
@@ -404,9 +431,9 @@ export default function DateRangePicker({
                     onChange({ from: '', to: '' });
                     close();
                   }}
-                  className="ml-auto rounded-full px-2 py-1 text-[11.5px] font-semibold text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)]"
+                  className="ml-auto rounded-full px-2 py-1 text-[12px] font-semibold text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)]"
                 >
-                  ล้าง
+                  {tr('ล้าง', 'Clear')}
                 </button>
               )}
             </div>

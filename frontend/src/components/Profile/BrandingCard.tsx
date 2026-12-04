@@ -6,6 +6,7 @@ import { Building2, Check, Loader2, Save, Upload } from 'lucide-react';
 import { SectionCard } from './SectionCard';
 import { useBranding } from '@/context/BrandingContext';
 import { BRAND_PRESETS, type BrandPreset } from '@/lib/brandingPresets';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { showConfirm, showError, showSuccess, showToast } from '@/utils/sweetalert';
 
 const MAX_LOGO_BYTES = 1 * 1024 * 1024;
@@ -14,10 +15,18 @@ const ACCEPTED_LOGO_ATTR = ACCEPTED_LOGO_TYPES.join(',');
 
 /** Mirrors the validation the upload endpoint applies, so the user gets the
  *  message before a pointless round-trip. */
-function validateLogoFile(file: File): string | null {
-  if (file.size > MAX_LOGO_BYTES) return 'ขนาดไฟล์รูปภาพห้ามเกิน 1MB';
+function validateLogoFile(
+  file: File,
+  tr: (th: string, en: string) => string,
+): string | null {
+  if (file.size > MAX_LOGO_BYTES) {
+    return tr('ขนาดไฟล์รูปภาพห้ามเกิน 1MB', 'Image file size must not exceed 1 MB');
+  }
   if (!ACCEPTED_LOGO_TYPES.includes(file.type)) {
-    return 'รองรับเฉพาะไฟล์รูปภาพ JPG, PNG, GIF, WebP เท่านั้น (ไม่รองรับ SVG)';
+    return tr(
+      'รองรับเฉพาะไฟล์รูปภาพ JPG, PNG, GIF, WebP เท่านั้น (ไม่รองรับ SVG)',
+      'Only JPG, PNG, GIF, or WebP images are supported (SVG not allowed)',
+    );
   }
   return null;
 }
@@ -25,25 +34,43 @@ function validateLogoFile(file: File): string | null {
 const COPY = {
   personal: {
     title: 'ชื่อและโลโก้',
+    titleEn: 'Name and logo',
     subtitle: 'ชื่อและโลโก้ที่แสดงเฉพาะบัญชีของคุณ',
+    subtitleEn: 'Displayed for your account only',
     nameLabel: 'ชื่อที่ใช้แสดง',
+    nameLabelEn: 'Display name',
     namePlaceholder: 'เช่น ทีมของฉัน',
+    namePlaceholderEn: 'e.g. My Team',
     saveLabel: 'บันทึก',
+    saveLabelEn: 'Save',
     savedMessage: 'บันทึกชื่อและโลโก้เรียบร้อยแล้ว',
+    savedMessageEn: 'Name and logo saved',
     resetConfirm: 'ยืนยันการใช้โลโก้เดิมหรือไม่?',
+    resetConfirmEn: 'Restore the default logo?',
     resetBody: 'โลโก้ที่อัปโหลดไว้จะถูกแทนที่ด้วยโลโก้ของระบบ',
+    resetBodyEn: 'Your uploaded logo will be replaced by the workspace default.',
     resetDone: 'กลับไปใช้โลโก้เดิมเรียบร้อยแล้ว',
+    resetDoneEn: 'Restored default logo',
   },
   workspace: {
     title: 'ชื่อและโลโก้',
+    titleEn: 'Name and logo',
     subtitle: 'ใช้ทั้งแถบเมนู หน้าเข้าสู่ระบบ และเป็นค่าเริ่มต้นของทุกบัญชี',
+    subtitleEn: 'Shown in the sidebar, sign-in page, and as the default for new accounts',
     nameLabel: 'ชื่อที่ใช้แสดง',
+    nameLabelEn: 'Display name',
     namePlaceholder: 'เช่น ทีมของฉัน หรือ ครอบครัวใจดี',
+    namePlaceholderEn: 'e.g. Acme Studio',
     saveLabel: 'บันทึก',
+    saveLabelEn: 'Save',
     savedMessage: 'บันทึกชื่อและโลโก้เรียบร้อยแล้ว',
+    savedMessageEn: 'Workspace name and logo saved',
     resetConfirm: 'ยืนยันการใช้โลโก้เริ่มต้นของระบบหรือไม่?',
+    resetConfirmEn: 'Restore the workspace default logo?',
     resetBody: 'โลโก้ที่อัปโหลดไว้จะถูกแทนที่ด้วยโลโก้มาตรฐานของระบบ',
+    resetBodyEn: 'Your uploaded logo will be replaced by the system default logo.',
     resetDone: 'กลับไปใช้โลโก้เริ่มต้นเรียบร้อยแล้ว',
+    resetDoneEn: 'Restored system default logo',
   },
 } as const;
 
@@ -56,6 +83,7 @@ const COPY = {
  * this single card.
  */
 export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
+  const { tr } = useI18n();
   const {
     companyName,
     companyTagline,
@@ -105,7 +133,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
     e.preventDefault();
     const name = formCompanyName.trim();
     if (!name) {
-      showToast('กรุณากรอกชื่อก่อนบันทึก', 'warning');
+      showToast(tr('กรุณากรอกชื่อก่อนบันทึก', 'Please enter a name before saving'), 'warning');
       return;
     }
 
@@ -125,14 +153,17 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
     setIsSavingBranding(false);
 
     if (res.success) {
-      showSuccess('สำเร็จ', copy.savedMessage);
+      showSuccess(tr('สำเร็จ', 'Success'), tr(copy.savedMessage, copy.savedMessageEn));
     } else {
-      showError('เกิดข้อผิดพลาด', res.error || 'ไม่สามารถบันทึกข้อมูลได้');
+      showError(
+        tr('เกิดข้อผิดพลาด', 'Error'),
+        res.error || tr('ไม่สามารถบันทึกข้อมูลได้', 'Could not save branding'),
+      );
     }
   };
 
   const uploadLogoFile = async (file: File) => {
-    const problem = validateLogoFile(file);
+    const problem = validateLogoFile(file, tr);
     if (problem) {
       showToast(problem, 'warning');
       return;
@@ -145,9 +176,12 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
     if (brandLogoInputRef.current) brandLogoInputRef.current.value = '';
 
     if (res.success) {
-      showSuccess('สำเร็จ', 'เปลี่ยนโลโก้เรียบร้อยแล้ว!');
+      showSuccess(tr('สำเร็จ', 'Success'), tr('เปลี่ยนโลโก้เรียบร้อยแล้ว!', 'Logo updated.'));
     } else {
-      showError('อัปโหลดไม่สำเร็จ', res.error || 'ไม่สามารถอัปโหลดโลโก้ได้');
+      showError(
+        tr('อัปโหลดไม่สำเร็จ', 'Upload failed'),
+        res.error || tr('ไม่สามารถอัปโหลดโลโก้ได้', 'Could not upload logo'),
+      );
     }
   };
 
@@ -177,9 +211,17 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
     if (res.success) {
       setFormCompanyName(preset.name);
       setFormCompanyTagline(preset.tagline);
-      showSuccess('ใช้ชุดสำเร็จรูปแล้ว', `ตั้งชื่อและโลโก้เป็น “${preset.name}” เรียบร้อย`);
+      showSuccess(
+        tr('ใช้ชุดสำเร็จรูปแล้ว', 'Preset applied'),
+        tr('ตั้งชื่อและโลโก้เป็น “{name}” เรียบร้อย', 'Applied branding preset “{name}”', {
+          name: preset.name,
+        }),
+      );
     } else {
-      showError('เกิดข้อผิดพลาด', res.error || 'ไม่สามารถบันทึกชุดที่เลือกได้');
+      showError(
+        tr('เกิดข้อผิดพลาด', 'Error'),
+        res.error || tr('ไม่สามารถบันทึกชุดที่เลือกได้', 'Could not apply preset'),
+      );
     }
   };
 
@@ -197,7 +239,10 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
   };
 
   const handleResetBrandLogo = async () => {
-    const confirmed = await showConfirm(copy.resetConfirm, copy.resetBody);
+    const confirmed = await showConfirm(
+      tr(copy.resetConfirm, copy.resetConfirmEn),
+      tr(copy.resetBody, copy.resetBodyEn),
+    );
     if (!confirmed.isConfirmed) return;
 
     setIsUploadingBrandLogo(true);
@@ -208,9 +253,12 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
     setIsUploadingBrandLogo(false);
 
     if (res.success) {
-      showSuccess('สำเร็จ', copy.resetDone);
+      showSuccess(tr('สำเร็จ', 'Success'), tr(copy.resetDone, copy.resetDoneEn));
     } else {
-      showError('เกิดข้อผิดพลาด', res.error || 'ไม่สามารถรีเซ็ตโลโก้ได้');
+      showError(
+        tr('เกิดข้อผิดพลาด', 'Error'),
+        res.error || tr('ไม่สามารถรีเซ็ตโลโก้ได้', 'Could not reset logo'),
+      );
     }
   };
 
@@ -222,8 +270,8 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
       iconBg="bg-[var(--warning-soft)]"
       iconColor="text-[var(--warning-ink)]"
       iconRing="ring-[var(--warning-soft)]"
-      title={copy.title}
-      subtitle={copy.subtitle}
+      title={tr(copy.title, copy.titleEn)}
+      subtitle={tr(copy.subtitle, copy.subtitleEn)}
     >
       <form onSubmit={handleSaveBranding} className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -232,17 +280,17 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
               htmlFor="branding-company-name"
               className="block text-[13px] font-semibold text-[var(--ink)] mb-1.5"
             >
-              {copy.nameLabel} <span className="text-[var(--danger)]">*</span>
+              {tr(copy.nameLabel, copy.nameLabelEn)} <span className="text-[var(--danger-ink)]">*</span>
             </label>
             <input
               id="branding-company-name"
               type="text"
               value={formCompanyName}
               onChange={(e) => setFormCompanyName(e.target.value)}
-              placeholder={copy.namePlaceholder}
+              placeholder={tr(copy.namePlaceholder, copy.namePlaceholderEn)}
               disabled={isSavingBranding}
               required
-              className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] shadow-2xs placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)] disabled:cursor-not-allowed"
+              className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)] disabled:cursor-not-allowed"
             />
           </div>
 
@@ -251,16 +299,16 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
               htmlFor="branding-company-tagline"
               className="block text-[13px] font-semibold text-[var(--ink)] mb-1.5"
             >
-              คำโปรย (ไม่บังคับ)
+              {tr('คำโปรย (ไม่บังคับ)', 'Tagline (optional)')}
             </label>
             <input
               id="branding-company-tagline"
               type="text"
               value={formCompanyTagline}
               onChange={(e) => setFormCompanyTagline(e.target.value)}
-              placeholder="เช่น ทำงานให้ง่ายขึ้นทุกวัน"
+              placeholder={tr('เช่น ทำงานให้ง่ายขึ้นทุกวัน', 'e.g. Work simpler every day')}
               disabled={isSavingBranding}
-              className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] shadow-2xs placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)] disabled:cursor-not-allowed"
+              className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)] disabled:cursor-not-allowed"
             />
           </div>
         </div>
@@ -269,10 +317,10 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
         <div className="rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-subtle)] p-3.5">
           <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
             <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--ink-tertiary)]">
-              ชุดชื่อและโลโก้สำเร็จรูป
+              {tr('ชุดชื่อและโลโก้สำเร็จรูป', 'Ready-made presets')}
             </span>
             <span className="text-[11px] text-[var(--ink-tertiary)]">
-              เลือกแล้วบันทึกให้ทันที
+              {tr('เลือกแล้วบันทึกให้ทันที', 'Saves immediately when selected')}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -286,7 +334,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                   onClick={() => applyPreset(preset)}
                   disabled={isBusyLogo}
                   aria-pressed={active}
-                  aria-label={`ใช้ชุด ${preset.name}`}
+                  aria-label={tr('ใช้ชุด {name}', 'Use preset {name}', { name: preset.name })}
                   className={`flex items-center gap-2 rounded-apple-widget border px-2.5 py-2 text-left transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${
                     active
                       ? 'border-[var(--accent)] bg-[var(--accent-soft)] ring-2 ring-[var(--accent-ring)]'
@@ -336,14 +384,18 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
           }`}
         >
           <span className="text-[12px] font-bold text-[var(--ink-tertiary)] uppercase tracking-wider block mb-2">
-            ตัวอย่างในเมนูด้านข้าง
+            {tr('ตัวอย่างในเมนูด้านข้าง', 'Sidebar preview')}
           </span>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="inline-flex items-center gap-3 rounded-apple-lg bg-[var(--glass-95)] p-3 border border-[var(--hairline)] max-w-sm">
               <div className="relative shrink-0">
                 <Image
                   src={brandLogoUrl || '/workspace-mark.svg'}
-                  alt={brandLogoUrl ? 'โลโก้ที่ตั้งไว้' : 'โลโก้เริ่มต้นของระบบ'}
+                  alt={
+                    brandLogoUrl
+                      ? tr('โลโก้ที่ตั้งไว้', 'Custom logo')
+                      : tr('โลโก้เริ่มต้นของระบบ', 'Default workspace logo')
+                  }
                   width={36}
                   height={36}
                   className="h-9 w-9 rounded-apple-widget object-contain"
@@ -356,10 +408,10 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
               </div>
               <div className="min-w-0">
                 <div className="truncate text-[14px] font-bold text-[var(--ink)]">
-                  {formCompanyName.trim() || companyName || 'ชื่อของคุณ'}
+                  {formCompanyName.trim() || companyName || tr('ชื่อของคุณ', 'Your name')}
                 </div>
                 <div className="truncate text-[11px] text-[var(--ink-tertiary)]">
-                  {formCompanyTagline.trim() || companyTagline || 'พร้อมใช้งาน'}
+                  {formCompanyTagline.trim() || companyTagline || tr('พร้อมใช้งาน', 'Ready')}
                 </div>
               </div>
             </div>
@@ -369,8 +421,8 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                 type="button"
                 onClick={() => brandLogoInputRef.current?.click()}
                 disabled={isBusyLogo}
-                title="PNG, JPG, GIF หรือ WebP ขนาดไม่เกิน 1MB"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[12px] font-bold text-white shadow-xs transition-all hover:bg-[var(--accent-hover)] active:scale-95 disabled:opacity-50"
+                title={tr('PNG, JPG, GIF หรือ WebP ขนาดไม่เกิน 1MB', 'PNG, JPG, GIF or WebP up to 1 MB')}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[12px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] active:scale-95 disabled:opacity-50"
               >
                 {isUploadingBrandLogo ? (
                   <Loader2 size={13} className="animate-spin" aria-hidden="true" />
@@ -378,10 +430,10 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                   <Upload size={13} aria-hidden="true" />
                 )}
                 {isUploadingBrandLogo
-                  ? 'กำลังอัปโหลด...'
+                  ? tr('กำลังอัปโหลด...', 'Uploading...')
                   : brandLogoUrl
-                    ? 'เปลี่ยนโลโก้'
-                    : 'อัปโหลดโลโก้'}
+                    ? tr('เปลี่ยนโลโก้', 'Change logo')
+                    : tr('อัปโหลดโลโก้', 'Upload logo')}
               </button>
               {brandLogoUrl && (
                 <button
@@ -390,7 +442,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                   disabled={isBusyLogo}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--ink-secondary)] ring-1 ring-[var(--hairline)] transition-all hover:bg-[var(--surface-grouped)] active:scale-95 disabled:opacity-50"
                 >
-                  ใช้โลโก้เดิม
+                  {tr('ใช้โลโก้เดิม', 'Reset logo')}
                 </button>
               )}
             </div>
@@ -402,7 +454,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
             accept={ACCEPTED_LOGO_ATTR}
             onChange={handleLogoFileSelect}
             className="hidden"
-            aria-label="เลือกรูปโลโก้ของทีม"
+            aria-label={tr('เลือกรูปโลโก้ของทีม', 'Select team logo image')}
           />
         </div>
 
@@ -410,17 +462,17 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
           <button
             type="submit"
             disabled={isSavingBranding}
-            className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2 text-[13px] font-bold text-white shadow-xs transition-all hover:bg-[var(--accent-hover)] active:scale-95 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2 text-[13px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] active:scale-95 disabled:opacity-50"
           >
             {isSavingBranding ? (
               <>
-                <Loader2 size={15} className="animate-spin" />
-                <span>กำลังบันทึก...</span>
+                <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+                <span>{tr('กำลังบันทึก...', 'Saving...')}</span>
               </>
             ) : (
               <>
-                <Save size={15} />
-                <span>{copy.saveLabel}</span>
+                <Save size={15} aria-hidden="true" />
+                <span>{tr(copy.saveLabel, copy.saveLabelEn)}</span>
               </>
             )}
           </button>

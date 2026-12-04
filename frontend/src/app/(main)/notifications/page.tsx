@@ -21,6 +21,8 @@ import { showDeleteConfirm } from '@/utils/sweetalert';
 import { useWebPush } from '@/hooks/useWebPush';
 import { PageHeader } from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import { useI18n } from '@/lib/i18n/I18nProvider';
+import { translateText } from '@/lib/i18n/translate';
 import {
   clearHistory,
   clearHistoryOnServer,
@@ -37,30 +39,33 @@ const READ_STORAGE_KEY = 'artNotificationReadV2';
 
 const LEVEL_META = {
   info: {
-    label: 'ข้อมูล',
+    th: 'ข้อมูล',
+    en: 'Info',
     className: 'bg-[var(--accent-soft)] text-[var(--accent-text)]',
     icon: Info,
   },
   warning: {
-    label: 'แจ้งเตือน',
+    th: 'แจ้งเตือน',
+    en: 'Warning',
     className: 'bg-[var(--warning-soft)] text-[var(--warning-ink)]',
     icon: AlertTriangle,
   },
   danger: {
-    label: 'สำคัญ',
+    th: 'สำคัญ',
+    en: 'Critical',
     className: 'bg-[var(--danger-soft)] text-[var(--danger-ink)]',
     icon: ShieldAlert,
   },
 } as const;
 
 const TYPE_META = {
-  holiday: { label: 'วันหยุด', icon: Palmtree },
-  weather: { label: 'สภาพอากาศ', icon: CloudRain },
-  oilprice: { label: 'ราคาน้ำมัน', icon: Fuel },
-  system: { label: 'ระบบ', icon: Sparkles },
+  holiday: { th: 'วันหยุด', en: 'Holiday', icon: Palmtree },
+  weather: { th: 'สภาพอากาศ', en: 'Weather', icon: CloudRain },
+  oilprice: { th: 'ราคาน้ำมัน', en: 'Oil price', icon: Fuel },
+  system: { th: 'ระบบ', en: 'System', icon: Sparkles },
 } as const;
 
-const FALLBACK_TYPE = { label: 'ทั่วไป', icon: Bell };
+const FALLBACK_TYPE = { th: 'ทั่วไป', en: 'General', icon: Bell };
 
 function levelOf(level: string) {
   return LEVEL_META[level as keyof typeof LEVEL_META] ?? LEVEL_META.info;
@@ -70,22 +75,28 @@ function typeOf(type: string) {
   return TYPE_META[type as keyof typeof TYPE_META] ?? FALLBACK_TYPE;
 }
 
-const dateFormatter = new Intl.DateTimeFormat('th-TH', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-});
-
-function timeOnly(value: string): string {
-  const date = parseNotificationDate(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return `${date.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`;
+function formatDateHeading(date: Date, locale: 'th' | 'en'): string {
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'th-TH', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
 }
 
-function fullTime(value: string): string {
+function timeOnly(value: string, locale: 'th' | 'en'): string {
   const date = parseNotificationDate(value);
   if (Number.isNaN(date.getTime())) return value;
-  return `${dateFormatter.format(date)} · ${timeOnly(value)}`;
+  const formatted = date.toLocaleTimeString(locale === 'en' ? 'en-US' : 'th-TH', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return locale === 'en' ? formatted : `${formatted} น.`;
+}
+
+function fullTime(value: string, locale: 'th' | 'en'): string {
+  const date = parseNotificationDate(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return `${formatDateHeading(date, locale)} · ${timeOnly(value, locale)}`;
 }
 
 function startOfDay(date: Date): number {
@@ -99,14 +110,18 @@ function startOfDay(date: Date): number {
  * day and putting the newest group first is what makes "what happened while I was
  * away" answerable at a glance.
  */
-function dayGroupOf(value: string, todayStart: number): { key: string; label: string } {
+function dayGroupOf(value: string, todayStart: number, locale: 'th' | 'en'): { key: string; label: string } {
   const date = parseNotificationDate(value);
-  if (Number.isNaN(date.getTime())) return { key: 'unknown', label: 'ไม่ทราบวันที่' };
+  if (Number.isNaN(date.getTime())) {
+    return { key: 'unknown', label: translateText('ไม่ทราบวันที่', 'Unknown date') };
+  }
 
   const start = startOfDay(date);
-  if (start === todayStart) return { key: 'today', label: 'วันนี้' };
-  if (start === todayStart - 86_400_000) return { key: 'yesterday', label: 'เมื่อวาน' };
-  return { key: `d-${start}`, label: dateFormatter.format(date) };
+  if (start === todayStart) return { key: 'today', label: translateText('วันนี้', 'Today') };
+  if (start === todayStart - 86_400_000) {
+    return { key: 'yesterday', label: translateText('เมื่อวาน', 'Yesterday') };
+  }
+  return { key: `d-${start}`, label: formatDateHeading(date, locale) };
 }
 
 function fromServer(items: ServerNotification[]): {
@@ -134,6 +149,7 @@ function fromServer(items: ServerNotification[]): {
  * so an alert that arrived yesterday survives a reload or a new device.
  */
 export default function NotificationsPage() {
+  const { tr, locale } = useI18n();
   const [entries, setEntries] = useState<StoredNotification[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
@@ -199,7 +215,7 @@ export default function NotificationsPage() {
     const todayStart = startOfDay(new Date());
     const buckets: { key: string; label: string; items: StoredNotification[] }[] = [];
     for (const entry of visible) {
-      const group = dayGroupOf(entry.at, todayStart);
+      const group = dayGroupOf(entry.at, todayStart, locale);
       const last = buckets[buckets.length - 1];
       if (last && last.key === group.key) {
         last.items.push(entry);
@@ -208,7 +224,7 @@ export default function NotificationsPage() {
       }
     }
     return buckets;
-  }, [visible]);
+  }, [visible, locale]);
 
   const markRead = (id: string) => {
     if (readIds.has(id)) return;
@@ -221,12 +237,17 @@ export default function NotificationsPage() {
     <div className="space-y-5">
       <PageHeader
         icon={<Bell size={20} aria-hidden="true" />}
-        title="ประวัติการแจ้งเตือน"
+        title={tr('ประวัติการแจ้งเตือน', 'Notification history')}
         subtitle={
           <>
-            {entries.length} รายการ
-            {unread > 0 ? ` · ยังไม่ได้อ่าน ${unread}` : ' · อ่านครบแล้ว'} ·{' '}
-            {source === 'server' ? 'ซิงก์กับบัญชีแล้ว' : 'เก็บไว้ในเครื่องนี้'}
+            {entries.length} {tr('รายการ', 'items')}
+            {unread > 0
+              ? ` · ${tr('ยังไม่ได้อ่าน', 'Unread')} ${unread}`
+              : ` · ${tr('อ่านครบแล้ว', 'All read')}`}{' '}
+            ·{' '}
+            {source === 'server'
+              ? tr('ซิงก์กับบัญชีแล้ว', 'Synced with your account')
+              : tr('เก็บไว้ในเครื่องนี้', 'Saved on this device')}
           </>
         }
         actions={
@@ -235,7 +256,7 @@ export default function NotificationsPage() {
               href="/dashboard"
               className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-4 py-2 text-[13px] font-semibold text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--surface-chip)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 active:scale-[0.95]"
             >
-              <ArrowLeft size={14} aria-hidden="true" /> กลับแดชบอร์ด
+              <ArrowLeft size={14} aria-hidden="true" /> {tr('กลับแดชบอร์ด', 'Back to dashboard')}
             </Link>
             <button
               type="button"
@@ -247,7 +268,7 @@ export default function NotificationsPage() {
               disabled={unread === 0}
               className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-4 py-2 text-[13px] font-semibold text-[var(--accent-text)] transition-colors duration-150 hover:bg-[var(--accent)] hover:text-[var(--surface)] disabled:opacity-40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 active:scale-[0.95]"
             >
-              <CheckCheck size={14} aria-hidden="true" /> อ่านทั้งหมด
+              <CheckCheck size={14} aria-hidden="true" /> {tr('อ่านทั้งหมด', 'Mark all read')}
             </button>
             <button
               type="button"
@@ -255,8 +276,11 @@ export default function NotificationsPage() {
                 // Clearing also deletes the server-side archive, so there is
                 // nothing left to undo: ask first.
                 const result = await showDeleteConfirm(
-                  'ล้างประวัติการแจ้งเตือนทั้งหมด?',
-                  'ประวัติจะถูกลบทั้งในเครื่องนี้และบนบัญชีของคุณ และกู้คืนไม่ได้',
+                  tr('ล้างประวัติการแจ้งเตือนทั้งหมด?', 'Clear all notification history?'),
+                  tr(
+                    'ประวัติจะถูกลบทั้งในเครื่องนี้และบนบัญชีของคุณ และกู้คืนไม่ได้',
+                    'History will be removed on this device and your account and cannot be undone',
+                  ),
                 );
                 if (!result.isConfirmed) return;
                 clearHistory();
@@ -265,22 +289,22 @@ export default function NotificationsPage() {
                 setReadIds(new Set());
               }}
               disabled={entries.length === 0}
-              aria-label="ล้างประวัติการแจ้งเตือน"
-              title="ล้างประวัติการแจ้งเตือน"
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-semibold text-[var(--danger)] transition-colors duration-150 hover:bg-[var(--danger-soft)] disabled:opacity-40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)] focus-visible:ring-offset-2 active:scale-[0.95]"
+              aria-label={tr('ล้างประวัติการแจ้งเตือน', 'Clear notification history')}
+              title={tr('ล้างประวัติการแจ้งเตือน', 'Clear notification history')}
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-semibold text-[var(--danger-ink)] transition-colors duration-150 hover:bg-[var(--danger-soft)] disabled:opacity-40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)] focus-visible:ring-offset-2 active:scale-[0.95]"
             >
-              <Trash2 size={14} aria-hidden="true" /> ล้างประวัติ
+              <Trash2 size={14} aria-hidden="true" /> {tr('ล้างประวัติ', 'Clear history')}
             </button>
           </>
         }
       >
         <SegmentedControl
-          label="ตัวกรองประวัติ"
+          label={tr('ตัวกรองประวัติ', 'History filter')}
           value={filter}
           onChange={setFilter}
           options={[
-            { value: 'all', label: `ทั้งหมด (${entries.length})` },
-            { value: 'unread', label: `ยังไม่อ่าน (${unread})` },
+            { value: 'all', label: `${tr('ทั้งหมด', 'All')} (${entries.length})` },
+            { value: 'unread', label: `${tr('ยังไม่อ่าน', 'Unread')} (${unread})` },
           ]}
         />
       </PageHeader>
@@ -291,7 +315,7 @@ export default function NotificationsPage() {
           next to the archive it feeds. */}
       {push.isSupported && (
         <section
-          aria-label="การแจ้งเตือนบนอุปกรณ์นี้"
+          aria-label={tr('การแจ้งเตือนบนอุปกรณ์นี้', 'Notifications on this device')}
           className="flex flex-wrap items-center justify-between gap-3 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3"
         >
           <div className="flex min-w-0 items-center gap-2.5">
@@ -299,13 +323,24 @@ export default function NotificationsPage() {
               <Smartphone size={15} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-[13px] font-bold text-[var(--ink)]">แจ้งเตือนบนอุปกรณ์นี้</p>
+              <p className="text-[13px] font-bold text-[var(--ink)]">
+                {tr('แจ้งเตือนบนอุปกรณ์นี้', 'Notifications on this device')}
+              </p>
               <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
                 {push.isSubscribed
-                  ? 'เปิดอยู่ — ราคาน้ำมัน ตลาด และสรุปประจำวันจะส่งเข้าเครื่องนี้'
+                  ? tr(
+                      'เปิดอยู่ — ราคาน้ำมัน ตลาด และสรุปประจำวันจะส่งเข้าเครื่องนี้',
+                      'On — oil price, market, and daily summary alerts are sent here',
+                    )
                   : push.permission === 'denied'
-                    ? 'เบราว์เซอร์บล็อกไว้ — เปิดการแจ้งเตือนของเว็บนี้ในการตั้งค่า'
-                    : 'ปิดอยู่ — กดเปิดเพื่อรับแจ้งเตือนแม้ไม่ได้เปิดแอป'}
+                    ? tr(
+                        'เบราว์เซอร์บล็อกไว้ — เปิดการแจ้งเตือนของเว็บนี้ในการตั้งค่า',
+                        'Blocked by browser — allow notifications for this site in settings',
+                      )
+                    : tr(
+                        'ปิดอยู่ — กดเปิดเพื่อรับแจ้งเตือนแม้ไม่ได้เปิดแอป',
+                        'Off — turn on to receive alerts even when the app is closed',
+                      )}
               </p>
             </div>
           </div>
@@ -322,7 +357,7 @@ export default function NotificationsPage() {
                 ) : (
                   <Bell size={12} aria-hidden="true" />
                 )}
-                ทดสอบ
+                {tr('ทดสอบ', 'Test')}
               </button>
             )}
             <button
@@ -340,7 +375,7 @@ export default function NotificationsPage() {
               ) : (
                 <Smartphone size={12} aria-hidden="true" />
               )}
-              {push.isSubscribed ? 'ปิด' : 'เปิด'}
+              {push.isSubscribed ? tr('ปิด', 'Turn off') : tr('เปิด', 'Turn on')}
             </button>
           </div>
         </section>
@@ -359,12 +394,20 @@ export default function NotificationsPage() {
             <Bell size={20} aria-hidden="true" />
           </span>
           <p className="text-[13px] font-semibold text-[var(--ink-secondary)]">
-            {entries.length === 0 ? 'ยังไม่มีการแจ้งเตือน' : 'ไม่มีการแจ้งเตือนที่ยังไม่ได้อ่าน'}
+            {entries.length === 0
+              ? tr('ยังไม่มีการแจ้งเตือน', 'No notifications yet')
+              : tr('ไม่มีการแจ้งเตือนที่ยังไม่ได้อ่าน', 'No unread notifications')}
           </p>
           <p className="max-w-[42ch] text-[12px] leading-relaxed text-[var(--ink-tertiary)]">
             {entries.length === 0
-              ? 'ระบบจะเก็บการแจ้งเตือนใหม่ไว้ที่นี่ พร้อมซิงก์กับบัญชีของคุณ'
-              : 'เปลี่ยนตัวกรองเป็น “ทั้งหมด” เพื่อดูรายการที่อ่านแล้ว'}
+              ? tr(
+                  'ระบบจะเก็บการแจ้งเตือนใหม่ไว้ที่นี่ พร้อมซิงก์กับบัญชีของคุณ',
+                  'New alerts are stored here and synced with your account',
+                )
+              : tr(
+                  'เปลี่ยนตัวกรองเป็น “ทั้งหมด” เพื่อดูรายการที่อ่านแล้ว',
+                  'Switch the filter to “All” to see read items',
+                )}
           </p>
         </div>
       ) : (
@@ -375,7 +418,7 @@ export default function NotificationsPage() {
                 {group.label}
               </h2>
               <span className="tabular-nums text-[11px] font-semibold text-[var(--ink-tertiary)]">
-                {group.items.length} รายการ
+                {group.items.length} {tr('รายการ', 'items')}
               </span>
             </div>
 
@@ -395,11 +438,11 @@ export default function NotificationsPage() {
                     <button
                       type="button"
                       onClick={() => markRead(entry.id)}
-                      aria-label={`${entry.title}${isUnread ? ' (ยังไม่ได้อ่าน)' : ''}`}
                       className={`flex w-full items-start gap-3 rounded-none px-4 py-3.5 text-left transition-colors duration-150 hover:bg-[var(--surface-subtle)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
                         isUnread ? 'bg-[var(--accent-soft-weak)]' : ''
                       }`}
                     >
+                      {isUnread && <span className="sr-only">{tr('ยังไม่ได้อ่าน', 'Unread')}</span>}
                       <span
                         className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-apple-md ${level.className}`}
                       >
@@ -418,7 +461,7 @@ export default function NotificationsPage() {
                             {entry.title}
                           </span>
                           <span className="shrink-0 tabular-nums text-[11px] text-[var(--ink-tertiary)]">
-                            {isToday ? timeOnly(entry.at) : fullTime(entry.at)}
+                            {isToday ? timeOnly(entry.at, locale) : fullTime(entry.at, locale)}
                           </span>
                         </span>
 
@@ -428,14 +471,14 @@ export default function NotificationsPage() {
 
                         <span className="mt-1.5 flex items-center gap-2">
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${level.className}`}
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${level.className}`}
                           >
                             <LevelIcon size={10} aria-hidden="true" />
-                            {level.label}
+                            {tr(level.th, level.en)}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--ink-tertiary)]">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--ink-tertiary)]">
                             <TypeIcon size={11} aria-hidden="true" />
-                            {type.label}
+                            {tr(type.th, type.en)}
                           </span>
                         </span>
                       </span>

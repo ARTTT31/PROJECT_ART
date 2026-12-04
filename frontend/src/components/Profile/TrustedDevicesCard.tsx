@@ -8,6 +8,7 @@ import { apiMessage } from '@/lib/api/apiMessage';
 import { isStepUpRequired } from '@/lib/api/stepUp';
 import { useStepUp } from '@/components/Auth/useStepUp';
 import { useToast } from '@/components/Toast/ToastProvider';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { showConfirm } from '@/utils/sweetalert';
 import { describeDevice, formatRelativeTime, parseUserAgent } from '@/utils/userAgent';
 
@@ -31,6 +32,7 @@ const ENDPOINT = '/api/v1/auth/2fa/trusted-devices';
  * on its next sign-in and leaves everything else alone.
  */
 export function TrustedDevicesCard() {
+  const { tr } = useI18n();
   const toast = useToast();
   const [devices, setDevices] = useState<TrustedDevice[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,16 +47,22 @@ export function TrustedDevicesCard() {
       const response = await fetchWithAuth(ENDPOINT);
       const body = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(apiMessage(body, 'ไม่สามารถโหลดรายการอุปกรณ์ที่จดจำไว้ได้'));
+        throw new Error(
+          apiMessage(body, tr('ไม่สามารถโหลดรายการอุปกรณ์ที่จดจำไว้ได้', 'Could not load trusted devices')),
+        );
       }
       setDevices(Array.isArray(body?.data) ? (body.data as TrustedDevice[]) : []);
       setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ไม่สามารถโหลดรายการอุปกรณ์ที่จดจำไว้ได้');
+      setError(
+        err instanceof Error
+          ? err.message
+          : tr('ไม่สามารถโหลดรายการอุปกรณ์ที่จดจำไว้ได้', 'Could not load trusted devices'),
+      );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     void load();
@@ -63,8 +71,11 @@ export function TrustedDevicesCard() {
   const revoke = useCallback(
     async (device: TrustedDevice) => {
       const confirmed = await showConfirm(
-        'เพิกถอนอุปกรณ์นี้?',
-        'การเข้าสู่ระบบครั้งถัดไปบนอุปกรณ์นี้จะต้องกรอกรหัส 2FA อีกครั้ง',
+        tr('เพิกถอนอุปกรณ์นี้?', 'Revoke this trusted device?'),
+        tr(
+          'การเข้าสู่ระบบครั้งถัดไปบนอุปกรณ์นี้จะต้องกรอกรหัส 2FA อีกครั้ง',
+          'Next sign-in on this device will require a 2FA code again.',
+        ),
       );
       if (!confirmed.isConfirmed) return;
 
@@ -75,23 +86,32 @@ export function TrustedDevicesCard() {
         });
         const body = await response.json().catch(() => null);
         if (!response.ok) {
-          throw new Error(apiMessage(body, 'ไม่สามารถเพิกถอนอุปกรณ์นี้ได้'));
+          throw new Error(
+            apiMessage(body, tr('ไม่สามารถเพิกถอนอุปกรณ์นี้ได้', 'Could not revoke trusted device')),
+          );
         }
-        toast.success('เพิกถอนอุปกรณ์แล้ว');
+        toast.success(tr('เพิกถอนอุปกรณ์แล้ว', 'Trusted device revoked'));
         await load(false);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : 'ไม่สามารถเพิกถอนอุปกรณ์นี้ได้');
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : tr('ไม่สามารถเพิกถอนอุปกรณ์นี้ได้', 'Could not revoke trusted device'),
+        );
       } finally {
         setBusyId(null);
       }
     },
-    [load, toast],
+    [load, toast, tr],
   );
 
   const revokeAll = useCallback(async () => {
     const confirmed = await showConfirm(
-      'เพิกถอนอุปกรณ์ที่จดจำไว้ทั้งหมด?',
-      'ทุกเบราว์เซอร์จะต้องกรอกรหัส 2FA อีกครั้งในการเข้าสู่ระบบครั้งถัดไป',
+      tr('เพิกถอนอุปกรณ์ที่จดจำไว้ทั้งหมด?', 'Revoke all trusted devices?'),
+      tr(
+        'ทุกเบราว์เซอร์จะต้องกรอกรหัส 2FA อีกครั้งในการเข้าสู่ระบบครั้งถัดไป',
+        'Every browser will require a 2FA code on its next sign-in.',
+      ),
     );
     if (!confirmed.isConfirmed) return;
 
@@ -106,16 +126,22 @@ export function TrustedDevicesCard() {
         body = await response.json().catch(() => null);
       }
       if (!response.ok) {
-        throw new Error(apiMessage(body, 'ไม่สามารถเพิกถอนอุปกรณ์ทั้งหมดได้'));
+        throw new Error(
+          apiMessage(body, tr('ไม่สามารถเพิกถอนอุปกรณ์ทั้งหมดได้', 'Could not revoke all trusted devices')),
+        );
       }
-      toast.success('เพิกถอนอุปกรณ์ที่จดจำไว้ทั้งหมดแล้ว');
+      toast.success(tr('เพิกถอนอุปกรณ์ที่จดจำไว้ทั้งหมดแล้ว', 'All trusted devices revoked'));
       await load(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'ไม่สามารถเพิกถอนอุปกรณ์ทั้งหมดได้');
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : tr('ไม่สามารถเพิกถอนอุปกรณ์ทั้งหมดได้', 'Could not revoke all trusted devices'),
+      );
     } finally {
       setRevokingAll(false);
     }
-  }, [load, promptStepUp, toast]);
+  }, [load, promptStepUp, toast, tr]);
 
   return (
     <SectionCard
@@ -123,8 +149,11 @@ export function TrustedDevicesCard() {
       iconBg="bg-[var(--accent-soft)]"
       iconColor="text-[var(--accent-text)]"
       iconRing="ring-[var(--accent-ring)]"
-      title="อุปกรณ์ที่จดจำไว้"
-      subtitle="เบราว์เซอร์เหล่านี้ข้ามการกรอกรหัส 2FA จนกว่าจะหมดอายุ — เพิกถอนได้ทุกเมื่อ"
+      title={tr('อุปกรณ์ที่จดจำไว้', 'Trusted devices')}
+      subtitle={tr(
+        'เบราว์เซอร์เหล่านี้ข้ามการกรอกรหัส 2FA จนกว่าจะหมดอายุ — เพิกถอนได้ทุกเมื่อ',
+        'These browsers skip the 2FA prompt until expiry — revoke anytime',
+      )}
       badge={devices.length > 0 ? `${devices.length}` : undefined}
       action={
         <div className="flex items-center gap-2">
@@ -140,18 +169,18 @@ export function TrustedDevicesCard() {
               ) : (
                 <ShieldOff size={14} aria-hidden="true" />
               )}
-              เพิกถอนทั้งหมด
+              {tr('เพิกถอนทั้งหมด', 'Revoke all')}
             </button>
           )}
           <button
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            aria-label="รีเฟรชรายการอุปกรณ์ที่จดจำไว้"
+            aria-label={tr('รีเฟรชรายการอุปกรณ์ที่จดจำไว้', 'Refresh trusted devices')}
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-[12px] font-semibold text-[var(--ink)] transition-all hover:bg-[var(--surface-grouped)] active:scale-[0.95] disabled:opacity-50"
           >
             <RefreshCw size={14} aria-hidden="true" className={loading ? 'animate-spin' : ''} />
-            รีเฟรช
+            {tr('รีเฟรช', 'Refresh')}
           </button>
         </div>
       }
@@ -168,12 +197,15 @@ export function TrustedDevicesCard() {
           <Loader2
             size={18}
             className="animate-spin text-[var(--ink-tertiary)]"
-            aria-label="กำลังโหลดรายการอุปกรณ์ที่จดจำไว้"
+            aria-label={tr('กำลังโหลดรายการอุปกรณ์ที่จดจำไว้', 'Loading trusted devices')}
           />
         </div>
       ) : devices.length === 0 ? (
         <p className="py-4 text-center text-[12px] text-[var(--ink-muted)]">
-          ยังไม่มีอุปกรณ์ที่ถูกจดจำ — เปิดได้จากช่อง “จดจำอุปกรณ์นี้ 30 วัน” ตอนกรอกรหัส 2FA
+          {tr(
+            'ยังไม่มีอุปกรณ์ที่ถูกจดจำ — เปิดได้จากช่อง “จดจำอุปกรณ์นี้ 30 วัน” ตอนกรอกรหัส 2FA',
+            'No trusted devices yet — check “Remember this device for 30 days” when entering your 2FA code',
+          )}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -197,10 +229,10 @@ export function TrustedDevicesCard() {
                     {describeDevice(device.user_agent, device.device_label)}
                   </p>
                   <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
-                    ใช้ล่าสุด {created.relative}
+                    {tr(`ใช้ล่าสุด ${created.relative}`, `Last used ${created.relative}`)}
                   </p>
                   <p className="text-[11px] text-[var(--ink-tertiary)]">
-                    ข้ามการยืนยันถึง {expires.absolute}
+                    {tr(`ข้ามการยืนยันถึง ${expires.absolute}`, `Skips 2FA until ${expires.absolute}`)}
                   </p>
                 </div>
 
@@ -208,7 +240,10 @@ export function TrustedDevicesCard() {
                   type="button"
                   onClick={() => void revoke(device)}
                   disabled={busyId === device.id}
-                  aria-label={`เพิกถอน ${describeDevice(device.user_agent, device.device_label)}`}
+                  aria-label={tr(
+                    `เพิกถอน ${describeDevice(device.user_agent, device.device_label)}`,
+                    `Revoke ${describeDevice(device.user_agent, device.device_label)}`,
+                  )}
                   className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--hairline)] px-3 text-[11px] font-semibold text-[var(--danger-ink)] transition-all hover:bg-[var(--danger-soft)] active:scale-[0.95] disabled:opacity-50"
                 >
                   {busyId === device.id ? (
@@ -216,7 +251,7 @@ export function TrustedDevicesCard() {
                   ) : (
                     <ShieldOff size={13} aria-hidden="true" />
                   )}
-                  เพิกถอน
+                  {tr('เพิกถอน', 'Revoke')}
                 </button>
               </li>
             );

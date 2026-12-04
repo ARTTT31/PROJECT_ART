@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowRight, Check, Clock, Loader2 } from 'lucide-react';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 export default function PendingRequestsBanner({
   count,
@@ -13,21 +14,30 @@ export default function PendingRequestsBanner({
   onBulkApprove: () => void;
   onFilterPending: () => void;
 }) {
+  const { tr } = useI18n();
   return (
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-apple-lg bg-[var(--warning-soft)] border border-[var(--warning-soft)] text-[var(--ink)]">
       <div className="flex items-start gap-3">
         <span className="p-2 rounded-apple-widget bg-[color-mix(in_srgb,var(--warning)_18%,transparent)] text-[var(--warning-ink)] shrink-0 mt-0.5 sm:mt-0">
-          <Clock size={18} />
+          <Clock size={18} aria-hidden="true" />
         </span>
         <div>
           <div className="font-bold text-[14px] text-[var(--ink)] flex items-center gap-2">
-            <span>มีคำขอสมัครสมาชิกใหม่ {count} รายการในหน้านี้ รอการอนุมัติ</span>
+            <span>
+              {tr(
+                `มีคำขอสมัครสมาชิกใหม่ ${count} รายการในหน้านี้ รอการอนุมัติ`,
+                `${count} pending registration request(s) on this page`,
+              )}
+            </span>
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--warning-soft)] text-[var(--warning-ink)] ring-1 ring-[var(--warning-soft)]">
-              รออนุมัติ
+              {tr('รออนุมัติ', 'Pending')}
             </span>
           </div>
           <p className="text-[13px] text-[var(--ink-secondary)] mt-0.5">
-            คุณสามารถกดอนุมัติได้ทันทีที่ตารางด้านล่าง หรือคลิกเพื่อกรองดูเฉพาะคำขอทั้งหมด
+            {tr(
+              'คุณสามารถกดอนุมัติได้ทันทีที่ตารางด้านล่าง หรือคลิกเพื่อกรองดูเฉพาะคำขอทั้งหมด',
+              'Approve them directly in the table below or filter to view all pending requests.',
+            )}
           </p>
         </div>
       </div>
@@ -43,15 +53,15 @@ export default function PendingRequestsBanner({
           ) : (
             <Check size={14} aria-hidden="true" />
           )}
-          อนุมัติทั้งหมด ({count})
+          {tr(`อนุมัติทั้งหมด (${count})`, `Approve all (${count})`)}
         </button>
         <button
           type="button"
           onClick={onFilterPending}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--warning-soft)] ring-1 ring-[var(--warning-soft)] hover:bg-[color-mix(in_srgb,var(--warning)_22%,transparent)] active:scale-[0.98] text-[var(--warning-ink)] text-[13px] font-bold transition-all shrink-0 self-stretch sm:self-auto justify-center"
         >
-          <span>กรองดูเฉพาะคำขอรออนุมัติ</span>
-          <ArrowRight size={14} />
+          <span>{tr('กรองดูเฉพาะคำขอรออนุมัติ', 'Show pending only')}</span>
+          <ArrowRight size={14} aria-hidden="true" />
         </button>
       </div>
     </div>

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDown, Check, Loader2 } from 'lucide-react';
 import { hapticTap, hapticSuccess } from '@/utils/haptics';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 interface PullToRefreshProps {
   onRefresh?: () => Promise<void> | void;
@@ -26,6 +27,7 @@ const DONE_HOLD_MS = 900;
  * also means the indicator can never cover a control the user is aiming at.
  */
 export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
+  const { tr } = useI18n();
   const [pullY, setPullY] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [didRefresh, setDidRefresh] = useState(false);
@@ -188,12 +190,12 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
               </span>
               <span>
                 {didRefresh
-                  ? 'อัปเดตแล้ว'
+                  ? tr('อัปเดตแล้ว', 'Updated')
                   : isRefreshing
-                    ? 'กำลังอัปเดต…'
+                    ? tr('กำลังอัปเดต…', 'Updating…')
                     : armed
-                      ? 'ปล่อยเพื่อรีเฟรช'
-                      : 'ดึงลงเพื่อรีเฟรช'}
+                      ? tr('ปล่อยเพื่อรีเฟรช', 'Release to refresh')
+                      : tr('ดึงลงเพื่อรีเฟรช', 'Pull down to refresh')}
               </span>
             </div>
           </div>

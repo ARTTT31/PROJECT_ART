@@ -33,7 +33,7 @@ interface SubTabItem<T extends string> {
   key: T;
   icon: LucideIcon;
   label: string | MessageKey;
-  literal?: boolean;
+  labelEn?: string;
 }
 
 /**
@@ -51,7 +51,7 @@ function SubTabBar<T extends string>({
   onChange: (key: T) => void;
   ariaLabel: string;
 }) {
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
 
   return (
     <div
@@ -59,7 +59,7 @@ function SubTabBar<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
     >
-      {items.map(({ key, icon: Icon, label, literal }) => {
+      {items.map(({ key, icon: Icon, label, labelEn }) => {
         const isActive = active === key;
         return (
           <button
@@ -70,12 +70,12 @@ function SubTabBar<T extends string>({
             onClick={() => onChange(key)}
             className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
               isActive
-                ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]'
+                ? 'bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--hairline)]'
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
             }`}
           >
             <Icon size={13} aria-hidden="true" />
-            {literal ? label : t(label as MessageKey)}
+            {labelEn ? tr(label, labelEn) : t(label as MessageKey)}
           </button>
         );
       })}
@@ -91,9 +91,9 @@ const APPEARANCE_TABS: SubTabItem<AppearanceSubTab>[] = [
 ];
 
 const WORKSPACE_TABS: SubTabItem<WorkspaceSubTab>[] = [
-  { key: 'branding', icon: Building2, label: 'แบรนด์องค์กร', literal: true },
-  { key: 'holidays', icon: CalendarDays, label: 'ปฏิทินวันหยุด', literal: true },
-  { key: 'backup', icon: HardDriveDownload, label: 'ข้อมูลสำรอง', literal: true },
+  { key: 'branding', icon: Building2, label: 'แบรนด์องค์กร', labelEn: 'Organization branding' },
+  { key: 'holidays', icon: CalendarDays, label: 'ปฏิทินวันหยุด', labelEn: 'Company holidays' },
+  { key: 'backup', icon: HardDriveDownload, label: 'ข้อมูลสำรอง', labelEn: 'Backups' },
 ];
 
 export default function PreferencesPanels({
@@ -119,6 +119,7 @@ export default function PreferencesPanels({
   onDeleteQuickLink: (id: string) => void;
   onMoveQuickLink: (id: string, direction: 'up' | 'down') => void;
 }) {
+  const { tr } = useI18n();
   const [visited, setVisited] = useState<PreferenceSection[]>([section]);
   const [appearanceTab, setAppearanceTab] = useState<AppearanceSubTab>(
     section === 'menu' ? 'menu' : 'theme',
@@ -143,7 +144,7 @@ export default function PreferencesPanels({
               items={APPEARANCE_TABS}
               active={appearanceTab}
               onChange={setAppearanceTab}
-              ariaLabel="ตั้งค่ารูปลักษณ์และเมนู"
+              ariaLabel={tr('ตั้งค่ารูปลักษณ์และเมนู', 'Appearance and menu settings')}
             />
             <div hidden={appearanceTab !== 'theme'}>
               <ThemeCard />
@@ -185,7 +186,7 @@ export default function PreferencesPanels({
               items={WORKSPACE_TABS}
               active={workspaceTab}
               onChange={setWorkspaceTab}
-              ariaLabel="ตั้งค่าพื้นที่ทำงาน"
+              ariaLabel={tr('ตั้งค่าพื้นที่ทำงาน', 'Workspace settings')}
             />
             <div hidden={workspaceTab !== 'branding'}>
               <BrandingCard isAdmin={isAdmin} />

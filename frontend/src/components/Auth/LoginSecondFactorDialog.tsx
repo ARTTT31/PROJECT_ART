@@ -180,7 +180,7 @@ export default function LoginSecondFactorDialog({
             {isRecoveryMode ? (
               <>
                 <label htmlFor="login-totp" className="sr-only">
-                  รหัสกู้คืน
+                  {tr('รหัสกู้คืน', 'Recovery code')}
                 </label>
                 <input
                   id="login-totp"
@@ -204,7 +204,7 @@ export default function LoginSecondFactorDialog({
               // paste and autofill while the code reads as a segmented OTP.
               <div className="relative">
                 <label htmlFor="login-totp" className="sr-only">
-                  รหัสยืนยัน 6 หลัก
+                  {tr('รหัสยืนยัน 6 หลัก', '6-digit verification code')}
                 </label>
                 {/* One trough, six cells: a single soft well with a lifted
                     cell for the caret reads calmer than six grey boxes with

@@ -6,6 +6,8 @@ import { WidgetState } from './WidgetState';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import { fetchShared } from './sharedFetch';
 import { pushNotifications, type Notification } from '@/components/Layout/NotificationBell';
+import { useI18n } from '@/lib/i18n/I18nProvider';
+import { translateText } from '@/lib/i18n/translate';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -123,10 +125,16 @@ function buildOilPriceNotification(changes: PriceChange[]): Notification | null 
 
   const lines: string[] = [];
   if (ups.length > 0) {
-    lines.push('📈 ปรับขึ้น: ' + ups.map((c) => `${c.name} +${c.diff.toFixed(2)}`).join(', '));
+    lines.push(
+      translateText('📈 ปรับขึ้น: ', '📈 Up: ') +
+        ups.map((c) => `${c.name} +${c.diff.toFixed(2)}`).join(', '),
+    );
   }
   if (downs.length > 0) {
-    lines.push('📉 ปรับลง: ' + downs.map((c) => `${c.name} ${c.diff.toFixed(2)}`).join(', '));
+    lines.push(
+      translateText('📉 ปรับลง: ', '📉 Down: ') +
+        downs.map((c) => `${c.name} ${c.diff.toFixed(2)}`).join(', '),
+    );
   }
 
   const hasUp = ups.length > 0;
@@ -138,10 +146,10 @@ function buildOilPriceNotification(changes: PriceChange[]): Notification | null 
     level: hasUp && !hasDown ? 'warning' : 'info',
     title:
       hasUp && hasDown
-        ? 'ราคาน้ำมันปรับตัว ⛽'
+        ? translateText('ราคาน้ำมันปรับตัว ⛽', 'Fuel price update ⛽')
         : hasUp
-          ? 'ราคาน้ำมันปรับขึ้น ⬆️'
-          : 'ราคาน้ำมันปรับลง ⬇️',
+          ? translateText('ราคาน้ำมันปรับขึ้น ⬆️', 'Fuel prices increased ⬆️')
+          : translateText('ราคาน้ำมันปรับลง ⬇️', 'Fuel prices decreased ⬇️'),
     body: lines.join(' | '),
     at: new Date(),
   };
@@ -173,6 +181,15 @@ const shortName: Record<string, string> = {
   diesel: 'ดีเซล',
 };
 
+const shortNameEn: Record<string, string> = {
+  benzene_95: 'Benzene 95',
+  gasohol_95: 'Gasohol 95',
+  gasohol_91: 'Gasohol 91',
+  gasohol_e20: 'E20',
+  gasohol_e85: 'E85',
+  diesel: 'Diesel',
+};
+
 const PRICE_ORDER = [
   'benzene_95',
   'gasohol_95',
@@ -191,6 +208,7 @@ export default function OilPriceWidget({
   width?: number;
   onResize?: (size: number) => void;
 }) {
+  const { locale, tr } = useI18n();
   const [data, setData] = useState<OilPriceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -220,12 +238,18 @@ export default function OilPriceWidget({
       if (controller.signal.aborted) return;
 
       if (!ok || !result) {
-        let userMessage = 'ไม่สามารถโหลดข้อมูลราคาน้ำมันได้';
+        let userMessage = tr('ไม่สามารถโหลดข้อมูลราคาน้ำมันได้', 'Could not load fuel prices');
         if (status === 502 || status === 504) {
-          userMessage = 'เชื่อมต่อแหล่งข้อมูลน้ำมันไม่สำเร็จ — กำลังแสดงข้อมูลสำรอง';
+          userMessage = tr(
+            'เชื่อมต่อแหล่งข้อมูลน้ำมันไม่สำเร็จ — กำลังแสดงข้อมูลสำรอง',
+            'Fuel price source unreachable — showing fallback data',
+          );
           console.warn('🌐 Oil price source connection error: HTTP', status);
         } else if (status === 503) {
-          userMessage = 'บริการราคาน้ำมันไม่พร้อมใช้งานชั่วคราว';
+          userMessage = tr(
+            'บริการราคาน้ำมันไม่พร้อมใช้งานชั่วคราว',
+            'Fuel price service temporarily unavailable',
+          );
           console.error('⚠️ Oil price service unavailable: HTTP', status);
         } else {
           console.error('❌ Oil price API error: HTTP', status);
@@ -255,7 +279,7 @@ export default function OilPriceWidget({
         }
         savePrevPrices(newPrices);
       } else {
-        setError('ไม่สามารถดึงข้อมูลราคาน้ำมันได้');
+        setError(tr('ไม่สามารถดึงข้อมูลราคาน้ำมันได้', 'Could not load fuel prices'));
       }
       setLastUpdate(new Date());
     } catch (err: any) {
@@ -269,23 +293,30 @@ export default function OilPriceWidget({
       } else {
         console.error('❌ Oil price fetch error:', err);
       }
-      setError(err?.cause || 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์');
+      setError(err?.cause || tr('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์', 'Could not reach the server'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   };
 
+  // The mount effect fetches once and then every five minutes; a ref keeps that
+  // schedule stable while still calling the newest closure (which reads `tr`).
+  const fetchPricesRef = useRef(fetchPrices);
+  useEffect(() => {
+    fetchPricesRef.current = fetchPrices;
+  });
+
   useEffect(() => {
     const cached = loadOilCache();
     if (cached && Date.now() - cached.savedAt <= OIL_CACHE_TTL_MS) {
       setData(cached.data);
       setLastUpdate(new Date(cached.lastUpdate || cached.savedAt));
-      setCacheNote('แสดงข้อมูลจากแคช');
+      setCacheNote(translateText('แสดงข้อมูลจากแคช', 'Showing cached data'));
       setLoading(false);
     }
-    fetchPrices();
-    const interval = setInterval(() => fetchPrices({ refresh: true }), 300_000);
+    fetchPricesRef.current();
+    const interval = setInterval(() => fetchPricesRef.current({ refresh: true }), 300_000);
     return () => clearInterval(interval);
   }, []);
 
@@ -299,7 +330,7 @@ export default function OilPriceWidget({
         className="flex h-full min-h-[300px] items-center justify-center rounded-apple-lg bg-[var(--surface)] p-5 ring-1 ring-[var(--hairline)]"
         role="status"
         aria-live="polite"
-        aria-label="กำลังโหลดราคาน้ำมัน"
+        aria-label={tr('กำลังโหลดราคาน้ำมัน', 'Loading fuel prices')}
       >
         <div className="grid w-full animate-pulse grid-cols-2 gap-3 sm:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -332,7 +363,7 @@ export default function OilPriceWidget({
         {/* ── Header ────────────────────────────────────────────────────── */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-apple-widget bg-[var(--warning-soft)] text-[var(--warning)]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-apple-widget bg-[var(--warning-soft)] text-[var(--warning-ink)]">
               <Fuel size={20} aria-hidden="true" />
             </div>
 
@@ -341,25 +372,33 @@ export default function OilPriceWidget({
                 id="oil-price-title"
                 className="text-[16px] font-bold tracking-tight text-[var(--ink)] truncate"
               >
-                ราคาน้ำมัน
+                {tr('ราคาน้ำมัน', 'Fuel prices')}
               </h3>
 
               {/* Meta line */}
               <p className="mt-0.5 text-[12px] text-[var(--ink-tertiary)] truncate">
                 {loading || refreshing
-                  ? 'กำลังอัปเดต...'
+                  ? tr('กำลังอัปเดต...', 'Updating...')
                   : cacheNote
                     ? cacheNote
                     : data
-                      ? `อัปเดต ${data.update_date || lastUpdate.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
+                      ? tr('อัปเดต {date}', 'Updated {date}', {
+                          date:
+                            data.update_date ||
+                            lastUpdate.toLocaleTimeString(locale === 'en' ? 'en-US' : 'th-TH', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                              second: '2-digit',
+                            }),
+                        })
                       : ''}
               </p>
 
               {/* Stale warning */}
               {data?.is_stale && (
-                <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-[var(--warning)]">
+                <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-[var(--warning-ink)]">
                   <AlertCircle size={10} aria-hidden="true" />
-                  ข้อมูลอาจไม่เป็นปัจจุบัน
+                  {tr('ข้อมูลอาจไม่เป็นปัจจุบัน', 'Data may be outdated')}
                 </p>
               )}
             </div>
@@ -370,7 +409,7 @@ export default function OilPriceWidget({
 
         {/* ── Error banner (only when showing cached prices) ───────────── */}
         {error && prices.length > 0 && (
-          <div className="flex items-center justify-between gap-2 rounded-apple-widget bg-[var(--danger-soft)] px-3.5 py-2.5 text-[12px] font-medium text-[var(--danger)]">
+          <div className="flex items-center justify-between gap-2 rounded-apple-widget bg-[var(--danger-soft)] px-3.5 py-2.5 text-[12px] font-medium text-[var(--danger-ink)]">
             <div className="flex items-center gap-2 min-w-0">
               <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
               <span className="truncate">{error}</span>
@@ -378,9 +417,9 @@ export default function OilPriceWidget({
             <button
               type="button"
               onClick={() => fetchPrices({ refresh: true })}
-              className="shrink-0 font-bold underline hover:text-[var(--danger)]"
+              className="shrink-0 font-bold underline hover:text-[var(--danger-ink)]"
             >
-              ลองใหม่
+              {tr('ลองใหม่', 'Retry')}
             </button>
           </div>
         )}
@@ -390,6 +429,8 @@ export default function OilPriceWidget({
           <div className="grid flex-1 grid-cols-2 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
             {prices.map((item, idx) => {
               const change = priceChanges[item.key];
+              const displayName =
+                (locale === 'en' ? shortNameEn[item.key] : shortName[item.key]) ?? item.name;
               return (
                 <div
                   key={item.key || idx}
@@ -402,7 +443,7 @@ export default function OilPriceWidget({
                       aria-hidden="true"
                     />
                     <span className="text-center text-xs font-bold leading-tight text-[var(--ink)] sm:text-sm">
-                      {shortName[item.key] ?? item.name}
+                      {displayName}
                     </span>
                   </div>
 
@@ -419,7 +460,11 @@ export default function OilPriceWidget({
                           ? 'bg-[var(--danger-soft)] text-[var(--danger-ink)]'
                           : 'bg-[var(--success-soft)] text-[var(--success-ink)]'
                       }`}
-                      title={`เดิม ${change.oldPrice.toFixed(2)} → ${change.newPrice.toFixed(2)}`}
+                      title={tr(
+                        'เดิม {old} → {next}',
+                        'Was {old} → {next}',
+                        { old: change.oldPrice.toFixed(2), next: change.newPrice.toFixed(2) },
+                      )}
                     >
                       {change.direction === 'up' ? (
                         <TrendingUp size={10} aria-hidden="true" />
@@ -440,21 +485,23 @@ export default function OilPriceWidget({
         ) : error ? (
           <WidgetState
             kind="error"
-            title="ไม่สามารถโหลดข้อมูลราคาน้ำมันได้"
+            title={tr('ไม่สามารถโหลดข้อมูลราคาน้ำมันได้', 'Could not load fuel prices')}
             description={error}
             onRetry={() => fetchPrices({ refresh: true })}
           />
         ) : (
           <WidgetState
             kind="empty"
-            title="ไม่มีข้อมูลราคาน้ำมัน"
-            description="ไม่พบรายการราคาน้ำมันจากผู้ให้บริการในขณะนี้"
+            title={tr('ไม่มีข้อมูลราคาน้ำมัน', 'No fuel price data')}
+            description={tr('ไม่พบรายการราคาน้ำมันจากผู้ให้บริการในขณะนี้', 'No fuel prices available from the provider right now')}
           />
         )}
 
         {/* ── Footer ────────────────────────────────────────────────────── */}
         <div className="border-t border-[var(--hairline-soft)] pt-2">
-          <span className="text-[11px] text-[var(--ink-secondary)]">แหล่งข้อมูล: Bangchak</span>
+          <span className="text-[11px] text-[var(--ink-secondary)]">
+            {tr('แหล่งข้อมูล: Bangchak', 'Source: Bangchak')}
+          </span>
         </div>
       </div>
     </section>

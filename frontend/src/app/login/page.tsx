@@ -414,7 +414,7 @@ function LoginContent() {
       const parsedUa = parseUserAgent(userAgent);
       const deviceLabel =
         [parsedUa.browser, parsedUa.os]
-          .filter((part) => part && part !== 'ไม่ระบุ')
+          .filter((part) => part && part !== 'ไม่ระบุ' && part !== 'Unknown')
           .join(' · ') || (parsedUa.isMobile ? 'Mobile' : 'Desktop');
       const secondFactor = secondFactorInput.trim();
       const payload = {

@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertOctagon, Loader2, Trash2 } from 'lucide-react';
+import { AlertOctagon, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import {
   Dialog,
   DialogBody,
@@ -98,14 +99,16 @@ export default function DangerZoneCard() {
         )}
       </p>
       <div className="mt-4">
-        <button
-          type="button"
+        <Button
+          variant="destructive"
+          size="sm"
+          pill
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-2 rounded-full bg-[var(--danger-soft)] px-4 py-2 text-[12.5px] font-semibold text-[var(--danger-ink)] ring-1 ring-[var(--danger-soft)] transition-all duration-150 hover:bg-[var(--danger)] hover:text-white active:scale-[0.96] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
+          className="px-4 py-2 text-[13px] font-semibold ring-1 ring-[var(--danger-soft)]"
         >
           <Trash2 size={14} aria-hidden="true" />
           {tr('ลบบัญชีของฉัน', 'Delete my account')}
-        </button>
+        </Button>
       </div>
 
       <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
@@ -144,25 +147,21 @@ export default function DangerZoneCard() {
               />
             </DialogBody>
             <DialogFooter>
-              <button
-                type="button"
-                onClick={close}
-                className="rounded-full px-4 py-2 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--surface-chip)]"
-              >
+              <Button variant="ghost" size="sm" pill onClick={close} className="px-4 py-2 font-semibold text-[var(--ink-secondary)]">
                 {tr('ยกเลิก', 'Cancel')}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
+                variant="destructive"
+                size="sm"
+                pill
+                loading={submitting}
                 disabled={submitting || !password || !confirmed}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--danger)] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:opacity-90 disabled:opacity-50"
+                className="bg-[var(--danger)] px-5 py-2 font-semibold text-white hover:opacity-90"
               >
-                {submitting ? (
-                  <Loader2 size={13} className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <Trash2 size={13} aria-hidden="true" />
-                )}
+                {!submitting && <Trash2 size={13} aria-hidden="true" />}
                 {tr('ลบบัญชีถาวร', 'Delete account')}
-              </button>
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>

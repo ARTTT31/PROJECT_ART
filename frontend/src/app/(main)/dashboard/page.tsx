@@ -117,19 +117,22 @@ function WidgetErrorFallback({
   error: Error;
   reset: () => void;
 }) {
+  const { tr } = useI18n();
   const isChunkError =
     error?.name === 'ChunkLoadError' || error?.message?.includes('Failed to load chunk');
   return (
     <div className="flex h-full min-h-[300px] w-full flex-col items-center justify-center rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-6">
       <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--danger-soft)]">
-        <AlertTriangle className="h-6 w-6 text-[var(--danger)]" aria-hidden="true" />
+        <AlertTriangle className="h-6 w-6 text-[var(--danger-ink)]" aria-hidden="true" />
       </div>
       <div className="text-center">
-        <p className="text-[15px] font-semibold text-[var(--ink)]">วิดเจ็ต {name} ไม่พร้อมใช้งาน</p>
+        <p className="text-[15px] font-semibold text-[var(--ink)]">
+          {tr('วิดเจ็ต {name} ไม่พร้อมใช้งาน', 'Widget {name} is unavailable', { name })}
+        </p>
         <p className="mt-1 text-[13px] text-[var(--ink-muted)]">
           {isChunkError
-            ? 'มีการอัปเดตเวอร์ชันใหม่ กรุณารีเฟรชหน้าเว็บ'
-            : 'ไม่สามารถโหลดข้อมูลวิดเจ็ตนี้ได้ในขณะนี้'}
+            ? tr('มีการอัปเดตเวอร์ชันใหม่ กรุณารีเฟรชหน้าเว็บ', 'A new version is available. Please refresh.')
+            : tr('ไม่สามารถโหลดข้อมูลวิดเจ็ตนี้ได้ในขณะนี้', 'Could not load this widget right now.')}
         </p>
         <button
           onClick={() => {
@@ -141,7 +144,7 @@ function WidgetErrorFallback({
           }}
           className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped-2)] px-4 py-2 text-[13px] font-semibold text-[var(--ink)] transition-all duration-200 hover:bg-[var(--surface-chip)] active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
         >
-          {isChunkError ? 'รีเฟรชหน้าเว็บ' : 'ลองใหม่อีกครั้ง'}
+          {isChunkError ? tr('รีเฟรชหน้าเว็บ', 'Refresh page') : tr('ลองใหม่อีกครั้ง', 'Try again')}
         </button>
       </div>
     </div>
@@ -192,7 +195,7 @@ function SortableWidget({
   // Only the children are deferred: the sortable node, the drag handle and the
   // grid span stay mounted, so reordering and keyboard sorting keep working.
   const { ref: contentRef, isNear } = useNearViewport<HTMLDivElement>();
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
   const widgetLabel = (id: string) =>
     WIDGET_NAME_KEYS[id] ? t(WIDGET_NAME_KEYS[id]) : (widgetNames[id] ?? id);
 
@@ -230,7 +233,7 @@ function SortableWidget({
             {...listeners}
             type="button"
             aria-label={t('dashboard.moveWidget', { name: widgetLabel(widget.id) })}
-            title="ลากเพื่อจัดลำดับ"
+            title={tr('ลากเพื่อจัดลำดับ', 'Drag to reorder')}
             className="pointer-events-auto flex cursor-grab touch-none items-center justify-center rounded-full p-2 text-[var(--ink-tertiary)] opacity-0 transition-opacity duration-150 hover:opacity-100 active:cursor-grabbing group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent-border)] [@media(hover:none)]:opacity-60"
           >
             <span className="flex h-[14px] w-10 items-center justify-center gap-[3px] rounded-full bg-[var(--surface-chip)] shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition-colors hover:bg-[var(--surface-chip-2)] hover:text-[var(--ink-muted)]">
@@ -248,7 +251,7 @@ function SortableWidget({
         {widget.id === 'notes' && (
           <ErrorBoundary
             fallback={(err, reset) => (
-              <WidgetErrorFallback name="โน้ตด่วน" error={err} reset={reset} />
+              <WidgetErrorFallback name={widgetLabel('notes')} error={err} reset={reset} />
             )}
           >
             <QuickNotesWidget
@@ -260,7 +263,7 @@ function SortableWidget({
         {widget.id === 'calc' && (
           <ErrorBoundary
             fallback={(err, reset) => (
-              <WidgetErrorFallback name="คิดราคา / กำไร" error={err} reset={reset} />
+              <WidgetErrorFallback name={widgetLabel('calc')} error={err} reset={reset} />
             )}
           >
             <PriceCalcWidget
@@ -272,7 +275,7 @@ function SortableWidget({
         {widget.id === 'focustimer' && (
           <ErrorBoundary
             fallback={(err, reset) => (
-              <WidgetErrorFallback name="โฟกัส & จับเวลา" error={err} reset={reset} />
+              <WidgetErrorFallback name={widgetLabel('focustimer')} error={err} reset={reset} />
             )}
           >
             <FocusTimerWidget
@@ -284,7 +287,7 @@ function SortableWidget({
         {widget.id === 'calendar' && (
           <ErrorBoundary
             fallback={(err, reset) => (
-              <WidgetErrorFallback name="ปฏิทิน & ตารางนัดหมาย" error={err} reset={reset} />
+              <WidgetErrorFallback name={widgetLabel('calendar')} error={err} reset={reset} />
             )}
           >
             <CalendarWidget
@@ -296,7 +299,7 @@ function SortableWidget({
         {widget.id === 'market' && (
           <ErrorBoundary
             fallback={(err, reset) => (
-              <WidgetErrorFallback name="ค่าเงิน · ทอง · SET" error={err} reset={reset} />
+              <WidgetErrorFallback name={widgetLabel('market')} error={err} reset={reset} />
             )}
           >
             <MarketWidget width={widget.w} onResize={(newSize) => onResize(widget.id, newSize)} />
@@ -305,7 +308,7 @@ function SortableWidget({
         {widget.id === 'holidays' && (
           <ErrorBoundary
             fallback={(err, reset) => (
-              <WidgetErrorFallback name="วันหยุดนักขัตฤกษ์" error={err} reset={reset} />
+              <WidgetErrorFallback name={widgetLabel('holidays')} error={err} reset={reset} />
             )}
           >
             <HolidayWidget width={widget.w} onResize={(newSize) => onResize(widget.id, newSize)} />
@@ -314,7 +317,7 @@ function SortableWidget({
         {widget.id === 'weather' && (
           <ErrorBoundary
             fallback={(err, reset) => (
-              <WidgetErrorFallback name="สภาพอากาศ" error={err} reset={reset} />
+              <WidgetErrorFallback name={widgetLabel('weather')} error={err} reset={reset} />
             )}
           >
             <WeatherWidget width={widget.w} onResize={(newSize) => onResize(widget.id, newSize)} />
@@ -323,7 +326,7 @@ function SortableWidget({
         {widget.id === 'oilprice' && (
           <ErrorBoundary
             fallback={(err, reset) => (
-              <WidgetErrorFallback name="ราคาน้ำมัน" error={err} reset={reset} />
+              <WidgetErrorFallback name={widgetLabel('oilprice')} error={err} reset={reset} />
             )}
           >
             <OilPriceWidget width={widget.w} onResize={(newSize) => onResize(widget.id, newSize)} />
@@ -332,7 +335,7 @@ function SortableWidget({
         {widget.id === 'epl' && (
           <ErrorBoundary
             fallback={(err, reset) => (
-              <WidgetErrorFallback name="ผลพรีเมียร์ลีก" error={err} reset={reset} />
+              <WidgetErrorFallback name={widgetLabel('epl')} error={err} reset={reset} />
             )}
           >
             <PremierLeagueWidget
@@ -344,7 +347,7 @@ function SortableWidget({
         {widget.id === 'finance' && (
           <ErrorBoundary
             fallback={(err, reset) => (
-              <WidgetErrorFallback name="รายรับ – รายจ่าย" error={err} reset={reset} />
+              <WidgetErrorFallback name={widgetLabel('finance')} error={err} reset={reset} />
             )}
           >
             <FinanceWidget width={widget.w} onResize={(newSize) => onResize(widget.id, newSize)} />
@@ -353,7 +356,7 @@ function SortableWidget({
         {widget.id === 'watchlist' && (
           <ErrorBoundary
             fallback={(err, reset) => (
-              <WidgetErrorFallback name="รายการติดตาม" error={err} reset={reset} />
+              <WidgetErrorFallback name={widgetLabel('watchlist')} error={err} reset={reset} />
             )}
           >
             <WatchlistWidget width={widget.w} onResize={(newSize) => onResize(widget.id, newSize)} />
@@ -362,7 +365,7 @@ function SortableWidget({
         {widget.id === 'converter' && (
           <ErrorBoundary
             fallback={(err, reset) => (
-              <WidgetErrorFallback name="แปลงสกุลเงิน" error={err} reset={reset} />
+              <WidgetErrorFallback name={widgetLabel('converter')} error={err} reset={reset} />
             )}
           >
             <CurrencyConverterWidget
@@ -374,7 +377,7 @@ function SortableWidget({
         {widget.id === 'qrcode' && (
           <ErrorBoundary
             fallback={(err, reset) => (
-              <WidgetErrorFallback name="QR Code" error={err} reset={reset} />
+              <WidgetErrorFallback name={widgetLabel('qrcode')} error={err} reset={reset} />
             )}
           >
             <QRCodeWidget width={widget.w} onResize={(newSize) => onResize(widget.id, newSize)} />
@@ -404,7 +407,7 @@ export default function DashboardPage() {
     setCurrentView,
     applyRolePreset,
   } = useDashboardLayout();
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
 
   // The greeting is this page's large title; the app header shows the compact
   // "แดชบอร์ด" once it scrolls away.
@@ -482,7 +485,7 @@ export default function DashboardPage() {
     <PullToRefresh>
       {/* ── Apple HIG Hero Welcome Banner ───────────────────────────────── */}
       <section
-        aria-label="การทักทายและสถานะประจำวัน"
+        aria-label={tr('การทักทายและสถานะประจำวัน', 'Greeting and daily overview')}
         className="relative mb-6 overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-7"
       >
         {/* Stacked on phones: side by side, the widget button squeezed the
@@ -514,7 +517,7 @@ export default function DashboardPage() {
               👋
             </h1>
             <p className="text-[13px] font-medium text-[var(--ink-muted)]">
-              ภาพรวมข้อมูลสำคัญของคุณสำหรับวันนี้
+              {tr('ภาพรวมข้อมูลสำคัญของคุณสำหรับวันนี้', 'A glance at what matters today')}
             </p>
           </div>
 
@@ -525,13 +528,13 @@ export default function DashboardPage() {
             onClick={() => setShowConfigModal(true)}
             data-testid="manage-widgets-button"
             className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[var(--surface-grouped)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] ring-1 ring-[var(--hairline)] transition-colors duration-150 hover:bg-[var(--surface-chip)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 active:scale-[0.95]"
-            aria-label="จัดการวิดเจ็ต"
+            aria-label={tr('จัดการวิดเจ็ต', 'Manage widgets')}
           >
             <SlidersHorizontal
               className="h-3.5 w-3.5 text-[var(--ink-secondary)]"
               aria-hidden="true"
             />
-            จัดการวิดเจ็ต
+            {tr('จัดการวิดเจ็ต', 'Manage widgets')}
           </button>
         </div>
 
@@ -557,13 +560,13 @@ export default function DashboardPage() {
                       : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                   }`}
                 >
-                  {v.label}
+                  {tr(v.label, v.labelEn)}
                 </button>
               );
             })}
           </div>
           <span className="text-[12px] font-medium text-[var(--ink-muted)]">
-            แสดง {visibleWidgets.length} วิดเจ็ต
+            {tr('แสดง {count} วิดเจ็ต', 'Showing {count} widgets', { count: visibleWidgets.length })}
           </span>
         </div>
       </section>
@@ -572,7 +575,7 @@ export default function DashboardPage() {
 
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-tertiary)]">
-          วิดเจ็ต
+          {tr('วิดเจ็ต', 'Widgets')}
         </h2>
       </div>
 

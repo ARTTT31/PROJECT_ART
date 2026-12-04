@@ -7,6 +7,7 @@ import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { apiMessage } from '@/lib/api/apiMessage';
 import { isStepUpRequired } from '@/lib/api/stepUp';
 import { useStepUp } from '@/components/Auth/useStepUp';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { showError, showSuccess, showToast } from '@/utils/sweetalert';
 import type { AuthUser } from '@/types';
 import { InsetField, SectionCard } from './SectionCard';
@@ -18,6 +19,7 @@ import { InsetField, SectionCard } from './SectionCard';
  * account tab can stay a thin composition of cards.
  */
 export default function PasswordCard({ user }: { user: AuthUser | null }) {
+  const { tr } = useI18n();
   const router = useRouter();
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -43,36 +45,48 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
     setPasswordStrength(strength);
   }, [newPassword]);
 
-  const strengthMeta = getStrengthLabel(passwordStrength);
+  const strengthMeta = getStrengthLabel(passwordStrength, tr);
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!oldPassword) {
-      showToast('กรุณากรอกรหัสผ่านปัจจุบัน', 'warning');
+      showToast(tr('กรุณากรอกรหัสผ่านปัจจุบัน', 'Please enter your current password'), 'warning');
       return;
     }
     if (!newPassword) {
-      showToast('กรุณากรอกรหัสผ่านใหม่', 'warning');
+      showToast(tr('กรุณากรอกรหัสผ่านใหม่', 'Please enter a new password'), 'warning');
       return;
     }
     if (newPassword.length < 8) {
-      showToast('รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร', 'warning');
+      showToast(
+        tr('รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร', 'New password must be at least 8 characters'),
+        'warning',
+      );
       return;
     }
     if (!confirmPassword) {
-      showToast('กรุณากรอกยืนยันรหัสผ่านใหม่', 'warning');
+      showToast(tr('กรุณากรอกยืนยันรหัสผ่านใหม่', 'Please confirm your new password'), 'warning');
       return;
     }
     if (newPassword !== confirmPassword) {
-      showToast('รหัสผ่านยืนยันไม่ตรงกับรหัสผ่านใหม่', 'warning');
+      showToast(
+        tr('รหัสผ่านยืนยันไม่ตรงกับรหัสผ่านใหม่', 'Confirmation password does not match'),
+        'warning',
+      );
       return;
     }
     if (passwordStrength < 3) {
-      showToast('รหัสผ่านยังไม่แข็งแรงพอ กรุณาเพิ่มตัวเลขหรืออักขระพิเศษ', 'warning');
+      showToast(
+        tr(
+          'รหัสผ่านยังไม่แข็งแรงพอ กรุณาเพิ่มตัวเลขหรืออักขระพิเศษ',
+          'Password is too weak — add numbers or special characters',
+        ),
+        'warning',
+      );
       return;
     }
     if (!user) {
-      showError('เซสชันหมดอายุ', 'กรุณาเข้าสู่ระบบใหม่');
+      showError(tr('เซสชันหมดอายุ', 'Session expired'), tr('กรุณาเข้าสู่ระบบใหม่', 'Please sign in again'));
       router.push('/login');
       return;
     }
@@ -95,16 +109,25 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
         data = await response.json().catch(() => null);
       }
       if (response.ok) {
-        showSuccess('สำเร็จ', data.message || 'เปลี่ยนรหัสผ่านใหม่สำเร็จแล้ว!');
+        showSuccess(
+          tr('สำเร็จ', 'Success'),
+          data.message || tr('เปลี่ยนรหัสผ่านใหม่สำเร็จแล้ว!', 'Password changed successfully.'),
+        );
         setOldPassword('');
         setNewPassword('');
         setConfirmPassword('');
       } else {
-        showError('เกิดข้อผิดพลาด', apiMessage(data, 'เกิดข้อผิดพลาดในการเปลี่ยนรหัสผ่าน'));
+        showError(
+          tr('เกิดข้อผิดพลาด', 'Error'),
+          apiMessage(data, tr('เกิดข้อผิดพลาดในการเปลี่ยนรหัสผ่าน', 'Could not change password')),
+        );
       }
     } catch (error) {
       console.error('Password change error:', error);
-      showError('ไม่สามารถเชื่อมต่อได้', 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้');
+      showError(
+        tr('ไม่สามารถเชื่อมต่อได้', 'Connection failed'),
+        tr('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้', 'Could not reach the server'),
+      );
     } finally {
       setIsChangingPassword(false);
     }
@@ -116,18 +139,18 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
       iconBg="bg-[var(--danger-soft)]"
       iconColor="text-[var(--danger-ink)]"
       iconRing="ring-[var(--danger-soft)]"
-      title="รหัสผ่าน &amp; ความปลอดภัย"
-      subtitle="เปลี่ยนรหัสผ่านเพื่อความปลอดภัยของบัญชีคุณ"
+      title={tr('รหัสผ่าน & ความปลอดภัย', 'Password & Security')}
+      subtitle={tr('เปลี่ยนรหัสผ่านเพื่อความปลอดภัยของบัญชีคุณ', 'Update your password to keep your account secure')}
     >
       {stepUpDialog}
       <form onSubmit={handleChangePassword} className="space-y-4">
         <InsetField
           id="current-password"
-          label="รหัสผ่านปัจจุบัน"
+          label={tr('รหัสผ่านปัจจุบัน', 'Current password')}
           type={showOldPassword ? 'text' : 'password'}
           value={oldPassword}
           onChange={setOldPassword}
-          placeholder="กรอกรหัสผ่านปัจจุบัน"
+          placeholder={tr('กรอกรหัสผ่านปัจจุบัน', 'Enter current password')}
           icon={<Lock size={16} aria-hidden="true" />}
           autoComplete="current-password"
           trailing={
@@ -135,7 +158,9 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
               type="button"
               onClick={() => setShowOldPassword(!showOldPassword)}
               className="p-1.5 text-[var(--ink-faint)] hover:text-[var(--ink-secondary)] transition-colors"
-              aria-label={showOldPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+              aria-label={
+                showOldPassword ? tr('ซ่อนรหัสผ่าน', 'Hide password') : tr('แสดงรหัสผ่าน', 'Show password')
+              }
             >
               {showOldPassword ? (
                 <EyeOff size={16} aria-hidden="true" />
@@ -147,11 +172,11 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
         />
         <InsetField
           id="new-password"
-          label="รหัสผ่านใหม่"
+          label={tr('รหัสผ่านใหม่', 'New password')}
           type={showNewPassword ? 'text' : 'password'}
           value={newPassword}
           onChange={setNewPassword}
-          placeholder="อย่างน้อย 8 ตัวอักษร"
+          placeholder={tr('อย่างน้อย 8 ตัวอักษร', 'At least 8 characters')}
           icon={<KeyRound size={16} aria-hidden="true" />}
           autoComplete="new-password"
           trailing={
@@ -159,7 +184,9 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
               type="button"
               onClick={() => setShowNewPassword(!showNewPassword)}
               className="p-1.5 text-[var(--ink-faint)] hover:text-[var(--ink-secondary)] transition-colors"
-              aria-label={showNewPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+              aria-label={
+                showNewPassword ? tr('ซ่อนรหัสผ่าน', 'Hide password') : tr('แสดงรหัสผ่าน', 'Show password')
+              }
             >
               {showNewPassword ? (
                 <EyeOff size={16} aria-hidden="true" />
@@ -174,7 +201,7 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
         {newPassword && (
           <div className="-mt-1 rounded-apple-lg bg-[var(--surface-subtle)] p-3.5 ring-1 ring-[var(--hairline)]">
             <div className="flex items-center justify-between text-[12px] mb-1.5">
-              <span className="text-[var(--ink-muted)]">ระดับความปลอดภัย</span>
+              <span className="text-[var(--ink-muted)]">{tr('ระดับความปลอดภัย', 'Strength')}</span>
               <span className={`font-bold ${strengthMeta.text}`}>{strengthMeta.label}</span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-chip)]">
@@ -185,7 +212,7 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
             </div>
             <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-[var(--ink-muted)]">
               <span className={newPassword.length >= 8 ? 'text-[var(--success-ink)] font-semibold' : ''}>
-                {newPassword.length >= 8 ? '✓' : '○'} อย่างน้อย 8 ตัวอักษร
+                {newPassword.length >= 8 ? '✓' : '○'} {tr('อย่างน้อย 8 ตัวอักษร', 'At least 8 characters')}
               </span>
               <span
                 className={
@@ -194,13 +221,14 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
                     : ''
                 }
               >
-                {/[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword) ? '✓' : '○'} พิมพ์เล็ก+ใหญ่
+                {/[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword) ? '✓' : '○'}{' '}
+                {tr('พิมพ์เล็ก+ใหญ่', 'Upper & lowercase')}
               </span>
               <span className={newPassword.length >= 12 ? 'text-[var(--success-ink)] font-semibold' : ''}>
-                {newPassword.length >= 12 ? '✓' : '○'} 12 ตัวอักษรขึ้นไป
+                {newPassword.length >= 12 ? '✓' : '○'} {tr('12 ตัวอักษรขึ้นไป', '12+ characters')}
               </span>
               <span className={/\d/.test(newPassword) ? 'text-[var(--success-ink)] font-semibold' : ''}>
-                {/\d/.test(newPassword) ? '✓' : '○'} มีตัวเลข
+                {/\d/.test(newPassword) ? '✓' : '○'} {tr('มีตัวเลข', 'Includes a number')}
               </span>
               <span
                 className={
@@ -209,7 +237,8 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
                     : 'col-span-2'
                 }
               >
-                {/[^a-zA-Z0-9]/.test(newPassword) ? '✓' : '○'} มีอักขระพิเศษ (!@#$%)
+                {/[^a-zA-Z0-9]/.test(newPassword) ? '✓' : '○'}{' '}
+                {tr('มีอักขระพิเศษ (!@#$%)', 'Special character (!@#$%)')}
               </span>
             </div>
           </div>
@@ -217,11 +246,11 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
 
         <InsetField
           id="confirm-new-password"
-          label="ยืนยันรหัสผ่านใหม่"
+          label={tr('ยืนยันรหัสผ่านใหม่', 'Confirm new password')}
           type={showConfirmPassword ? 'text' : 'password'}
           value={confirmPassword}
           onChange={setConfirmPassword}
-          placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
+          placeholder={tr('กรอกรหัสผ่านใหม่อีกครั้ง', 'Re-enter new password')}
           icon={<KeyRound size={16} aria-hidden="true" />}
           autoComplete="new-password"
           trailing={
@@ -229,7 +258,11 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
               className="p-1.5 text-[var(--ink-faint)] hover:text-[var(--ink-secondary)] transition-colors"
-              aria-label={showConfirmPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+              aria-label={
+                showConfirmPassword
+                  ? tr('ซ่อนรหัสผ่าน', 'Hide password')
+                  : tr('แสดงรหัสผ่าน', 'Show password')
+              }
             >
               {showConfirmPassword ? (
                 <EyeOff size={16} aria-hidden="true" />
@@ -250,11 +283,11 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
           >
             {newPassword === confirmPassword ? (
               <>
-                <Check size={13} /> รหัสผ่านยืนยันตรงกัน
+                <Check size={13} aria-hidden="true" /> {tr('รหัสผ่านยืนยันตรงกัน', 'Passwords match')}
               </>
             ) : (
               <>
-                <Info size={13} /> รหัสผ่านยืนยันยังไม่ตรงกัน
+                <Info size={13} aria-hidden="true" /> {tr('รหัสผ่านยืนยันยังไม่ตรงกัน', 'Passwords do not match')}
               </>
             )}
           </div>
@@ -264,14 +297,14 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
           <button
             type="submit"
             disabled={isChangingPassword}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-2.5 text-[13px] font-bold text-white shadow-xs transition-all duration-150 hover:bg-[var(--accent-hover)] disabled:opacity-50 active:scale-[0.96] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-2.5 text-[13px] font-bold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] disabled:opacity-50 active:scale-[0.96] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
             {isChangingPassword ? (
               <div className="h-3.5 w-3.5 animate-spin rounded-full border-[2px] border-white/30 border-t-white" />
             ) : (
               <Save size={14} aria-hidden="true" />
             )}
-            {isChangingPassword ? 'กำลังบันทึก…' : 'อัปเดตรหัสผ่านใหม่'}
+            {isChangingPassword ? tr('กำลังบันทึก…', 'Saving…') : tr('อัปเดตรหัสผ่านใหม่', 'Update password')}
           </button>
         </div>
       </form>
@@ -279,10 +312,10 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
   );
 }
 
-function getStrengthLabel(strength: number) {
-  if (strength <= 1) return { label: 'อ่อนแอ', color: 'bg-[var(--danger)]', text: 'text-[var(--danger-ink)]' };
-  if (strength === 2) return { label: 'ปานกลาง', color: 'bg-[var(--warning)]', text: 'text-[var(--warning-ink)]' };
-  if (strength === 3) return { label: 'ดี', color: 'bg-[var(--success)]', text: 'text-[var(--success-ink)]' };
-  if (strength === 4) return { label: 'แข็งแรง', color: 'bg-[var(--success)]', text: 'text-[var(--success-ink)]' };
-  return { label: 'ปลอดภัยสูง', color: 'bg-[var(--success)]', text: 'text-[var(--success-ink)]' };
+function getStrengthLabel(strength: number, tr: (th: string, en: string) => string) {
+  if (strength <= 1) return { label: tr('อ่อนแอ', 'Weak'), color: 'bg-[var(--danger)]', text: 'text-[var(--danger-ink)]' };
+  if (strength === 2) return { label: tr('ปานกลาง', 'Fair'), color: 'bg-[var(--warning)]', text: 'text-[var(--warning-ink)]' };
+  if (strength === 3) return { label: tr('ดี', 'Good'), color: 'bg-[var(--success)]', text: 'text-[var(--success-ink)]' };
+  if (strength === 4) return { label: tr('แข็งแรง', 'Strong'), color: 'bg-[var(--success)]', text: 'text-[var(--success-ink)]' };
+  return { label: tr('ปลอดภัยสูง', 'Very strong'), color: 'bg-[var(--success)]', text: 'text-[var(--success-ink)]' };
 }

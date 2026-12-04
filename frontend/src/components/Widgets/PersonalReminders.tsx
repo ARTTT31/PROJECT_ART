@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Briefcase, CalendarPlus, Check, Palmtree, Plus, Trash2 } from 'lucide-react';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { readCached, readPending, writeCached, writePending, clearPending } from '@/lib/offline/localStore';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import DatePicker from '@/components/ui/DatePicker';
 
 export type ReminderKind = 'errand' | 'leave' | 'other';
@@ -19,10 +20,10 @@ export interface PersonalReminder {
 
 const CACHE_KEY = 'profile/reminders';
 
-const KIND_META: Record<ReminderKind, { label: string; icon: typeof Briefcase }> = {
-  errand: { label: 'ธุระ', icon: Briefcase },
-  leave: { label: 'ลาหยุด', icon: Palmtree },
-  other: { label: 'อื่น ๆ', icon: CalendarPlus },
+const KIND_META: Record<ReminderKind, { label: string; labelEn: string; icon: typeof Briefcase }> = {
+  errand: { label: 'ธุระ', labelEn: 'Errand', icon: Briefcase },
+  leave: { label: 'ลาหยุด', labelEn: 'Leave', icon: Palmtree },
+  other: { label: 'อื่น ๆ', labelEn: 'Other', icon: CalendarPlus },
 };
 
 function todayISO(): string {
@@ -56,6 +57,7 @@ function daysUntil(date: string): number {
  * other widgets follow.
  */
 export default function PersonalReminders() {
+  const { tr } = useI18n();
   const [reminders, setReminders] = useState<PersonalReminder[]>([]);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
@@ -73,7 +75,12 @@ export default function PersonalReminders() {
 
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       writePending(CACHE_KEY, { reminders: ordered });
-      setStatus('ออฟไลน์ · บันทึกในเครื่องแล้ว จะซิงก์เมื่อกลับมาออนไลน์');
+      setStatus(
+        tr(
+          'ออฟไลน์ · บันทึกในเครื่องแล้ว จะซิงก์เมื่อกลับมาออนไลน์',
+          'Offline · saved locally and will sync when back online',
+        ),
+      );
       return;
     }
 
@@ -86,14 +93,16 @@ export default function PersonalReminders() {
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       clearPending(CACHE_KEY);
-      setStatus('บันทึกแล้ว');
+      setStatus(tr('บันทึกแล้ว', 'Saved'));
     } catch {
       writePending(CACHE_KEY, { reminders: ordered });
-      setStatus('ยังซิงก์ไม่ได้ · เก็บไว้ในเครื่องแล้ว');
+      setStatus(
+        tr('ยังซิงก์ไม่ได้ · เก็บไว้ในเครื่องแล้ว', 'Not synced yet · kept on this device'),
+      );
     } finally {
       setSaving(false);
     }
-  }, []);
+  }, [tr]);
 
   const load = useCallback(async () => {
     const cached = readCached<{ reminders: PersonalReminder[] }>(CACHE_KEY);
@@ -139,14 +148,14 @@ export default function PersonalReminders() {
       });
       if (res.ok) {
         clearPending(CACHE_KEY);
-        setStatus('ซิงก์รายการที่ค้างไว้แล้ว');
+        setStatus(tr('ซิงก์รายการที่ค้างไว้แล้ว', 'Synced pending items'));
       }
     } catch {
       // Still offline: the pending marker stays for the next attempt.
     } finally {
       flushing.current = false;
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     void load();
@@ -188,7 +197,7 @@ export default function PersonalReminders() {
     <div className="mt-4 rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-subtle)] p-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[12px] font-bold text-[var(--ink)]">
-          เตือนของฉัน
+          {tr('เตือนของฉัน', 'My reminders')}
           <span className="ml-1.5 font-medium text-[var(--ink-tertiary)]">
             ({reminders.filter((item) => !item.done).length})
           </span>
@@ -200,7 +209,7 @@ export default function PersonalReminders() {
           aria-expanded={open}
         >
           <Plus size={12} aria-hidden="true" />
-          เพิ่ม
+          {tr('เพิ่ม', 'Add')}
         </button>
       </div>
 
@@ -212,19 +221,19 @@ export default function PersonalReminders() {
             onKeyDown={(event) => {
               if (event.key === 'Enter') void add();
             }}
-            placeholder="เช่น ไปธนาคาร, ลาพักร้อน"
-            aria-label="ชื่อรายการที่ต้องเตือน"
+            placeholder={tr('เช่น ไปธนาคาร, ลาพักร้อน', 'e.g. Bank errand, Annual leave')}
+            aria-label={tr('ชื่อรายการที่ต้องเตือน', 'Reminder title')}
             className="w-full rounded-apple-md border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1.5 text-[12px] text-[var(--ink)] outline-hidden focus:border-[var(--accent)]"
           />
           <div className="flex flex-wrap items-center gap-2">
             <DatePicker
               value={date}
               onChange={setDate}
-              ariaLabel="วันที่"
+              ariaLabel={tr('วันที่', 'Date')}
               size="sm"
               className="w-[144px]"
             />
-            <div className="inline-flex rounded-full bg-[var(--surface-chip)] p-0.5" role="group" aria-label="ประเภท">
+            <div className="inline-flex rounded-full bg-[var(--surface-chip)] p-0.5" role="group" aria-label={tr('ประเภท', 'Category')}>
               {(Object.keys(KIND_META) as ReminderKind[]).map((value) => (
                 <button
                   key={value}
@@ -233,11 +242,11 @@ export default function PersonalReminders() {
                   aria-pressed={kind === value}
                   className={`small-control rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     kind === value
-                      ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs'
+                      ? 'bg-[var(--surface)] text-[var(--ink)]'
                       : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                   }`}
                 >
-                  {KIND_META[value].label}
+                  {tr(KIND_META[value].label, KIND_META[value].labelEn)}
                 </button>
               ))}
             </div>
@@ -247,17 +256,20 @@ export default function PersonalReminders() {
               disabled={!title.trim() || saving}
               className="ml-auto inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[11px] font-bold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-soft-hover)] disabled:opacity-50"
             >
-              <Check size={12} aria-hidden="true" /> บันทึก
+              <Check size={12} aria-hidden="true" /> {tr('บันทึก', 'Save')}
             </button>
           </div>
         </div>
       )}
 
       {loading && upcoming.length === 0 ? (
-        <p className="mt-2 text-[12px] text-[var(--ink-tertiary)]">กำลังโหลดรายการ...</p>
+        <p className="mt-2 text-[12px] text-[var(--ink-tertiary)]">{tr('กำลังโหลดรายการ...', 'Loading reminders...')}</p>
       ) : upcoming.length === 0 ? (
         <p className="mt-2 text-[12px] text-[var(--ink-tertiary)]">
-          ยังไม่มีรายการที่ต้องเตือน — เพิ่มธุระหรือวันลาของคุณเองได้
+          {tr(
+            'ยังไม่มีรายการที่ต้องเตือน — เพิ่มธุระหรือวันลาของคุณเองได้',
+            'No reminders yet — add personal errands or leave days',
+          )}
         </p>
       ) : (
         <ul className="mt-2 space-y-1">
@@ -270,25 +282,29 @@ export default function PersonalReminders() {
                 <span className="min-w-0 flex-1 truncate text-[12px] text-[var(--ink)]">
                   {item.title}
                   <span className="ml-1.5 text-[11px] text-[var(--ink-tertiary)]">
-                    {KIND_META[item.kind].label}
+                    {tr(KIND_META[item.kind].label, KIND_META[item.kind].labelEn)}
                   </span>
                 </span>
                 <span className="shrink-0 text-[11px] font-semibold text-[var(--ink-muted)]">
-                  {left === 0 ? 'วันนี้' : left === 1 ? 'พรุ่งนี้' : `อีก ${left} วัน`}
+                  {left === 0
+                    ? tr('วันนี้', 'Today')
+                    : left === 1
+                      ? tr('พรุ่งนี้', 'Tomorrow')
+                      : tr(`อีก ${left} วัน`, `In ${left}d`)}
                 </span>
                 <button
                   type="button"
                   onClick={() => void toggle(item.id)}
-                  aria-label={`ทำเครื่องหมาย ${item.title} ว่าเสร็จแล้ว`}
-                  className="small-control shrink-0 rounded-full p-1 text-[var(--ink-tertiary)] hover:text-[var(--success)]"
+                  aria-label={tr(`ทำเครื่องหมาย ${item.title} ว่าเสร็จแล้ว`, `Mark ${item.title} complete`)}
+                  className="small-control shrink-0 rounded-full p-1 text-[var(--ink-tertiary)] hover:text-[var(--success-ink)]"
                 >
                   <Check size={12} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={() => void remove(item.id)}
-                  aria-label={`ลบ ${item.title}`}
-                  className="small-control shrink-0 rounded-full p-1 text-[var(--ink-tertiary)] hover:text-[var(--danger)]"
+                  aria-label={tr(`ลบ ${item.title}`, `Delete ${item.title}`)}
+                  className="small-control shrink-0 rounded-full p-1 text-[var(--ink-tertiary)] hover:text-[var(--danger-ink)]"
                 >
                   <Trash2 size={12} aria-hidden="true" />
                 </button>

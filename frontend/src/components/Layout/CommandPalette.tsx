@@ -24,6 +24,7 @@ import { DEFAULT_MAIN_MENU_ITEMS, MAIN_MENU_ICON_MAP } from '@/utils/mainMenu';
 import { useEnabledPages } from '@/hooks/useEnabledPages';
 import { MENU_LABEL_KEYS, type MessageKey } from '@/lib/i18n/messages';
 import { useI18n, type Translate } from '@/lib/i18n/I18nProvider';
+import { translateText } from '@/lib/i18n/translate';
 
 /** Open the palette from anywhere (the header button dispatches this). */
 export const COMMAND_PALETTE_EVENT = 'art:command-palette';
@@ -169,7 +170,7 @@ function collectLocalResults(t: Translate): CommandResult[] {
       id: `link-${typeof link.id === 'string' ? link.id : index}`,
       kind: 'quicklink',
       title: title.trim(),
-      subtitle: typeof link.url === 'string' ? link.url : 'ควิกลิ้งค์',
+      subtitle: typeof link.url === 'string' ? link.url : translateText('ควิกลิ้งค์', 'Quick link'),
       href: typeof link.url === 'string' ? link.url : undefined,
       isExternal: true,
       icon: <ExternalLink size={15} aria-hidden="true" />,
@@ -183,7 +184,7 @@ function collectLocalResults(t: Translate): CommandResult[] {
 export default function CommandPalette() {
   const router = useRouter();
   const { user } = useAuth();
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -346,8 +347,8 @@ export default function CommandPalette() {
       {
         id: 'action-focustimer',
         kind: 'action' as const,
-        title: 'เริ่มโฟกัส & จับเวลา (Focus Timer)',
-        subtitle: 'ไปที่หน้าแดชบอร์ดเพื่อเริ่มจับเวลา Pomodoro',
+        title: tr('เริ่มโฟกัส & จับเวลา (Focus Timer)', 'Open Focus Timer'),
+        subtitle: tr('ไปที่หน้าแดชบอร์ดเพื่อเริ่มจับเวลา Pomodoro', 'Open the dashboard to start a Pomodoro timer'),
         href: '/dashboard',
         icon: <Timer size={15} aria-hidden="true" />,
         keywords: 'pomodoro timer focus โฟกัส จับเวลา นาฬิกา',
@@ -355,8 +356,8 @@ export default function CommandPalette() {
       {
         id: 'action-calendar',
         kind: 'action' as const,
-        title: 'เปิดปฏิทิน & ตารางนัดหมาย (Calendar)',
-        subtitle: 'ดูวันหยุดและนัดหมายในแดชบอร์ด',
+        title: tr('เปิดปฏิทิน & ตารางนัดหมาย (Calendar)', 'Open Calendar & Schedule'),
+        subtitle: tr('ดูวันหยุดและนัดหมายในแดชบอร์ด', 'View holidays and reminders on the dashboard'),
         href: '/dashboard',
         icon: <CalendarClock size={15} aria-hidden="true" />,
         keywords: 'calendar ปฏิทิน นัดหมาย วันหยุด เตือน',
@@ -364,8 +365,8 @@ export default function CommandPalette() {
       {
         id: 'action-backup',
         kind: 'action' as const,
-        title: 'สำรองและกู้คืนข้อมูล',
-        subtitle: 'ดาวน์โหลดหรือนำเข้าข้อมูล Workspace',
+        title: tr('สำรองและกู้คืนข้อมูล', 'Backup & restore data'),
+        subtitle: tr('ดาวน์โหลดหรือนำเข้าข้อมูล Workspace', 'Export or import your Workspace data'),
         href: '/profile?tab=workspace',
         icon: <HardDriveDownload size={15} aria-hidden="true" />,
         keywords: 'backup restore สำรอง กู้คืน json',
@@ -376,7 +377,7 @@ export default function CommandPalette() {
       (a, b) => (PAGE_SORT_ORDER[a.id] ?? 99) - (PAGE_SORT_ORDER[b.id] ?? 99),
     );
     return [...pages, ...quickActions];
-  }, [isAdmin, pageEnabled, profileActions, t]);
+  }, [isAdmin, pageEnabled, profileActions, t, tr]);
 
   const results = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -508,11 +509,11 @@ export default function CommandPalette() {
                         {result.icon}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13.5px] font-semibold leading-tight">
+                        <span className="block truncate text-[14px] font-semibold leading-tight">
                           {result.title}
                         </span>
                         {result.subtitle && (
-                          <span className="mt-0.5 block truncate text-[11.5px] text-[var(--ink-muted)]">
+                          <span className="mt-0.5 block truncate text-[12px] text-[var(--ink-muted)]">
                             {result.subtitle}
                           </span>
                         )}
@@ -535,23 +536,23 @@ export default function CommandPalette() {
         <div className="flex items-center justify-between gap-3 border-t border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-4 py-2 text-[11px] text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-2">
             <span className="inline-flex items-center gap-1">
-              <kbd className="rounded border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px]">
+              <kbd className="rounded-apple-xs border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px]">
                 ↑↓
               </kbd>
-              <span>เลือก</span>
+              <span>{tr('เลือก', 'Navigate')}</span>
             </span>
             <span className="inline-flex items-center gap-1">
-              <kbd className="rounded border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px]">
+              <kbd className="rounded-apple-xs border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px]">
                 Enter
               </kbd>
-              <span>เปิด</span>
+              <span>{tr('เปิด', 'Open')}</span>
             </span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <kbd className="rounded border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px]">
+            <kbd className="rounded-apple-xs border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px]">
               Esc
             </kbd>
-            <span>ปิด</span>
+            <span>{tr('ปิด', 'Close')}</span>
           </span>
         </div>
       </DialogContent>

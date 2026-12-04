@@ -1,6 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 interface WidgetSizeToggleProps {
   value: number;
@@ -15,10 +16,10 @@ interface WidgetSizeToggleProps {
  * Active:    bg-[var(--ink)] text-white
  * Default:   text-[var(--ink-muted)] hover:bg-[var(--surface-grouped)]
  */
-const sizeDescriptions: Record<number, string> = {
-  1: 'ขนาดเล็ก (1 คอลัมน์)',
-  2: 'ขนาดกลาง (2 คอลัมน์)',
-  3: 'ขนาดใหญ่ (เต็มความกว้าง)',
+const sizeDescriptions: Record<number, { th: string; en: string }> = {
+  1: { th: 'ขนาดเล็ก (1 คอลัมน์)', en: 'Small (1 column)' },
+  2: { th: 'ขนาดกลาง (2 คอลัมน์)', en: 'Medium (2 columns)' },
+  3: { th: 'ขนาดใหญ่ (เต็มความกว้าง)', en: 'Large (full width)' },
 };
 
 export default function WidgetSizeToggle({
@@ -27,6 +28,7 @@ export default function WidgetSizeToggle({
   sizes = [1, 2, 3],
   className,
 }: WidgetSizeToggleProps) {
+  const { tr } = useI18n();
   return (
     <div
       className={clsx(
@@ -34,19 +36,22 @@ export default function WidgetSizeToggle({
         className,
       )}
       role="group"
-      aria-label="ปรับขนาดวิดเจ็ต"
+      aria-label={tr('ปรับขนาดวิดเจ็ต', 'Resize widget')}
     >
       {sizes.map((size) => {
         const label = size === 1 ? 'S' : size === 2 ? 'M' : size === 3 ? 'L' : String(size);
         const isActive = value === size;
-        const description = sizeDescriptions[size] || `ขนาด ${size}`;
+        const entry = sizeDescriptions[size];
+        const description = entry
+          ? tr(entry.th, entry.en)
+          : tr(`ขนาด ${size}`, `Size ${size}`);
         return (
           <button
             key={size}
             type="button"
             onClick={() => onChange(size)}
             aria-pressed={isActive}
-            aria-label={`ปรับเป็น ${description}`}
+            aria-label={tr(`ปรับเป็น ${description}`, `Set size to ${description}`)}
             title={description}
             className={clsx(
               // `small-control` opts out of the 44px touch-target rule in globals.css:

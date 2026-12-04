@@ -25,6 +25,7 @@ import { ACTION_LABELS } from '@/lib/audit/actionLabels';
 import { auditExportFilename } from '@/lib/audit/exportFilename';
 import { downloadCsv, toCsv } from '@/lib/csv';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { getActiveLocale, translateText } from '@/lib/i18n/translate';
 import { parseUserAgent } from '@/utils/userAgent';
 import { showConfirm, showToast } from '@/utils/sweetalert';
 
@@ -93,7 +94,7 @@ function asInstant(value: string): Date {
 function formatDateTime(value: string) {
   const date = asInstant(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString('th-TH', {
+  return date.toLocaleString(getActiveLocale() === 'en' ? 'en-US' : 'th-TH', {
     timeZone: 'Asia/Bangkok',
     day: 'numeric',
     month: 'short',
@@ -107,12 +108,12 @@ function formatDateTime(value: string) {
 
 /** "Opera 140 · Windows 10/11" from the stored user agent, or a labelled fallback. */
 function deviceLabel(userAgent: string | null) {
-  if (!userAgent) return 'ไม่ระบุอุปกรณ์';
+  if (!userAgent) return translateText('ไม่ระบุอุปกรณ์', 'Unknown device');
   const { browser, os } = parseUserAgent(userAgent);
   // A client that sends no recognisable token (curl, a health check) gets one
   // label instead of "ไม่ระบุ · ไม่ระบุ".
-  const parts = [browser, os].filter((part) => part && part !== 'ไม่ระบุ');
-  return parts.length > 0 ? parts.join(' · ') : 'ไม่ระบุอุปกรณ์';
+  const parts = [browser, os].filter((part) => part && part !== 'ไม่ระบุ' && part !== 'Unknown');
+  return parts.length > 0 ? parts.join(' · ') : translateText('ไม่ระบุอุปกรณ์', 'Unknown device');
 }
 
 export default function AuditPage() {

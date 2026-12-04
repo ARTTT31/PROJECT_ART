@@ -1,3 +1,5 @@
+import { translateText } from '@/lib/i18n/translate';
+
 /**
  * The notification bell and the widgets read the same cached payloads. This is
  * the single place that resolves which cache version is current and how to
@@ -67,7 +69,9 @@ export function readWeatherSnapshot(
     const airQuality = asRecord(cache.airQuality);
     const weather = asRecord(cache.weather);
     const cityName =
-      typeof cache.cityName === 'string' && cache.cityName ? cache.cityName : 'พื้นที่ของคุณ';
+      typeof cache.cityName === 'string' && cache.cityName
+        ? cache.cityName
+        : translateText('พื้นที่ของคุณ', 'Your area');
     return {
       cityName,
       pm25: asNumber(airQuality?.pm25),

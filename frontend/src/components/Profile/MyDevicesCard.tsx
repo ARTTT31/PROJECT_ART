@@ -8,6 +8,7 @@ import { apiMessage } from '@/lib/api/apiMessage';
 import { isStepUpRequired } from '@/lib/api/stepUp';
 import { useStepUp } from '@/components/Auth/useStepUp';
 import { useToast } from '@/components/Toast/ToastProvider';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { showConfirm } from '@/utils/sweetalert';
 import { describeDevice, formatRelativeTime, parseUserAgent } from '@/utils/userAgent';
 
@@ -32,6 +33,7 @@ const SESSIONS_ENDPOINT = '/api/v1/profile/sessions';
  * current device — the logout button already does that.
  */
 export function MyDevicesCard() {
+  const { tr } = useI18n();
   const toast = useToast();
   const [sessions, setSessions] = useState<MySession[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,16 +53,22 @@ export function MyDevicesCard() {
       const response = await fetchWithAuth(SESSIONS_ENDPOINT);
       const body = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(apiMessage(body, 'ไม่สามารถโหลดรายการอุปกรณ์ได้'));
+        throw new Error(
+          apiMessage(body, tr('ไม่สามารถโหลดรายการอุปกรณ์ได้', 'Could not load signed-in devices')),
+        );
       }
       setSessions(Array.isArray(body?.data) ? (body.data as MySession[]) : []);
       setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ไม่สามารถโหลดรายการอุปกรณ์ได้');
+      setError(
+        err instanceof Error
+          ? err.message
+          : tr('ไม่สามารถโหลดรายการอุปกรณ์ได้', 'Could not load signed-in devices'),
+      );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     void load();
@@ -76,17 +84,23 @@ export function MyDevicesCard() {
         );
         const body = await response.json().catch(() => null);
         if (!response.ok) {
-          throw new Error(apiMessage(body, 'ไม่สามารถออกจากอุปกรณ์นี้ได้'));
+          throw new Error(
+            apiMessage(body, tr('ไม่สามารถออกจากอุปกรณ์นี้ได้', 'Could not sign out this device')),
+          );
         }
-        toast.success('ออกจากอุปกรณ์นั้นแล้ว');
+        toast.success(tr('ออกจากอุปกรณ์นั้นแล้ว', 'Signed out device'));
         await load(false);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : 'ไม่สามารถออกจากอุปกรณ์นี้ได้');
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : tr('ไม่สามารถออกจากอุปกรณ์นี้ได้', 'Could not sign out this device'),
+        );
       } finally {
         setBusyId(null);
       }
     },
-    [load, toast],
+    [load, toast, tr],
   );
 
   const revokeOthers = useCallback(async () => {
@@ -94,8 +108,11 @@ export function MyDevicesCard() {
     if (others.length === 0) return;
 
     const confirmed = await showConfirm(
-      'ออกจากอุปกรณ์อื่นทั้งหมด?',
-      `${others.length} อุปกรณ์จะต้องเข้าสู่ระบบใหม่ อุปกรณ์นี้ยังใช้งานได้`,
+      tr('ออกจากอุปกรณ์อื่นทั้งหมด?', 'Sign out all other devices?'),
+      tr(
+        `${others.length} อุปกรณ์จะต้องเข้าสู่ระบบใหม่ อุปกรณ์นี้ยังใช้งานได้`,
+        `${others.length} device(s) will need to sign in again. This device stays signed in.`,
+      ),
     );
     if (!confirmed.isConfirmed) return;
 
@@ -112,15 +129,15 @@ export function MyDevicesCard() {
         body = await response.json().catch(() => null);
       }
       if (!response.ok) {
-        toast.error(apiMessage(body, 'ออกจากอุปกรณ์อื่นไม่สำเร็จ'));
+        toast.error(apiMessage(body, tr('ออกจากอุปกรณ์อื่นไม่สำเร็จ', 'Could not sign out other devices')));
         return;
       }
-      toast.success('ออกจากอุปกรณ์อื่นทั้งหมดแล้ว');
+      toast.success(tr('ออกจากอุปกรณ์อื่นทั้งหมดแล้ว', 'Signed out all other devices'));
       await load(false);
     } finally {
       setRevokingOthers(false);
     }
-  }, [currentSessionId, load, promptStepUp, sessions, toast]);
+  }, [currentSessionId, load, promptStepUp, sessions, toast, tr]);
 
   const others = sessions.filter((s) => s.session_id !== currentSessionId);
 
@@ -130,8 +147,11 @@ export function MyDevicesCard() {
       iconBg="bg-[var(--accent-soft)]"
       iconColor="text-[var(--accent-text)]"
       iconRing="ring-[var(--accent-ring)]"
-      title="อุปกรณ์ที่เข้าสู่ระบบ"
-      subtitle="ตรวจสอบว่ามีอุปกรณ์ใดบ้างที่ใช้บัญชีของคุณอยู่ และออกจากอุปกรณ์ที่ไม่คุ้นเคย"
+      title={tr('อุปกรณ์ที่เข้าสู่ระบบ', 'Signed-in devices')}
+      subtitle={tr(
+        'ตรวจสอบว่ามีอุปกรณ์ใดบ้างที่ใช้บัญชีของคุณอยู่ และออกจากอุปกรณ์ที่ไม่คุ้นเคย',
+        'Review which devices are signed into your account and revoke unfamiliar ones',
+      )}
       badge={sessions.length > 0 ? `${sessions.length}` : undefined}
       action={
         <div className="flex items-center gap-2">
@@ -139,11 +159,11 @@ export function MyDevicesCard() {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            aria-label="รีเฟรชรายการอุปกรณ์"
+            aria-label={tr('รีเฟรชรายการอุปกรณ์', 'Refresh device list')}
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-[12px] font-semibold text-[var(--ink)] transition-all hover:bg-[var(--surface-grouped)] active:scale-[0.95] disabled:opacity-50"
           >
             <RefreshCw size={14} aria-hidden="true" className={loading ? 'animate-spin' : ''} />
-            รีเฟรช
+            {tr('รีเฟรช', 'Refresh')}
           </button>
           {others.length > 0 && (
             <button
@@ -157,7 +177,7 @@ export function MyDevicesCard() {
               ) : (
                 <LogOut size={14} aria-hidden="true" />
               )}
-              ออกจากอุปกรณ์อื่น
+              {tr('ออกจากอุปกรณ์อื่น', 'Sign out others')}
             </button>
           )}
         </div>
@@ -175,12 +195,12 @@ export function MyDevicesCard() {
           <Loader2
             size={18}
             className="animate-spin text-[var(--ink-tertiary)]"
-            aria-label="กำลังโหลดรายการอุปกรณ์"
+            aria-label={tr('กำลังโหลดรายการอุปกรณ์', 'Loading devices')}
           />
         </div>
       ) : sessions.length === 0 ? (
         <p className="py-4 text-center text-[12px] text-[var(--ink-muted)]">
-          ไม่พบอุปกรณ์ที่เข้าสู่ระบบอยู่
+          {tr('ไม่พบอุปกรณ์ที่เข้าสู่ระบบอยู่', 'No active device sessions found')}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -204,7 +224,7 @@ export function MyDevicesCard() {
                       {describeDevice(session.user_agent, session.device_label)}
                     </span>
                     {isCurrent && (
-                      <span className="rounded-full bg-[var(--success-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--success-ink)]">
+                      <span className="rounded-full bg-[var(--success-soft)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--success-ink)]">
                         อุปกรณ์นี้
                       </span>
                     )}
@@ -223,7 +243,10 @@ export function MyDevicesCard() {
                     type="button"
                     onClick={() => void revoke(session)}
                     disabled={busyId === session.session_id}
-                    aria-label={`ออกจากอุปกรณ์ ${describeDevice(session.user_agent, session.device_label)}`}
+                    aria-label={tr(
+                      `ออกจากอุปกรณ์ ${describeDevice(session.user_agent, session.device_label)}`,
+                      `Sign out ${describeDevice(session.user_agent, session.device_label)}`,
+                    )}
                     className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--hairline)] px-3 text-[11px] font-semibold text-[var(--danger-ink)] transition-all hover:bg-[var(--danger-soft)] active:scale-[0.95] disabled:opacity-50"
                   >
                     {busyId === session.session_id ? (
@@ -231,7 +254,7 @@ export function MyDevicesCard() {
                     ) : (
                       <LogOut size={13} aria-hidden="true" />
                     )}
-                    ออก
+                    {tr('ออก', 'Sign out')}
                   </button>
                 )}
               </li>

@@ -69,7 +69,7 @@ export default function CalendarWidget({
   width?: number;
   onResize?: (size: number) => void;
 }) {
-  const { tr } = useI18n();
+  const { locale, tr } = useI18n();
   const today = useMemo(() => new Date(), []);
   const [currentYear, setCurrentYear] = useState<number>(() => today.getFullYear());
   const [currentMonth, setCurrentMonth] = useState<number>(() => today.getMonth()); // 0-11
@@ -382,9 +382,12 @@ export default function CalendarWidget({
             <CalendarIcon className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-[var(--ink)]">ปฏิทิน & ตารางนัดหมาย</h3>
+            <h3 className="text-sm font-semibold text-[var(--ink)]">
+              {tr('ปฏิทิน & ตารางนัดหมาย', 'Calendar & Schedule')}
+            </h3>
             <p className="text-[11px] text-[var(--ink-muted)]">
-              {THAI_MONTH_NAMES[currentMonth]} {currentYear + 543}
+              {locale === 'en' ? MONTH_NAMES_EN[currentMonth] : THAI_MONTH_NAMES[currentMonth]}{' '}
+              {locale === 'en' ? currentYear : currentYear + 543}
             </p>
           </div>
         </div>
@@ -395,24 +398,24 @@ export default function CalendarWidget({
             onClick={goToToday}
             className="rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink)] hover:bg-[var(--surface-grouped)] transition-colors active:scale-[0.95]"
           >
-            วันนี้
+            {tr('วันนี้', 'Today')}
           </button>
           <div className="flex items-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] p-0.5">
             <button
               type="button"
               onClick={goToPrevMonth}
-              aria-label="เดือนก่อนหน้า"
+              aria-label={tr('เดือนก่อนหน้า', 'Previous month')}
               className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--ink-secondary)] hover:text-[var(--ink)] active:scale-[0.95]"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={goToNextMonth}
-              aria-label="เดือนถัดไป"
+              aria-label={tr('เดือนถัดไป', 'Next month')}
               className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--ink-secondary)] hover:text-[var(--ink)] active:scale-[0.95]"
             >
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
           {onResize && <WidgetSizeToggle value={width} onChange={onResize} />}
@@ -426,8 +429,8 @@ export default function CalendarWidget({
           <div className="flex flex-col gap-2">
             {/* Weekdays */}
             <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-[var(--ink-muted)]">
-              {WEEKDAY_NAMES.map((w, idx) => (
-                <div key={w} className={idx === 0 || idx === 6 ? 'text-[var(--danger)]' : ''}>
+              {(locale === 'en' ? WEEKDAY_NAMES_EN : WEEKDAY_NAMES).map((w, idx) => (
+                <div key={w} className={idx === 0 || idx === 6 ? 'text-[var(--danger-ink)]' : ''}>
                   {w}
                 </div>
               ))}
@@ -447,7 +450,7 @@ export default function CalendarWidget({
                     onClick={() => setSelectedDate(d.dateStr)}
                     className={`relative mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-medium transition-all active:scale-[0.92] ${
                       isSelected
-                        ? 'bg-[var(--ink)] text-[var(--ink-inverse)] shadow-xs font-bold'
+                        ? 'bg-[var(--ink)] text-[var(--ink-inverse)] font-bold'
                         : d.isToday
                         ? 'bg-[var(--accent)] text-white font-bold'
                         : d.isCurrentMonth
@@ -484,12 +487,17 @@ export default function CalendarWidget({
                   ))}
                   {selectedEvents.length > 2 && (
                     <p className="text-[11px] text-[var(--ink-muted)]">
-                      +{selectedEvents.length - 2} รายการเพิ่มเติม
+                      {tr(
+                        `+${selectedEvents.length - 2} รายการเพิ่มเติม`,
+                        `+${selectedEvents.length - 2} more`,
+                      )}
                     </p>
                   )}
                 </div>
               ) : (
-                <p className="text-[11px] text-[var(--ink-muted)] text-center">ไม่มีนัดหมายในวันนี้</p>
+                <p className="text-[11px] text-[var(--ink-muted)] text-center">
+                  {tr('ไม่มีนัดหมายในวันนี้', 'No events on this day')}
+                </p>
               )}
             </div>
           </div>
@@ -500,8 +508,8 @@ export default function CalendarWidget({
             <div className="rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-grouped)] p-3">
               {/* Weekdays */}
               <div className="grid grid-cols-7 text-center text-xs font-semibold text-[var(--ink-muted)] mb-2">
-                {WEEKDAY_NAMES.map((w, idx) => (
-                  <div key={w} className={idx === 0 || idx === 6 ? 'text-[var(--danger)]' : ''}>
+                {(locale === 'en' ? WEEKDAY_NAMES_EN : WEEKDAY_NAMES).map((w, idx) => (
+                  <div key={w} className={idx === 0 || idx === 6 ? 'text-[var(--danger-ink)]' : ''}>
                     {w}
                   </div>
                 ))}
@@ -521,7 +529,7 @@ export default function CalendarWidget({
                       onClick={() => setSelectedDate(d.dateStr)}
                       className={`relative mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium transition-all active:scale-[0.92] ${
                         isSelected
-                          ? 'bg-[var(--ink)] text-[var(--ink-inverse)] shadow-xs font-bold ring-2 ring-[var(--accent)]'
+                          ? 'bg-[var(--ink)] text-[var(--ink-inverse)] font-bold ring-2 ring-[var(--accent)]'
                           : d.isToday
                           ? 'bg-[var(--accent)] text-white font-bold'
                           : d.isCurrentMonth
@@ -546,15 +554,15 @@ export default function CalendarWidget({
             <div className="flex flex-col gap-2 rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-grouped)] p-3.5">
               <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-2">
                 <span className="text-xs font-semibold text-[var(--ink)]">
-                  รายการประจำวันที่ {selectedDate}
+                  {tr(`รายการวันที่ ${selectedDate}`, `Events on ${selectedDate}`)}
                 </span>
                 <button
                   type="button"
                   onClick={() => setIsAddingReminder((v) => !v)}
                   className="flex items-center gap-1 rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink)] hover:bg-[var(--surface)] transition-all active:scale-[0.95]"
                 >
-                  <Plus className="h-3 w-3" />
-                  <span>เพิ่มเตือน</span>
+                  <Plus className="h-3 w-3" aria-hidden="true" />
+                  <span>{tr('เพิ่มเตือน', 'Add')}</span>
                 </button>
               </div>
 
@@ -565,7 +573,7 @@ export default function CalendarWidget({
                     type="text"
                     value={newReminderTitle}
                     onChange={(e) => setNewReminderTitle(e.target.value)}
-                    placeholder="พิมพ์ชื่อธุระหรือนัดหมาย..."
+                    placeholder={tr('พิมพ์ชื่อธุระหรือนัดหมาย...', 'Enter reminder title...')}
                     className="w-full rounded-apple-md border border-[var(--hairline)] bg-[var(--surface-grouped)] px-2.5 py-1 text-xs text-[var(--ink)] focus:outline-hidden focus:ring-1 focus:ring-[var(--accent)]"
                     autoFocus
                   />
@@ -582,7 +590,11 @@ export default function CalendarWidget({
                               : 'bg-[var(--surface-chip)] text-[var(--ink-secondary)]'
                           }`}
                         >
-                          {k === 'errand' ? 'ธุระ' : k === 'leave' ? 'ลาหยุด' : 'อื่น ๆ'}
+                          {k === 'errand'
+                            ? tr('ธุระ', 'Errand')
+                            : k === 'leave'
+                              ? tr('ลาหยุด', 'Leave')
+                              : tr('อื่น ๆ', 'Other')}
                         </button>
                       ))}
                     </div>
@@ -592,13 +604,13 @@ export default function CalendarWidget({
                         onClick={() => setIsAddingReminder(false)}
                         className="rounded-full px-2 py-0.5 text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink)]"
                       >
-                        ยกเลิก
+                        {tr('ยกเลิก', 'Cancel')}
                       </button>
                       <button
                         type="submit"
-                        className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-xs"
+                        className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-[11px] font-semibold text-white"
                       >
-                        บันทึก
+                        {tr('บันทึก', 'Save')}
                       </button>
                     </div>
                   </div>
@@ -616,19 +628,20 @@ export default function CalendarWidget({
                       <div className="flex items-center gap-2 truncate">
                         {ev.type === 'holiday' ? (
                           <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--danger-soft)] text-[var(--danger-ink)]">
-                            <Star className="h-3 w-3 fill-current" />
+                            <Star className="h-3 w-3 fill-current" aria-hidden="true" />
                           </div>
                         ) : (
                           <button
                             type="button"
                             onClick={() => handleToggleDone(ev.id)}
+                            aria-label={ev.title}
                             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
                               ev.done
                                 ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
                                 : 'border-[var(--hairline)] text-transparent hover:border-[var(--accent)]'
                             }`}
                           >
-                            <Check className="h-3 w-3" />
+                            <Check className="h-3 w-3" aria-hidden="true" />
                           </button>
                         )}
                         <span
@@ -644,17 +657,17 @@ export default function CalendarWidget({
                         <button
                           type="button"
                           onClick={() => handleDeleteReminder(ev.id)}
-                          aria-label="ลบเตือน"
-                          className="text-[var(--ink-muted)] hover:text-[var(--danger)] transition-colors ml-2"
+                          aria-label={tr('ลบเตือน', 'Delete reminder')}
+                          className="text-[var(--ink-muted)] hover:text-[var(--danger-ink)] transition-colors ml-2"
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Trash2 className="h-3 w-3" aria-hidden="true" />
                         </button>
                       )}
                     </div>
                   ))
                 ) : (
                   <p className="text-center py-4 text-xs text-[var(--ink-muted)]">
-                    ไม่มีรายการในวันที่เลือก
+                    {tr('ไม่มีรายการในวันที่เลือก', 'No events for this date')}
                   </p>
                 )}
               </div>
@@ -664,38 +677,49 @@ export default function CalendarWidget({
             {width === 3 && (
               <div className="flex flex-col gap-3 rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-grouped)] p-3.5">
                 <span className="text-xs font-semibold text-[var(--ink)]">
-                  สรุปวันสำคัญเดือน{THAI_MONTH_NAMES[currentMonth]}
+                  {locale === 'en'
+                    ? `${MONTH_NAMES_EN[currentMonth]} Summary`
+                    : `สรุปวันสำคัญเดือน${THAI_MONTH_NAMES[currentMonth]}`}
                 </span>
                 <div className="space-y-2 text-xs">
                   <div className="flex items-center justify-between rounded-apple-md bg-[var(--surface)] p-2.5">
                     <div className="flex items-center gap-2">
-                      <Star className="h-4 w-4 text-[var(--danger)]" />
-                      <span className="text-[var(--ink-secondary)]">วันหยุดในเดือนนี้</span>
+                      <Star className="h-4 w-4 text-[var(--danger-ink)]" aria-hidden="true" />
+                      <span className="text-[var(--ink-secondary)]">
+                        {tr('วันหยุดในเดือนนี้', 'Holidays this month')}
+                      </span>
                     </div>
                     <span className="font-semibold text-[var(--ink)]">
-                      {
-                        calendarDays.filter((d) => d.isCurrentMonth && d.events.some((e) => e.type === 'holiday'))
-                          .length
-                      }{' '}
-                      วัน
+                      {tr(
+                        `${calendarDays.filter((d) => d.isCurrentMonth && d.events.some((e) => e.type === 'holiday')).length} วัน`,
+                        `${calendarDays.filter((d) => d.isCurrentMonth && d.events.some((e) => e.type === 'holiday')).length} days`,
+                      )}
                     </span>
                   </div>
                   <div className="flex items-center justify-between rounded-apple-md bg-[var(--surface)] p-2.5">
                     <div className="flex items-center gap-2">
-                      <Briefcase className="h-4 w-4 text-[var(--accent)]" />
-                      <span className="text-[var(--ink-secondary)]">นัดหมาย / ธุระ</span>
+                      <Briefcase className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                      <span className="text-[var(--ink-secondary)]">
+                        {tr('นัดหมาย / ธุระ', 'Errands / Tasks')}
+                      </span>
                     </div>
                     <span className="font-semibold text-[var(--ink)]">
-                      {reminders.filter((r) => r.kind === 'errand' && !r.done).length} รายการ
+                      {tr(
+                        `${reminders.filter((r) => r.kind === 'errand' && !r.done).length} รายการ`,
+                        `${reminders.filter((r) => r.kind === 'errand' && !r.done).length} items`,
+                      )}
                     </span>
                   </div>
                   <div className="flex items-center justify-between rounded-apple-md bg-[var(--surface)] p-2.5">
                     <div className="flex items-center gap-2">
-                      <Palmtree className="h-4 w-4 text-[var(--success)]" />
-                      <span className="text-[var(--ink-secondary)]">วันลาพักผ่อน</span>
+                      <Palmtree className="h-4 w-4 text-[var(--success-ink)]" aria-hidden="true" />
+                      <span className="text-[var(--ink-secondary)]">{tr('วันลาพักผ่อน', 'Leave days')}</span>
                     </div>
                     <span className="font-semibold text-[var(--ink)]">
-                      {reminders.filter((r) => r.kind === 'leave').length} วัน
+                      {tr(
+                        `${reminders.filter((r) => r.kind === 'leave').length} วัน`,
+                        `${reminders.filter((r) => r.kind === 'leave').length} days`,
+                      )}
                     </span>
                   </div>
                 </div>
@@ -707,11 +731,12 @@ export default function CalendarWidget({
 
       {/* Footer Status */}
       <div className="flex items-center justify-between border-t border-[var(--hairline)] pt-2 text-[11px] text-[var(--ink-muted)]">
-        <span>เลือกวันที่: {selectedDate}</span>
+        <span>{tr(`เลือกวันที่: ${selectedDate}`, `Selected: ${selectedDate}`)}</span>
         <span>
-          {selectedEvents.length} รายการ (
-          {selectedEvents.filter((e) => e.type === 'holiday').length} วันหยุด /{' '}
-          {selectedEvents.filter((e) => e.type === 'reminder').length} เตือน)
+          {tr(
+            `${selectedEvents.length} รายการ (${selectedEvents.filter((e) => e.type === 'holiday').length} วันหยุด / ${selectedEvents.filter((e) => e.type === 'reminder').length} เตือน)`,
+            `${selectedEvents.length} items (${selectedEvents.filter((e) => e.type === 'holiday').length} holiday / ${selectedEvents.filter((e) => e.type === 'reminder').length} reminder)`,
+          )}
         </span>
       </div>
     </div>

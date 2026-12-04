@@ -26,7 +26,7 @@ async function signIn(page: Page) {
   await page.goto('/login');
   await expect(page.locator('.login-shell').first()).toBeVisible({ timeout: 15_000 });
 
-  const email = page.locator('input[type="email"], input[name="email"]').first();
+  const email = page.locator('#login-email, input[type="email"], input[name="email"]').first();
   const password = page.locator('input[type="password"], input[name="password"]').first();
   await email.fill(EMAIL!);
   await password.fill(PASSWORD!);
@@ -47,14 +47,17 @@ for (const path of PAGES) {
     await page.goto(path);
 
     // Widgets and cards animate in; axe reads the composited result, so wait for
-    // the animations rather than scanning mid-fade.
+    // finite entrance animations rather than scanning mid-fade (infinite pulses
+    // never resolve `animation.finished`).
     await page.waitForLoadState('networkidle').catch(() => undefined);
     await page.evaluate(async () => {
-      await Promise.all(
-        document
-          .getAnimations()
-          .map((animation) => animation.finished.catch(() => undefined)),
-      );
+      const finite = document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
+      await Promise.race([
+        Promise.all(finite.map((animation) => animation.finished.catch(() => undefined))),
+        new Promise((resolve) => setTimeout(resolve, 1_500)),
+      ]);
     });
 
     const results = await new AxeBuilder({ page })

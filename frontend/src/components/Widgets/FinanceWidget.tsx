@@ -738,7 +738,7 @@ export default function FinanceWidget({
         {todayEntries.length === 0 ? (
           <li className="flex min-h-[92px] flex-col items-center justify-center rounded-apple-widget border border-dashed border-[var(--hairline)] bg-[var(--surface-subtle)] px-3 py-4 text-center text-[13px] text-[var(--ink-tertiary)]">
             <Wallet size={18} className="mb-1.5 text-[var(--ink-faint)]" aria-hidden="true" />
-            ยังไม่มีรายการวันนี้
+            {tr('ยังไม่มีรายการวันนี้', 'No entries today yet')}
           </li>
         ) : (
           todayEntries.map((entry) => (
@@ -753,7 +753,8 @@ export default function FinanceWidget({
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] text-[var(--ink)]">
-                  {entry.label || (entry.type === 'income' ? 'รายรับ' : 'รายจ่าย')}
+                  {entry.label ||
+                    (entry.type === 'income' ? tr('รายรับ', 'Income') : tr('รายจ่าย', 'Expense'))}
                 </span>
                 {entry.category && (
                   <span className="block truncate text-[11px] text-[var(--ink-tertiary)]">
@@ -772,7 +773,10 @@ export default function FinanceWidget({
               <button
                 type="button"
                 onClick={() => setEditing(entry)}
-                aria-label={`แก้ไข ${entry.label || 'รายการ'}`}
+                aria-label={tr(
+                  `แก้ไข ${entry.label || 'รายการ'}`,
+                  `Edit ${entry.label || 'entry'}`,
+                )}
                 className="shrink-0 rounded-full p-1 text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--accent-text)] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
               >
                 <Pencil size={13} aria-hidden="true" />
@@ -780,8 +784,11 @@ export default function FinanceWidget({
               <button
                 type="button"
                 onClick={() => removeEntry(entry)}
-                aria-label={`ลบ ${entry.label || 'รายการ'}`}
-                className="shrink-0 rounded-full p-1 text-[var(--ink-tertiary)] opacity-100 transition-colors hover:bg-[var(--surface)] hover:text-[var(--danger)] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+                aria-label={tr(
+                  `ลบ ${entry.label || 'รายการ'}`,
+                  `Delete ${entry.label || 'entry'}`,
+                )}
+                className="shrink-0 rounded-full p-1 text-[var(--ink-tertiary)] opacity-100 transition-colors hover:bg-[var(--surface)] hover:text-[var(--danger-ink)] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
               >
                 <Trash2 size={13} aria-hidden="true" />
               </button>
@@ -791,15 +798,15 @@ export default function FinanceWidget({
       </ul>
 
       <div className="mt-3 flex items-center justify-between border-t border-[var(--hairline-soft)] pt-2 text-[11px] text-[var(--ink-secondary)]">
-        <span>บันทึกอัตโนมัติ</span>
+        <span>{tr('บันทึกอัตโนมัติ', 'Auto-saved')}</span>
         <span className="inline-flex items-center gap-1">
           {saving && <Loader2 size={10} className="animate-spin" aria-hidden="true" />}
           {!online
-            ? 'ออฟไลน์ · บันทึกในเครื่องแล้ว'
+            ? tr('ออฟไลน์ · บันทึกในเครื่องแล้ว', 'Offline · Saved locally')
             : saving
-              ? 'กำลังบันทึก...'
+              ? tr('กำลังบันทึก...', 'Saving...')
               : pendingSync
-                ? 'รอเชื่อมต่อเพื่อซิงก์'
+                ? tr('รอเชื่อมต่อเพื่อซิงก์', 'Pending sync')
                 : `${money.format(entries.length)}/${money.format(MAX_FINANCE_ENTRIES)}`}
         </span>
       </div>

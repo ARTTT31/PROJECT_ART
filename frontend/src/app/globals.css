@@ -192,10 +192,10 @@
   --danger-ink: #b42318;
   --danger-soft: rgba(255, 59, 48, 0.1);
   --success: #34c759;
-  --success-ink: #248a3d;
+  --success-ink: #166d2e;
   --success-soft: rgba(52, 199, 89, 0.1);
   --warning: #ff9500;
-  --warning-ink: #c77700;
+  --warning-ink: #8f4f00;
   --warning-soft: rgba(255, 149, 0, 0.1);
   --info-soft: rgba(88, 86, 214, 0.1);
   --info-ink: #4b49bd;
@@ -203,7 +203,7 @@
   /* Accent: defaults to Apple blue, overridden by html[data-accent='…']. */
   --accent: #0066cc;
   --accent-hover: #0071e3;
-  --accent-text: var(--accent);
+  --accent-text: color-mix(in srgb, var(--accent) 82%, black);
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
   --accent-soft-weak: color-mix(in srgb, var(--accent) 6%, transparent);
   --accent-soft-hover: color-mix(in srgb, var(--accent) 18%, transparent);

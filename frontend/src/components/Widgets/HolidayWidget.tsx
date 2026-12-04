@@ -24,6 +24,7 @@ import type { CompanyHolidayInput } from '@/utils/holidays';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { readCached, writeCached } from '@/lib/offline/localStore';
 import { usePreferences } from '@/hooks/usePreferences';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { formatLongDate, formatMonthShort, formatWeekday, formatYear } from '@/utils/dateFormat';
 
 export type { HolidayItem } from '@/utils/holidays';
@@ -35,6 +36,7 @@ export default function HolidayWidget({
   width?: number;
   onResize?: (size: number) => void;
 }) {
+  const { tr } = useI18n();
   const preferences = usePreferences();
   const [filterMode, setFilterMode] = useState<'upcoming' | 'all'>('upcoming');
   const [companyHolidays, setCompanyHolidays] = useState<CompanyHolidayInput[]>([]);
@@ -153,27 +155,35 @@ export default function HolidayWidget({
                 id="holiday-widget-title"
                 className="truncate text-[15px] font-bold tracking-tight text-[var(--ink)]"
               >
-                วันหยุดนักขัตฤกษ์
+                {tr('วันหยุดนักขัตฤกษ์', 'Public holidays')}
               </h2>
               <span className="shrink-0 rounded-full bg-[var(--surface-grouped-2)] px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[var(--ink-muted)]">
-                {hasCalendar ? formatYear(displayYear, preferences) : 'ยังไม่พร้อม'}
+                {hasCalendar ? formatYear(displayYear, preferences) : tr('ยังไม่พร้อม', 'Not ready')}
               </span>
             </div>
             <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-[var(--ink-tertiary)]">
               {calendar.usingCompany ? (
                 <>
                   <Building2 size={10} aria-hidden="true" />
-                  <span className="truncate">ปฏิทินบริษัท · {displayYearCount} วัน</span>
+                  <span className="truncate">
+                    {tr('ปฏิทินบริษัท · {count} วัน', 'Company calendar · {count} days', {
+                      count: displayYearCount,
+                    })}
+                  </span>
                 </>
               ) : hasCalendar ? (
                 <>
                   <Sparkles size={10} aria-hidden="true" />
                   <span className="truncate">
-                    วันหยุดตามประเพณี · {displayYearCount} วัน
+                    {tr(
+                      'วันหยุดตามประเพณี · {count} วัน',
+                      'Traditional holidays · {count} days',
+                      { count: displayYearCount },
+                    )}
                   </span>
                 </>
               ) : (
-                'ยังไม่มีปฏิทินบริษัท'
+                tr('ยังไม่มีปฏิทินบริษัท', 'No company calendar')
               )}
             </p>
           </div>
@@ -190,17 +200,24 @@ export default function HolidayWidget({
         <div className="mt-3 rounded-apple-widget border border-dashed border-[var(--accent-border)] bg-[var(--accent-soft-weak)] p-3 text-center">
           <CalendarHeart className="mx-auto text-[var(--accent-text)]" size={20} aria-hidden="true" />
           <p className="mt-1.5 text-[13px] font-bold text-[var(--ink)]">
-            ยังไม่มีปฏิทินวันหยุดปี {formatYear(calendarYear, preferences)}
+            {tr(
+              'ยังไม่มีปฏิทินวันหยุดปี {year}',
+              'No holiday calendar for {year}',
+              { year: formatYear(calendarYear, preferences) },
+            )}
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--ink-tertiary)]">
-            นำเข้าไฟล์ PDF ประกาศวันหยุด แล้ววันหยุดจะแสดงที่นี่
+            {tr(
+              'นำเข้าไฟล์ PDF ประกาศวันหยุด แล้ววันหยุดจะแสดงที่นี่',
+              'Import a holiday notice PDF and your holidays will appear here',
+            )}
           </p>
           <Link
             href="/profile?tab=workspace#settings-holidays"
             className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-1.5 text-[11.5px] font-bold text-white transition-colors hover:bg-[var(--accent-hover)] active:scale-[0.96]"
           >
             <FileUp size={12} aria-hidden="true" />
-            นำเข้าไฟล์ PDF
+            {tr('นำเข้าไฟล์ PDF', 'Import PDF file')}
           </Link>
         </div>
       )}
@@ -212,16 +229,16 @@ export default function HolidayWidget({
             {/* The date block used to be a solid accent square, which repeated a
                 full block of colour for every holiday in the list. */}
             <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-apple-md bg-[var(--surface)] leading-none text-[var(--accent-text)] ring-1 ring-[var(--accent-border)]">
-              <span className="text-[10px] font-semibold uppercase tracking-wide">
+              <span className="text-[11px] font-semibold uppercase tracking-wide">
                 {formatMonthShort(nextHoliday.dateObj, preferences)}
               </span>
               <span className="mt-1 text-[17px] font-bold tabular-nums">{nextHoliday.day}</span>
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--accent-text)]">
-                วันหยุดถัดไป
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-text)]">
+                {tr('วันหยุดถัดไป', 'Next holiday')}
               </p>
-              <p className="truncate text-[13.5px] font-extrabold text-[var(--ink)]">
+              <p className="truncate text-[14px] font-extrabold text-[var(--ink)]">
                 {holidayTitle(nextHoliday)}
               </p>
               <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-[var(--ink-muted)]">
@@ -238,10 +255,10 @@ export default function HolidayWidget({
             >
               {nextHoliday.isToday ? (
                 <span className="inline-flex items-center gap-1">
-                  <Sparkles size={11} aria-hidden="true" /> วันนี้
+                  <Sparkles size={11} aria-hidden="true" /> {tr('วันนี้', 'Today')}
                 </span>
               ) : (
-                `อีก ${nextHoliday.daysLeft} วัน`
+                tr('อีก {days} วัน', 'In {days}d', { days: nextHoliday.daysLeft })
               )}
             </span>
           </div>
@@ -254,14 +271,14 @@ export default function HolidayWidget({
           hasCalendar ? 'flex' : 'hidden'
         }`}
         role="group"
-        aria-label="ตัวกรองรายการวันหยุด"
+        aria-label={tr('ตัวกรองรายการวันหยุด', 'Holiday list filter')}
       >
         {(
           [
-            ['upcoming', 'ถัดไป'],
-            ['all', 'ทั้งหมด'],
+            ['upcoming', 'ถัดไป', 'Upcoming'],
+            ['all', 'ทั้งหมด', 'All'],
           ] as const
-        ).map(([mode, label]) => (
+        ).map(([mode, label, labelEn]) => (
           <button
             key={mode}
             type="button"
@@ -269,11 +286,11 @@ export default function HolidayWidget({
             aria-pressed={filterMode === mode}
             className={`small-control rounded-full px-2.5 py-1 text-[11px] font-bold transition-all duration-150 active:scale-[0.96] ${
               filterMode === mode
-                ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+                ? 'bg-[var(--surface)] text-[var(--ink)]'
                 : 'text-[var(--ink-tertiary)] hover:text-[var(--ink)]'
             }`}
           >
-            {label}
+            {tr(label, labelEn)}
             <span className="ml-1 tabular-nums opacity-60">
               {mode === 'upcoming' ? upcomingCount : holidaysWithDiff.length}
             </span>
@@ -291,7 +308,7 @@ export default function HolidayWidget({
               : 'flex max-h-44 flex-col gap-1'
         }`}
         role="list"
-        aria-label="รายการวันหยุด"
+        aria-label={tr('รายการวันหยุด', 'Holiday list')}
       >
         {displayedHolidays.map((item) => {
           const isNext = item.id === nextHoliday?.id;
@@ -315,7 +332,7 @@ export default function HolidayWidget({
                       : 'bg-[var(--surface-grouped-2)] text-[var(--ink)]'
                   }`}
                 >
-                  <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide opacity-80">
                     {formatMonthShort(item.dateObj, preferences)}
                   </span>
                   <span className="mt-0.5 text-[13px] font-bold tabular-nums">{item.day}</span>
@@ -340,15 +357,15 @@ export default function HolidayWidget({
                   <CheckCircle2
                     size={13}
                     className="text-[var(--ink-tertiary)]"
-                    aria-label="ผ่านแล้ว"
+                    aria-label={tr('ผ่านแล้ว', 'Past')}
                   />
                 ) : item.isToday ? (
-                  <span className="rounded-full bg-[var(--success-soft)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--success)]">
-                    วันนี้
+                  <span className="rounded-full bg-[var(--success-soft)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--success-ink)]">
+                    {tr('วันนี้', 'Today')}
                   </span>
                 ) : (
                   <span className="text-[11px] font-semibold tabular-nums text-[var(--ink-muted)]">
-                    อีก {item.daysLeft} วัน
+                    {tr('อีก {days} วัน', 'In {days}d', { days: item.daysLeft })}
                   </span>
                 )}
               </span>
@@ -362,7 +379,7 @@ export default function HolidayWidget({
           href="/profile?tab=workspace#settings-holidays"
           className="mt-2 inline-flex items-center gap-1 self-start text-[11px] font-semibold text-[var(--ink-tertiary)] transition-colors hover:text-[var(--accent-text)]"
         >
-          ดูปฏิทินทั้งหมด
+          {tr('ดูปฏิทินทั้งหมด', 'View full calendar')}
           <ArrowUpRight size={11} aria-hidden="true" />
         </Link>
       )}

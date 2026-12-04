@@ -220,7 +220,7 @@ export default function CameraTile({
         <div className="flex h-full w-full items-center justify-center bg-[var(--surface-grouped)]">
           <div className="flex flex-col items-center gap-2 text-[var(--ink-muted)]">
             <Camera size={compact ? 22 : 44} className="animate-pulse" aria-hidden="true" />
-            <span className={`font-medium ${compact ? 'text-[10px]' : 'text-[11px]'}`}>
+            <span className="font-medium text-[11px]">
               {tr('โหมดจำลอง {resolution}', 'Simulated {resolution}', {
                 resolution: camera.resolution || '1080p',
               })}
@@ -237,12 +237,12 @@ export default function CameraTile({
         }`}
       >
         {compact && (
-          <p className="mr-auto truncate text-[11.5px] font-semibold text-white drop-shadow">
+          <p className="mr-auto truncate text-[12px] font-semibold text-white drop-shadow">
             {label}
           </p>
         )}
         {badge && (
-          <span className="flex shrink-0 items-center rounded-full bg-white/20 px-1.5 py-[1px] text-[10px] font-bold text-white/80">
+          <span className="flex shrink-0 items-center rounded-full bg-white/20 px-1.5 py-[1px] text-[11px] font-bold text-white/80">
             {badge}
           </span>
         )}

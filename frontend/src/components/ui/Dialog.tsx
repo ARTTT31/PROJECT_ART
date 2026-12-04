@@ -4,6 +4,7 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { translateText } from '@/lib/i18n/translate';
 
 /**
  * Centralized Dialog Component - Radix UI + Liquid Glass Styling
@@ -105,7 +106,7 @@ function DialogContent({
             // Disabled state
             'disabled:pointer-events-none disabled:opacity-50',
           )}
-          aria-label="ปิดหน้าต่าง"
+          aria-label={translateText('ปิดหน้าต่าง', 'Close dialog')}
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </DialogPrimitive.Close>

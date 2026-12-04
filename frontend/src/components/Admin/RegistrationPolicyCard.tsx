@@ -4,23 +4,30 @@ import { useEffect, useState } from 'react';
 import { Check, Info, Loader2, Save, UserPlus } from 'lucide-react';
 import { SectionCard } from '@/components/Profile/SectionCard';
 import { useBranding } from '@/context/BrandingContext';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { showError, showSuccess } from '@/utils/sweetalert';
 
 const REGISTRATION_OPTIONS = [
   {
     value: 'approval',
     label: 'ต้องรอแอดมินอนุมัติ',
+    labelEn: 'Admin approval required',
     desc: 'สมัครได้ทันที แต่แอดมินต้องกดอนุมัติก่อนจึงจะเข้าใช้งานได้',
+    descEn: 'Anyone can register, but an admin must approve before sign-in',
   },
   {
     value: 'open',
     label: 'เปิดรับสมัครอิสระ',
+    labelEn: 'Open registration',
     desc: 'สมัครแล้วสามารถเข้าสู่ระบบและเริ่มใช้งานได้ทันที',
+    descEn: 'New accounts can sign in and start immediately',
   },
   {
     value: 'closed',
     label: 'ปิดรับสมัคร',
+    labelEn: 'Closed',
     desc: 'ไม่อนุญาตให้บุคคลภายนอกสมัคร (แอดมินต้องสร้างให้เท่านั้น)',
+    descEn: 'Self-registration disabled (admins create accounts only)',
   },
 ];
 
@@ -30,6 +37,7 @@ const REGISTRATION_OPTIONS = [
  * account, and it is saved through the same branding endpoint.
  */
 export function RegistrationPolicyCard() {
+  const { tr } = useI18n();
   const { registrationMode, updateBranding } = useBranding();
   const [mode, setMode] = useState(registrationMode || 'approval');
   const [isSaving, setIsSaving] = useState(false);
@@ -43,9 +51,15 @@ export function RegistrationPolicyCard() {
     const res = await updateBranding({ registration_mode: mode });
     setIsSaving(false);
     if (res.success) {
-      showSuccess('สำเร็จ', 'บันทึกนโยบายการรับสมัครสมาชิกเรียบร้อยแล้ว!');
+      showSuccess(
+        tr('สำเร็จ', 'Success'),
+        tr('บันทึกนโยบายการรับสมัครสมาชิกเรียบร้อยแล้ว!', 'Registration policy saved.'),
+      );
     } else {
-      showError('เกิดข้อผิดพลาด', res.error || 'ไม่สามารถบันทึกนโยบายได้');
+      showError(
+        tr('เกิดข้อผิดพลาด', 'Error'),
+        res.error || tr('ไม่สามารถบันทึกนโยบายได้', 'Could not save policy'),
+      );
     }
   };
 
@@ -55,13 +69,16 @@ export function RegistrationPolicyCard() {
       iconBg="bg-[var(--info-soft)]"
       iconColor="text-[var(--info-ink)]"
       iconRing="ring-[var(--info-soft)]"
-      title="นโยบายการเปิดรับสมาชิกใหม่"
-      subtitle="กำหนดว่าใครสมัครเข้าใช้งาน workspace นี้ได้บ้าง"
+      title={tr('นโยบายการเปิดรับสมาชิกใหม่', 'Registration policy')}
+      subtitle={tr(
+        'กำหนดว่าใครสมัครเข้าใช้งาน workspace นี้ได้บ้าง',
+        'Control who can sign up for this workspace',
+      )}
     >
       <div className="space-y-3">
         <div
           role="radiogroup"
-          aria-label="นโยบายการรับสมัครสมาชิก"
+          aria-label={tr('นโยบายการรับสมัครสมาชิก', 'Registration policy')}
           className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
         >
           {REGISTRATION_OPTIONS.map((opt) => {
@@ -113,11 +130,11 @@ export function RegistrationPolicyCard() {
                 </span>
 
                 <span className="mt-2 text-[13px] font-semibold leading-snug text-[var(--ink)]">
-                  {opt.label}
+                  {tr(opt.label, opt.labelEn)}
                 </span>
 
                 <span className="mt-1.5 block text-[12px] leading-relaxed text-[var(--ink-muted)] text-balance">
-                  {opt.desc}
+                  {tr(opt.desc, opt.descEn)}
                 </span>
               </button>
             );
@@ -127,7 +144,10 @@ export function RegistrationPolicyCard() {
         <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-center gap-1.5 text-[12px] text-[var(--ink-tertiary)]">
             <Info size={13} className="shrink-0" aria-hidden="true" />
-            มีผลกับหน้าเข้าสู่ระบบของทุกคนทันทีหลังบันทึก
+            {tr(
+              'มีผลกับหน้าเข้าสู่ระบบของทุกคนทันทีหลังบันทึก',
+              'Takes effect immediately on the sign-in page once saved',
+            )}
           </p>
           <button
             type="button"
@@ -140,7 +160,7 @@ export function RegistrationPolicyCard() {
             ) : (
               <Save size={15} aria-hidden="true" />
             )}
-            <span>{isSaving ? 'กำลังบันทึก...' : 'บันทึกนโยบาย'}</span>
+            <span>{isSaving ? tr('กำลังบันทึก...', 'Saving...') : tr('บันทึกนโยบาย', 'Save policy')}</span>
           </button>
         </div>
       </div>

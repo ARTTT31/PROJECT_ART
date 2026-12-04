@@ -18,6 +18,7 @@ import {
   MAX_FINANCE_LABEL,
   parseAmountInput,
 } from '@/lib/finance/summary';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 export interface FinanceEntryValues {
   type: EntryType;
@@ -45,6 +46,7 @@ export default function FinanceEntryDialog({
   entry: FinanceEntry | null;
   onSubmit: (values: FinanceEntryValues) => void;
 }) {
+  const { tr } = useI18n();
   const [type, setType] = useState<EntryType>('expense');
   const [label, setLabel] = useState('');
   const [amount, setAmount] = useState('');
@@ -67,11 +69,16 @@ export default function FinanceEntryDialog({
   const submit = () => {
     const value = parseAmountInput(amount);
     if (value === null) {
-      setError('กรอกจำนวนเงินให้ถูกต้อง (มากกว่า 0 และไม่เกิน 1,000,000,000)');
+      setError(
+        tr(
+          'กรอกจำนวนเงินให้ถูกต้อง (มากกว่า 0 และไม่เกิน 1,000,000,000)',
+          'Enter a valid amount (between 0 and 1,000,000,000)',
+        ),
+      );
       return;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      setError('เลือกวันที่ให้ถูกต้อง');
+      setError(tr('เลือกวันที่ให้ถูกต้อง', 'Please select a valid date'));
       return;
     }
     onSubmit({
@@ -88,9 +95,14 @@ export default function FinanceEntryDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-[17px] text-[var(--ink)]">แก้ไขรายการ</DialogTitle>
+          <DialogTitle className="text-[17px] text-[var(--ink)]">
+            {tr('แก้ไขรายการ', 'Edit entry')}
+          </DialogTitle>
           <DialogDescription className="text-[12px] text-[var(--ink-tertiary)]">
-            แก้ชื่อ จำนวนเงิน หมวด หรือเลื่อนวันที่ของรายการนี้
+            {tr(
+              'แก้ชื่อ จำนวนเงิน หมวด หรือเลื่อนวันที่ของรายการนี้',
+              'Update the title, amount, category, or date for this entry',
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -98,7 +110,7 @@ export default function FinanceEntryDialog({
           <div
             className="inline-flex rounded-full bg-[var(--surface-chip)] p-0.5"
             role="group"
-            aria-label="ประเภทรายการ"
+            aria-label={tr('ประเภทรายการ', 'Entry type')}
           >
             {(['expense', 'income'] as EntryType[]).map((option) => (
               <button
@@ -107,21 +119,23 @@ export default function FinanceEntryDialog({
                 onClick={() => setType(option)}
                 aria-pressed={type === option}
                 className={`rounded-full px-3 py-1 text-[12px] font-bold transition-colors ${
-                  type === option ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs' : 'text-[var(--ink-muted)]'
+                  type === option ? 'bg-[var(--surface)] text-[var(--ink)]' : 'text-[var(--ink-muted)]'
                 }`}
               >
-                {option === 'expense' ? 'รายจ่าย' : 'รายรับ'}
+                {option === 'expense' ? tr('รายจ่าย', 'Expense') : tr('รายรับ', 'Income')}
               </button>
             ))}
           </div>
 
           <label className="block">
-            <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">รายการ</span>
+            <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">
+              {tr('รายการ', 'Title')}
+            </span>
             <input
               type="text"
               value={label}
               onChange={(event) => setLabel(event.target.value)}
-              placeholder="เช่น ค่ากาแฟ"
+              placeholder={tr('เช่น ค่ากาแฟ', 'e.g. Coffee')}
               maxLength={MAX_FINANCE_LABEL}
               className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
             />
@@ -130,7 +144,7 @@ export default function FinanceEntryDialog({
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
               <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">
-                จำนวนเงิน
+                {tr('จำนวนเงิน', 'Amount')}
               </span>
               <input
                 type="text"
@@ -141,24 +155,28 @@ export default function FinanceEntryDialog({
               />
             </label>
             <div>
-              <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">วันที่</span>
+              <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">
+                {tr('วันที่', 'Date')}
+              </span>
               <DatePicker
                 value={date}
                 onChange={setDate}
-                ariaLabel="วันที่"
+                ariaLabel={tr('วันที่', 'Date')}
                 className="w-full"
               />
             </div>
           </div>
 
           <label className="block">
-            <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">หมวดหมู่</span>
+            <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">
+              {tr('หมวดหมู่', 'Category')}
+            </span>
             <input
               type="text"
               list="finance-categories-edit"
               value={category}
               onChange={(event) => setCategory(event.target.value)}
-              placeholder="เช่น อาหาร"
+              placeholder={tr('เช่น อาหาร', 'e.g. Food')}
               maxLength={40}
               className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
             />
@@ -185,14 +203,14 @@ export default function FinanceEntryDialog({
             onClick={() => onOpenChange(false)}
             className="rounded-full bg-[var(--surface-grouped)] px-5 py-2 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)]"
           >
-            ยกเลิก
+            {tr('ยกเลิก', 'Cancel')}
           </button>
           <button
             type="button"
             onClick={submit}
             className="rounded-full bg-[var(--accent)] px-5 py-2 text-[13px] font-bold text-white transition-colors hover:bg-[var(--accent-hover)] active:scale-[0.97]"
           >
-            บันทึกการแก้ไข
+            {tr('บันทึกการแก้ไข', 'Save changes')}
           </button>
         </DialogFooter>
       </DialogContent>

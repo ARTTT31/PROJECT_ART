@@ -1,4 +1,5 @@
 import Swal from 'sweetalert2';
+import { translateText } from '@/lib/i18n/translate';
 
 const sweetAlertClasses = {
   popup: 'art-swal-popup',
@@ -65,7 +66,7 @@ export const showSuccess = (title: string, text?: string) => {
     ...iconBadge('success'),
     title,
     text,
-    confirmButtonText: 'ตกลง',
+    confirmButtonText: translateText('ตกลง', 'OK'),
   });
 };
 
@@ -76,7 +77,7 @@ export const showError = (title: string, text?: string) => {
     ...iconBadge('error'),
     title,
     text,
-    confirmButtonText: 'ตกลง',
+    confirmButtonText: translateText('ตกลง', 'OK'),
   });
 };
 
@@ -87,7 +88,7 @@ export const showWarning = (title: string, text?: string) => {
     ...iconBadge('warning'),
     title,
     text,
-    confirmButtonText: 'ตกลง',
+    confirmButtonText: translateText('ตกลง', 'OK'),
   });
 };
 
@@ -98,7 +99,7 @@ export const showInfo = (title: string, text?: string) => {
     ...iconBadge('info'),
     title,
     text,
-    confirmButtonText: 'ตกลง',
+    confirmButtonText: translateText('ตกลง', 'OK'),
   });
 };
 
@@ -120,14 +121,14 @@ export const showConfirm = (
     title,
     text,
     showCancelButton: true,
-    confirmButtonText: 'ยืนยัน',
-    cancelButtonText: 'ยกเลิก',
+    confirmButtonText: translateText('ยืนยัน', 'Confirm'),
+    cancelButtonText: translateText('ยกเลิก', 'Cancel'),
     reverseButtons: true,
   });
 };
 
 // Delete confirm
-export const showDeleteConfirm = (title: string = 'คุณแน่ใจหรือไม่?', text?: string) => {
+export const showDeleteConfirm = (title?: string, text?: string) => {
   return Swal.fire({
     ...modalDefaults,
     customClass: {
@@ -135,11 +136,11 @@ export const showDeleteConfirm = (title: string = 'คุณแน่ใจห�
       confirmButton: 'art-swal-confirm art-swal-danger',
     },
     icon: 'warning',
-    title,
-    text: text || 'คุณจะไม่สามารถกู้คืนข้อมูลนี้ได้!',
+    title: title ?? translateText('คุณแน่ใจหรือไม่?', 'Are you sure?'),
+    text: text || translateText('คุณจะไม่สามารถกู้คืนข้อมูลนี้ได้!', 'You will not be able to recover this data!'),
     showCancelButton: true,
-    confirmButtonText: 'ใช่, ลบเลย!',
-    cancelButtonText: 'ยกเลิก',
+    confirmButtonText: translateText('ใช่, ลบเลย!', 'Yes, delete it'),
+    cancelButtonText: translateText('ยกเลิก', 'Cancel'),
     reverseButtons: true,
   });
 };
@@ -156,17 +157,17 @@ export const showRevokeConfirm = (title: string, text?: string) => {
     title,
     text,
     showCancelButton: true,
-    confirmButtonText: 'ใช่, บังคับออก',
-    cancelButtonText: 'ยกเลิก',
+    confirmButtonText: translateText('ใช่, บังคับออก', 'Yes, sign out'),
+    cancelButtonText: translateText('ยกเลิก', 'Cancel'),
     reverseButtons: true,
   });
 };
 
 // Loading
-export const showLoading = (title: string = 'กำลังโหลด...') => {
+export const showLoading = (title?: string) => {
   Swal.fire({
     ...modalDefaults,
-    title,
+    title: title ?? translateText('กำลังโหลด...', 'Loading...'),
     allowOutsideClick: false,
     allowEscapeKey: false,
     didOpen: () => {
@@ -193,11 +194,11 @@ export const showInput = (
     inputPlaceholder,
     inputValue,
     showCancelButton: true,
-    confirmButtonText: 'ตกลง',
-    cancelButtonText: 'ยกเลิก',
+    confirmButtonText: translateText('ตกลง', 'OK'),
+    cancelButtonText: translateText('ยกเลิก', 'Cancel'),
     inputValidator: (value) => {
       if (!value) {
-        return 'กรุณากรอกข้อมูล!';
+        return translateText('กรุณากรอกข้อมูล!', 'Please enter a value');
       }
     },
   });

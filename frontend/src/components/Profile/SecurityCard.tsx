@@ -13,6 +13,7 @@ import {
 import { SectionCard, InsetField } from './SectionCard';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { useToast } from '@/components/Toast/ToastProvider';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import { useAuth } from '@/hooks/useAuth';
 
 /**
@@ -51,6 +52,7 @@ async function errorMessage(response: Response, fallback: string): Promise<strin
 }
 
 export function SecurityCard() {
+  const { tr } = useI18n();
   const toast = useToast();
   // The admin console reads this flag from the session; reflect a change here
   // immediately so the admin does not have to reload before it opens.
@@ -99,14 +101,16 @@ export function SecurityCard() {
     try {
       const response = await fetchWithAuth(SETUP_ENDPOINT, { method: 'POST' });
       if (!response.ok) {
-        setError(await errorMessage(response, 'เริ่มตั้งค่าไม่สำเร็จ กรุณาลองใหม่'));
+        setError(
+          await errorMessage(response, tr('เริ่มตั้งค่าไม่สำเร็จ กรุณาลองใหม่', 'Could not start setup, please try again')),
+        );
         return;
       }
       const body = await response.json();
       setSetup({ secret: body.data.secret, otpauth_uri: body.data.otpauth_uri });
       setPhase('setup');
     } catch {
-      setError('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่');
+      setError(tr('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่', 'Could not reach server, please try again'));
     } finally {
       setBusy(false);
     }
@@ -114,7 +118,7 @@ export function SecurityCard() {
 
   const confirmEnable = async () => {
     if (code.replace(/\D/g, '').length !== 6) {
-      setError('กรอกรหัส 6 หลักจากแอป Authenticator');
+      setError(tr('กรอกรหัส 6 หลักจากแอป Authenticator', 'Enter the 6-digit code from your authenticator app'));
       return;
     }
     setBusy(true);
@@ -125,7 +129,7 @@ export function SecurityCard() {
         body: JSON.stringify({ code }),
       });
       if (!response.ok) {
-        setError(await errorMessage(response, 'รหัสไม่ถูกต้อง กรุณาลองใหม่'));
+        setError(await errorMessage(response, tr('รหัสไม่ถูกต้อง กรุณาลองใหม่', 'Invalid code, please try again')));
         return;
       }
       const body = await response.json();
@@ -136,7 +140,7 @@ export function SecurityCard() {
       setPhase('codes');
       setCode('');
     } catch {
-      setError('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่');
+      setError(tr('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่', 'Could not reach server, please try again'));
     } finally {
       setBusy(false);
     }
@@ -144,7 +148,7 @@ export function SecurityCard() {
 
   const confirmDisable = async () => {
     if (!password) {
-      setError('กรอกรหัสผ่านเพื่อยืนยัน');
+      setError(tr('กรอกรหัสผ่านเพื่อยืนยัน', 'Enter your password to confirm'));
       return;
     }
     setBusy(true);
@@ -155,16 +159,19 @@ export function SecurityCard() {
         body: JSON.stringify({ password, code }),
       });
       if (!response.ok) {
-        setError(await errorMessage(response, 'ปิดการใช้งานไม่สำเร็จ'));
+        setError(await errorMessage(response, tr('ปิดการใช้งานไม่สำเร็จ', 'Could not disable 2FA')));
         return;
       }
       setEnabled(false);
       updateUser({ two_factor_enabled: false });
       setCodesLeft(0);
       reset();
-      toast.success('ปิดการยืนยันสองขั้นตอนแล้ว', 'บัญชีของคุณจะใช้เพียงรหัสผ่าน');
+      toast.success(
+        tr('ปิดการยืนยันสองขั้นตอนแล้ว', 'Two-factor authentication disabled'),
+        tr('บัญชีของคุณจะใช้เพียงรหัสผ่าน', 'Your account now uses your password only'),
+      );
     } catch {
-      setError('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่');
+      setError(tr('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่', 'Could not reach server, please try again'));
     } finally {
       setBusy(false);
     }
@@ -173,9 +180,9 @@ export function SecurityCard() {
   const copyRecoveryCodes = async () => {
     try {
       await navigator.clipboard.writeText(recoveryCodes.join('\n'));
-      toast.success('คัดลอกแล้ว', 'เก็บรหัสสำรองไว้ในที่ปลอดภัย');
+      toast.success(tr('คัดลอกแล้ว', 'Copied'), tr('เก็บรหัสสำรองไว้ในที่ปลอดภัย', 'Store your recovery codes safely'));
     } catch {
-      toast.error('คัดลอกไม่สำเร็จ', 'กรุณาเลือกข้อความแล้วคัดลอกเอง');
+      toast.error(tr('คัดลอกไม่สำเร็จ', 'Copy failed'), tr('กรุณาเลือกข้อความแล้วคัดลอกเอง', 'Please select and copy manually'));
     }
   };
 
@@ -185,14 +192,17 @@ export function SecurityCard() {
       iconBg="bg-[var(--info-soft)]"
       iconColor="text-[var(--info-ink)]"
       iconRing="ring-[var(--info-soft)]"
-      title="การยืนยันสองขั้นตอน (2FA)"
-      subtitle="เพิ่มรหัส 6 หลักจากแอป Authenticator เป็นชั้นป้องกันที่สอง"
-      badge={enabled ? 'เปิดใช้งาน' : undefined}
+      title={tr('การยืนยันสองขั้นตอน (2FA)', 'Two-factor authentication (2FA)')}
+      subtitle={tr(
+        'เพิ่มรหัส 6 หลักจากแอป Authenticator เป็นชั้นป้องกันที่สอง',
+        'Add a 6-digit authenticator code as a second layer of security',
+      )}
+      badge={enabled ? tr('เปิดใช้งาน', 'Enabled') : undefined}
     >
       {loading ? (
         <div className="flex items-center gap-2 py-2 text-[13px] text-[var(--ink-muted)]">
           <Loader2 size={15} className="animate-spin" aria-hidden="true" />
-          กำลังตรวจสอบสถานะ…
+          {tr('กำลังตรวจสอบสถานะ…', 'Checking status…')}
         </div>
       ) : phase === 'setup' && setup ? (
         <div className="space-y-4">
@@ -202,16 +212,19 @@ export function SecurityCard() {
                 value={setup.otpauth_uri}
                 size={132}
                 level="M"
-                aria-label="QR Code สำหรับเพิ่มบัญชีในแอป Authenticator"
+                aria-label={tr('QR Code สำหรับเพิ่มบัญชีในแอป Authenticator', 'QR code for authenticator setup')}
               />
             </div>
             <div className="min-w-0 flex-1 space-y-2">
               <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ink)]">
                 <Smartphone size={14} aria-hidden="true" />
-                สแกนด้วย Google Authenticator / Microsoft Authenticator
+                {tr(
+                  'สแกนด้วย Google Authenticator / Microsoft Authenticator',
+                  'Scan with Google Authenticator / Microsoft Authenticator',
+                )}
               </p>
               <p className="text-[12px] leading-relaxed text-[var(--ink-muted)]">
-                สแกนไม่ได้? กรอกรหัสนี้ในแอปแทน
+                {tr('สแกนไม่ได้? กรอกรหัสนี้ในแอปแทน', "Can't scan? Enter this setup key in your app")}
               </p>
               <code className="block select-all break-all rounded-apple-md bg-[var(--surface)] px-3 py-2 font-mono text-[12px] text-[var(--ink)] ring-1 ring-[var(--hairline)]">
                 {setup.secret}
@@ -221,17 +234,17 @@ export function SecurityCard() {
 
           <InsetField
             id="totp-enable-code"
-            label="รหัส 6 หลักจากแอป"
+            label={tr('รหัส 6 หลักจากแอป', '6-digit code')}
             value={code}
             onChange={setCode}
             placeholder="123456"
             icon={<ShieldCheck size={16} aria-hidden="true" />}
             autoComplete="one-time-code"
-            hint="รหัสจะเปลี่ยนทุก 30 วินาที"
+            hint={tr('รหัสจะเปลี่ยนทุก 30 วินาที', 'Code refreshes every 30s')}
           />
 
           {error && (
-            <p className="flex items-start gap-1.5 text-[12px] font-medium text-[var(--danger)]" role="alert">
+            <p className="flex items-start gap-1.5 text-[12px] font-medium text-[var(--danger-ink)]" role="alert">
               <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
               {error}
             </p>
@@ -243,7 +256,7 @@ export function SecurityCard() {
               onClick={reset}
               className="inline-flex items-center justify-center rounded-full px-5 py-2.5 text-[13px] font-bold text-[var(--ink-secondary)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] active:scale-[0.96]"
             >
-              ยกเลิก
+              {tr('ยกเลิก', 'Cancel')}
             </button>
             <button
               type="button"
@@ -256,7 +269,7 @@ export function SecurityCard() {
               ) : (
                 <Check size={14} aria-hidden="true" />
               )}
-              ยืนยันและเปิดใช้งาน
+              {tr('ยืนยันและเปิดใช้งาน', 'Verify and enable')}
             </button>
           </div>
         </div>
@@ -265,8 +278,10 @@ export function SecurityCard() {
           <div className="flex items-start gap-2 rounded-apple-widget bg-[var(--warning-soft)] p-3 text-[12px] leading-relaxed text-[var(--ink)]">
             <AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>
-              เก็บรหัสสำรองเหล่านี้ไว้ให้ปลอดภัย — แต่ละรหัสใช้ได้ครั้งเดียว
-              และจะแสดงเพียงครั้งนี้เท่านั้น ใช้แทนรหัสจากแอปเมื่อเครื่องหาย
+              {tr(
+                'เก็บรหัสสำรองเหล่านี้ไว้ให้ปลอดภัย — แต่ละรหัสใช้ได้ครั้งเดียว และจะแสดงเพียงครั้งนี้เท่านั้น ใช้แทนรหัสจากแอปเมื่อเครื่องหาย',
+                'Keep these recovery codes safe — each works once and is only shown now in case you lose your device.',
+              )}
             </span>
           </div>
           <ul className="grid grid-cols-2 gap-2 font-mono text-[13px] text-[var(--ink)] sm:grid-cols-2">
@@ -286,14 +301,14 @@ export function SecurityCard() {
               className="inline-flex items-center justify-center gap-2 rounded-full border border-[var(--hairline-strong)] px-5 py-2.5 text-[13px] font-bold text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] active:scale-[0.96]"
             >
               <Copy size={14} aria-hidden="true" />
-              คัดลอกรหัสสำรอง
+              {tr('คัดลอกรหัสสำรอง', 'Copy recovery codes')}
             </button>
             <button
               type="button"
               onClick={reset}
               className="inline-flex items-center justify-center rounded-full bg-[var(--accent)] px-6 py-2.5 text-[13px] font-bold text-white transition-colors duration-150 hover:bg-[var(--accent-hover)] active:scale-[0.96]"
             >
-              บันทึกไว้แล้ว
+              {tr('บันทึกไว้แล้ว', 'Done')}
             </button>
           </div>
         </div>
@@ -302,14 +317,17 @@ export function SecurityCard() {
           <div className="flex items-start justify-between gap-4 rounded-apple-widget bg-[var(--surface-grouped)] p-4">
             <div className="min-w-0">
               <p className="text-[13px] font-semibold text-[var(--ink)]">
-                เปิดใช้งานอยู่ — ต้องกรอกรหัสจากแอปทุกครั้งที่เข้าสู่ระบบ
+                {tr(
+                  'เปิดใช้งานอยู่ — ต้องกรอกรหัสจากแอปทุกครั้งที่เข้าสู่ระบบ',
+                  'Active — a code from your authenticator app is required at sign-in',
+                )}
               </p>
               <p className="mt-0.5 text-[12px] text-[var(--ink-muted)]">
-                รหัสสำรองคงเหลือ {codesLeft} รหัส
+                {tr(`รหัสสำรองคงเหลือ ${codesLeft} รหัส`, `${codesLeft} recovery code(s) remaining`)}
               </p>
             </div>
-            <span className="shrink-0 rounded-full bg-[var(--success-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--success)]">
-              ปลอดภัย
+            <span className="shrink-0 rounded-full bg-[var(--success-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--success-ink)]">
+              {tr('ปลอดภัย', 'Protected')}
             </span>
           </div>
 
@@ -317,17 +335,17 @@ export function SecurityCard() {
             <div className="space-y-4">
               <InsetField
                 id="totp-disable-password"
-                label="รหัสผ่านปัจจุบัน"
+                label={tr('รหัสผ่านปัจจุบัน', 'Current password')}
                 type="password"
                 value={password}
                 onChange={setPassword}
-                placeholder="กรอกรหัสผ่าน"
+                placeholder={tr('กรอกรหัสผ่าน', 'Enter password')}
                 icon={<ShieldCheck size={16} aria-hidden="true" />}
                 autoComplete="current-password"
               />
               <InsetField
                 id="totp-disable-code"
-                label="รหัส 6 หลักจากแอป"
+                label={tr('รหัส 6 หลักจากแอป', '6-digit code')}
                 value={code}
                 onChange={setCode}
                 placeholder="123456"
@@ -335,7 +353,7 @@ export function SecurityCard() {
                 autoComplete="one-time-code"
               />
               {error && (
-                <p className="text-[12px] font-medium text-[var(--danger)]" role="alert">
+                <p className="text-[12px] font-medium text-[var(--danger-ink)]" role="alert">
                   {error}
                 </p>
               )}
@@ -345,7 +363,7 @@ export function SecurityCard() {
                   onClick={reset}
                   className="inline-flex items-center justify-center rounded-full px-5 py-2.5 text-[13px] font-bold text-[var(--ink-secondary)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] active:scale-[0.96]"
                 >
-                  ยกเลิก
+                  {tr('ยกเลิก', 'Cancel')}
                 </button>
                 <button
                   type="button"
@@ -354,7 +372,7 @@ export function SecurityCard() {
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--danger)] px-6 py-2.5 text-[13px] font-bold text-white transition-opacity duration-150 hover:opacity-90 disabled:opacity-50 active:scale-[0.96]"
                 >
                   {busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
-                  ปิดการใช้งาน 2FA
+                  {tr('ปิดการใช้งาน 2FA', 'Disable 2FA')}
                 </button>
               </div>
             </div>
@@ -365,7 +383,7 @@ export function SecurityCard() {
                 onClick={() => setPhase('disable')}
                 className="inline-flex items-center justify-center rounded-full border border-[var(--hairline-strong)] px-5 py-2.5 text-[13px] font-bold text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] active:scale-[0.96]"
               >
-                ปิดการใช้งาน
+                {tr('ปิดการใช้งาน', 'Disable')}
               </button>
             </div>
           )}
@@ -373,11 +391,13 @@ export function SecurityCard() {
       ) : (
         <div className="space-y-4">
           <p className="text-[13px] leading-relaxed text-[var(--ink-muted)]">
-            เมื่อเปิดใช้งาน คุณจะต้องกรอกรหัส 6 หลักจากแอป Authenticator
-            ควบคู่กับรหัสผ่านทุกครั้งที่เข้าสู่ระบบ
+            {tr(
+              'เมื่อเปิดใช้งาน คุณจะต้องกรอกรหัส 6 หลักจากแอป Authenticator ควบคู่กับรหัสผ่านทุกครั้งที่เข้าสู่ระบบ',
+              'Once enabled, you will enter a 6-digit code from your authenticator app along with your password on every sign-in.',
+            )}
           </p>
           {error && (
-            <p className="text-[12px] font-medium text-[var(--danger)]" role="alert">
+            <p className="text-[12px] font-medium text-[var(--danger-ink)]" role="alert">
               {error}
             </p>
           )}
@@ -393,7 +413,7 @@ export function SecurityCard() {
               ) : (
                 <ShieldCheck size={14} aria-hidden="true" />
               )}
-              เปิดใช้งาน 2FA
+              {tr('เปิดใช้งาน 2FA', 'Enable 2FA')}
             </button>
           </div>
         </div>

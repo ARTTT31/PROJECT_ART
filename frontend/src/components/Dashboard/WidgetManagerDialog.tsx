@@ -30,17 +30,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/Dialog';
+import { Button } from '@/components/ui/Button';
 import { ROLE_PRESETS } from '@/hooks/useDashboardLayout';
 import type { WidgetConfig } from '@/types';
 import { showConfirm } from '@/utils/sweetalert';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 
 type WidgetGroupId = 'daily' | 'work' | 'finance';
 
 /** Order here is the order the sections appear in the dialog. */
-const WIDGET_GROUPS: Array<{ id: WidgetGroupId; label: string }> = [
-  { id: 'daily', label: 'ข้อมูลประจำวัน' },
-  { id: 'work', label: 'งานและเวลา' },
-  { id: 'finance', label: 'การเงิน & ตลาด' },
+const WIDGET_GROUPS: Array<{ id: WidgetGroupId; th: string; en: string }> = [
+  { id: 'daily', th: 'ข้อมูลประจำวัน', en: 'Daily' },
+  { id: 'work', th: 'งานและเวลา', en: 'Work & focus' },
+  { id: 'finance', th: 'การเงิน & ตลาด', en: 'Finance & markets' },
 ];
 
 const WIDGET_META: Record<string, { icon: LucideIcon; group: WidgetGroupId }> = {
@@ -91,6 +93,7 @@ export function WidgetManagerDialog({
   label,
   description,
 }: WidgetManagerDialogProps) {
+  const { tr } = useI18n();
   const [query, setQuery] = useState('');
   const [showPresets, setShowPresets] = useState(false);
 
@@ -116,8 +119,11 @@ export function WidgetManagerDialog({
 
   const handleReset = async () => {
     const result = await showConfirm(
-      'รีเซ็ตการจัดเรียงวิดเจ็ต?',
-      'ลำดับ ขนาด และการเปิด/ปิดวิดเจ็ตจะกลับไปเป็นค่าเริ่มต้น',
+      tr('รีเซ็ตการจัดเรียงวิดเจ็ต?', 'Reset widget layout?'),
+      tr(
+        'ลำดับ ขนาด และการเปิด/ปิดวิดเจ็ตจะกลับไปเป็นค่าเริ่มต้น',
+        'Widget order, sizes, and visibility will return to defaults',
+      ),
     );
     if (result.isConfirmed) onReset();
   };
@@ -126,8 +132,13 @@ export function WidgetManagerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>การแสดงผลวิดเจ็ต</DialogTitle>
-          <DialogDescription>เปิดหรือปิดสวิตช์เพื่อจัดการวิดเจ็ตบนแดชบอร์ดหลักของคุณ</DialogDescription>
+          <DialogTitle>{tr('การแสดงผลวิดเจ็ต', 'Customize widgets')}</DialogTitle>
+          <DialogDescription>
+            {tr(
+              'เปิดหรือปิดสวิตช์เพื่อจัดการวิดเจ็ตบนแดชบอร์ดหลักของคุณ',
+              'Toggle switches to manage widgets on your main dashboard',
+            )}
+          </DialogDescription>
         </DialogHeader>
 
         {/* `pt-0` is load-bearing: a sticky child cannot paint over its scroll
@@ -148,15 +159,15 @@ export function WidgetManagerDialog({
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="ค้นหาวิดเจ็ต เช่น น้ำมัน, ปฏิทิน, SET"
-                aria-label="ค้นหาวิดเจ็ต"
+                placeholder={tr('ค้นหาวิดเจ็ต เช่น น้ำมัน, ปฏิทิน, SET', 'Search widgets e.g. oil, calendar, SET')}
+                aria-label={tr('ค้นหาวิดเจ็ต', 'Search widgets')}
                 className="h-10 w-full rounded-apple-md border border-[var(--hairline)] bg-[var(--surface-grouped)] pl-9 pr-9 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] [&::-webkit-search-cancel-button]:hidden"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
-                  aria-label="ล้างคำค้นหา"
+                  aria-label={tr('ล้างคำค้นหา', 'Clear search')}
                   className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95]"
                 >
                   <X size={14} aria-hidden="true" />
@@ -164,14 +175,20 @@ export function WidgetManagerDialog({
               )}
             </div>
             <p className="px-1 text-[11px] text-[var(--ink-tertiary)]">
-              เปิดใช้งาน {visibleWidgetIds.length} จาก {widgets.length} วิดเจ็ต
-              {normalizedQuery && ` · พบ ${filteredWidgets.length} รายการ`}
+              {tr('เปิดใช้งาน {enabled} จาก {total} วิดเจ็ต', 'Enabled {enabled} of {total} widgets', {
+                enabled: visibleWidgetIds.length,
+                total: widgets.length,
+              })}
+              {normalizedQuery &&
+                ` · ${tr('พบ {count} รายการ', '{count} found', { count: filteredWidgets.length })}`}
             </p>
             {/* Reordering exists but nothing said so: the grip on the card edge
                 is invisible until hover, and it is also the keyboard entry. */}
             <p className="px-1 text-[11px] leading-snug text-[var(--ink-tertiary)]">
-              ลากแถบบนขอบวิดเจ็ตเพื่อเรียงลำดับ · กด Tab ถึงแถบนั้นแล้วกด Space
-              ตามด้วยลูกศรขึ้น/ลง
+              {tr(
+                'ลากแถบบนขอบวิดเจ็ตเพื่อเรียงลำดับ · กด Tab ถึงแถบนั้นแล้วกด Space ตามด้วยลูกศรขึ้น/ลง',
+                'Drag the handle at the top edge of a widget to reorder · Tab to it and press Space then arrow keys',
+              )}
             </p>
           </div>
 
@@ -185,10 +202,10 @@ export function WidgetManagerDialog({
             >
               <Sparkles size={15} aria-hidden="true" className="text-[var(--accent-text)]" />
               <span className="flex-1 text-[12px] font-semibold text-[var(--ink-secondary)]">
-                แม่แบบจัดหน้าตามสายงาน
+                {tr('แม่แบบจัดหน้าตามสายงาน', 'Layout presets by role')}
               </span>
               <span className="text-[11px] text-[var(--ink-tertiary)]">
-                {ROLE_PRESETS.length} แบบ
+                {ROLE_PRESETS.length} {tr('แบบ', 'presets')}
               </span>
               <ChevronDown
                 size={15}
@@ -206,12 +223,14 @@ export function WidgetManagerDialog({
                     key={preset.id}
                     type="button"
                     onClick={() => onApplyPreset(preset.id)}
-                    title={preset.description}
+                    title={tr(preset.description, preset.descriptionEn ?? preset.description)}
                     className="flex flex-col items-start gap-1 rounded-apple-md border border-[var(--hairline)] bg-[var(--surface)] p-2.5 text-left transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--surface-grouped)] active:scale-[0.97]"
                   >
-                    <span className="text-[12px] font-bold text-[var(--ink)]">{preset.label}</span>
-                    <span className="line-clamp-1 text-[10px] text-[var(--ink-muted)]">
-                      {preset.description}
+                    <span className="text-[12px] font-bold text-[var(--ink)]">
+                      {tr(preset.label, preset.labelEn ?? preset.label)}
+                    </span>
+                    <span className="line-clamp-1 text-[11px] text-[var(--ink-muted)]">
+                      {tr(preset.description, preset.descriptionEn ?? preset.description)}
                     </span>
                   </button>
                 ))}
@@ -222,14 +241,16 @@ export function WidgetManagerDialog({
           {filteredWidgets.length === 0 ? (
             <div className="rounded-apple-widget border border-dashed border-[var(--hairline-strong)] px-4 py-8 text-center">
               <p className="text-[13px] font-semibold text-[var(--ink)]">
-                ไม่พบวิดเจ็ตที่ตรงกับ “{query.trim()}”
+                {tr('ไม่พบวิดเจ็ตที่ตรงกับ “{query}”', 'No widgets matching “{query}”', {
+                  query: query.trim(),
+                })}
               </p>
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 className="mt-2 text-[12px] font-semibold text-[var(--accent-text)] active:scale-[0.95]"
               >
-                ล้างคำค้นหา
+                {tr('ล้างคำค้นหา', 'Clear search')}
               </button>
             </div>
           ) : (
@@ -246,7 +267,7 @@ export function WidgetManagerDialog({
                 <section key={group.id} className="space-y-2">
                   <div className="flex items-center justify-between gap-3 px-1">
                     <h3 className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-tertiary)]">
-                      {group.label}
+                      {tr(group.th, group.en)}
                     </h3>
                     <span className="text-[11px] tabular-nums text-[var(--ink-tertiary)]">
                       {enabledCount}/{groupWidgets.length}
@@ -268,7 +289,9 @@ export function WidgetManagerDialog({
                           disabled={isLocked}
                           onClick={() => onToggle(widget.id)}
                           title={
-                            isLocked ? 'ต้องเปิดอย่างน้อย 1 วิดเจ็ต' : description(widget.id)
+                            isLocked
+                              ? tr('ต้องเปิดอย่างน้อย 1 วิดเจ็ต', 'At least 1 widget must stay enabled')
+                              : description(widget.id)
                           }
                           // `!` on the radius because globals.css forces every
                           // button into a pill; these are cards, not buttons.
@@ -323,21 +346,25 @@ export function WidgetManagerDialog({
         </DialogBody>
 
         <DialogFooter className="flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            pill
             onClick={handleReset}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold text-[var(--ink-secondary)] transition-all hover:bg-[var(--surface-chip)] active:scale-[0.95] sm:w-auto"
+            className="w-full px-3.5 py-2 text-[13px] font-semibold text-[var(--ink-secondary)] sm:w-auto"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            รีเซ็ตค่าเริ่มต้น
-          </button>
-          <button
-            type="button"
+            {tr('รีเซ็ตค่าเริ่มต้น', 'Reset defaults')}
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            pill
             onClick={() => onOpenChange(false)}
-            className="inline-flex w-full items-center justify-center rounded-full bg-[var(--accent)] px-6 py-2.5 text-[15px] font-semibold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 active:scale-[0.95] sm:w-auto"
+            className="w-full px-6 text-[15px] font-semibold sm:w-auto"
           >
-            เสร็จสิ้น
-          </button>
+            {tr('เสร็จสิ้น', 'Done')}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
