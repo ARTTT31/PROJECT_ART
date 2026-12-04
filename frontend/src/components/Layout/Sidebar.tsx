@@ -34,7 +34,7 @@ import {
 import { canAccessPage } from '@/utils/accessiblePages';
 import { useEnabledPages, type PageSwitch } from '@/hooks/useEnabledPages';
 import { AuthUser } from '@/types';
-import { useBranding } from '@/context/BrandingContext';
+import { DEFAULT_WORKSPACE_TAGLINE_TH, useBranding } from '@/context/BrandingContext';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { MENU_LABEL_KEYS } from '@/lib/i18n/messages';
 
@@ -73,6 +73,12 @@ export default function Sidebar({
   const { companyName, companyTagline, brandLogoUrl } = useBranding();
   const { updateUser } = useAuth();
   const { t, tr } = useI18n();
+  // The untouched default tagline is product copy, not a name the workspace
+  // chose, so English has to see it in English.
+  const tagline =
+    !companyTagline || companyTagline === DEFAULT_WORKSPACE_TAGLINE_TH
+      ? tr(DEFAULT_WORKSPACE_TAGLINE_TH, 'Manage your workday with ease')
+      : companyTagline;
   const enabledPages = useEnabledPages();
 
   // The account's config wins: it is the value that travels between devices.
@@ -256,7 +262,7 @@ export default function Sidebar({
             <h2 className="truncate text-[13px] font-bold text-[var(--ink)] tracking-tight">
               {companyName}
             </h2>
-            <p className="truncate text-[11px] text-[var(--ink-tertiary)]">{companyTagline || 'Workspace'}</p>
+            <p className="truncate text-[11px] text-[var(--ink-tertiary)]">{tagline}</p>
           </div>
           <button
             type="button"

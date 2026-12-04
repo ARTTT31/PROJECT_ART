@@ -240,7 +240,7 @@ export default function NotificationsPage() {
         title={tr('ประวัติการแจ้งเตือน', 'Notification history')}
         subtitle={
           <>
-            {entries.length} {tr('รายการ', 'items')}
+            {entries.length} {tr('รายการ', entries.length === 1 ? 'item' : 'items')}
             {unread > 0
               ? ` · ${tr('ยังไม่ได้อ่าน', 'Unread')} ${unread}`
               : ` · ${tr('อ่านครบแล้ว', 'All read')}`}{' '}
@@ -418,7 +418,8 @@ export default function NotificationsPage() {
                 {group.label}
               </h2>
               <span className="tabular-nums text-[11px] font-semibold text-[var(--ink-tertiary)]">
-                {group.items.length} {tr('รายการ', 'items')}
+                {group.items.length}{' '}
+                {tr('รายการ', group.items.length === 1 ? 'item' : 'items')}
               </span>
             </div>
 

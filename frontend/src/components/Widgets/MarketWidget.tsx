@@ -7,6 +7,7 @@ import WidgetSizeToggle from './WidgetSizeToggle';
 import CandleChart, { type Candle } from './CandleChart';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { currencyName } from '@/utils/currencyNames';
 import { fetchShared } from './sharedFetch';
 
 interface CurrencyRate {
@@ -144,7 +145,10 @@ export default function MarketWidget({
   const [chartAsset, setChartAsset] = useState('gold');
   const [chartInterval, setChartInterval] = useState('1d');
   const [candles, setCandles] = useState<Candle[]>([]);
-  const [candleLabel, setCandleLabel] = useState('');
+  // The API answers with a Thai label; the picker below already owns both
+  // languages, so the caption follows the selection instead.
+  const chartAssetEntry = CHART_ASSETS.find(([value]) => value === chartAsset);
+  const chartLabel = chartAssetEntry ? tr(chartAssetEntry[1], chartAssetEntry[2]) : '';
   const [candlesLoading, setCandlesLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -220,11 +224,9 @@ export default function MarketWidget({
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const payload = (await res.json()) as CandleSeries;
         setCandles(Array.isArray(payload.points) ? payload.points : []);
-        setCandleLabel(payload.label ?? '');
       } catch (err) {
         if ((err as { name?: string })?.name === 'AbortError') return;
         setCandles([]);
-        setCandleLabel('');
       } finally {
         if (!controller.signal.aborted) setCandlesLoading(false);
       }
@@ -376,7 +378,12 @@ export default function MarketWidget({
                 </div>
               )}
               <p className="mt-2 truncate text-[11px] text-[var(--ink-tertiary)]" title={gold.updated_at ?? ''}>
-                {gold.market || gold.updated_at || tr('ราคาล่าสุด', 'Latest price')}
+                {gold.id === 'comex_gold'
+                  ? tr(
+                      'COMEX Gold Futures · USD/oz · อาจมีความล่าช้า',
+                      'COMEX Gold Futures · USD/oz · may be delayed',
+                    )
+                  : tr('ทองคำแท่งไทย 96.5% · บาททองคำ', 'Thai gold bar 96.5% · baht per gold weight')}
               </p>
             </>
           ) : (
@@ -448,7 +455,7 @@ export default function MarketWidget({
             onChange={setCurrencyCode}
             options={rates.map((rate) => ({
               value: rate.code,
-              label: `${rate.code} · ${rate.name}${rate.unit > 1 ? tr(' (ต่อ {unit})', ' (per {unit})', { unit: rate.unit }) : ''}`,
+              label: `${rate.code} · ${currencyName(rate.code, rate.name, locale)}${rate.unit > 1 ? tr(' (ต่อ {unit})', ' (per {unit})', { unit: rate.unit }) : ''}`,
             }))}
             className="mt-2.5 w-full"
           />
@@ -466,7 +473,7 @@ export default function MarketWidget({
                 {tr('ต่อ {unit} {code} · {name}', 'Per {unit} {code} · {name}', {
                   unit: selectedRate.unit,
                   code: selectedRate.code,
-                  name: selectedRate.name,
+                  name: currencyName(selectedRate.code, selectedRate.name, locale),
                 })}
               </p>
             </div>
@@ -519,7 +526,7 @@ export default function MarketWidget({
           />
         </div>
         <span className="text-[11px] text-[var(--ink-tertiary)]">
-          {candleLabel ? `${candleLabel} · ` : ''}
+          {chartLabel ? `${chartLabel} · ` : ''}
           {tr('กราฟจาก Yahoo Finance', 'Chart by Yahoo Finance')}
         </span>
       </div>
@@ -535,7 +542,7 @@ export default function MarketWidget({
             ))}
           </div>
         ) : (
-          <CandleChart points={candles} interval={chartInterval} label={candleLabel} />
+          <CandleChart points={candles} interval={chartInterval} label={chartLabel} />
         )}
       </div>
 

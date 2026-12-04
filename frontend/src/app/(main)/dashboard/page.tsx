@@ -8,7 +8,7 @@ import {
 import { WidgetConfig } from '@/types';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import PullToRefresh from '@/components/Layout/PullToRefresh';
-import { getGreeting } from '@/utils/greeting';
+import { getGreetingPair, type GreetingPair } from '@/utils/greeting';
 import { usePageHeading } from '@/components/ui/PageHeader';
 import GettingStartedCard from '@/components/Onboarding/GettingStartedCard';
 import WidgetManagerDialog from '@/components/Dashboard/WidgetManagerDialog';
@@ -421,7 +421,7 @@ export default function DashboardPage() {
     WIDGET_DESCRIPTION_KEYS[id] ? t(WIDGET_DESCRIPTION_KEYS[id]) : (widgetDescriptions[id] ?? '');
 
   const [showConfigModal, setShowConfigModal] = useState(false);
-  const [greeting, setGreeting] = useState<string>(getGreeting);
+  const [greeting, setGreeting] = useState<GreetingPair>(getGreetingPair);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -446,10 +446,12 @@ export default function DashboardPage() {
     }
   }, []);
 
+  // Only the hour matters to the greeting, so the timer just refreshes the pair;
+  // `tr()` picks the language at render time.
   useEffect(() => {
-    setGreeting(getGreeting());
+    setGreeting(getGreetingPair());
     const timer = setInterval(() => {
-      setGreeting(getGreeting());
+      setGreeting(getGreetingPair());
     }, 60_000);
     return () => clearInterval(timer);
   }, []);
@@ -501,7 +503,7 @@ export default function DashboardPage() {
               suppressHydrationWarning
               className="text-apple-title2 font-semibold text-[var(--ink)] sm:text-apple-title1"
             >
-              {greeting}
+              {tr(greeting.th, greeting.en)}
               {user && (
                 <>
                   ,{' '}

@@ -31,7 +31,9 @@ export function SectionCard({
 }: SectionCardProps) {
   return (
     <section className="flex h-full flex-col overflow-hidden rounded-apple-lg bg-[var(--surface)] border border-[var(--hairline)] transition-all duration-200">
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-5 sm:px-6 py-4">
+      {/* A narrow screen stacks the action under the copy: side by side, an
+          English title plus a status pill left the subtitle ~100px wide. */}
+      <div className="flex flex-col gap-2 border-b border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-apple-widget ${iconBg} ${iconColor} ring-1 ${iconRing}`}
@@ -54,7 +56,7 @@ export function SectionCard({
             </p>
           </div>
         </div>
-        {action && <div className="shrink-0">{action}</div>}
+        {action && <div className="shrink-0 self-start sm:self-auto">{action}</div>}
       </div>
       <div className="flex-1 p-5 sm:p-6">{children}</div>
     </section>

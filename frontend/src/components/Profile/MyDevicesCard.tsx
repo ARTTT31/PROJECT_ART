@@ -111,7 +111,7 @@ export function MyDevicesCard() {
       tr('ออกจากอุปกรณ์อื่นทั้งหมด?', 'Sign out all other devices?'),
       tr(
         `${others.length} อุปกรณ์จะต้องเข้าสู่ระบบใหม่ อุปกรณ์นี้ยังใช้งานได้`,
-        `${others.length} device(s) will need to sign in again. This device stays signed in.`,
+        `${others.length} ${others.length === 1 ? 'device' : 'devices'} will need to sign in again. This device stays signed in.`,
       ),
     );
     if (!confirmed.isConfirmed) return;
@@ -225,18 +225,18 @@ export function MyDevicesCard() {
                     </span>
                     {isCurrent && (
                       <span className="rounded-full bg-[var(--success-soft)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--success-ink)]">
-                        อุปกรณ์นี้
+                        {tr('อุปกรณ์นี้', 'This device')}
                       </span>
                     )}
                   </p>
                   <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]" title={absolute}>
-                    ใช้งานล่าสุด {relative}
+                    {tr(`ใช้งานล่าสุด ${relative}`, `Last active ${relative}`)}
                   </p>
                 </div>
 
                 {isCurrent ? (
                   <span className="text-[11px] font-medium text-[var(--ink-tertiary)]">
-                    กำลังใช้งาน
+                    {tr('กำลังใช้งาน', 'Active now')}
                   </span>
                 ) : (
                   <button

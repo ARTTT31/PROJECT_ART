@@ -16,7 +16,6 @@ import Select from '@/components/ui/Select';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { apiMessage } from '@/lib/api/apiMessage';
 import { useI18n } from '@/lib/i18n/I18nProvider';
-import { translateText } from '@/lib/i18n/translate';
 import { describeDevice, formatRelativeTime, parseUserAgent } from '@/utils/userAgent';
 import { showRevokeConfirm, showToast } from '@/utils/sweetalert';
 
@@ -72,7 +71,7 @@ export default function ActiveSessionsCard({
   /** Account to filter on arrival, e.g. from /audit's "manage devices" link. */
   initialQuery?: string;
 }) {
-  const { locale, tr } = useI18n();
+  const { tr } = useI18n();
   const [sessions, setSessions] = useState<AdminSession[]>([]);
   const [total, setTotal] = useState<number | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -466,7 +465,10 @@ export default function ActiveSessionsCard({
                   </span>
                 )}
                 <span className="ml-auto shrink-0 text-[11px] tabular-nums text-[var(--ink-tertiary)]">
-                  {tr(`${group.sessions.length} อุปกรณ์`, `${group.sessions.length} device(s)`)}
+                  {tr(
+                    `${group.sessions.length} อุปกรณ์`,
+                    `${group.sessions.length} ${group.sessions.length === 1 ? 'device' : 'devices'}`,
+                  )}
                 </span>
                 {group.sessions.length > 1 && (
                   <button
@@ -531,7 +533,7 @@ export default function ActiveSessionsCard({
                           )}
                         </p>
                         <p className="mt-0.5 text-[11px] text-[var(--ink-tertiary)]" title={absolute}>
-                          {tr(`ใช้งานล่าสุด ${translateText(relative, locale)}`, `Last active ${translateText(relative, locale)}`)}
+                          {tr(`ใช้งานล่าสุด ${relative}`, `Last active ${relative}`)}
                         </p>
                       </div>
 

@@ -47,9 +47,11 @@ interface BrandingContextValue {
 
 // Neutral until someone names their workspace: every account can rename it in
 // โปรไฟล์ › พื้นที่ทำงาน, and an admin can set it for everyone.
+export const DEFAULT_WORKSPACE_TAGLINE_TH = 'จัดการวันทำงานของคุณให้ง่ายขึ้น';
+
 const DEFAULT_BRANDING: BrandingInfo = {
   company_name: 'Workspace',
-  company_tagline: 'จัดการวันทำงานของคุณให้ง่ายขึ้น',
+  company_tagline: DEFAULT_WORKSPACE_TAGLINE_TH,
   brand_logo_url: '',
   registration_mode: 'approval',
 };

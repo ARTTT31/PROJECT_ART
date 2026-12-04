@@ -200,7 +200,7 @@ const en: Record<keyof typeof th, string> = {
 
   'profile.tab.profile': 'My account',
   'profile.tab.preferences': 'Shortcuts & menu',
-  'profile.tab.appearance': 'Appearance & menu',
+  'profile.tab.appearance': 'Appearance',
   'profile.tab.notifications': 'Notifications',
   'profile.tab.workspace': 'Workspace',
   'profile.tab.profile.desc': 'Your account details, name, email, photo and password',

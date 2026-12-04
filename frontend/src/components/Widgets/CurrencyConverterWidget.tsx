@@ -6,6 +6,7 @@ import Select from '@/components/ui/Select';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { currencyName } from '@/utils/currencyNames';
 import { readCached, writeCached } from '@/lib/offline/localStore';
 
 interface CurrencyRate {
@@ -99,9 +100,12 @@ export default function CurrencyConverterWidget({
   const options = useMemo(
     () => [
       { code: THB_CODE, name: tr('บาทไทย', 'Thai Baht') },
-      ...rates.map((rate) => ({ code: rate.code, name: rate.name })),
+      ...rates.map((rate) => ({
+        code: rate.code,
+        name: currencyName(rate.code, rate.name, locale),
+      })),
     ],
-    [rates, tr],
+    [rates, tr, locale],
   );
 
   const numericAmount = Number.parseFloat(amount.replace(/,/g, '')) || 0;

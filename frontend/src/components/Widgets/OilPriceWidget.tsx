@@ -476,7 +476,9 @@ export default function OilPriceWidget({
                     </span>
                   ) : (
                     /* Unit */
-                    <span className="text-[11px] font-medium text-[var(--ink-secondary)]">{item.unit}</span>
+                    <span className="text-[11px] font-medium text-[var(--ink-secondary)]">
+                      {item.unit === 'บาท/ลิตร' ? tr('บาท/ลิตร', 'THB/litre') : item.unit}
+                    </span>
                   )}
                 </div>
               );

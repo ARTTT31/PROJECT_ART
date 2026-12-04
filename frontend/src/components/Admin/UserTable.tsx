@@ -259,7 +259,11 @@ export default function UserTable({
                               />
                               {tr('ออนไลน์', 'Online')}
                               <span className="font-normal text-[var(--ink-tertiary)]">
-                                · {tr(`${u.active_sessions} อุปกรณ์`, `${u.active_sessions} device(s)`)}
+                                ·{' '}
+                                {tr(
+                                  `${u.active_sessions} อุปกรณ์`,
+                                  `${u.active_sessions} ${u.active_sessions === 1 ? 'device' : 'devices'}`,
+                                )}
                               </span>
                             </span>
                           ) : (

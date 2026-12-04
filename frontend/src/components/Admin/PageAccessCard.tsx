@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Check, Eye, EyeOff, Loader2, Lock, PanelsTopLeft, Users } from 'lucide-react';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { MENU_LABEL_KEYS } from '@/lib/i18n/messages';
 import { canAccessPage, parseAccessiblePages } from '@/utils/accessiblePages';
 import { showConfirm, showError, showSuccess } from '@/utils/sweetalert';
 import {
@@ -26,7 +27,13 @@ const isPageAdminOnly = (page: { id: string; adminOnly?: boolean }) =>
   Boolean(page.adminOnly || (page as any).admin_only || page.id === 'admin' || page.id === 'audit');
 
 export default function PageAccessCard() {
-  const { tr } = useI18n();
+  const { t, tr } = useI18n();
+  // The API sends the Thai label; the catalogue owns the English one, so a
+  // page name is localized in one place instead of falling back to Thai.
+  const labelFor = (page: PageSwitch) => {
+    const key = MENU_LABEL_KEYS[page.id];
+    return key ? t(key) : page.label;
+  };
   const [pages, setPages] = useState<PageSwitch[]>(DEFAULT_PAGE_SWITCHES);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -100,12 +107,12 @@ export default function PageAccessCard() {
       tr('บันทึกการเปิด/ปิดหน้า?', 'Save page availability?'),
       closing.length > 0
         ? tr(
-            `หน้าต่อไปนี้จะถูกซ่อนจากทุกคนใน workspace: ${closing.map((page) => page.label).join(', ')}`,
-            `These pages will be hidden for everyone in the workspace: ${closing.map((page) => page.label).join(', ')}`,
+            `หน้าต่อไปนี้จะถูกซ่อนจากทุกคนใน workspace: ${closing.map(labelFor).join(', ')}`,
+            `These pages will be hidden for everyone in the workspace: ${closing.map(labelFor).join(', ')}`,
           )
         : tr(
-            `ทุกหน้าจะเปิดใช้งาน: ${kept.map((page) => page.label).join(', ')}`,
-            `All pages will remain enabled: ${kept.map((page) => page.label).join(', ')}`,
+            `ทุกหน้าจะเปิดใช้งาน: ${kept.map(labelFor).join(', ')}`,
+            `All pages will remain enabled: ${kept.map(labelFor).join(', ')}`,
           ),
     );
     if (!confirmed.isConfirmed) return;
@@ -195,8 +202,10 @@ export default function PageAccessCard() {
         ) : visiblePages.map((page) => {
           const locked = page.required;
           const audience = locked ? [] : holders(page.id);
+          // The status controls drop below the copy on a phone: side by side,
+          // "Required" plus the switch left the description ~120px wide.
           return (
-            <div key={page.id} className="flex items-center gap-3 px-5 py-3 sm:px-6">
+            <div key={page.id} className="flex items-start gap-3 px-5 py-3 sm:px-6">
               <span
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md ${
                   page.enabled
@@ -211,60 +220,73 @@ export default function PageAccessCard() {
                 )}
               </span>
 
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-semibold text-[var(--ink)]">
-                  {tr(page.label, page.labelEn ?? page.label)}
-                </p>
-                <p className="text-[12px] text-[var(--ink-tertiary)]">
-                  {locked
-                    ? tr('เปิดถาวร — ปิดไม่ได้เพื่อไม่ให้ผู้ใช้ติดค้าง', 'Always enabled — required so users cannot get locked out')
-                    : !page.enabled
-                      ? tr('ซ่อนจากทุกคนใน workspace', 'Hidden from everyone in this workspace')
-                      : audience.length === 0
-                        ? tr('เปิดอยู่ แต่ยังไม่มีใครได้ใช้ — กด “ผู้ใช้” เพื่อเลือก', 'Enabled, no members assigned — click “Users” to grant access')
-                        : tr(`ใช้ได้ ${audience.length} บัญชี`, `Available to ${audience.length} account(s)`)}
-                </p>
-              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-semibold text-[var(--ink)]">
+                    {labelFor(page)}
+                  </p>
+                  <p className="text-[12px] text-[var(--ink-tertiary)]">
+                    {locked
+                      ? tr(
+                          'เปิดถาวร — ปิดไม่ได้เพื่อไม่ให้ผู้ใช้ติดค้าง',
+                          'Always enabled — required so users cannot get locked out',
+                        )
+                      : !page.enabled
+                        ? tr('ซ่อนจากทุกคนใน workspace', 'Hidden from everyone in this workspace')
+                        : audience.length === 0
+                          ? tr(
+                              'เปิดอยู่ แต่ยังไม่มีใครได้ใช้ — กด “ผู้ใช้” เพื่อเลือก',
+                              'Enabled, no members assigned — click “Users” to grant access',
+                            )
+                          : tr(
+                              `ใช้ได้ ${audience.length} บัญชี`,
+                              `Available to ${audience.length} ${audience.length === 1 ? 'account' : 'accounts'}`,
+                            )}
+                  </p>
+                </div>
 
-              {!locked && (
-                <button
-                  type="button"
-                  onClick={() => setAudiencePage(page)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3 py-1.5 text-[12px] font-bold text-[var(--ink-secondary)] ring-1 ring-[var(--hairline)] transition-all hover:bg-[var(--surface-chip-2)] hover:text-[var(--ink)] active:scale-95"
-                >
-                  <Users size={12} aria-hidden="true" />
-                  {tr('ผู้ใช้', 'Users')}
-                  <span className="text-[var(--ink-tertiary)]">{audience.length}</span>
-                </button>
-              )}
-
-              {locked ? (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--surface-grouped-2)] px-2.5 py-1 text-[11px] font-bold text-[var(--ink-tertiary)]">
-                  <Lock size={11} aria-hidden="true" /> {tr('จำเป็น', 'Required')}
-                </span>
-              ) : (
-                // `small-control` opts out of the global button min-height rule in
-                // globals.css, which would otherwise stretch the track into a circle.
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={page.enabled}
-                  onClick={() => toggle(page.id)}
-                  aria-label={tr(
-                    `${page.enabled ? 'ปิด' : 'เปิด'}หน้า ${page.label}`,
-                    `${page.enabled ? 'Disable' : 'Enable'} ${page.labelEn ?? page.label}`,
+                <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
+                  {!locked && (
+                    <button
+                      type="button"
+                      onClick={() => setAudiencePage(page)}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3 py-1.5 text-[12px] font-bold text-[var(--ink-secondary)] ring-1 ring-[var(--hairline)] transition-all hover:bg-[var(--surface-chip-2)] hover:text-[var(--ink)] active:scale-95"
+                    >
+                      <Users size={12} aria-hidden="true" />
+                      {tr('ผู้ใช้', 'Users')}
+                      <span className="text-[var(--ink-tertiary)]">{audience.length}</span>
+                    </button>
                   )}
-                  className={`small-control relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 ${
-                    page.enabled ? 'bg-[var(--success)]' : 'bg-[var(--surface-chip-2)]'
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.25)] transition-transform duration-200 ease-in-out"
-                    style={{ transform: page.enabled ? 'translateX(22px)' : 'translateX(2px)' }}
-                  />
-                </button>
-              )}
+
+                  {locked ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--surface-grouped-2)] px-2.5 py-1 text-[11px] font-bold text-[var(--ink-tertiary)]">
+                      <Lock size={11} aria-hidden="true" /> {tr('จำเป็น', 'Required')}
+                    </span>
+                  ) : (
+                    // `small-control` opts out of the global button min-height rule
+                    // in globals.css, which would stretch the track into a circle.
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={page.enabled}
+                      onClick={() => toggle(page.id)}
+                      aria-label={tr(
+                        `${page.enabled ? 'ปิด' : 'เปิด'}หน้า ${page.label}`,
+                        `${page.enabled ? 'Disable' : 'Enable'} ${labelFor(page)}`,
+                      )}
+                      className={`small-control relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 ${
+                        page.enabled ? 'bg-[var(--success)]' : 'bg-[var(--surface-chip-2)]'
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.25)] transition-transform duration-200 ease-in-out"
+                        style={{ transform: page.enabled ? 'translateX(22px)' : 'translateX(2px)' }}
+                      />
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
           );
         })}

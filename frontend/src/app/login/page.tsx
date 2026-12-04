@@ -27,24 +27,33 @@ import { useToast } from '@/components/Toast/ToastProvider';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { parseUserAgent } from '@/utils/userAgent';
 
-/** Thai date, short month (e.g. "วันพฤหัสบดีที่ 9 ต.ค. 2569") — fits one line. */
-const dateFormatter = new Intl.DateTimeFormat('th-TH', {
+/** Short month, one line in either language ("วันพฤหัสบดีที่ 9 ต.ค. 2569" / "Thursday 9 Oct 2026"). */
+const DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
   weekday: 'long',
   day: 'numeric',
   month: 'short',
   year: 'numeric',
-});
+};
 
 /** Hour, minute and second (e.g. "14:23:45"). */
-const timeFormatter = new Intl.DateTimeFormat('th-TH', {
+const TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
   hour: '2-digit',
   minute: '2-digit',
   second: '2-digit',
   hour12: false,
-});
+};
 
-const formatDate = (date: Date) => dateFormatter.format(date);
-const formatTime = (date: Date) => timeFormatter.format(date);
+const dateFormatters = {
+  th: new Intl.DateTimeFormat('th-TH', DATE_FORMAT_OPTIONS),
+  en: new Intl.DateTimeFormat('en-GB', DATE_FORMAT_OPTIONS),
+} as const;
+const timeFormatters = {
+  th: new Intl.DateTimeFormat('th-TH', TIME_FORMAT_OPTIONS),
+  en: new Intl.DateTimeFormat('en-GB', TIME_FORMAT_OPTIONS),
+} as const;
+
+const formatDate = (date: Date, locale: 'th' | 'en') => dateFormatters[locale].format(date);
+const formatTime = (date: Date, locale: 'th' | 'en') => timeFormatters[locale].format(date);
 
 /**
  * Only same-origin, absolute paths are accepted as a post-login destination.
@@ -72,7 +81,7 @@ type LoginView = 'signin' | 'signup' | 'pending';
 /** Brand block shared by every view of this page. */
 function LoginHeader({ now, tagline }: { now: Date; tagline: string }) {
   const { companyName, companyTagline, brandLogoUrl } = useBranding();
-  const { tr } = useI18n();
+  const { locale, tr } = useI18n();
   const effectiveLogo = brandLogoUrl || '/workspace-mark.svg';
 
   return (
@@ -91,12 +100,12 @@ function LoginHeader({ now, tagline }: { now: Date; tagline: string }) {
       <p className="login-clock">
         <Clock size={15} aria-hidden="true" className="login-clock-icon" />
         <time suppressHydrationWarning className="login-clock-time" dateTime={now.toISOString()}>
-          {tr('{time} น.', '{time}', { time: formatTime(now) })}
+          {tr('{time} น.', '{time}', { time: formatTime(now, locale) })}
         </time>
         <span aria-hidden="true" className="login-clock-sep">
           •
         </span>
-        <span className="login-clock-date">{formatDate(now)}</span>
+        <span className="login-clock-date">{formatDate(now, locale)}</span>
       </p>
     </header>
   );
@@ -231,7 +240,11 @@ function LoginContent() {
     const timer = window.setInterval(() => {
       setNow((previous) => {
         const next = new Date();
-        return formatTime(next) === formatTime(previous) ? previous : next;
+        // Compare whole seconds, not formatted strings: the format is locale
+        // dependent and this effect must not restart when the language changes.
+        return Math.floor(next.getTime() / 1000) === Math.floor(previous.getTime() / 1000)
+          ? previous
+          : next;
       });
     }, 1000);
     return () => window.clearInterval(timer);
