@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useRef, useState, useCallb
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { getApiBaseUrl } from '@/lib/api/apiBase';
 import { translateText } from '@/lib/i18n/translate';
+import { DEFAULT_WORKSPACE_NAME, DEFAULT_WORKSPACE_TAGLINE_TH } from '@/lib/branding/defaults';
 
 export interface BrandingInfo {
   company_name: string;
@@ -47,10 +48,10 @@ interface BrandingContextValue {
 
 // Neutral until someone names their workspace: every account can rename it in
 // โปรไฟล์ › พื้นที่ทำงาน, and an admin can set it for everyone.
-export const DEFAULT_WORKSPACE_TAGLINE_TH = 'จัดการวันทำงานของคุณให้ง่ายขึ้น';
+export { DEFAULT_WORKSPACE_TAGLINE_TH };
 
 const DEFAULT_BRANDING: BrandingInfo = {
-  company_name: 'Workspace',
+  company_name: DEFAULT_WORKSPACE_NAME,
   company_tagline: DEFAULT_WORKSPACE_TAGLINE_TH,
   brand_logo_url: '',
   registration_mode: 'approval',

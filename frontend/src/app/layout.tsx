@@ -5,7 +5,13 @@ import './globals.css';
 import { Providers } from './providers';
 import { AuthUserSchema } from '@/lib/api/schemas';
 import { parseUserCookieValue } from '@/lib/api/userCookie';
-import { brandingVersion, getServerBranding } from '@/lib/branding/serverBranding';
+import {
+  DEFAULT_WORKSPACE_TAGLINE,
+  DEFAULT_WORKSPACE_TAGLINE_EN,
+  brandingVersion,
+  getServerBranding,
+} from '@/lib/branding/serverBranding';
+import { LOCALE_COOKIE, parseLocaleCookie } from '@/lib/i18n/localeCookie';
 
 const anuphan = Anuphan({
   weight: 'variable',
@@ -36,9 +42,18 @@ export const viewport: Viewport = {
  * carries the same name for browsers that use it as the install source.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const cookieHeader = (await cookies()).toString();
+  const cookieStore = await cookies();
+  const cookieHeader = cookieStore.toString();
   const branding = await getServerBranding(cookieHeader);
   const name = branding.company_name;
+  // The built-in tagline is product copy, so it follows the interface language
+  // (I18nProvider mirrors the choice into this cookie). A tagline someone wrote
+  // for their own workspace is left exactly as they typed it.
+  const tagline =
+    parseLocaleCookie(cookieStore.get(LOCALE_COOKIE)?.value) === 'en' &&
+    branding.company_tagline === DEFAULT_WORKSPACE_TAGLINE
+      ? DEFAULT_WORKSPACE_TAGLINE_EN
+      : branding.company_tagline;
   const version = brandingVersion(name, branding.brand_logo_url);
   const userParam = branding.personal_user_id ? `&u=${branding.personal_user_id}` : '';
   const icon = (size: number, safe = false) =>
@@ -48,7 +63,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
     title: {
       template: `%s | ${name}`,
-      default: `${name} - ${branding.company_tagline}`,
+      default: `${name} - ${tagline}`,
     },
     description:
       'แพลตฟอร์มจัดการงานส่วนตัวและเชื่อมต่อระบบภายใน (Dashboard) รวบรวมข้อมูลวันหยุด ราคาน้ำมัน และสภาพอากาศไว้ในที่เดียว',

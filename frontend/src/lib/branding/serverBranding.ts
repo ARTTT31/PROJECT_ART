@@ -1,4 +1,9 @@
 import { cache } from 'react';
+import {
+  DEFAULT_WORKSPACE_NAME,
+  DEFAULT_WORKSPACE_TAGLINE_EN,
+  DEFAULT_WORKSPACE_TAGLINE_TH,
+} from './defaults';
 
 /**
  * Branding as the server sees it (layout metadata + web app manifest).
@@ -16,8 +21,11 @@ export interface ServerBranding {
   personal_user_id?: number;
 }
 
-export const DEFAULT_WORKSPACE_NAME = 'Workspace';
-export const DEFAULT_WORKSPACE_TAGLINE = 'จัดการวันทำงานของคุณให้ง่ายขึ้น';
+export {
+  DEFAULT_WORKSPACE_NAME,
+  DEFAULT_WORKSPACE_TAGLINE_EN,
+  DEFAULT_WORKSPACE_TAGLINE_TH as DEFAULT_WORKSPACE_TAGLINE,
+};
 
 const API_BASE = (
   process.env.API_INTERNAL_URL ||
@@ -58,7 +66,7 @@ interface PersonalBrandingPayload {
 export async function fetchServerBranding(cookieHeader?: string): Promise<ServerBranding> {
   let base: ServerBranding = {
     company_name: DEFAULT_WORKSPACE_NAME,
-    company_tagline: DEFAULT_WORKSPACE_TAGLINE,
+    company_tagline: DEFAULT_WORKSPACE_TAGLINE_TH,
     brand_logo_url: '',
   };
 
@@ -71,7 +79,7 @@ export async function fetchServerBranding(cookieHeader?: string): Promise<Server
     base = {
       company_name: (data.company_name || '').trim() || DEFAULT_WORKSPACE_NAME,
       company_tagline:
-        (data.company_tagline || '').trim() || DEFAULT_WORKSPACE_TAGLINE,
+        (data.company_tagline || '').trim() || DEFAULT_WORKSPACE_TAGLINE_TH,
       brand_logo_url: data.brand_logo_url || '',
     };
   } catch {

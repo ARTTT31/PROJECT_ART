@@ -34,7 +34,11 @@ import {
 import { canAccessPage } from '@/utils/accessiblePages';
 import { useEnabledPages, type PageSwitch } from '@/hooks/useEnabledPages';
 import { AuthUser } from '@/types';
-import { DEFAULT_WORKSPACE_TAGLINE_TH, useBranding } from '@/context/BrandingContext';
+import { useBranding } from '@/context/BrandingContext';
+import {
+  DEFAULT_WORKSPACE_TAGLINE_EN,
+  DEFAULT_WORKSPACE_TAGLINE_TH,
+} from '@/lib/branding/defaults';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { MENU_LABEL_KEYS } from '@/lib/i18n/messages';
 
@@ -77,7 +81,7 @@ export default function Sidebar({
   // chose, so English has to see it in English.
   const tagline =
     !companyTagline || companyTagline === DEFAULT_WORKSPACE_TAGLINE_TH
-      ? tr(DEFAULT_WORKSPACE_TAGLINE_TH, 'Manage your workday with ease')
+      ? tr(DEFAULT_WORKSPACE_TAGLINE_TH, DEFAULT_WORKSPACE_TAGLINE_EN)
       : companyTagline;
   const enabledPages = useEnabledPages();
 

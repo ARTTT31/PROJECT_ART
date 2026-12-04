@@ -105,7 +105,7 @@
   "src/components/Widgets/WidgetSizeToggle.tsx": 97,
   "src/components/Widgets/WidgetState.tsx": 7,
   "src/config/cctvStreams.ts": 17,
-  "src/context/BrandingContext.tsx": 324,
+  "src/context/BrandingContext.tsx": 293,
   "src/context/ThemeContext.tsx": 76,
   "src/hooks/useDashboardLayout.ts": 1011,
   "src/hooks/useEnabledPages.ts": 50,
@@ -114,7 +114,6 @@
   "src/hooks/useWebPush.ts": 493,
   "src/lib/api/stepUp.ts": 20,
   "src/lib/audit/actionLabels.ts": 840,
-  "src/lib/branding/serverBranding.ts": 31,
   "src/lib/brandingPresets.ts": 297,
   "src/lib/finance/summary.ts": 177,
   "src/lib/offline/localStore.ts": 13,
@@ -128,5 +127,6 @@
   "src/utils/quickLinks.ts": 374,
   "src/utils/quickLinkSuggestions.ts": 62,
   "src/utils/sweetalert.ts": 149,
-  "src/utils/userAgent.ts": 157
+  "src/utils/userAgent.ts": 157,
+  "src/lib/branding/defaults.ts": 31
 }

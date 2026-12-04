@@ -2,6 +2,11 @@
 
 import { createContext, useContext, useEffect, useMemo } from 'react';
 import { usePreferences } from '@/hooks/usePreferences';
+import {
+  DEFAULT_WORKSPACE_TAGLINE_EN,
+  DEFAULT_WORKSPACE_TAGLINE_TH,
+} from '@/lib/branding/defaults';
+import { localeCookie } from './localeCookie';
 import type { MessageKey } from './messages';
 import {
   interpolate,
@@ -46,6 +51,19 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setActiveLocale(locale);
     document.documentElement.lang = locale === 'en' ? 'en' : 'th';
+    // The tab title is rendered on the server, which cannot read localStorage,
+    // so the choice also rides in a cookie (see lib/i18n/localeCookie.ts).
+    document.cookie = localeCookie(locale);
+    // …and the built-in tagline already on screen is swapped here, so the title
+    // follows the language without waiting for the next navigation.
+    const [from, to] =
+      locale === 'en'
+        ? [DEFAULT_WORKSPACE_TAGLINE_TH, DEFAULT_WORKSPACE_TAGLINE_EN]
+        : [DEFAULT_WORKSPACE_TAGLINE_EN, DEFAULT_WORKSPACE_TAGLINE_TH];
+    const suffix = ` - ${from}`;
+    if (document.title.endsWith(suffix)) {
+      document.title = document.title.slice(0, -suffix.length) + ` - ${to}`;
+    }
   }, [locale]);
 
   const value = useMemo<I18nValue>(
