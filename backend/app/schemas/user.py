@@ -191,6 +191,7 @@ class ExternalNotificationsUpdate(BaseModel):
     telegram_bot_token: Optional[str] = Field(None, max_length=200)
     telegram_chat_id: Optional[str] = Field(None, max_length=100)
     webhook_url: Optional[str] = Field(None, max_length=500)
+    all_web_alerts: bool = True
     oil_alert: bool = True
     market_alert: bool = True
     daily_summary: bool = True

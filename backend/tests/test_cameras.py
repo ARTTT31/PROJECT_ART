@@ -6,7 +6,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 
 from app.core.config import settings
-from app.core.secret_box import encrypt_secret
+from app.core.secret_box import decrypt_secret, encrypt_secret
 from app.core.url_safety import UnsafeURLError, ensure_public_rtsp_url
 from app.main import app
 from app.models.notification_log import NotificationLog
@@ -535,3 +535,110 @@ async def test_playback_returns_get_streams_and_a_whole_day_url(
     assert "path=cam_playback" in stream_url
     assert "duration=" in stream_url and "format=fmp4" in stream_url
     assert "index.m3u8" not in stream_url
+
+
+@pytest.mark.asyncio
+async def test_update_camera_ip_preserves_credentials_and_resyncs_mediamtx(
+    client, db_session, monkeypatch
+) -> None:
+    """Editing host/port/path keeps existing credentials, updates MediaMTX, and syncs shares."""
+    owner = await seed_account(db_session, email=TEST_USER_EMAIL)
+    recipient = await seed_account(db_session, email="viewer@example.com")
+
+    monkeypatch.setattr(settings, "CCTV_MEDIAMTX_URL", "https://cctv.example.com")
+    monkeypatch.setattr(settings, "CCTV_CONTROL_SECRET", "top-secret-control")
+
+    camera = UserCamera(
+        user_id=owner.id,
+        stream_key="cam_owner1",
+        name="หน้าร้าน",
+        location="ประตูหน้า",
+        preset="tapo",
+        rtsp_url_encrypted=encrypt_secret("rtsp://ART%40IOT31:secret%40pass@58.9.110.55:49110/stream2"),
+        masked_host="58.9.110.55:49110/stream2",
+        fps=25,
+    )
+    db_session.add(camera)
+    await db_session.flush()
+
+    shared_copy = UserCamera(
+        user_id=recipient.id,
+        stream_key="cam_shared1",
+        name="หน้าร้าน",
+        location="ประตูหน้า",
+        preset="tapo",
+        status="active",
+        shared_from_id=camera.id,
+        shared_by_name="Owner",
+        rtsp_url_encrypted=encrypt_secret("rtsp://ART%40IOT31:secret%40pass@58.9.110.55:49110/stream2"),
+        masked_host="58.9.110.55:49110/stream2",
+        fps=25,
+    )
+    db_session.add(shared_copy)
+    await db_session.commit()
+    await db_session.refresh(camera)
+    await db_session.refresh(shared_copy)
+
+    probed_urls: list[str] = []
+    synced_calls: list[tuple[str, str]] = []
+
+    async def fake_probe(rtsp_url: str, timeout: float = 8.0) -> RtspProbeResult:
+        probed_urls.append(rtsp_url)
+        return RtspProbeResult(
+            reachable=True,
+            authenticated=True,
+            codec="H264",
+            resolution="1920x1080",
+        )
+
+    async def fake_sync(stream_key: str, rtsp_url: str) -> bool:
+        synced_calls.append((stream_key, rtsp_url))
+        return True
+
+    monkeypatch.setattr("app.api.v1.endpoints.cameras.probe_rtsp_stream", fake_probe)
+    monkeypatch.setattr("app.api.v1.endpoints.cameras.sync_mediamtx_path", fake_sync)
+
+    await _login(client, owner.email, TEST_USER_PASSWORD)
+
+    # Probing with camera_id and a new IP reuses saved credentials
+    probe_res = await client.post(
+        "/api/v1/cameras/probe",
+        json={"camera_id": camera.id, "host": "58.9.110.56", "port": 49111, "path": "/stream1"},
+    )
+    assert probe_res.status_code == 200, probe_res.text
+    assert probed_urls[-1] == "rtsp://ART%40IOT31:secret%40pass@58.9.110.56:49111/stream1"
+
+    # Private IPs are still blocked on update
+    blocked_res = await client.patch(
+        f"/api/v1/cameras/{camera.id}",
+        json={"host": "192.168.1.50", "port": 554, "path": "/stream2"},
+    )
+    assert blocked_res.status_code == 400
+
+    # Updating host/port/path without username/password preserves credentials and syncs both paths
+    patch_res = await client.patch(
+        f"/api/v1/cameras/{camera.id}",
+        json={
+            "name": "หน้าร้าน (IP ใหม่)",
+            "host": "58.9.110.56",
+            "port": 49111,
+            "path": "/stream1",
+        },
+    )
+    assert patch_res.status_code == 200, patch_res.text
+    updated = patch_res.json()["data"]["camera"]
+    assert updated["name"] == "หน้าร้าน (IP ใหม่)"
+    assert updated["masked_host"] == "58.9.110.56:49111/stream1"
+    assert updated["stream_key"] == "cam_owner1"
+    assert updated["resolution"] == "1920x1080"
+    assert updated["mediamtx_ready"] is True
+
+    expected_url = "rtsp://ART%40IOT31:secret%40pass@58.9.110.56:49111/stream1"
+    assert ("cam_owner1", expected_url) in synced_calls
+    assert ("cam_shared1", expected_url) in synced_calls
+
+    await db_session.refresh(camera)
+    await db_session.refresh(shared_copy)
+    assert decrypt_secret(camera.rtsp_url_encrypted) == expected_url
+    assert decrypt_secret(shared_copy.rtsp_url_encrypted) == expected_url
+    assert shared_copy.masked_host == "58.9.110.56:49111/stream1"

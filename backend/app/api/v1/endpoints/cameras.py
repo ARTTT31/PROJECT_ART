@@ -4,6 +4,7 @@ import logging
 import secrets
 from datetime import date, datetime, time as dt_time, timedelta
 from typing import Annotated
+from urllib.parse import unquote, urlsplit
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
@@ -25,6 +26,7 @@ from app.models.user import User
 from app.models.user_camera import UserCamera
 from app.schemas.camera import (
     CameraCreateRequest,
+    CameraProbeRequest,
     CameraProbeResponse,
     CameraShareRequest,
     CameraUpdateRequest,
@@ -83,6 +85,74 @@ async def _resolve_and_validate_rtsp(payload: RtspConnectionInput) -> str:
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
         ) from exc
+
+
+async def _merge_camera_rtsp_url(
+    existing_rtsp_url: str | None,
+    payload: CameraUpdateRequest | CameraProbeRequest,
+) -> str:
+    """Merge edited RTSP fields with the camera's saved credentials and validate."""
+    if payload.rtsp_url and payload.rtsp_url.strip():
+        raw = payload.rtsp_url.strip()
+    else:
+        parts = urlsplit(existing_rtsp_url) if existing_rtsp_url else None
+        host = (payload.host or "").strip() or (parts.hostname if parts and parts.hostname else "")
+        if not host:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="กรุณาระบุ rtsp_url หรือ host ของกล้อง",
+            )
+        port = payload.port if payload.port is not None else (parts.port if parts and parts.port else 554)
+        username = (
+            payload.username
+            if payload.username is not None and payload.username != ""
+            else unquote(parts.username or "") if parts else ""
+        )
+        password = (
+            payload.password
+            if payload.password is not None and payload.password != ""
+            else unquote(parts.password or "") if parts else ""
+        )
+        existing_path = "/stream2"
+        if parts:
+            existing_path = parts.path or "/stream2"
+            if parts.query:
+                existing_path = f"{existing_path}?{parts.query}"
+        path = (payload.path or "").strip() or existing_path
+        scheme = parts.scheme if parts and parts.scheme else "rtsp"
+        raw = build_rtsp_url(
+            host=host,
+            port=port,
+            username=username,
+            password=password,
+            path=path,
+            scheme=scheme,
+        )
+    try:
+        return await ensure_public_rtsp_url(raw)
+    except UnsafeURLError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+
+def _has_connection_update(payload: CameraUpdateRequest) -> bool:
+    """True when the PATCH payload intends to change the camera's RTSP connection."""
+    supplied = payload.model_fields_set
+    if payload.rtsp_url is not None and "rtsp_url" in supplied and payload.rtsp_url.strip():
+        return True
+    if payload.host is not None and "host" in supplied and payload.host.strip():
+        return True
+    if payload.port is not None and "port" in supplied:
+        return True
+    if payload.username is not None and "username" in supplied and payload.username != "":
+        return True
+    if payload.password is not None and "password" in supplied and payload.password != "":
+        return True
+    if payload.path is not None and "path" in supplied and payload.path.strip():
+        return True
+    return False
 
 
 def _to_response(camera: UserCamera, mediamtx_ready: bool = False) -> UserCameraResponse:
@@ -177,15 +247,37 @@ async def list_share_targets(
 @router.post("/probe", response_model=dict)
 @limiter.limit("10/minute")
 async def probe_camera(
-    payload: RtspConnectionInput, request: Request, current_user: CameraUserDep
+    payload: CameraProbeRequest,
+    request: Request,
+    current_user: CameraUserDep,
+    db: DbDep,
 ):
     """Test RTSP connectivity, credentials, and codec without saving.
 
     Rate-limited: each call opens a socket to an arbitrary public host, so an
     unthrottled endpoint is a port scanner that happens to return JSON.
     """
-    _ = (current_user, request)
-    rtsp_url = await _resolve_and_validate_rtsp(payload)
+    _ = request
+    if payload.camera_id is not None:
+        result = await db.execute(
+            select(UserCamera).where(
+                UserCamera.id == payload.camera_id,
+                UserCamera.user_id == current_user.id,
+                UserCamera.status == "active",
+            )
+        )
+        camera = result.scalar_one_or_none()
+        if camera is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบกล้องนี้")
+        if camera.shared_by_name:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="กล้องที่ถูกแชร์แก้ไขไม่ได้ แสดงข้อมูลทั่วไปเท่านั้น",
+            )
+        existing_rtsp = decrypt_secret(camera.rtsp_url_encrypted)
+        rtsp_url = await _merge_camera_rtsp_url(existing_rtsp, payload)
+    else:
+        rtsp_url = await _resolve_and_validate_rtsp(payload)
     probe = await probe_rtsp_stream(rtsp_url)
     return {
         "data": CameraProbeResponse(
@@ -266,11 +358,13 @@ async def update_camera(
     current_user: CameraUserDep,
     db: DbDep,
 ):
-    """Rename or re-describe one saved camera.
+    """Update a saved camera's details and optionally its RTSP connection.
 
-    The edit dialog wrote this to localStorage only, so a managed camera came
-    back with its old name from `/cameras` and the save looked silently rejected.
-    A received share stays read-only: its owner owns the name.
+    A received share stays read-only: its owner owns the name and connection.
+    When connection fields (host/IP, port, path, credentials, or rtsp_url)
+    change, the backend preserves any omitted username/password from the saved
+    camera, re-probes the stream, updates MediaMTX in place (keeping the same
+    ``stream_key``), and propagates the new connection to active shared copies.
     """
     _ = request
     result = await db.execute(
@@ -294,14 +388,66 @@ async def update_camera(
         camera.name = payload.name.strip()
     if "location" in supplied:
         camera.location = (payload.location or "").strip()
+    if payload.preset is not None and "preset" in supplied:
+        camera.preset = payload.preset
     if payload.fps is not None and "fps" in supplied:
         camera.fps = payload.fps
 
+    connection_changed = _has_connection_update(payload)
+    probe_result = None
+    new_rtsp_url: str | None = None
+    shared_copies: list[UserCamera] = []
+
+    if connection_changed:
+        existing_rtsp = decrypt_secret(camera.rtsp_url_encrypted)
+        new_rtsp_url = await _merge_camera_rtsp_url(existing_rtsp, payload)
+        probe_result = await probe_rtsp_stream(new_rtsp_url)
+        encrypted = encrypt_secret(new_rtsp_url)
+        masked = mask_rtsp_host(new_rtsp_url)
+        camera.rtsp_url_encrypted = encrypted
+        camera.masked_host = masked
+        if probe_result.codec is not None:
+            camera.codec = probe_result.codec
+        if probe_result.resolution is not None:
+            camera.resolution = probe_result.resolution
+
+        copies_result = await db.execute(
+            select(UserCamera).where(UserCamera.shared_from_id == camera.id)
+        )
+        shared_copies = list(copies_result.scalars().all())
+        for copy in shared_copies:
+            copy.rtsp_url_encrypted = encrypted
+            copy.masked_host = masked
+            copy.preset = camera.preset
+            if probe_result.codec is not None:
+                copy.codec = probe_result.codec
+            if probe_result.resolution is not None:
+                copy.resolution = probe_result.resolution
+
     await db.commit()
     await db.refresh(camera)
+
+    ready = False
+    if connection_changed and new_rtsp_url is not None:
+        ready = await sync_mediamtx_path(camera.stream_key, new_rtsp_url)
+        for copy in shared_copies:
+            if copy.status == "active":
+                await sync_mediamtx_path(copy.stream_key, new_rtsp_url)
+
+    data: dict[str, object] = {"camera": _to_response(camera, mediamtx_ready=ready)}
+    if probe_result is not None:
+        data["probe"] = CameraProbeResponse(
+            reachable=probe_result.reachable,
+            authenticated=probe_result.authenticated,
+            codec=probe_result.codec,
+            resolution=probe_result.resolution,
+            warning=probe_result.warning,
+            error=probe_result.error,
+        )
+
     return {
         "message": "อัปเดตข้อมูลกล้องเรียบร้อย",
-        "data": {"camera": _to_response(camera)},
+        "data": data,
     }
 
 

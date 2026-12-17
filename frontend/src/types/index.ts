@@ -45,6 +45,7 @@ export interface CameraStreamConfig {
   fps?: number;
   resolution?: string;
   managedId?: number;
+  preset?: string;
   maskedHost?: string;
   codec?: string | null;
   /** Set when another account shared this camera: view only. */

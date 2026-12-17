@@ -36,7 +36,14 @@ vi.mock('@/components/ui/PageHeader', () => ({
 }));
 
 vi.mock('@/components/Camera/HlsPlayer', () => ({ default: () => null }));
-vi.mock('@/components/Camera/CameraTile', () => ({ default: () => null }));
+vi.mock('@/components/Camera/CameraTile', () => ({
+  default: ({ onEdit }: { onEdit?: () => void }) =>
+    onEdit ? (
+      <button type="button" onClick={onEdit}>
+        แก้ไขกล้อง
+      </button>
+    ) : null,
+}));
 vi.mock('@/components/Camera/CameraPicker', () => ({ default: () => null }));
 
 vi.mock('@/config/cctvStreams', () => ({ configuredCctvStreams: () => [] }));
@@ -141,5 +148,103 @@ describe('/camera', () => {
       expect(vi.mocked(showToast)).toHaveBeenCalledWith('รับกล้องเรียบร้อย', 'success'),
     );
     expect(screen.queryByText('กล้องหน้าโรงงาน')).toBeNull();
+  });
+
+  it('pre-fills RTSP host/port/path when editing a managed camera and saves the new IP', async () => {
+    vi.mocked(fetchWithAuth).mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === '/api/v1/cameras/shares') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ data: { shares: [] } }),
+        } as unknown as Response;
+      }
+      if (url === '/api/v1/cameras') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: {
+              mediamtx_configured: true,
+              cameras: [
+                {
+                  id: 12,
+                  stream_key: 'cam_front',
+                  name: 'หน้าร้าน',
+                  location: 'ประตูหน้า',
+                  preset: 'tapo',
+                  masked_host: '58.9.110.55:49110/stream2',
+                  hls_url: 'https://cctv.example.com/cam_front/index.m3u8',
+                  fps: 25,
+                },
+              ],
+            },
+          }),
+        } as unknown as Response;
+      }
+      if (url === '/api/v1/cameras/12' && init?.method === 'PATCH') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            message: 'อัปเดตข้อมูลกล้องเรียบร้อย',
+            data: {
+              camera: {
+                id: 12,
+                stream_key: 'cam_front',
+                name: 'หน้าร้าน',
+                location: 'ประตูหน้า',
+                preset: 'tapo',
+                masked_host: '203.0.113.88:49110/stream2',
+                hls_url: 'https://cctv.example.com/cam_front/index.m3u8',
+                fps: 25,
+                mediamtx_ready: true,
+              },
+            },
+          }),
+        } as unknown as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ data: {} }),
+      } as unknown as Response;
+    });
+
+    render(<CameraPage />);
+
+    const editBtn = await screen.findByRole('button', { name: 'แก้ไขกล้อง' });
+    fireEvent.click(editBtn);
+
+    const hostInput = (await screen.findByLabelText(/Host \/ DDNS/)) as HTMLInputElement;
+    const portInput = screen.getByLabelText(/พอร์ต/) as HTMLInputElement;
+    const pathInput = screen.getByLabelText('Stream Path') as HTMLInputElement;
+
+    expect(hostInput.value).toBe('58.9.110.55');
+    expect(portInput.value).toBe('49110');
+    expect(pathInput.value).toBe('/stream2');
+
+    fireEvent.change(hostInput, { target: { value: '203.0.113.88' } });
+    fireEvent.click(screen.getByRole('button', { name: 'บันทึกการแก้ไข' }));
+
+    await waitFor(() => {
+      expect(fetchWithAuth).toHaveBeenCalledWith(
+        '/api/v1/cameras/12',
+        expect.objectContaining({
+          method: 'PATCH',
+          body: JSON.stringify({
+            name: 'หน้าร้าน',
+            location: 'ประตูหน้า',
+            preset: 'tapo',
+            fps: 25,
+            host: '203.0.113.88',
+            port: 49110,
+            path: '/stream2',
+          }),
+        }),
+      );
+    });
+    expect(vi.mocked(showToast)).toHaveBeenCalledWith('อัปเดตข้อมูลกล้องเรียบร้อย', 'success');
   });
 });

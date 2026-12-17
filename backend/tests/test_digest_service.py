@@ -47,11 +47,14 @@ async def test_market_summary_formats_set_currency_and_thai_gold(monkeypatch):
 
     msg = await digest_service.build_market_summary_message()
 
-    assert "📈 สรุปภาพรวมตลาด SET และค่าเงินหลังปิดตลาด (30/11/2026)" in msg
+    assert "📈 สรุปตลาด & ค่าเงิน · 30/11/2026" in msg
+    assert "📊 ตลาดหุ้นและทองคำ:" in msg
     assert "SET Index: 1,425.50 (+12.30 / +0.87%)" in msg
-    assert "USD: 34.52 | JPY(100): 22.85" in msg
-    assert "ทองคำแท่ง 96.5%: รับซื้อ 42,800 / ขายออก 42,900 บาท" in msg
-    assert "⛽ ราคาน้ำมันวันนี้: G95: 35.85 | G91: 35.48 | E20: 33.74 | ดีเซล: 32.94 บาท/ลิตร" in msg
+    assert "USD: 34.52 · JPY(100): 22.85" in msg
+    assert "ทองคำแท่ง 96.5%: รับซื้อ 42,800 · ขายออก 42,900 บ." in msg
+    assert "⛽ ราคาน้ำมันวันนี้ (บาท/ลิตร):" in msg
+    assert "G95: 35.85 · G91: 35.48" in msg
+    assert "E20: 33.74 · ดีเซล: 32.94" in msg
 
 
 async def test_market_summary_falls_back_gracefully_when_all_sources_fail(monkeypatch):
@@ -68,7 +71,7 @@ async def test_market_summary_falls_back_gracefully_when_all_sources_fail(monkey
 
     msg = await digest_service.build_market_summary_message()
 
-    assert "📈 สรุปภาพรวมตลาด SET และค่าเงินหลังปิดตลาด (30/11/2026)" in msg
+    assert "📈 สรุปตลาด & ค่าเงิน · 30/11/2026" in msg
     assert "ไม่สามารถดึงข้อมูลตลาดล่าสุดได้ในขณะนี้" in msg
 
 
@@ -175,18 +178,20 @@ async def test_daily_summary_includes_holidays_weather_reminders_and_todos(
 
     msg = await digest_service.build_daily_summary_for_user(db_session, user)
 
-    assert "☀️ สรุปภารกิจและรายงานประจำวัน (30/11/2026)" in msg
+    assert "☀️ สรุปภารกิจประจำวัน · 30/11/2026" in msg
     assert "วันประชุมใหญ่ประจำปี" in msg
     assert "วันพ่อแห่งชาติ" not in msg
-    assert "อุณหภูมิ 24–34°C, โอกาสฝน 40%" in msg
-    assert "😷 คุณภาพอากาศ: PM2.5: 38.4 µg/m³, AQI 108" in msg
-    assert "[ธุระ] ส่งรายงานประจำเดือน" in msg
+    assert "🌤️ อากาศวันนี้: อุณหภูมิ 24–34°C · โอกาสฝน 40%" in msg
+    assert "😷 คุณภาพอากาศ: PM2.5: 38.4 µg/m³ · AQI 108" in msg
+    assert "📌 นัดหมายวันนี้ (1 รายการ):" in msg
+    assert "  • [ธุระ] ส่งรายงานประจำเดือน" in msg
     assert "รายการที่ทำเสร็จแล้ว" not in msg
-    assert "⚠️ งาน/นัดหมายค้างเก่า (1 รายการ):" in msg
-    assert "(28/11) งานค้างเมื่อวานซืน" in msg
+    assert "⚠️ งานค้างเก่า (1 รายการ):" in msg
+    assert "  • (28/11) งานค้างเมื่อวานซืน" in msg
     assert "🗓️ พรุ่งนี้ (1 รายการ):" in msg
-    assert "• [ธุระ] นัดพรุ่งนี้" in msg
-    assert "เตรียมสไลด์ประชุม" in msg
+    assert "  • [ธุระ] นัดพรุ่งนี้" in msg
+    assert "✅ To-do ค้างทำ (1 รายการ):" in msg
+    assert "  • เตรียมสไลด์ประชุม" in msg
     assert "โน้ตที่เสร็จแล้ว" not in msg
 
     other_msg = await digest_service.build_daily_summary_for_user(db_session, other_user)
@@ -200,7 +205,7 @@ async def test_daily_summary_empty_state_has_clear_body(monkeypatch, make_user, 
 
     msg = await digest_service.build_daily_summary_for_user(db_session, user)
 
-    assert "☀️ สรุปภารกิจและรายงานประจำวัน (30/11/2026)" in msg
+    assert "☀️ สรุปภารกิจประจำวัน · 30/11/2026" in msg
     assert "ไม่มีรายการค้าง" in msg
 
 
@@ -330,5 +335,9 @@ async def test_market_summary_for_user_appends_watchlist_and_finance(
     )
 
     assert "📈 สรุปภาพรวมตลาด (30/11/2026)" in msg
-    assert "⭐ Watchlist: PTT: 33.50 (+1.52%) | AAPL: 230.00 (-0.52%)" in msg
-    assert "💸 รายจ่าย: วันนี้ 250 บาท | เดือนนี้ 2,000 บาท (20% ของงบ 10,000)" in msg
+    assert "⭐ Watchlist:" in msg
+    assert "🔺 PTT: 33.50 (+1.52%)" in msg
+    assert "🔻 AAPL: 230.00 (-0.52%)" in msg
+    assert "💸 รายจ่ายของคุณ:" in msg
+    assert "• วันนี้: 250 บาท" in msg
+    assert "• เดือนนี้: 2,000 บาท (20% ของงบ 10,000)" in msg

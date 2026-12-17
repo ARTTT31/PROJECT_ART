@@ -15,6 +15,7 @@ async def test_get_external_notifications_default(client: AsyncClient, logged_in
     assert data["line_token"] == ""
     assert data["telegram_bot_token"] == ""
     assert data["webhook_url"] == ""
+    assert data["events"]["all_web_alerts"] is True
     assert data["events"]["oil_alert"] is True
     assert data["events"]["daily_summary"] is True
 
@@ -27,6 +28,7 @@ async def test_patch_external_notifications(client: AsyncClient, logged_in_user)
         "telegram_chat_id": "999",
         "webhook_url": "https://example.com/webhook",
         "events": {
+            "all_web_alerts": False,
             "oil_alert": False,
             "market_alert": True,
             "daily_summary": True,
@@ -41,6 +43,7 @@ async def test_patch_external_notifications(client: AsyncClient, logged_in_user)
     updated = res_json["data"]
     assert updated["line_token"] == "line-token-123"
     assert updated["telegram_bot_token"] == "123:ABC"
+    assert updated["events"]["all_web_alerts"] is False
     assert updated["events"]["oil_alert"] is False
     assert updated["events"]["market_alert"] is True
 
@@ -50,6 +53,7 @@ async def test_patch_external_notifications(client: AsyncClient, logged_in_user)
     get_data = get_resp.json()["data"]
     assert get_data["line_token"] == "line-token-123"
     assert get_data["telegram_chat_id"] == "999"
+    assert get_data["events"]["all_web_alerts"] is False
     assert get_data["events"]["oil_alert"] is False
 
 

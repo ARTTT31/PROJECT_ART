@@ -121,7 +121,7 @@ async def test_telegram_layout_bolds_sections_and_stamps_the_time():
     )
 
     assert html.startswith("<b>📌 สรุปภารกิจและรายงานประจำวัน (03/12/2026)</b>")
-    assert "<b>📌 นัดหมาย/เตือนความจำวันนี้ (2 รายการ):</b>" in html
+    assert "\n\n<b>📌 นัดหมาย/เตือนความจำวันนี้ (2 รายการ):</b>" in html
     assert "• [ธุระ] ส่งรายงาน" in html
     # User copy is escaped, or Telegram answers 400 and the alert is lost.
     assert "ราคา &lt; งบ" in html

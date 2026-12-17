@@ -52,6 +52,7 @@ async def get_external_notifications(
             "telegram_chat_id": data.get("telegram_chat_id", ""),
             "webhook_url": data.get("webhook_url", ""),
             "events": {
+                "all_web_alerts": bool(events.get("all_web_alerts", data.get("all_web_alerts", True))),
                 "oil_alert": bool(events.get("oil_alert", data.get("oil_alert", True))),
                 "market_alert": bool(events.get("market_alert", data.get("market_alert", True))),
                 "daily_summary": bool(events.get("daily_summary", data.get("daily_summary", True))),
@@ -90,7 +91,7 @@ async def update_external_notifications(
         if field in supplied:
             data[field] = getattr(payload, field) or ""
 
-    event_keys = ("oil_alert", "market_alert", "daily_summary")
+    event_keys = ("all_web_alerts", "oil_alert", "market_alert", "daily_summary")
     incoming_events = payload.events if payload.events is not None else {}
     if payload.events is not None or supplied.intersection(event_keys):
         events = dict(data.get("events") or {})
@@ -148,12 +149,14 @@ async def test_external_notification(
     test_preview = "\n".join(
         [
             "🔔 ทดสอบการแจ้งเตือน",
+            "",
             f"สวัสดีคุณ {user_name}",
             "ช่องทาง Telegram เชื่อมต่อและพร้อมส่งรายงานแล้ว",
+            "",
             "📋 สิ่งที่จะได้รับ:",
-            "• ⚠️ แจ้งเตือนราคาน้ำมันล่วงหน้า",
-            "• 📈 สรุปตลาด SET / ค่าเงิน / ทอง",
-            "• ☀️ สรุปภารกิจและ To-do ประจำวัน",
+            "  • ⚠️ แจ้งเตือนราคาน้ำมันล่วงหน้า",
+            "  • 📈 สรุปตลาด SET · ค่าเงิน · ทอง",
+            "  • ☀️ สรุปภารกิจและ To-do ประจำวัน",
         ]
     )
 

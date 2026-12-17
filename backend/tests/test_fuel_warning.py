@@ -74,7 +74,8 @@ async def test_dispatch_fuel_warning_if_changed_sends_alert(db_session, register
     # against the pump sign — plus the per-grade price move.
     assert "ตรวจพบเมื่อ" in res["body"]
     assert "มีผลตั้งแต่พรุ่งนี้" in res["body"]
-    assert "Gasohol 95: 37.50 → 38.00 บาท/ลิตร (+0.50)" in res["body"]
+    assert "⛽ รายการที่ปรับราคา:" in res["body"]
+    assert "Gasohol 95: 37.50 → 38.00 บ./ลิตร (+0.50)" in res["body"]
 
     # Verify de-duplication setting was written
     today_str = datetime.date.today().strftime("%Y-%m-%d")

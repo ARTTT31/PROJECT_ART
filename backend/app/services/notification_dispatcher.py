@@ -58,23 +58,36 @@ def absolute_app_link(path: str) -> str:
 def format_telegram_html(message: str, now: Optional[datetime] = None) -> str:
     """Lay a plain-text digest out for Telegram's HTML parser.
 
-    The digests are written as plain text with ``•`` bullets and dashed numbers,
-    which Telegram renders as one undifferentiated block. The same words are kept
-    — only structure is added: a bold headline, bold section headers, and a
-    timestamp footer so a message read later still says when it was sent.
+    Adds clean spacing between sections, bolds the headline and section headers,
+    preserves 2-space bullet indentation, and appends a Bangkok timestamp footer.
     """
     lines = [line.rstrip() for line in (message or "").strip().splitlines()]
     rendered: list[str] = []
-    for index, line in enumerate(lines):
-        if not line.strip():
+    seen_headline = False
+    for line in lines:
+        stripped = line.strip()
+        if not stripped:
             if rendered and rendered[-1] != "":
                 rendered.append("")
             continue
-        text = escape(line.strip(), quote=False)
-        is_headline = index == 0
-        # "📌 นัดหมาย/เตือนความจำวันนี้ (3 รายการ):" is a section header, not a row.
-        is_section = line.rstrip().endswith(":") and len(line) <= 80
-        rendered.append(f"<b>{text}</b>" if is_headline or is_section else text)
+        text = escape(stripped, quote=False)
+        is_headline = not seen_headline
+        seen_headline = True
+        is_bullet = stripped.startswith(("•", "-", "🔺", "🔻", "➖"))
+        is_section = (
+            not is_headline
+            and not is_bullet
+            and stripped.endswith(":")
+            and len(stripped) <= 80
+        )
+        if is_section and rendered and rendered[-1] != "":
+            rendered.append("")
+        if is_headline or is_section:
+            rendered.append(f"<b>{text}</b>")
+        elif line.startswith("  "):
+            rendered.append(f"  {text}")
+        else:
+            rendered.append(text)
 
     stamp = (now or datetime.now(_BANGKOK)).strftime("%d/%m/%Y %H:%M")
     rendered.extend(["", f"<i>Workspace · {stamp} น.</i>"])

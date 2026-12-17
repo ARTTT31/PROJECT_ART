@@ -110,10 +110,27 @@ const RTSP_PRESET_PATHS: Record<RtspPreset, string> = {
   custom: '/stream2',
 };
 
+function parseMaskedHost(maskedHost?: string): { host: string; port: number; path: string } {
+  const fallback = { host: '', port: 554, path: '/stream2' };
+  const raw = (maskedHost || '').trim();
+  if (!raw) return fallback;
+  try {
+    const parsed = new URL(`rtsp://${raw}`);
+    return {
+      host: parsed.hostname || '',
+      port: parsed.port ? Number(parsed.port) || 554 : 554,
+      path: `${parsed.pathname || '/stream2'}${parsed.search || ''}`,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 function mapManagedCamera(cam: BackendUserCamera): CameraStreamConfig {
   return {
     id: `rtsp:${cam.id}`,
     managedId: cam.id,
+    preset: cam.preset,
     name: cam.name,
     location: cam.location || cam.masked_host,
     url: cam.hls_url,
@@ -755,14 +772,32 @@ export default function CameraPage() {
     setEditingCameraId(cam.id);
     setFormName(cam.name);
     setFormLocation(cam.location);
-    setFormUrl(cam.url || '');
-    setFormStreamType(cam.streamType);
     setProbeState(null);
     setFormRefreshInterval(cam.refreshInterval || 3);
-    setFormFps(cam.fps || 30);
+    setFormFps(cam.fps || 25);
     setFormResolution(cam.resolution || '1920x1080');
+    if (cam.managedId) {
+      const parsed = parseMaskedHost(cam.maskedHost);
+      const preset = (cam.preset as RtspPreset | undefined) || 'custom';
+      setFormStreamType('rtsp');
+      setFormPreset(preset);
+      setFormHost(parsed.host);
+      setFormPort(parsed.port);
+      setFormRtspPath(parsed.path);
+      setFormUsername('');
+      setFormPassword('');
+      setFormUrl('');
+    } else {
+      setFormStreamType(cam.streamType);
+      setFormUrl(cam.url || '');
+    }
     setIsDialogOpen(true);
   };
+
+  const editingTarget = editingCameraId
+    ? streams.find((s) => s.id === editingCameraId)
+    : undefined;
+  const editingManagedCamera = Boolean(editingTarget?.managedId);
 
   const handleProbeRtsp = async () => {
     if (!formHost.trim() && !formUrl.trim()) {
@@ -774,13 +809,17 @@ export default function CameraPage() {
     try {
       const payload =
         formPreset === 'custom' && formUrl.trim().startsWith('rtsp')
-          ? { rtsp_url: formUrl.trim() }
+          ? {
+              rtsp_url: formUrl.trim(),
+              ...(editingTarget?.managedId ? { camera_id: editingTarget.managedId } : {}),
+            }
           : {
               host: formHost.trim(),
               port: formPort || 554,
               username: formUsername,
               password: formPassword,
               path: formRtspPath.trim() || '/stream2',
+              ...(editingTarget?.managedId ? { camera_id: editingTarget.managedId } : {}),
             };
       const res = await fetchWithAuth('/api/v1/cameras/probe', {
         method: 'POST',
@@ -876,17 +915,26 @@ export default function CameraPage() {
       if (editingCameraId) {
         const target = streams.find((s) => s.id === editingCameraId);
         if (target?.managedId) {
-          // A saved camera lives in `user_cameras`. The edit used to be written to
-          // localStorage only, so the next /cameras load restored the old name and
-          // the save looked silently rejected.
+          const patchPayload: Record<string, unknown> = {
+            name: formName.trim(),
+            location: formLocation.trim(),
+            preset: formPreset,
+            fps: formFps,
+          };
+          if (formPreset === 'custom' && formUrl.trim().startsWith('rtsp')) {
+            patchPayload.rtsp_url = formUrl.trim();
+          } else if (formHost.trim()) {
+            patchPayload.host = formHost.trim();
+            patchPayload.port = formPort || 554;
+            patchPayload.path = formRtspPath.trim() || '/stream2';
+            if (formUsername !== '') patchPayload.username = formUsername;
+            if (formPassword !== '') patchPayload.password = formPassword;
+          }
+
           const res = await fetchWithAuth(`/api/v1/cameras/${target.managedId}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              name: formName.trim(),
-              location: formLocation.trim(),
-              fps: formFps,
-            }),
+            body: JSON.stringify(patchPayload),
           });
           const body = await res.json().catch(() => ({}));
           if (!res.ok) {
@@ -897,9 +945,24 @@ export default function CameraPage() {
             return;
           }
           const saved = mapManagedCamera(body.data.camera as BackendUserCamera);
+          const probe = body.data?.probe as ProbeResult | undefined;
           setStreams((prev) => prev.map((cam) => (cam.id === target.id ? saved : cam)));
+          activatedPaths.current.delete(target.id);
+          setStreamRefreshKeys((prev) => ({
+            ...prev,
+            [target.id]: (prev[target.id] ?? 0) + 1,
+          }));
+          setHlsStates((prev) => {
+            const next = { ...prev };
+            delete next[target.id];
+            return next;
+          });
           setIsDialogOpen(false);
-          showToast(tr('อัปเดตข้อมูลกล้องสำเร็จ', 'Camera updated'), 'success');
+          if (probe?.warning) {
+            showToast(probe.warning, 'warning');
+          } else {
+            showToast(tr('อัปเดตข้อมูลกล้องเรียบร้อย', 'Camera updated'), 'success');
+          }
           return;
         }
 
@@ -1632,34 +1695,36 @@ export default function CameraPage() {
                   </div>
                 </div>
 
-                <div>
-                  <span className="block text-xs font-semibold text-[var(--ink-secondary)]">
-                    {tr('ประเภทการเชื่อมต่อ (Stream Type)', 'Connection type (stream type)')}
-                  </span>
-                  <SegmentedControl
-                    label={tr('ประเภทการเชื่อมต่อ (Stream Type)', 'Connection type (stream type)')}
-                    className="mt-1.5"
-                    fullWidth
-                    value={formStreamType}
-                    onChange={(next) => {
-                      setFormStreamType(next);
-                      setProbeState(null);
-                    }}
-                    options={[
-                      ...(!editingCameraId
-                        // Short labels on purpose: four segments in a 343px
-                        // dialog truncated the long RTSP/HLS names, which
-                        // named nothing. The field below explains the URL.
-                        ? [{ value: 'rtsp' as const, label: 'RTSP' }]
-                        : []),
-                      { value: 'hls' as const, label: 'HLS' },
-                      { value: 'snapshot' as const, label: tr('ภาพนิ่ง', 'Snapshot') },
-                      { value: 'mjpeg' as const, label: 'MJPEG' },
-                    ]}
-                  />
-                </div>
+                {!editingManagedCamera && (
+                  <div>
+                    <span className="block text-xs font-semibold text-[var(--ink-secondary)]">
+                      {tr('ประเภทการเชื่อมต่อ (Stream Type)', 'Connection type (stream type)')}
+                    </span>
+                    <SegmentedControl
+                      label={tr('ประเภทการเชื่อมต่อ (Stream Type)', 'Connection type (stream type)')}
+                      className="mt-1.5"
+                      fullWidth
+                      value={formStreamType}
+                      onChange={(next) => {
+                        setFormStreamType(next);
+                        setProbeState(null);
+                      }}
+                      options={[
+                        ...(!editingCameraId
+                          // Short labels on purpose: four segments in a 343px
+                          // dialog truncated the long RTSP/HLS names, which
+                          // named nothing. The field below explains the URL.
+                          ? [{ value: 'rtsp' as const, label: 'RTSP' }]
+                          : []),
+                        { value: 'hls' as const, label: 'HLS' },
+                        { value: 'snapshot' as const, label: tr('ภาพนิ่ง', 'Snapshot') },
+                        { value: 'mjpeg' as const, label: 'MJPEG' },
+                      ]}
+                    />
+                  </div>
+                )}
 
-                {formStreamType === 'rtsp' && !editingCameraId && (
+                {formStreamType === 'rtsp' && (!editingCameraId || editingManagedCamera) && (
                   <div className="space-y-3 rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-grouped)] p-3">
                     <div>
                       <label className="block text-xs font-semibold text-[var(--ink)]">
@@ -1764,7 +1829,11 @@ export default function CameraPage() {
                               autoComplete="off"
                               value={formUsername}
                               onChange={(e) => setFormUsername(e.target.value)}
-                              placeholder="ART@IOT31"
+                              placeholder={
+                                editingManagedCamera
+                                  ? tr('เว้นว่างเพื่อใช้ค่าเดิม', 'Leave blank to keep current')
+                                  : 'ART@IOT31'
+                              }
                               className="mt-1 block w-full rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink)]"
                             />
                           </div>
@@ -1782,7 +1851,11 @@ export default function CameraPage() {
                               autoComplete="new-password"
                               value={formPassword}
                               onChange={(e) => setFormPassword(e.target.value)}
-                              placeholder="••••••••"
+                              placeholder={
+                                editingManagedCamera
+                                  ? tr('เว้นว่างเพื่อใช้ค่าเดิม', 'Leave blank to keep current')
+                                  : '••••••••'
+                              }
                               className="mt-1 block w-full rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink)]"
                             />
                           </div>

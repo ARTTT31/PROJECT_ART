@@ -76,7 +76,10 @@ def _format_market_rates(currency_block: dict[str, Any]) -> list[str]:
         parts.append(f"{label}: {float(thb):,.2f}")
     if not parts:
         return []
-    return [f"💵 ค่าเงินบาท (THB): {' | '.join(parts)}"]
+    lines = ["💵 ค่าเงินบาท (THB):"]
+    for i in range(0, len(parts), 2):
+        lines.append(f"  • {' · '.join(parts[i : i + 2])}")
+    return lines
 
 
 _OIL_HIGHLIGHT_KEYS: tuple[tuple[str, str], ...] = (
@@ -109,7 +112,7 @@ async def _fetch_oil_prices_list(db: Optional[AsyncSession] = None) -> list[dict
     return []
 
 
-def _format_oil_summary_line(prices: list[dict[str, Any]]) -> Optional[str]:
+def _format_oil_summary_lines(prices: list[dict[str, Any]]) -> list[str]:
     by_key = {
         str(item.get("key")): item.get("price")
         for item in prices
@@ -121,14 +124,17 @@ def _format_oil_summary_line(prices: list[dict[str, Any]]) -> Optional[str]:
         if price is not None:
             parts.append(f"{short_label}: {float(price):.2f}")
     if not parts:
-        return None
-    return f"⛽ ราคาน้ำมันวันนี้: {' | '.join(parts)} บาท/ลิตร"
+        return []
+    lines = ["⛽ ราคาน้ำมันวันนี้ (บาท/ลิตร):"]
+    for i in range(0, len(parts), 2):
+        lines.append(f"  • {' · '.join(parts[i : i + 2])}")
+    return lines
 
 
 async def build_market_summary_message(db: Optional[AsyncSession] = None) -> str:
     """Fetch SET index, exchange rates, gold, and retail oil prices into a compact digest."""
     today_label = _bangkok_today().strftime("%d/%m/%Y")
-    lines: list[str] = [f"📈 สรุปภาพรวมตลาด SET และค่าเงินหลังปิดตลาด ({today_label})"]
+    lines: list[str] = [f"📈 สรุปตลาด & ค่าเงิน · {today_label}"]
 
     (
         (set_index, set_stale),
@@ -146,45 +152,54 @@ async def build_market_summary_message(db: Optional[AsyncSession] = None) -> str
         _fetch_oil_prices_list(db),
     )
 
-    body_lines: list[str] = []
+    sections: list[list[str]] = []
 
+    market_block: list[str] = []
     if set_index and set_index.get("value") is not None:
         val = float(set_index["value"])
         chg = float(set_index.get("change") or 0.0)
         pct = float(set_index.get("change_percent") or 0.0)
         arrow = "🔺" if chg > 0 else ("🔻" if chg < 0 else "➖")
         stale_tag = " (ล่าสุด)" if set_stale else ""
-        body_lines.append(
-            f"{arrow} SET Index: {val:,.2f} ({_format_signed(chg)} / {_format_signed(pct, '%')}){stale_tag}"
+        market_block.append(
+            f"  {arrow} SET Index: {val:,.2f} ({_format_signed(chg)} / {_format_signed(pct, '%')}){stale_tag}"
         )
-
-    currency_block = frankfurter or ecb
-    if currency_block:
-        body_lines.extend(_format_market_rates(currency_block))
 
     if thai_gold and thai_gold.get("buy") is not None and thai_gold.get("sell") is not None:
         buy = float(thai_gold["buy"])
         sell = float(thai_gold["sell"])
         stale_tag = " (ล่าสุด)" if gold_stale else ""
-        body_lines.append(
-            f"🪙 ทองคำแท่ง 96.5%: รับซื้อ {buy:,.0f} / ขายออก {sell:,.0f} บาท{stale_tag}"
+        market_block.append(
+            f"  🪙 ทองคำแท่ง 96.5%: รับซื้อ {buy:,.0f} · ขายออก {sell:,.0f} บ.{stale_tag}"
         )
     elif comex_gold and comex_gold.get("value") is not None:
         val = float(comex_gold["value"])
         pct = float(comex_gold.get("change_percent") or 0.0)
         stale_tag = " (ล่าสุด)" if comex_stale else ""
-        body_lines.append(
-            f"🪙 ทองคำ COMEX: ${val:,.2f}/oz ({_format_signed(pct, '%')}){stale_tag}"
+        market_block.append(
+            f"  🪙 ทองคำ COMEX: ${val:,.2f}/oz ({_format_signed(pct, '%')}){stale_tag}"
         )
 
-    oil_line = _format_oil_summary_line(oil_prices)
-    if oil_line:
-        body_lines.append(oil_line)
+    if market_block:
+        sections.append(["📊 ตลาดหุ้นและทองคำ:", *market_block])
 
-    if not body_lines:
-        body_lines.append("ไม่สามารถดึงข้อมูลตลาดล่าสุดได้ในขณะนี้ กรุณาตรวจสอบบนแดชบอร์ด")
+    currency_block = frankfurter or ecb
+    if currency_block:
+        fx_lines = _format_market_rates(currency_block)
+        if fx_lines:
+            sections.append(fx_lines)
 
-    lines.extend(body_lines)
+    oil_lines = _format_oil_summary_lines(oil_prices)
+    if oil_lines:
+        sections.append(oil_lines)
+
+    if not sections:
+        lines.extend(["", "ไม่สามารถดึงข้อมูลตลาดล่าสุดได้ในขณะนี้ กรุณาตรวจสอบบนแดชบอร์ด"])
+        return "\n".join(lines)
+
+    for block in sections:
+        lines.append("")
+        lines.extend(block)
     return "\n".join(lines)
 
 
@@ -210,25 +225,26 @@ async def _get_user_watchlist_lines(
         for sym, quote_item in zip(missing, fetched):
             quote_cache[sym] = quote_item
 
-    parts: list[str] = []
+    rows: list[str] = []
     for row in items:
         q = quote_cache.get(row.symbol)
         if q is None:
             continue
         display = row.label or row.symbol
         pct = q.change_percent if q.change_percent is not None else 0.0
-        parts.append(f"{display}: {q.price:,.2f} ({_format_signed(pct, '%')})")
+        arrow = "🔺" if pct > 0 else ("🔻" if pct < 0 else "➖")
+        rows.append(f"  {arrow} {display}: {q.price:,.2f} ({_format_signed(pct, '%')})")
 
-    if not parts:
+    if not rows:
         return []
-    return [f"⭐ Watchlist: {' | '.join(parts)}"]
+    return ["⭐ Watchlist:", *rows]
 
 
-async def _get_user_finance_line(
+async def _get_user_finance_lines(
     db: AsyncSession,
     user_id: int,
     today: date,
-) -> Optional[str]:
+) -> list[str]:
     """Summarize today's expenses and monthly budget progress if the user tracks finance."""
     month_start = today.replace(day=1)
 
@@ -254,13 +270,17 @@ async def _get_user_finance_line(
     today_val = Decimal(today_sum or 0)
     month_val = Decimal(month_sum or 0)
     if today_val == 0 and month_val == 0 and budget is None:
-        return None
+        return []
 
-    parts = [f"วันนี้ {today_val:,.0f} บาท", f"เดือนนี้ {month_val:,.0f} บาท"]
+    month_line = f"  • เดือนนี้: {month_val:,.0f} บาท"
     if budget is not None and budget > 0:
         pct = float(month_val / budget * 100)
-        parts[-1] += f" ({pct:.0f}% ของงบ {budget:,.0f})"
-    return f"💸 รายจ่าย: {' | '.join(parts)}"
+        month_line += f" ({pct:.0f}% ของงบ {budget:,.0f})"
+    return [
+        "💸 รายจ่ายของคุณ:",
+        f"  • วันนี้: {today_val:,.0f} บาท",
+        month_line,
+    ]
 
 
 async def build_market_summary_for_user(
@@ -275,11 +295,14 @@ async def build_market_summary_for_user(
 
     cache = quote_cache if quote_cache is not None else {}
     watchlist_lines = await _get_user_watchlist_lines(db, user.id, cache)
-    lines.extend(watchlist_lines)
+    if watchlist_lines:
+        lines.append("")
+        lines.extend(watchlist_lines)
 
-    finance_line = await _get_user_finance_line(db, user.id, _bangkok_today())
-    if finance_line:
-        lines.append(finance_line)
+    finance_lines = await _get_user_finance_lines(db, user.id, _bangkok_today())
+    if finance_lines:
+        lines.append("")
+        lines.extend(finance_lines)
 
     return "\n".join(lines)
 
@@ -328,7 +351,7 @@ async def _get_today_weather_line(db: AsyncSession, today: date) -> Optional[str
             parts.append(f"โอกาสฝน {int(round(float(rain_list[idx])))}%")
         if not parts:
             return None
-        return f"🌤️ พยากรณ์อากาศวันนี้: {', '.join(parts)}"
+        return f"🌤️ อากาศวันนี้: {' · '.join(parts)}"
     except Exception as exc:
         logger.warning("Failed to read weather cache for daily digest: %s", exc)
         return None
@@ -351,7 +374,7 @@ async def _get_today_air_quality_line(db: AsyncSession) -> Optional[str]:
             parts.append(f"PM2.5: {float(pm25):.1f} µg/m³")
         if us_aqi is not None:
             parts.append(f"AQI {int(round(float(us_aqi)))}")
-        return f"😷 คุณภาพอากาศ: {', '.join(parts)}"
+        return f"😷 คุณภาพอากาศ: {' · '.join(parts)}"
     except Exception as exc:
         logger.warning("Failed to read air-quality cache for daily digest: %s", exc)
         return None
@@ -382,15 +405,18 @@ async def build_daily_summary_for_user(
     weather_line: Optional[str] = ctx["weather_line"]
     aqi_line: Optional[str] = ctx.get("aqi_line")
 
-    lines: list[str] = [f"☀️ สรุปภารกิจและรายงานประจำวัน ({today.strftime('%d/%m/%Y')})"]
+    lines: list[str] = [f"☀️ สรุปภารกิจประจำวัน · {today.strftime('%d/%m/%Y')}"]
 
+    top_info: list[str] = []
     if holidays:
-        lines.append(f"📅 วันหยุด/กิจกรรมบริษัท: {', '.join(holidays)}")
-
+        top_info.append(f"📅 วันหยุด/กิจกรรมบริษัท: {', '.join(holidays)}")
     if weather_line:
-        lines.append(weather_line)
+        top_info.append(weather_line)
     if aqi_line:
-        lines.append(aqi_line)
+        top_info.append(aqi_line)
+    if top_info:
+        lines.append("")
+        lines.extend(top_info)
 
     # Today's pending reminders
     rem_res = await db.execute(
@@ -404,15 +430,16 @@ async def build_daily_summary_for_user(
     )
     reminders = rem_res.scalars().all()
 
+    lines.append("")
     if reminders:
-        lines.append(f"📌 นัดหมาย/เตือนความจำวันนี้ ({len(reminders)} รายการ):")
+        lines.append(f"📌 นัดหมายวันนี้ ({len(reminders)} รายการ):")
         for item in reminders[:5]:
             kind_label = _REMINDER_KIND_LABELS.get(item.kind, item.kind)
-            lines.append(f"• [{kind_label}] {item.title}")
+            lines.append(f"  • [{kind_label}] {item.title}")
         if len(reminders) > 5:
             lines.append(f"  ...และอีก {len(reminders) - 5} รายการ")
     else:
-        lines.append("📌 นัดหมาย/เตือนความจำวันนี้: ไม่มีรายการค้าง")
+        lines.append("📌 นัดหมายวันนี้: ไม่มีรายการค้าง")
 
     # Overdue pending reminders
     overdue_res = await db.execute(
@@ -426,9 +453,10 @@ async def build_daily_summary_for_user(
     )
     overdue = overdue_res.scalars().all()
     if overdue:
-        lines.append(f"⚠️ งาน/นัดหมายค้างเก่า ({len(overdue)} รายการ):")
+        lines.append("")
+        lines.append(f"⚠️ งานค้างเก่า ({len(overdue)} รายการ):")
         for item in overdue[:3]:
-            lines.append(f"• ({item.reminder_date.strftime('%d/%m')}) {item.title}")
+            lines.append(f"  • ({item.reminder_date.strftime('%d/%m')}) {item.title}")
         if len(overdue) > 3:
             lines.append(f"  ...และอีก {len(overdue) - 3} รายการ")
 
@@ -444,10 +472,11 @@ async def build_daily_summary_for_user(
     )
     tomorrow_items = tomorrow_res.scalars().all()
     if tomorrow_items:
+        lines.append("")
         lines.append(f"🗓️ พรุ่งนี้ ({len(tomorrow_items)} รายการ):")
         for item in tomorrow_items[:3]:
             kind_label = _REMINDER_KIND_LABELS.get(item.kind, item.kind)
-            lines.append(f"• [{kind_label}] {item.title}")
+            lines.append(f"  • [{kind_label}] {item.title}")
         if len(tomorrow_items) > 3:
             lines.append(f"  ...และอีก {len(tomorrow_items) - 3} รายการ")
 
@@ -462,13 +491,14 @@ async def build_daily_summary_for_user(
     )
     notes = note_res.scalars().all()
 
+    lines.append("")
     if notes:
-        lines.append(f"✅ To-do ที่ยังไม่เสร็จ ({len(notes)} รายการ):")
+        lines.append(f"✅ To-do ค้างทำ ({len(notes)} รายการ):")
         for note in notes[:5]:
-            lines.append(f"• {note.text}")
+            lines.append(f"  • {note.text}")
         if len(notes) > 5:
             lines.append(f"  ...และอีก {len(notes) - 5} รายการ")
     else:
-        lines.append("✅ To-do ที่ยังไม่เสร็จ: ไม่มีรายการค้าง")
+        lines.append("✅ To-do ค้างทำ: ไม่มีรายการค้าง")
 
     return "\n".join(lines)

@@ -75,11 +75,11 @@ def _fuel_detail_lines(changes: List[Dict[str, Any]], limit: int = 6) -> List[st
         diff = float(change["diff"])
         sign = "+" if diff > 0 else ""
         lines.append(
-            f"• {change['name']}: {float(change['today']):.2f} → "
-            f"{float(change['tomorrow']):.2f} บาท/ลิตร ({sign}{diff:.2f})"
+            f"  • {change['name']}: {float(change['today']):.2f} → "
+            f"{float(change['tomorrow']):.2f} บ./ลิตร ({sign}{diff:.2f})"
         )
     if len(ordered) > limit:
-        lines.append(f"• ...และอีก {len(ordered) - limit} รายการ")
+        lines.append(f"  ...และอีก {len(ordered) - limit} รายการ")
     return lines
 
 
@@ -149,28 +149,33 @@ async def dispatch_fuel_warning_if_changed(
         max_inc = max(c["diff"] for c in increases)
         sample_names = ", ".join(c["name"] for c in increases[:2])
         title = "⚠️ ราคาน้ำมันจะปรับขึ้นพรุ่งนี้"
-        body = (
-            f"พรุ่งนี้ราคาน้ำมันปรับขึ้นสูงสุด +{max_inc:.2f} บาท/ลิตร ({sample_names}) "
-            "แนะนำแวะเติมน้ำมันก่อนกลับบ้านครับ"
+        body = "\n".join(
+            [
+                "",
+                f"พรุ่งนี้ปรับขึ้นสูงสุด +{max_inc:.2f} บาท/ลิตร ({sample_names})",
+                "💡 แนะนำแวะเติมน้ำมันก่อนกลับบ้านครับ",
+            ]
         )
     elif decreases:
         max_dec = abs(min(c["diff"] for c in decreases))
         sample_names = ", ".join(c["name"] for c in decreases[:2])
         title = "🎉 ราคาน้ำมันจะปรับลดลงพรุ่งนี้"
-        body = (
-            f"พรุ่งนี้ราคาน้ำมันปรับลดลงสูงสุด -{max_dec:.2f} บาท/ลิตร ({sample_names}) "
-            "อดใจรอเติมพรุ่งนี้เพื่อความประหยัดครับ"
+        body = "\n".join(
+            [
+                "",
+                f"พรุ่งนี้ปรับลดลงสูงสุด -{max_dec:.2f} บาท/ลิตร ({sample_names})",
+                "💡 อดใจรอเติมพรุ่งนี้เพื่อความประหยัดครับ",
+            ]
         )
     else:
         return {"sent": False, "reason": "No net price difference", "changes": []}
 
-    stamp_line = f"⏰ ตรวจพบเมื่อ {detected_label} น. • มีผลตั้งแต่พรุ่งนี้"
+    stamp_line = f"⏰ ตรวจพบเมื่อ {detected_label} น. · มีผลตั้งแต่พรุ่งนี้"
     detail = _fuel_detail_lines(changes)
-    # A blank line keeps the sentence and the price table from reading as one
-    # paragraph in Telegram / LINE.
-    body = "\n".join([body, stamp_line, "", *detail]) if detail else "\n".join(
-        [body, stamp_line]
-    )
+    if detail:
+        body = "\n".join([body, stamp_line, "", "⛽ รายการที่ปรับราคา:", *detail])
+    else:
+        body = "\n".join([body, stamp_line])
 
     # 3. Find active users and dispatch
     stmt = select(User).where(User.is_active.is_(True))

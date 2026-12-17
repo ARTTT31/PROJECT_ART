@@ -26,6 +26,12 @@ class RtspConnectionInput(BaseModel):
         return self
 
 
+class CameraProbeRequest(RtspConnectionInput):
+    """Test RTSP connectivity, optionally reusing saved credentials for ``camera_id``."""
+
+    camera_id: int | None = Field(default=None, ge=1)
+
+
 class CameraCreateRequest(RtspConnectionInput):
     """Create a per-account RTSP camera."""
 
@@ -36,15 +42,18 @@ class CameraCreateRequest(RtspConnectionInput):
 
 
 class CameraUpdateRequest(BaseModel):
-    """Edit a saved camera's own fields (never its connection).
-
-    The RTSP URL and credentials stay untouched: changing them means a new
-    probe, and the dialog that collects them only exists when adding a camera.
-    """
+    """Edit a saved camera's fields and optionally its RTSP connection."""
 
     name: str | None = Field(default=None, min_length=1, max_length=100)
     location: str | None = Field(default=None, max_length=120)
+    preset: CameraPreset | None = None
     fps: int | None = Field(default=None, ge=1, le=120)
+    rtsp_url: str | None = Field(default=None, max_length=512)
+    host: str | None = Field(default=None, max_length=255)
+    port: int | None = Field(default=None, ge=1, le=65535)
+    username: str | None = Field(default=None, max_length=128)
+    password: str | None = Field(default=None, max_length=128)
+    path: str | None = Field(default=None, max_length=255)
 
 
 class CameraShareRequest(BaseModel):

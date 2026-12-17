@@ -131,10 +131,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // tagline in the HTML are the workspace's own. Seeding the provider from a
   // localStorage cache instead made the server render the neutral name and the
   // client its stored one — a hydration mismatch (React #418) on every page.
-  const [initialUser, branding] = await Promise.all([readInitialUser(), getServerBranding()]);
+  const [initialUser, branding, cookieStore] = await Promise.all([
+    readInitialUser(),
+    getServerBranding(),
+    cookies(),
+  ]);
+  // `lang` decides the browser's hyphenation, spell-check and screen-reader
+  // voice, so the first paint has to agree with the language the account chose
+  // (I18nProvider keeps the cookie in sync with the setting).
+  const locale = parseLocaleCookie(cookieStore.get(LOCALE_COOKIE)?.value);
 
   return (
-    <html lang="th" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <body className={anuphan.variable}>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <Providers initialUser={initialUser} initialBranding={branding}>
