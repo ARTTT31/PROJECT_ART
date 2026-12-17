@@ -176,6 +176,19 @@ export async function markAllReadOnServer(): Promise<void> {
   }
 }
 
+export async function markReadOnServer(clientId: string): Promise<void> {
+  if (!clientId) return;
+  try {
+    await fetchWithAuth('/api/v1/notifications/read', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_id: clientId }),
+    });
+  } catch {
+    // Local read state is still recorded.
+  }
+}
+
 export async function clearHistoryOnServer(): Promise<void> {
   try {
     await fetchWithAuth('/api/v1/notifications', { method: 'DELETE' });

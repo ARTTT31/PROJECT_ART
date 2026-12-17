@@ -62,6 +62,10 @@ class NotificationSyncRequest(BaseModel):
     items: list[NotificationItem] = Field(default_factory=list, max_length=MAX_SYNC_ITEMS)
 
 
+class NotificationReadRequest(BaseModel):
+    client_id: str = Field(..., min_length=1, max_length=80)
+
+
 def _occurred_at(raw: Optional[str]) -> datetime:
     """Parse the client timestamp; anything unusable becomes "now"."""
     if raw:
@@ -244,6 +248,29 @@ async def mark_all_read(
     for row in rows:
         row.read_at = now
     if rows:
+        await db.commit()
+    return await _list(db, current_user.id, MAX_PER_USER)
+
+
+@router.post("/read", response_model=NotificationListResponse)
+@limiter.limit(_GENERAL_LIMIT)
+async def mark_one_read(
+    request: Request,
+    payload: NotificationReadRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Mark a single notification as read by its ``client_id``."""
+    row = (
+        await db.execute(
+            select(NotificationLog).where(
+                NotificationLog.user_id == current_user.id,
+                NotificationLog.client_id == payload.client_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if row is not None and row.read_at is None:
+        row.read_at = utcnow()
         await db.commit()
     return await _list(db, current_user.id, MAX_PER_USER)
 

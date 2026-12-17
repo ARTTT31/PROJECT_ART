@@ -9,7 +9,7 @@ import json
 import logging
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -292,10 +292,12 @@ def _quick_notes_response(notes: list[dict[str, Any]]) -> QuickNotesResponse:
 @limiter.limit(_GENERAL_LIMIT)
 async def get_quick_notes(
     request: Request,
+    response: Response,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """The signed-in account's quick notes (empty when never used)."""
+    response.headers["X-Profile-Version"] = str(current_user.profile_version)
     notes = await PersonalItemsService(db).read_quick_notes(current_user.id)
     return _quick_notes_response(notes)
 
@@ -304,6 +306,7 @@ async def get_quick_notes(
 @limiter.limit(_GENERAL_LIMIT)
 async def update_quick_notes(
     request: Request,
+    response: Response,
     payload: QuickNotesUpdate,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -313,7 +316,9 @@ async def update_quick_notes(
     saved = await PersonalItemsService(db).replace_quick_notes(
         current_user.id, payload.notes
     )
+    version = current_user.profile_version
     await db.commit()
+    response.headers["X-Profile-Version"] = str(version)
     return _quick_notes_response(saved)
 
 
@@ -341,10 +346,12 @@ def _finance_response(state: FinanceState) -> FinanceResponse:
 @limiter.limit(_GENERAL_LIMIT)
 async def get_finance_entries(
     request: Request,
+    response: Response,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """The signed-in account's income/expense entries (empty when never used)."""
+    response.headers["X-Profile-Version"] = str(current_user.profile_version)
     return _finance_response(await FinanceService(db).read(current_user.id))
 
 
@@ -352,6 +359,7 @@ async def get_finance_entries(
 @limiter.limit(_GENERAL_LIMIT)
 async def update_finance_entries(
     request: Request,
+    response: Response,
     payload: FinanceUpdate,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -367,7 +375,9 @@ async def update_finance_entries(
     state = await FinanceService(db).replace(
         current_user.id, payload.entries, payload.budget, payload.deleted_ids
     )
+    version = current_user.profile_version
     await db.commit()
+    response.headers["X-Profile-Version"] = str(version)
     # ``state`` is plain data built before the commit, so answering cannot
     # trigger an async lazy load on an expired ORM attribute.
     return _finance_response(state)

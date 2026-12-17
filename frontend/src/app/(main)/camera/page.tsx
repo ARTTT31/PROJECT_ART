@@ -253,6 +253,7 @@ export default function CameraPage() {
   const [formUsername, setFormUsername] = useState('');
   const [formPassword, setFormPassword] = useState('');
   const [formRtspPath, setFormRtspPath] = useState('/stream2');
+  const [formUseRawRtsp, setFormUseRawRtsp] = useState(false);
   const [probeState, setProbeState] = useState<ProbeResult | null>(null);
   const [isProbing, setIsProbing] = useState(false);
   const [formRefreshInterval, setFormRefreshInterval] = useState<number>(3);
@@ -754,6 +755,7 @@ export default function CameraPage() {
     setFormUsername('');
     setFormPassword('');
     setFormRtspPath('/stream2');
+    setFormUseRawRtsp(false);
     setProbeState(null);
     setFormRefreshInterval(3);
     setFormFps(25);
@@ -787,9 +789,11 @@ export default function CameraPage() {
       setFormUsername('');
       setFormPassword('');
       setFormUrl('');
+      setFormUseRawRtsp(false);
     } else {
       setFormStreamType(cam.streamType);
       setFormUrl(cam.url || '');
+      setFormUseRawRtsp(false);
     }
     setIsDialogOpen(true);
   };
@@ -808,7 +812,7 @@ export default function CameraPage() {
     setProbeState(null);
     try {
       const payload =
-        formPreset === 'custom' && formUrl.trim().startsWith('rtsp')
+        formPreset === 'custom' && formUseRawRtsp && formUrl.trim().startsWith('rtsp')
           ? {
               rtsp_url: formUrl.trim(),
               ...(editingTarget?.managedId ? { camera_id: editingTarget.managedId } : {}),
@@ -867,7 +871,7 @@ export default function CameraPage() {
     try {
       if (!editingCameraId && formStreamType === 'rtsp') {
         const payload =
-          formPreset === 'custom' && formUrl.trim().startsWith('rtsp')
+          formPreset === 'custom' && formUseRawRtsp && formUrl.trim().startsWith('rtsp')
             ? {
                 name: formName.trim(),
                 location: formLocation.trim(),
@@ -921,7 +925,7 @@ export default function CameraPage() {
             preset: formPreset,
             fps: formFps,
           };
-          if (formPreset === 'custom' && formUrl.trim().startsWith('rtsp')) {
+          if (formPreset === 'custom' && formUseRawRtsp && formUrl.trim().startsWith('rtsp')) {
             patchPayload.rtsp_url = formUrl.trim();
           } else if (formHost.trim()) {
             patchPayload.host = formHost.trim();
@@ -1737,6 +1741,7 @@ export default function CameraPage() {
                           const preset = next as RtspPreset;
                           setFormPreset(preset);
                           setFormRtspPath(RTSP_PRESET_PATHS[preset]);
+                          if (preset !== 'custom') setFormUseRawRtsp(false);
                           setProbeState(null);
                         }}
                         size="md"
@@ -1751,7 +1756,27 @@ export default function CameraPage() {
                       />
                     </div>
 
-                    {formPreset === 'custom' && formUrl.trim().startsWith('rtsp') ? (
+                    {formPreset === 'custom' && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-medium text-[var(--ink-secondary)]">
+                          {tr('รูปแบบการกรอก', 'Input mode')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormUseRawRtsp((prev) => !prev);
+                            setProbeState(null);
+                          }}
+                          className="text-[11px] font-semibold text-[var(--accent)] hover:underline"
+                        >
+                          {formUseRawRtsp
+                            ? tr('สลับเป็นกรอก Host / Port แยก', 'Switch to Host / Port fields')
+                            : tr('กรอก RTSP URL เต็ม', 'Enter full RTSP URL')}
+                        </button>
+                      </div>
+                    )}
+
+                    {formPreset === 'custom' && formUseRawRtsp ? (
                       <div>
                         <label
                           htmlFor="camera-rtsp-raw"

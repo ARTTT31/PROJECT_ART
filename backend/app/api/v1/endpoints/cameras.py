@@ -918,17 +918,26 @@ async def delete_camera(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบกล้องนี้")
 
     stream_key = camera.stream_key
+    shared_copies = (
+        await db.execute(
+            select(UserCamera).where(UserCamera.shared_from_id == camera.id)
+        )
+    ).scalars().all()
+    shared_keys = [copy.stream_key for copy in shared_copies]
+    for copy in shared_copies:
+        await db.delete(copy)
     await db.delete(camera)
     await db.commit()
     # A failed removal used to be silent, which left MediaMTX still pulling a
     # camera the account no longer owns. It cannot block the delete, but it has
     # to be visible in the log.
-    if not await delete_mediamtx_path(stream_key):
-        logger.warning(
-            "MediaMTX path %s was left behind after deleting camera %s",
-            stream_key,
-            camera_id,
-        )
+    for key in [stream_key, *shared_keys]:
+        if not await delete_mediamtx_path(key):
+            logger.warning(
+                "MediaMTX path %s was left behind after deleting camera %s",
+                key,
+                camera_id,
+            )
     return {"message": "ลบกล้องเรียบร้อย"}
 
 

@@ -218,6 +218,10 @@ export default function QuickNotesWidget({
         const body = await res.json().catch(() => null);
         throw new Error(apiErrorMessage(res.status, body, res.headers.get('X-Request-ID')));
       }
+      const ver = res.headers?.get?.('X-Profile-Version');
+      if (ver && Number.isFinite(Number(ver))) {
+        profileVersionRef.current = Number(ver);
+      }
       const data = (await res.json()) as NotesResponse;
       // The user edited (or another save completed) while this request was in
       // flight; its response is already stale.
@@ -273,16 +277,24 @@ export default function QuickNotesWidget({
           body: JSON.stringify(payload),
         });
         if (res.status === 409) {
-          const nextVer = res.headers.get('X-Profile-Version');
-          if (nextVer) profileVersionRef.current = Number(nextVer);
+          const nextVer = res.headers?.get?.('X-Profile-Version');
+          if (nextVer) {
+            profileVersionRef.current = Number(nextVer);
+            window.dispatchEvent(new CustomEvent('workspace:profile-version', { detail: Number(nextVer) }));
+          }
           throw new Error(tr('มีข้อมูลใหม่จากอุปกรณ์อื่น กรุณาโหลดหน้าใหม่', 'Updated from another device, please reload'));
         }
         if (!res.ok) {
           const body = await res.json().catch(() => null);
           throw new Error(apiErrorMessage(res.status, body, res.headers.get('X-Request-ID')));
         }
-        if (typeof profileVersionRef.current === 'number') {
+        const savedVer = res.headers?.get?.('X-Profile-Version');
+        if (savedVer && Number.isFinite(Number(savedVer))) {
+          profileVersionRef.current = Number(savedVer);
+          window.dispatchEvent(new CustomEvent('workspace:profile-version', { detail: Number(savedVer) }));
+        } else if (typeof profileVersionRef.current === 'number') {
           profileVersionRef.current += 1;
+          window.dispatchEvent(new CustomEvent('workspace:profile-version', { detail: profileVersionRef.current }));
         }
         if (sequence === saveSequenceRef.current) {
           revisionRef.current += 1;
@@ -311,7 +323,15 @@ export default function QuickNotesWidget({
 
   useEffect(() => {
     void load();
+    const onVersion = (event: Event) => {
+      const next = (event as CustomEvent<number>).detail;
+      if (typeof next === 'number' && Number.isFinite(next)) {
+        profileVersionRef.current = next;
+      }
+    };
+    window.addEventListener('workspace:profile-version', onVersion);
     return () => {
+      window.removeEventListener('workspace:profile-version', onVersion);
       // Flush an edit made inside the debounce window when the widget unmounts;
       // the optimistic list in the cache is not on the server until this runs.
       if (pendingRef.current) {

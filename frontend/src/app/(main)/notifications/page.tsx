@@ -28,12 +28,14 @@ import {
   clearHistoryOnServer,
   fetchServerHistory,
   markAllReadOnServer,
+  markReadOnServer,
   parseNotificationDate,
   readHistory,
   syncHistoryToServer,
   type ServerNotification,
   type StoredNotification,
 } from '@/lib/notifications/history';
+import { scopedStorageKey } from '@/lib/offline/localStore';
 
 const READ_STORAGE_KEY = 'artNotificationReadV2';
 
@@ -160,7 +162,10 @@ export default function NotificationsPage() {
   const persistRead = useCallback((next: Set<string>) => {
     setReadIds(next);
     try {
-      window.localStorage.setItem(READ_STORAGE_KEY, JSON.stringify(Array.from(next)));
+      window.localStorage.setItem(
+        scopedStorageKey(READ_STORAGE_KEY),
+        JSON.stringify(Array.from(next)),
+      );
     } catch {
       // Private mode: the badge just stays for this session.
     }
@@ -173,7 +178,7 @@ export default function NotificationsPage() {
     setEntries(local);
     if (local.length > 0) setLoading(false);
     try {
-      const raw = window.localStorage.getItem(READ_STORAGE_KEY);
+      const raw = window.localStorage.getItem(scopedStorageKey(READ_STORAGE_KEY));
       if (raw) setReadIds(new Set(JSON.parse(raw) as string[]));
     } catch {
       setReadIds(new Set());
@@ -231,6 +236,7 @@ export default function NotificationsPage() {
     const next = new Set(readIds);
     next.add(id);
     persistRead(next);
+    void markReadOnServer(id);
   };
 
   return (

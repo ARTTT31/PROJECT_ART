@@ -5,6 +5,7 @@ Split out of ``auth.py``; the paths and behaviour are unchanged. All three
 endpoints share the provisioning rules, so they live together.
 """
 
+import json
 import logging
 import os
 import secrets
@@ -14,6 +15,8 @@ from urllib.parse import urlencode
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse, RedirectResponse
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 try:
@@ -30,8 +33,20 @@ from app.core.config import settings
 from app.core.cookies import COOKIE_OPTIONS
 from app.core.database import get_db
 from app.core.rate_limit import get_real_client_ip, limiter
-from app.core.security import create_access_token, create_refresh_token, new_refresh_jti
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    get_user_2fa_salt,
+    new_refresh_jti,
+    read_trusted_device_token,
+)
+from app.core.totp import (
+    load_recovery_hashes,
+    match_recovery_code,
+    verify as verify_totp,
+)
 from app.core.utils import encode_user_cookie, user_cookie_payload, utcnow as utils_utcnow
+from app.models.trusted_device import TrustedDevice
 from app.schemas.user import UserCreate
 from app.services.user_service import UserService
 
@@ -173,11 +188,14 @@ async def _provision_google_user(
             is_active=not pending,
             status="pending" if pending else None,
         )
-    except Exception:
+    except IntegrityError:
+        await user_service.db.rollback()
         return await user_service.get_user_by_email(email)
     # Google already verified the address before we ever saw it, so the account
     # is born verified and never passes through the verification flow.
     created.email_verified_at = utils_utcnow()
+    await user_service.db.commit()
+    await user_service.db.refresh(created)
     return created
 
 
@@ -230,6 +248,63 @@ def _assert_signin_allowed(user: Any) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="บัญชีถูกล็อก กรุณาลองใหม่ภายหลัง",
         )
+
+
+async def _is_trusted_google_device(
+    db: AsyncSession, user: Any, trusted_device_token: str | None
+) -> bool:
+    """True when the request carries a valid, non-expired trusted-device cookie."""
+    if not trusted_device_token:
+        return False
+    salt = get_user_2fa_salt(user.hashed_password, user.totp_secret)
+    parsed = read_trusted_device_token(trusted_device_token, user.id, salt)
+    token_id = parsed.get("jti") if parsed else None
+    if not isinstance(token_id, str) or not token_id:
+        return False
+    now = utils_utcnow()
+    row = (
+        await db.execute(
+            select(TrustedDevice).where(
+                TrustedDevice.user_id == user.id,
+                TrustedDevice.token_id == token_id,
+                TrustedDevice.salt_version == salt,
+                TrustedDevice.revoked_at.is_(None),
+                TrustedDevice.expires_at > now,
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        return False
+    row.last_used_at = now
+    return True
+
+
+def _verify_google_second_factor(
+    user: Any, totp_code: str | None, recovery_code: str | None
+) -> None:
+    """Validate a TOTP or single-use recovery code for a 2FA-enabled account."""
+    if totp_code:
+        if not verify_totp(user.totp_secret or "", totp_code):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="รหัสยืนยันไม่ถูกต้อง",
+            )
+        return
+    if recovery_code:
+        hashes = load_recovery_hashes(user.totp_recovery_codes)
+        index = match_recovery_code(recovery_code, hashes)
+        if index is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="รหัสสำรองไม่ถูกต้องหรือถูกใช้ไปแล้ว",
+            )
+        hashes.pop(index)
+        user.totp_recovery_codes = json.dumps(hashes)
+        return
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="กรุณากรอกรหัสยืนยันสองขั้นตอน",
+    )
 
 
 @router.post("/google/verify-token")
@@ -374,6 +449,21 @@ async def google_verify_token(
 
     # Only an approved, active account may complete the round trip.
     _assert_signin_allowed(user)
+
+    if getattr(user, "totp_enabled", False):
+        trusted = await _is_trusted_google_device(
+            db, user, request.cookies.get("trusted_device")
+        )
+        if not trusted:
+            totp_code = str(token_request.get("totp_code") or "").strip() or None
+            recovery_code = str(token_request.get("recovery_code") or "").strip() or None
+            if not totp_code and not recovery_code:
+                return {
+                    "result": "totp_required",
+                    "message": "กรอกรหัส 6 หลักจากแอป Authenticator เพื่อเข้าสู่ระบบ",
+                    "data": {"totp_required": True},
+                }
+            _verify_google_second_factor(user, totp_code, recovery_code)
 
     # Issue tokens — with a real UserSession row + sid so logout/revoke works.
     client_ip_tok = get_real_client_ip(request)
@@ -537,6 +627,19 @@ async def _finish_google_callback(
 
     # Only an approved, active account may complete the round trip.
     _assert_signin_allowed(user)
+
+    if getattr(user, "totp_enabled", False):
+        trusted = await _is_trusted_google_device(
+            db, user, request.cookies.get("trusted_device")
+        )
+        if not trusted:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=(
+                    "บัญชีนี้เปิดใช้งานการยืนยันสองขั้นตอน (2FA) "
+                    "กรุณาเข้าสู่ระบบด้วยอีเมลและรหัสผ่านเพื่อกรอกรหัส OTP"
+                ),
+            )
 
     # Issue tokens — with a real UserSession row + sid so logout/revoke works.
     refresh_jti = new_refresh_jti()

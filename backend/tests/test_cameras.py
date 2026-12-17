@@ -642,3 +642,19 @@ async def test_update_camera_ip_preserves_credentials_and_resyncs_mediamtx(
     assert decrypt_secret(camera.rtsp_url_encrypted) == expected_url
     assert decrypt_secret(shared_copy.rtsp_url_encrypted) == expected_url
     assert shared_copy.masked_host == "58.9.110.56:49111/stream1"
+
+    # Deleting the owner's camera also deletes shared copies and their MediaMTX paths
+    deleted_keys: list[str] = []
+
+    async def fake_delete(stream_key: str) -> bool:
+        deleted_keys.append(stream_key)
+        return True
+
+    monkeypatch.setattr("app.api.v1.endpoints.cameras.delete_mediamtx_path", fake_delete)
+    del_res = await client.delete(f"/api/v1/cameras/{camera.id}")
+    assert del_res.status_code == 200
+    assert set(deleted_keys) == {"cam_owner1", "cam_shared1"}
+    remaining_copy = (
+        await db_session.execute(select(UserCamera).where(UserCamera.id == shared_copy.id))
+    ).scalar_one_or_none()
+    assert remaining_copy is None

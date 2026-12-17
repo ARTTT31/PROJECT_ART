@@ -33,12 +33,15 @@ interface CameraPlaybackDialogProps {
   cameraName: string;
 }
 
-/** `YYYY-MM-DD` for today plus `offset` days, in the browser's own timezone. */
+/** `YYYY-MM-DD` for today plus `offset` days, in Asia/Bangkok (matches backend window). */
 function dayStamp(offset: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + offset);
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 10);
+  const target = new Date(Date.now() + offset * 86_400_000);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Bangkok',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(target);
 }
 
 function formatTime(iso: string): string {

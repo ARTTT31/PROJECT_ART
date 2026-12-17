@@ -181,10 +181,14 @@ async def test_external_notification(
         async with httpx.AsyncClient(timeout=10.0, follow_redirects=False) as client:
             if channel == "line":
                 token = setting(payload.line_token, "line_token")
-                if not token:
-                    raise HTTPException(status_code=400, detail="กรุณาระบุ LINE Token")
-                if token.startswith("http://") or token.startswith("https://"):
-                    safe_url = await ensure_public_http_url(token)
+                webhook = setting(payload.line_webhook_url, "line_webhook_url")
+                target_url = webhook if webhook.startswith(("http://", "https://")) else (
+                    token if token.startswith(("http://", "https://")) else ""
+                )
+                if not target_url and not token:
+                    raise HTTPException(status_code=400, detail="กรุณาระบุ LINE Webhook URL หรือ LINE Token")
+                if target_url:
+                    safe_url = await ensure_public_http_url(target_url)
                     res = await client.post(safe_url, json={"message": test_msg})
                 else:
                     res = await client.post(

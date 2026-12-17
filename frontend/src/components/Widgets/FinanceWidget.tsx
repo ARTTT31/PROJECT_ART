@@ -132,6 +132,11 @@ export default function FinanceWidget({
     try {
       const res = await fetchWithAuth('/api/v1/profile/finance');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const ver = res.headers?.get?.('X-Profile-Version');
+      if (ver) {
+        const parsedVer = Number(ver);
+        if (Number.isFinite(parsedVer)) profileVersionRef.current = parsedVer;
+      }
       const data = (await res.json()) as {
         entries?: FinanceEntry[];
         budget?: number | null;
@@ -256,13 +261,21 @@ export default function FinanceWidget({
             body: JSON.stringify(payload),
           });
           if (res.status === 409) {
-            const nextVer = res.headers.get('X-Profile-Version');
-            if (nextVer) profileVersionRef.current = Number(nextVer);
+            const nextVer = res.headers?.get?.('X-Profile-Version');
+            if (nextVer) {
+              profileVersionRef.current = Number(nextVer);
+              window.dispatchEvent(new CustomEvent('workspace:profile-version', { detail: Number(nextVer) }));
+            }
             throw new Error(tr('มีข้อมูลใหม่จากอุปกรณ์อื่น กรุณาโหลดหน้าใหม่', 'Updated from another device, please reload'));
           }
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          if (typeof profileVersionRef.current === 'number') {
+          const savedVer = res.headers?.get?.('X-Profile-Version');
+          if (savedVer && Number.isFinite(Number(savedVer))) {
+            profileVersionRef.current = Number(savedVer);
+            window.dispatchEvent(new CustomEvent('workspace:profile-version', { detail: Number(savedVer) }));
+          } else if (typeof profileVersionRef.current === 'number') {
             profileVersionRef.current += 1;
+            window.dispatchEvent(new CustomEvent('workspace:profile-version', { detail: profileVersionRef.current }));
           }
           retryPendingRef.current = false;
           // A newer edit may already be queued; it owns the pending snapshot, so
@@ -306,7 +319,15 @@ export default function FinanceWidget({
   useEffect(() => {
     mountedRef.current = true;
     void load();
+    const onVersion = (event: Event) => {
+      const next = (event as CustomEvent<number>).detail;
+      if (typeof next === 'number' && Number.isFinite(next)) {
+        profileVersionRef.current = next;
+      }
+    };
+    window.addEventListener('workspace:profile-version', onVersion);
     return () => {
+      window.removeEventListener('workspace:profile-version', onVersion);
       mountedRef.current = false;
       // Leaving the dashboard must not drop an edit made inside the debounce
       // window. Flush only when a save is still pending; a fired timer is

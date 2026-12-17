@@ -201,6 +201,7 @@ class ExternalNotificationsUpdate(BaseModel):
 class ExternalNotificationTestRequest(BaseModel):
     channel: str = Field(..., pattern="^(line|telegram|webhook)$")
     line_token: Optional[str] = None
+    line_webhook_url: Optional[str] = None
     telegram_bot_token: Optional[str] = None
     telegram_chat_id: Optional[str] = None
     webhook_url: Optional[str] = None

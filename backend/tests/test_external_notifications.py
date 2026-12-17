@@ -205,3 +205,44 @@ async def test_telegram_test_uses_saved_credentials(client: AsyncClient, logged_
     assert resp.status_code == 200, resp.text
     assert calls["url"] == "https://api.telegram.org/bot123:ABC/sendMessage"
     assert calls["json"]["chat_id"] == "999"
+
+
+async def test_line_test_endpoint_supports_saved_line_webhook_url(client, logged_in_user, monkeypatch):
+    """Testing LINE works when only line_webhook_url is saved."""
+    saved = await client.patch(
+        "/api/v1/profile/external-notifications",
+        json={"line_webhook_url": "https://58.9.110.56/line-hook"},
+    )
+    assert saved.status_code == 200
+
+    calls: dict = {}
+
+    class FakeResponse:
+        status_code = 200
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, **kwargs):
+            calls["url"] = url
+            calls["json"] = kwargs.get("json")
+            return FakeResponse()
+
+    import httpx
+
+    monkeypatch.setattr(httpx, "AsyncClient", FakeClient)
+
+    resp = await client.post(
+        "/api/v1/profile/external-notifications/test",
+        json={"channel": "line"},
+    )
+    assert resp.status_code == 200, resp.text
+    assert calls["url"] == "https://58.9.110.56/line-hook"
+    assert "ทดสอบการแจ้งเตือน" in calls["json"]["message"]

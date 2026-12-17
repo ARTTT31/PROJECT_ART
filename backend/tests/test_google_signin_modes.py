@@ -359,3 +359,51 @@ async def test_callback_returns_a_cancelled_consent_to_the_login_page(
 
     assert r.status_code in (302, 307), r.text
     assert "ถูกยกเลิก" in _google_error_from(r.headers["location"])
+
+
+async def test_google_signin_enforces_2fa_for_totp_enabled_accounts(
+    client, db_session, make_user, monkeypatch
+):
+    """A 2FA-enabled account cannot bypass TOTP via Google OAuth."""
+    from app.core.totp import code_at, generate_secret
+
+    secret = generate_secret()
+    await make_user(
+        email="totp-member@example.com",
+        name="TOTP Member",
+        totp_enabled=True,
+        totp_secret=secret,
+    )
+    monkeypatch.setattr(settings, "REGISTRATION_MODE", "closed")
+    _google_checks(
+        monkeypatch,
+        {
+            "aud": "legit.apps.googleusercontent.com",
+            "email": "totp-member@example.com",
+            "email_verified": True,
+            "name": "TOTP Member",
+        },
+    )
+
+    # Without TOTP code -> returns totp_required and issues no auth cookies
+    first = await client.post("/api/v1/auth/google/verify-token", json={"id_token": "x.y.z"})
+    assert first.status_code == 200, first.text
+    assert first.json()["result"] == "totp_required"
+    assert client.cookies.get("access_token") is None
+
+    # Wrong TOTP code -> 401
+    bad = await client.post(
+        "/api/v1/auth/google/verify-token",
+        json={"id_token": "x.y.z", "totp_code": "000000"},
+    )
+    assert bad.status_code == 401
+
+    # Valid TOTP code -> issues session
+    code = code_at(secret)
+    good = await client.post(
+        "/api/v1/auth/google/verify-token",
+        json={"id_token": "x.y.z", "totp_code": code},
+    )
+    assert good.status_code == 200, good.text
+    assert good.json()["result"] == "success"
+    assert client.cookies.get("access_token") is not None
