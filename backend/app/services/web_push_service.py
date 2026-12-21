@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.secret_box import secret_cipher
+from app.core.url_safety import UnsafeURLError, ensure_public_http_url
 from app.models.user import User
 
 logger = logging.getLogger(__name__)
@@ -211,6 +212,12 @@ async def send_web_push(
         logger.debug("Skipping simulated local subscription: %s", endpoint)
         return False
 
+    try:
+        endpoint = await ensure_public_http_url(endpoint)
+    except UnsafeURLError as exc:
+        logger.warning("Refused unsafe web push endpoint: %s", exc)
+        return False
+
     vapid_key = get_vapid_private_key()
     subject = settings.VAPID_SUBJECT or "mailto:admin@example.com"
     data_str = json.dumps(payload, ensure_ascii=False)
@@ -273,6 +280,10 @@ async def send_web_push_to_user(
         "url": url,
         "icon": icon,
     }
+
+    # Ensure the persistent DB-backed VAPID keypair is loaded before signing,
+    # otherwise a cold worker would generate a random key and prune valid subs.
+    await ensure_persistent_vapid_keys(db)
 
     for sub in subs:
         endpoint = sub.get("endpoint")

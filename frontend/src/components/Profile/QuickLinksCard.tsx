@@ -136,7 +136,7 @@ export function QuickLinksCard({
                     disabled={index === 0}
                     aria-label={tr('ย้าย {label} ขึ้น', 'Move {label} up', { label: link.label })}
                     title={tr('ย้ายขึ้น', 'Move up')}
-                    className="flex h-7 w-7 items-center justify-center rounded-apple-md text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] disabled:opacity-30 disabled:hover:bg-transparent"
+                    className="relative flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] disabled:opacity-30 disabled:hover:bg-transparent after:absolute after:-inset-1"
                   >
                     <ChevronUp size={14} aria-hidden="true" />
                   </button>
@@ -146,7 +146,7 @@ export function QuickLinksCard({
                     disabled={index === links.length - 1}
                     aria-label={tr('ย้าย {label} ลง', 'Move {label} down', { label: link.label })}
                     title={tr('ย้ายลง', 'Move down')}
-                    className="flex h-7 w-7 items-center justify-center rounded-apple-md text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] disabled:opacity-30 disabled:hover:bg-transparent"
+                    className="relative flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] disabled:opacity-30 disabled:hover:bg-transparent after:absolute after:-inset-1"
                   >
                     <ChevronDown size={14} aria-hidden="true" />
                   </button>
@@ -156,7 +156,7 @@ export function QuickLinksCard({
                     rel={external ? 'noopener noreferrer' : undefined}
                     aria-label={tr('เปิดลิงก์ {label}', 'Open {label}', { label: link.label })}
                     title={tr('เปิดลิงก์', 'Open link')}
-                    className="flex h-7 w-7 items-center justify-center rounded-apple-md text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)]"
+                    className="relative flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] after:absolute after:-inset-1"
                   >
                     <ExternalLink size={13} aria-hidden="true" />
                   </a>
@@ -165,7 +165,7 @@ export function QuickLinksCard({
                     onClick={() => onEdit(link)}
                     aria-label={tr('แก้ไข {label}', 'Edit {label}', { label: link.label })}
                     title={tr('แก้ไข', 'Edit')}
-                    className="flex h-7 w-7 items-center justify-center rounded-apple-md text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)]"
+                    className="relative flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] after:absolute after:-inset-1"
                   >
                     <PencilLine size={13} aria-hidden="true" />
                   </button>
@@ -174,7 +174,7 @@ export function QuickLinksCard({
                     onClick={() => onDelete(link.id)}
                     aria-label={tr('ลบ {label}', 'Delete {label}', { label: link.label })}
                     title={tr('ลบ', 'Delete')}
-                    className="flex h-7 w-7 items-center justify-center rounded-apple-md text-[var(--danger-ink)] transition-colors hover:bg-[var(--danger-soft)]"
+                    className="relative flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--danger-ink)] transition-colors hover:bg-[var(--danger-soft)] after:absolute after:-inset-1"
                   >
                     <Trash2 size={13} aria-hidden="true" />
                   </button>

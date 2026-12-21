@@ -925,6 +925,7 @@ async def delete_camera(
     ).scalars().all()
     shared_keys = [copy.stream_key for copy in shared_copies]
     for copy in shared_copies:
+        await _mark_share_notification_read(db, copy.user_id, copy.id)
         await db.delete(copy)
     await db.delete(camera)
     await db.commit()

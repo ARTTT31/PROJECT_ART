@@ -119,6 +119,28 @@ const globalErrorStyles = `
   outline-offset: 2px;
 }
 
+@media (prefers-color-scheme: dark) {
+  .global-error-body {
+    background: #121214;
+    color: #f5f5f7;
+  }
+  .global-error-card {
+    background: #1c1c1e;
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+  .global-error-text {
+    color: #a1a1a6;
+  }
+  .global-error-detail {
+    background: #2c2c2e;
+    color: #ff6961;
+  }
+  .global-error-icon {
+    background: rgba(255, 69, 58, 0.16);
+    color: #ff6961;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .global-error-retry {
     transition: none;

@@ -355,6 +355,7 @@ async def register(
                     ip_address=client_ip,
                     user_agent=user_agent,
                 )
+                await _notify_admins_of_request(db, existing)
             else:
                 await audit_service.log_action(
                     action="USER_REGISTER_DUPLICATE",

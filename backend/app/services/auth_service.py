@@ -263,8 +263,10 @@ class AuthService:
 
         if not user:
             # Same Argon2 work as a real verification: response time cannot be
-            # used to distinguish unknown users from bad passwords.
+            # used to distinguish unknown users from bad passwords. Record the
+            # failure too so 429 vs 401 cannot reveal whether an account exists.
             verify_password(password, _DUMMY_PASSWORD_HASH)
+            await _backoff_record_failure(backoff_key)
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail=_T12_generic_failure,

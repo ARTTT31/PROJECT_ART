@@ -83,7 +83,10 @@ async def test_send_web_push_to_user_prunes_410_gone():
     fake_response = MagicMock(status_code=410)
     exc = WebPushException("Subscription has expired", response=fake_response)
 
-    with patch("app.services.web_push_service.webpush_async", side_effect=exc):
+    with (
+        patch("app.services.web_push_service.ensure_persistent_vapid_keys", new_callable=AsyncMock),
+        patch("app.services.web_push_service.webpush_async", side_effect=exc),
+    ):
         res = await send_web_push_to_user(mock_db, user, "Test", "Body")
         assert res is False
         # Verify expired subscription was cleared
@@ -123,7 +126,10 @@ async def test_send_web_push_to_user_prunes_403_vapid_mismatch():
     fake_response = MagicMock(status_code=403)
     exc = WebPushException("VapidPkHashMismatch", response=fake_response)
 
-    with patch("app.services.web_push_service.webpush_async", side_effect=exc):
+    with (
+        patch("app.services.web_push_service.ensure_persistent_vapid_keys", new_callable=AsyncMock),
+        patch("app.services.web_push_service.webpush_async", side_effect=exc),
+    ):
         assert await send_web_push_to_user(mock_db, user, "Test", "Body") is False
 
     assert user.web_push_subscription is None

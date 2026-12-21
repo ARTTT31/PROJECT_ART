@@ -288,7 +288,7 @@ export default function FocusTimerWidget({
                 />
               </svg>
               <div className="absolute flex flex-col items-center">
-                <span className="font-mono text-2xl font-bold tracking-tight text-[var(--ink)]">
+                <span className="font-mono text-2xl font-bold tracking-tight tabular-nums text-[var(--ink)]">
                   {formattedTime}
                 </span>
                 <span className="text-[11px] text-[var(--ink-muted)]">
@@ -438,7 +438,7 @@ export default function FocusTimerWidget({
                   />
                 </svg>
                 <div className="absolute flex flex-col items-center">
-                  <span className="font-mono text-3xl font-bold tracking-tight text-[var(--ink)]">
+                  <span className="font-mono text-3xl font-bold tracking-tight tabular-nums text-[var(--ink)]">
                     {formattedTime}
                   </span>
                   <span className="text-xs font-medium text-[var(--ink-muted)]">
@@ -476,7 +476,7 @@ export default function FocusTimerWidget({
                   />
                 </svg>
                 <div className="absolute flex flex-col items-center">
-                  <span className="font-mono text-3xl font-bold tracking-tight text-[var(--ink)]">
+                  <span className="font-mono text-3xl font-bold tracking-tight tabular-nums text-[var(--ink)]">
                     {formattedTime}
                   </span>
                   <span className="text-xs font-medium text-[var(--ink-muted)]">

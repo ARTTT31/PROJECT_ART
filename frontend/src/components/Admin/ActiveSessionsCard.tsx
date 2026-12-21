@@ -546,7 +546,7 @@ export default function ActiveSessionsCard({
                           `Force sign out ${group.label} from ${device}`,
                         )}
                         title={tr('บังคับออกจากระบบ', 'Force sign out')}
-                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-apple-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] active:scale-[0.95] disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
+                        className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] active:scale-[0.95] disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)] after:absolute after:-inset-1"
                       >
                         {busyId === session.session_id ? (
                           <Loader2 size={14} className="animate-spin" aria-hidden="true" />

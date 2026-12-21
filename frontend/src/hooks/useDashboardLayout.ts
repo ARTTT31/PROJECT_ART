@@ -176,7 +176,17 @@ export function useDashboardLayout() {
   const [currentView, setCurrentView] = useState<DashboardView>('all');
   const [isClient, setIsClient] = useState(false);
   const hasInitializedRef = useRef(false);
+  const initializedUserIdRef = useRef<number | string | null>(null);
   const saveLayoutDebouncedRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (saveLayoutDebouncedRef.current) {
+        clearTimeout(saveLayoutDebouncedRef.current);
+        saveLayoutDebouncedRef.current = null;
+      }
+    };
+  }, []);
 
   // Track the latest layout string the USER (not the cloud echo) wrote, so
   // the init effect below can tell "cloud was just updated by me" apart from
@@ -216,13 +226,24 @@ export function useDashboardLayout() {
 
       // 2. Debounced backend sync
       if (saveLayoutDebouncedRef.current) clearTimeout(saveLayoutDebouncedRef.current);
+      const baseVersion = user?.profile_version;
       saveLayoutDebouncedRef.current = setTimeout(async () => {
         try {
-          await fetchWithAuth('/api/v1/profile/dashboard-layout', {
+          const body: { dashboard_layout: string; base_version?: number } = {
+            dashboard_layout: payload,
+          };
+          if (typeof baseVersion === 'number') {
+            body.base_version = baseVersion;
+          }
+          const res = await fetchWithAuth('/api/v1/profile/dashboard-layout', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ dashboard_layout: payload }),
+            body: JSON.stringify(body),
           });
+          if (!res.ok) {
+            console.error('Failed to sync dashboard layout to backend: HTTP', res.status);
+            return;
+          }
           localLayoutRef.current = payload;
           updateUser({ dashboard_layout: payload });
         } catch (err) {
@@ -230,12 +251,18 @@ export function useDashboardLayout() {
         }
       }, 400);
     },
-    [updateUser, applyLayout],
+    [updateUser, applyLayout, user?.profile_version],
   );
 
   // Initialize layout from user profile (cloud) or local storage
   useEffect(() => {
     setIsClient(true);
+    const currentUserId = user?.id ?? null;
+    if (initializedUserIdRef.current !== currentUserId) {
+      initializedUserIdRef.current = currentUserId;
+      hasInitializedRef.current = false;
+      localLayoutRef.current = null;
+    }
     if (hasInitializedRef.current) {
       // After the first init: only re-run when the cloud value is genuinely NEW
       // (i.e. another device changed the layout). The echo of our own save
@@ -324,7 +351,7 @@ export function useDashboardLayout() {
 
     applyLayout(loadedWidgets, loadedVisible);
     hasInitializedRef.current = true;
-  }, [user?.dashboard_layout, applyLayout]);
+  }, [user?.id, user?.dashboard_layout, applyLayout]);
 
   const handleResize = (id: string, newWidth: number) => {
     // Read the ref, not React state: rapid successive resizes within one render

@@ -256,8 +256,12 @@ describe('useWebPush', () => {
       value: {
         ready: Promise.resolve({
           pushManager: {
-            // The old subscription is reported once, then gone after unsubscribe.
-            getSubscription: vi.fn().mockResolvedValueOnce(localSub).mockResolvedValue(null),
+            // The old subscription is reported until unsubscribe runs.
+            getSubscription: vi
+              .fn()
+              .mockResolvedValueOnce(localSub)
+              .mockResolvedValueOnce(localSub)
+              .mockResolvedValue(null),
             subscribe: subscribeMock,
           },
         }),
@@ -276,8 +280,11 @@ describe('useWebPush', () => {
             json: vi.fn().mockResolvedValue({ public_key: publicKey }),
           } as unknown as Response;
         }
-        if (url.endsWith('/web-push')) {
-          return { ok: true, json: vi.fn().mockResolvedValue({ has_subscription: false }) } as unknown as Response;
+        if (url.includes('/web-push')) {
+          return {
+            ok: true,
+            json: vi.fn().mockResolvedValue({ has_subscription: false, device_subscribed: false }),
+          } as unknown as Response;
         }
         return { ok: true } as Response;
       });
@@ -285,10 +292,9 @@ describe('useWebPush', () => {
     const { result } = renderHook(() => useWebPush());
 
     await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
+      for (let i = 0; i < 8; i += 1) {
+        await Promise.resolve();
+      }
     });
 
     expect(localSub.unsubscribe).toHaveBeenCalled();

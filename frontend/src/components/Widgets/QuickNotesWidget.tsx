@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCheck, ListTodo, Loader2, Plus, RotateCcw, RotateCw, Trash2 } from 'lucide-react';
+import { AlertCircle, Check, CheckCheck, ListTodo, Loader2, Plus, RotateCcw, RotateCw, Trash2 } from 'lucide-react';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import {
@@ -277,12 +277,14 @@ export default function QuickNotesWidget({
           body: JSON.stringify(payload),
         });
         if (res.status === 409) {
-          const nextVer = res.headers?.get?.('X-Profile-Version');
-          if (nextVer) {
-            profileVersionRef.current = Number(nextVer);
-            window.dispatchEvent(new CustomEvent('workspace:profile-version', { detail: Number(nextVer) }));
-          }
-          throw new Error(tr('มีข้อมูลใหม่จากอุปกรณ์อื่น กรุณาโหลดหน้าใหม่', 'Updated from another device, please reload'));
+          // Do NOT advance profileVersionRef to the server's newer version —
+          // doing so lets the next edit blindly overwrite another device's rows.
+          throw new Error(
+            tr(
+              'มีข้อมูลใหม่จากอุปกรณ์อื่น กรุณาโหลดหน้าใหม่',
+              'Updated from another device, please reload',
+            ),
+          );
         }
         if (!res.ok) {
           const body = await res.json().catch(() => null);
@@ -341,6 +343,7 @@ export default function QuickNotesWidget({
       }
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       if (undoClearRef.current) clearTimeout(undoClearRef.current.timer);
+      if (undoDeleteRef.current) clearTimeout(undoDeleteRef.current.timer);
     };
   }, [load, persist]);
 
@@ -699,25 +702,12 @@ export default function QuickNotesWidget({
                       : 'border-[var(--ink-divider)] bg-[var(--surface)] group-hover:border-[var(--accent)] group-hover:bg-[var(--accent)]/5'
                   }`}
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="h-[13px] w-[13px]"
-                    fill="none"
-                    strokeWidth={3.5}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                  <Check
+                    className={`h-[13px] w-[13px] text-white transition-all duration-150 stroke-[2.75] ${
+                      note.done ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
+                    }`}
                     aria-hidden="true"
-                  >
-                    <path
-                      d="M5 13.5 9.5 18 19 6.5"
-                      style={{
-                        stroke: note.done ? 'white' : 'transparent',
-                        strokeDasharray: 26,
-                        strokeDashoffset: note.done ? 0 : 26,
-                        transition: 'stroke-dashoffset 200ms ease-out, stroke 120ms linear',
-                      }}
-                    />
-                  </svg>
+                  />
                 </span>
               </button>
 

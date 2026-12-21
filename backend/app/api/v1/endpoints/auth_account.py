@@ -103,6 +103,7 @@ async def reset_password(
 
     user.hashed_password = get_password_hash(payload.password)
     user.failed_login_attempts = 0
+    user.is_locked = False
     user.locked_until = None
     # A reset is also the remedy for a suspected compromise: every device has
     # to sign in again with the new password.

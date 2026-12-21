@@ -168,7 +168,7 @@ export function WidgetManagerDialog({
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label={tr('ล้างคำค้นหา', 'Clear search')}
-                  className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95]"
+                  className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95] after:absolute after:-inset-1"
                 >
                   <X size={14} aria-hidden="true" />
                 </button>

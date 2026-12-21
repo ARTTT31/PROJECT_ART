@@ -63,10 +63,32 @@ async function registerWithServer(reg: ServiceWorkerRegistration): Promise<boole
 // folded together; the next mount asks again.
 let statusRequest: Promise<boolean | null> | null = null;
 
+async function currentPushEndpoint(): Promise<string> {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return '';
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager?.getSubscription();
+    return sub?.endpoint ?? '';
+  } catch {
+    return '';
+  }
+}
+
 function fetchSubscriptionStatus(): Promise<boolean | null> {
   if (!statusRequest) {
-    statusRequest = fetchWithAuth('/api/v1/profile/web-push')
-      .then(async (res) => (res.ok ? Boolean((await res.json()).has_subscription) : null))
+    statusRequest = currentPushEndpoint()
+      .then((endpoint) => {
+        const query = endpoint ? `?endpoint=${encodeURIComponent(endpoint)}` : '';
+        return fetchWithAuth(`/api/v1/profile/web-push${query}`);
+      })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const body = (await res.json()) as {
+          device_subscribed?: boolean;
+          has_subscription?: boolean;
+        };
+        return Boolean(body.device_subscribed ?? body.has_subscription);
+      })
       .catch(() => null)
       .finally(() => {
         statusRequest = null;
@@ -84,6 +106,9 @@ export function useWebPush(): UseWebPushReturn {
   // The repair runs at most once per mount: a failed attempt must not turn into
   // a loop of subscribe/unsubscribe against the push service.
   const repairAttemptedRef = useRef(false);
+  // Once the user explicitly subscribes/unsubscribes, an in-flight mount check
+  // must not overwrite that newer state with an older server answer.
+  const userMutatedRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -144,7 +169,7 @@ export function useWebPush(): UseWebPushReturn {
     async function checkSubscription() {
       try {
         const serverKnowsThisDevice = await fetchSubscriptionStatus();
-        if (serverKnowsThisDevice === null || !isMounted) return;
+        if (serverKnowsThisDevice === null || !isMounted || userMutatedRef.current) return;
         setIsSubscribed(serverKnowsThisDevice);
         if (!serverKnowsThisDevice) await repairMissingSubscription();
       } finally {
@@ -216,6 +241,7 @@ export function useWebPush(): UseWebPushReturn {
         );
       }
 
+      userMutatedRef.current = true;
       setIsSubscribed(true);
       showToast(
         translateText(
@@ -243,11 +269,13 @@ export function useWebPush(): UseWebPushReturn {
   const unsubscribe = useCallback(async (): Promise<boolean> => {
     try {
       setIsLoading(true);
+      let endpoint = '';
       if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
         try {
           const reg = await navigator.serviceWorker.ready;
           const sub = await reg.pushManager?.getSubscription();
           if (sub) {
+            endpoint = sub.endpoint;
             await sub.unsubscribe();
           }
         } catch {
@@ -257,6 +285,8 @@ export function useWebPush(): UseWebPushReturn {
 
       const res = await fetchWithAuth('/api/v1/profile/web-push', {
         method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: endpoint ? JSON.stringify({ endpoint }) : undefined,
       });
 
       if (!res.ok) {
@@ -268,6 +298,7 @@ export function useWebPush(): UseWebPushReturn {
         );
       }
 
+      userMutatedRef.current = true;
       setIsSubscribed(false);
       showToast(
         translateText(

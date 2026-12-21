@@ -448,7 +448,7 @@ export default function CalendarWidget({
                     key={d.dateStr}
                     type="button"
                     onClick={() => setSelectedDate(d.dateStr)}
-                    className={`relative mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-medium transition-all active:scale-[0.92] ${
+                    className={`relative mx-auto flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-medium tabular-nums transition-all active:scale-[0.92] after:absolute after:-inset-1 ${
                       isSelected
                         ? 'bg-[var(--ink)] text-[var(--ink-inverse)] font-bold'
                         : d.isToday
@@ -527,7 +527,7 @@ export default function CalendarWidget({
                       key={d.dateStr}
                       type="button"
                       onClick={() => setSelectedDate(d.dateStr)}
-                      className={`relative mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium transition-all active:scale-[0.92] ${
+                      className={`relative mx-auto flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium tabular-nums transition-all active:scale-[0.92] after:absolute after:-inset-0.5 ${
                         isSelected
                           ? 'bg-[var(--ink)] text-[var(--ink-inverse)] font-bold ring-2 ring-[var(--accent)]'
                           : d.isToday

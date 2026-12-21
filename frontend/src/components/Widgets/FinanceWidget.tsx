@@ -186,6 +186,10 @@ export default function FinanceWidget({
     try {
       const res = await fetchWithAuth('/api/v1/profile/finance');
       if (!res.ok) return local;
+      const ver = res.headers?.get?.('X-Profile-Version');
+      if (ver && Number.isFinite(Number(ver))) {
+        profileVersionRef.current = Number(ver);
+      }
       const data = (await res.json()) as { entries?: FinanceEntry[]; deleted_ids?: unknown };
       const serverEntries = Array.isArray(data.entries) ? data.entries : [];
       const serverDeleted = deletedIdSet(data.deleted_ids);
@@ -261,12 +265,19 @@ export default function FinanceWidget({
             body: JSON.stringify(payload),
           });
           if (res.status === 409) {
-            const nextVer = res.headers?.get?.('X-Profile-Version');
-            if (nextVer) {
-              profileVersionRef.current = Number(nextVer);
-              window.dispatchEvent(new CustomEvent('workspace:profile-version', { detail: Number(nextVer) }));
+            // Do NOT advance profileVersionRef here — doing so would make the
+            // next retry silently overwrite the other device's newer changes.
+            retryPendingRef.current = false;
+            if (sequence === saveSequenceRef.current && mountedRef.current) {
+              setError(
+                tr(
+                  'มีข้อมูลใหม่จากอุปกรณ์อื่น กรุณาโหลดหน้าใหม่ก่อนบันทึก',
+                  'Updated from another device. Please reload before saving.',
+                ),
+              );
+              setSaving(false);
             }
-            throw new Error(tr('มีข้อมูลใหม่จากอุปกรณ์อื่น กรุณาโหลดหน้าใหม่', 'Updated from another device, please reload'));
+            return;
           }
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const savedVer = res.headers?.get?.('X-Profile-Version');

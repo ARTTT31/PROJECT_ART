@@ -689,7 +689,7 @@ export default function WeatherWidget({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-extrabold tracking-tight text-[var(--ink)]">
+                    <span className="text-3xl font-extrabold tracking-tight tabular-nums text-[var(--ink)]">
                       {displayTemp(weather.currentTemp)}°
                     </span>
                     <span className="text-xs font-bold text-[var(--ink-tertiary)]">{unit}</span>
@@ -700,10 +700,10 @@ export default function WeatherWidget({
                 </div>
 
                 <div className="text-right">
-                  <span className="inline-block rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink)] ring-1 ring-[var(--hairline)]">
+                  <span className="inline-block rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--ink)] ring-1 ring-[var(--hairline)]">
                     {displayTemp(weather.tempMax)}° / {displayTemp(weather.tempMin)}°
                   </span>
-                  <div className="mt-1 text-[11px] font-medium text-[var(--ink-tertiary)]">
+                  <div className="mt-1 text-[11px] font-medium tabular-nums text-[var(--ink-tertiary)]">
                     {tr(
                       'รู้สึกเหมือน {temp}°{unit}',
                       'Feels like {temp}°{unit}',

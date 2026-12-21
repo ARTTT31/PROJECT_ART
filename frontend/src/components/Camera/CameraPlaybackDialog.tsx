@@ -44,17 +44,17 @@ function dayStamp(offset: number): string {
   }).format(target);
 }
 
-function formatTime(iso: string): string {
+function formatTime(iso: string, dateLocale: string): string {
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso;
-  return parsed.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+  return parsed.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' });
 }
 
-function formatRange(start: string, duration: number): string {
+function formatRange(start: string, duration: number, dateLocale: string): string {
   const parsed = new Date(start);
   if (Number.isNaN(parsed.getTime())) return start;
   const end = new Date(parsed.getTime() + duration * 1000);
-  return `${formatTime(start)}–${formatTime(end.toISOString())}`;
+  return `${formatTime(start, dateLocale)}–${formatTime(end.toISOString(), dateLocale)}`;
 }
 
 /**
@@ -71,7 +71,8 @@ export default function CameraPlaybackDialog({
   cameraId,
   cameraName,
 }: CameraPlaybackDialogProps) {
-  const { t, tr } = useI18n();
+  const { t, tr, locale } = useI18n();
+  const dateLocale = locale === 'en' ? 'en-US' : 'th-TH';
   const [dayOffset, setDayOffset] = useState(0);
   const [segments, setSegments] = useState<PlaybackSegment[]>([]);
   const [dayStream, setDayStream] = useState('');
@@ -158,7 +159,7 @@ export default function CameraPlaybackDialog({
               <ChevronLeft size={16} aria-hidden="true" />
             </button>
             <span className="text-[13px] font-semibold text-[var(--ink)]">
-              {new Date(`${day}T00:00:00`).toLocaleDateString('th-TH', {
+              {new Date(`${day}T00:00:00`).toLocaleDateString(dateLocale, {
                 weekday: 'short',
                 day: 'numeric',
                 month: 'short',
@@ -250,11 +251,11 @@ export default function CameraPlaybackDialog({
                   <li key={segment.start}>
                     <button
                       type="button"
-                      onClick={() => play(segment.url, formatRange(segment.start, segment.duration))}
+                      onClick={() => play(segment.url, formatRange(segment.start, segment.duration, dateLocale))}
                       className="flex w-full items-center justify-between gap-3 rounded-none px-3 py-2.5 text-left transition-colors hover:bg-[var(--surface-grouped)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
                     >
                       <span className="text-[13px] font-medium text-[var(--ink)]">
-                        {formatRange(segment.start, segment.duration)} ·{' '}
+                        {formatRange(segment.start, segment.duration, dateLocale)} ·{' '}
                         {Math.round(segment.duration / 60)} {tr('นาที', 'min')}
                       </span>
                       <Play size={14} className="shrink-0 text-[var(--accent-text)]" aria-hidden="true" />

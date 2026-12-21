@@ -286,11 +286,29 @@ async def get_web_push_vapid_key(
 @limiter.limit(_GENERAL_LIMIT)
 async def get_web_push_subscription(
     request: Request,
+    endpoint: str = "",
     current_user: User = Depends(get_current_user),
 ):
     raw = getattr(current_user, "web_push_subscription", None)
-    has_sub = bool(raw and raw.strip())
-    return {"result": "success", "has_subscription": has_sub}
+    subs: list[dict[str, Any]] = []
+    if raw and raw.strip():
+        try:
+            parsed = json.loads(raw)
+            subs = parsed if isinstance(parsed, list) else [parsed]
+        except Exception:
+            subs = []
+    has_sub = bool(subs)
+    target = endpoint.strip()
+    device_subscribed = (
+        any(isinstance(s, dict) and s.get("endpoint") == target for s in subs)
+        if target
+        else has_sub
+    )
+    return {
+        "result": "success",
+        "has_subscription": has_sub,
+        "device_subscribed": device_subscribed,
+    }
 
 
 @router.post("/web-push")
@@ -309,6 +327,13 @@ async def save_web_push_subscription(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Push endpoint ไม่ถูกต้อง",
         )
+    try:
+        endpoint = await ensure_public_http_url(endpoint)
+    except UnsafeURLError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
     if not (keys.get("p256dh") and keys.get("auth")):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -339,7 +364,26 @@ async def remove_web_push_subscription(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    current_user.web_push_subscription = None
+    endpoint = ""
+    try:
+        body = await request.json()
+        if isinstance(body, dict) and isinstance(body.get("endpoint"), str):
+            endpoint = body["endpoint"].strip()
+    except Exception:
+        endpoint = ""
+
+    if endpoint and current_user.web_push_subscription:
+        try:
+            parsed = json.loads(current_user.web_push_subscription)
+            existing = parsed if isinstance(parsed, list) else [parsed]
+        except Exception:
+            existing = []
+        remaining = [sub for sub in existing if isinstance(sub, dict) and sub.get("endpoint") != endpoint]
+        current_user.web_push_subscription = (
+            json.dumps(remaining, ensure_ascii=False) if remaining else None
+        )
+    else:
+        current_user.web_push_subscription = None
     db.add(current_user)
     await db.commit()
     return {"result": "success", "message": "ยกเลิกการรับแจ้งเตือนเบราว์เซอร์สำเร็จ"}

@@ -217,7 +217,6 @@ class LogoutRequest(BaseModel):
 @router.post("/logout", response_model=ResponseModel)
 async def logout(
     request: Request,
-    session_id: Optional[str] = None,
     body: Optional[LogoutRequest] = Body(None),
     db: AsyncSession = Depends(get_db),
 ):
@@ -252,7 +251,7 @@ async def logout(
         if caller_id is not None:
             break
 
-    requested_session = session_id or (body.session_id if body else None)
+    requested_session = body.session_id if body else None
     target_session = requested_session or caller_sid
 
     from fastapi.responses import JSONResponse

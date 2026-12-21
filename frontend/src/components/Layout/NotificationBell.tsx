@@ -41,6 +41,17 @@ export function pushNotifications(items: Notification[], options?: { silent?: bo
   listeners.forEach((fn) => fn([...store]));
 }
 
+export function clearNotificationStore() {
+  store = [];
+  listeners.forEach((fn) => fn([]));
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('auth-logout', () => {
+    clearNotificationStore();
+  });
+}
+
 import { buildHolidayDiff, companyHolidayItems, type CompanyHolidayInput } from '@/utils/holidays';
 import { readPreferences } from '@/hooks/usePreferences';
 import { playBellSound } from '@/utils/sound';
@@ -901,7 +912,7 @@ export default function NotificationBell() {
                   <button
                     type="button"
                     onClick={clearAllNotifications}
-                    className="inline-flex items-center justify-center rounded-full h-7 w-7 text-[var(--ink-tertiary)] hover:text-[var(--danger-ink)] hover:bg-[var(--danger-soft)] transition-colors"
+                    className="relative inline-flex items-center justify-center rounded-full h-8 w-8 text-[var(--ink-tertiary)] hover:text-[var(--danger-ink)] hover:bg-[var(--danger-soft)] transition-colors after:absolute after:-inset-1"
                     title={tr('ล้างการแจ้งเตือนทั้งหมด', 'Clear all notifications')}
                     aria-label={tr('ล้างทั้งหมด', 'Clear all')}
                   >

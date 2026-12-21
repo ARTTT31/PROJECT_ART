@@ -2,7 +2,13 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { fetchWithAuth, fetchWithAuthJson, forgetCsrfToken, refreshSessionToken } from '@/lib/api/fetchWithAuth';
+import {
+  fetchWithAuth,
+  fetchWithAuthJson,
+  forgetCsrfToken,
+  getCsrfToken,
+  refreshSessionToken,
+} from '@/lib/api/fetchWithAuth';
 import { AuthUserSchema } from '@/lib/api/schemas';
 import { readUserCookie } from '@/lib/api/userCookie';
 import { clearOfflineData } from '@/lib/offline/localStore';
@@ -226,8 +232,14 @@ export function AuthProvider({
 
     const onLogin = () => {
       const u = safeParseUser(localStorage.getItem('user'));
-      setUser(u);
-      setStatus(u ? 'authenticated' : 'anonymous');
+      if (!u) return;
+      setUser((prev) => {
+        if (prev && prev.id === u.id && JSON.stringify(prev) === JSON.stringify(u)) {
+          return prev;
+        }
+        return u;
+      });
+      setStatus('authenticated');
     };
 
     window.addEventListener('storage', onStorage);
@@ -315,6 +327,9 @@ export function AuthProvider({
 
   const logout = useCallback(async () => {
     const sessionId = typeof window !== 'undefined' ? localStorage.getItem('session_id') : null;
+    // Capture the active CSRF token before clearing local session state so the
+    // background logout POST still passes double-submit checks cross-origin.
+    const csrfToken = await getCsrfToken().catch(() => null);
 
     // 1. Immediately wipe local state & cookies for instant UI response
     try {
@@ -347,8 +362,11 @@ export function AuthProvider({
     try {
       // The id travels in the body, never the query string (URLs land in
       // access logs and browser history).
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
       await fetchWithAuth('/api/v1/auth/logout', {
         method: 'POST',
+        headers,
         body: JSON.stringify({ session_id: sessionId }),
       });
     } catch (e) {

@@ -225,7 +225,7 @@ export default function LoginSecondFactorDialog({
                     return (
                       <div
                         key={index}
-                        className={`flex h-[52px] items-center justify-center rounded-[10px] text-[21px] font-semibold tabular-nums text-[var(--ink)] transition-all duration-150 ${skin}`}
+                        className={`flex h-[52px] items-center justify-center rounded-apple-md text-[21px] font-semibold tabular-nums text-[var(--ink)] transition-all duration-150 ${skin}`}
                       >
                         {digit ? (
                           digit
