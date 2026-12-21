@@ -1,7 +1,7 @@
 name: Lockfile
 
 # The hashed locks are generated, never hand-edited. pip-compile asks PyPI for
-# the distributions the Linux/cp311 resolution can actually install and records
+# the distributions the Linux/cp314 resolution can actually install and records
 # their SHA-256 hashes; compiling on a developer's Windows box would record
 # Windows wheels instead, and CI and Render would then reject the files they
 # download. So the compiler runs here, and a manual run hands the result back as
@@ -38,7 +38,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: "3.14"
 
       # Both versions are pinned because the generated text records them: the
       # header names the interpreter and the command, and pip-tools' "via"

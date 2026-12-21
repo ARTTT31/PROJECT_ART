@@ -281,7 +281,7 @@ login screen renders them) and therefore rate-limited per client address.
 | Security headers | Per-path CSP (`default-src 'none'` except `/docs`, `/redoc`, `/openapi.json`), HSTS, `nosniff`, `DENY`; the frontend CSP lives in `frontend/next.config.js` |
 | Errors | 5xx never echo exception text; the traceback goes to the log via `logger.exception` and the client gets a generic Thai message |
 | Sentry | Opt-in via `SENTRY_DSN`; source maps upload only when `SENTRY_AUTH_TOKEN`/`ORG`/`PROJECT` are all set |
-| CI (`.github/workflows/ci.yml`) | backend: flake8, mypy, `alembic upgrade head` + `check` on throwaway SQLite, pytest with a 75% coverage gate, blocking `pip-audit` (+ weekly cron). frontend: ESLint, `tsc --noEmit`, Vitest, `next build`, bundle budget, i18n ratchet, Playwright smoke, axe on the auth pages, axe on signed-in pages, live register→login E2E. `db-backup.yml` runs the scheduled dump separately |
+| CI (`.github/workflows/ci.yml`) | backend: flake8, mypy, `alembic upgrade head` + `check` on throwaway SQLite, pytest with an 80% coverage gate, blocking `pip-audit` (+ weekly cron). frontend: ESLint, `tsc --noEmit`, Vitest, `next build`, bundle budget, i18n ratchet, Playwright smoke, axe on the auth pages, axe on signed-in pages, live register→login E2E. `db-backup.yml` runs the scheduled dump separately |
 
 ---
 

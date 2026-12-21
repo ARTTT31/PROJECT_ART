@@ -8,14 +8,14 @@ Production URL: configure this in your deployment environment; do not commit a p
 
 The GitHub Actions pipeline (`ci.yml`) runs on every push and pull request to `main`:
 
-- **Backend:** Python 3.11 — flake8 lint (`--max-line-length=120`) + mypy type check + `alembic upgrade head` and `alembic check` against a throwaway SQLite database + pytest with a 75% coverage gate, run with no `.env` (the CI configuration)
+- **Backend:** Python 3.14 — flake8 lint (`--max-line-length=120`) + mypy type check + `alembic upgrade head` and `alembic check` against a throwaway SQLite database + pytest with an 80% coverage gate, run with no `.env` (the CI configuration)
 - **Frontend:** Node 26 — ESLint + TypeScript type-check + the full Vitest unit suite + Next.js production build + a check that the PWA worker was generated + Playwright smoke tests + axe accessibility checks on the auth pages + a live auth E2E (register → login) that starts the backend on SQLite
 
 > Exact test counts and coverage are not repeated here: they change with every commit and used to go stale in this file. [`docs/internal/status.md`](docs/internal/status.md) is the single place that records the verified numbers for the current `main`.
 - **Agent skills lock (blocking):** `skills-lock.json` pins every skill under `.agents/skills/` by content hash. CI restores it with `npx skills@1.9.0 experimental_install --frozen-lockfile` and fails if that restore changes a committed skill; `scripts/check_skills_lock.mjs` fails locally when a skill folder has no entry **or** its content no longer matches the recorded hash, and `scripts/check_skills_routing.mjs` fails when a skill is missing from the `AGENTS.md` matrix, a matrix path is gone, or a skill's `paths:` globs point at nothing. The CLI reports none of this on its own — it restores and exits 0. Run both from `.githooks/pre-push` after `git config core.hooksPath .githooks`.
 - **Dependency audit (blocking):** `pip-audit` gates every push and pull request and re-runs weekly (`cron: 0 2 * * 1`, Mondays 02:00 UTC). The pinned backend set currently reports no known advisories; Dependabot opens the upgrade pull requests (see `.github/dependabot.yml`).
 
-> The coverage gate in `backend/pytest.ini` is `--cov-fail-under=75`, and it is a ratchet: Python 3.11 (what CI runs) measures lower than 3.14 on this suite, so a gate fixed to the higher interpreter would fail on the difference rather than on untested code. Raise the number as 3.11 coverage climbs (see [Current Status](docs/internal/status.md) for the current pair).
+> The coverage gate in `backend/pytest.ini` is `--cov-fail-under=80`, and it is a ratchet: CI and Render run Python 3.14, the same interpreter the suite is measured on, so the gate sits just below that measured figure (see [Current Status](docs/internal/status.md) for the current numbers).
 
 The migration step matters: the test suite builds its schema from the models, so a broken or forgotten Alembic revision used to pass CI and only fail against production. `alembic check` additionally fails when the models drift from the migration head.
 
@@ -66,7 +66,7 @@ The migration step matters: the test suite builds its schema from the models, so
 
 | Layer | Technology |
 |---|---|
-| Framework | FastAPI 0.165, Starlette 1.10, Uvicorn 0.54 |
+| Framework | FastAPI 0.168, Starlette 1.11, Uvicorn 0.58 |
 | Real-time | WebSocket notifications (authenticated handshake, connection caps, optional Redis fan-out) |
 | ORM / DB | SQLAlchemy 2 async, Alembic migrations |
 | Database | PostgreSQL on Supabase (production), SQLite for CI tests |
@@ -128,7 +128,7 @@ what keeps the test tooling out of production:
 | `requirements-dev.lock` | Generated the same way from `requirements-dev.in`. CI's backend job and the live-auth E2E install it; because it pins the runtime set too, the two locks cannot disagree. |
 | `requirements.txt` | A shim (`-r requirements.in`, `-r requirements-dev.in`) so `pip install -r requirements.txt` still works on a machine that cannot take the locks. |
 
-The locks record the SHA-256 of the Linux cp311 wheels, so they will not install in a
+The locks record the SHA-256 of the Linux cp314 wheels, so they will not install in a
 Windows venv. Regenerate both after any edit to either `.in` file:
 
 1. Push the edit (or open a PR).
@@ -297,8 +297,8 @@ When developing with AI assistants (Antigravity, Gemini CLI, Claude Code), the a
   compiled on CI from `requirements.in`; the test and lint tools live in
   `requirements-dev.lock`, which Render never reads, and `requirements.txt` is only a
   local-dev shim)
-- Set `PYTHON_VERSION` to a 3.11 release (for example `3.11.9`). The lock records the
-  SHA-256 of the cp311 manylinux wheels only, so a 3.12+ runtime rejects every binary
+- Set `PYTHON_VERSION` to a 3.14 release (for example `3.14.6`). The lock records the
+  SHA-256 of the cp314 manylinux wheels only, so a different minor rejects every binary
   requirement it downloads and the build dies before the service starts.
 - Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 - Set `DATABASE_URL` (the Supabase connection URI), `SSL_CA_CERT_PATH` or `SSL_CA_CERT` (the Supabase CA certificate), a long random `SECRET_KEY`, `FRONTEND_URL`, and the exact `CORS_ORIGINS` frontend URL in Render environment variables.

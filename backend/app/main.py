@@ -50,10 +50,21 @@ try:
             environment=settings.SENTRY_ENVIRONMENT,
             release=os.environ.get("RENDER_GIT_COMMIT") or settings.APP_VERSION,
             traces_sample_rate=settings.SENTRY_TRACES_SAMPLE_RATE,
-            profiles_sample_rate=settings.SENTRY_PROFILES_SAMPLE_RATE,
-            send_default_pii=False,  # Never attach user IP/emails by default
+            profile_session_sample_rate=settings.SENTRY_PROFILES_SAMPLE_RATE,
+            # SDK 3 replaced send_default_pii=False with per-category collection:
+            # keep user identity, cookies, headers, bodies and query strings out.
+            data_collection={
+                "user_info": False,
+                "cookies": {"mode": "off"},
+                "http_headers": {"request": {"mode": "off"}},
+                "http_bodies": [],
+                "url_query_params": {"mode": "off"},
+                "database_query_data": False,
+                "stack_frame_variables": False,
+                "frame_context_lines": 0,
+            },
             integrations=[
-                FastApiIntegration(transaction_style="url"),
+                FastApiIntegration(),
                 SqlalchemyIntegration(),
             ],
         )

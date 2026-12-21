@@ -4,7 +4,7 @@
 
 ### 📦 สิ่งที่ต้องมี
 - Node.js 20.9+ (Frontend — Next.js 16 requires it; CI uses Node 26)
-- Python 3.10+ (Backend)
+- Python 3.14 (Backend — matches Render and CI)
 - Git
 
 ---
@@ -195,7 +195,7 @@ npm run format
 ### Backend ไม่สามารถรันได้
 ```bash
 # ตรวจสอบ Python version
-python --version  # ต้อง 3.10+
+python --version  # ต้อง 3.14
 
 # ติดตั้ง dependencies ใหม่
 pip install -r requirements.txt --upgrade
@@ -207,7 +207,7 @@ cat .env  # หรือ type .env (Windows)
 ### Frontend ไม่สามารถรันได้
 ```bash
 # ตรวจสอบ Node version
-node --version  # ต้อง 18+
+node --version  # ต้อง 20.9+
 
 # ลบ node_modules และติดตั้งใหม่
 rm -rf node_modules

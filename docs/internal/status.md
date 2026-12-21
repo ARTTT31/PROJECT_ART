@@ -1,50 +1,13 @@
 # Workspace — Current Status
 
-**Verified:** December 4, 2026 · `main` · Windows dev machine, Python 3.14.6 local, Node 26 ·
-scheduled database dump, self-service account deletion, `Retry-After` on 429, camera playback,
-camera-share bell/WS/Web Push alerts, per-account holiday calendars (`users.company_holidays`),
-docker-compose (Postgres + Redis), `/system/metrics`, i18n and bundle guardrails, and the removal
-of the retired AI Copilot (storage, config and docs)
+**Verified:** December 21, 2026 · `main` · Windows dev machine, Python 3.14.6, Node 26.12.1 ·
+dependency refresh (FastAPI 0.168, Starlette 1.11, Uvicorn 0.58, Sentry SDK 3.1, cryptography 51,
+httpx 0.29, mypy 2.5), Python 3.14 for CI/Render/Docker with an 80% coverage gate, Next 16.5,
+framer-motion 15, and the frontend lock refreshed
 
-The 2026-12-04 pass finished the frontend copy sweep: 91 files now pass screen copy through
-`tr('ไทย', 'English')` — dashboard, admin, audit, notifications, profile cards, camera dialogs, every
-widget, the shared toasts and the date pickers — and the `check:i18n` baseline was re-recorded after
-it. Verified: frontend **537 passed / 83 files**, `tsc` clean, `eslint` clean (0 errors, 0 warnings),
-`npm run check:i18n` green. The backend was not touched by this pass, so its rows below still come
-from the 2026-12-03 run.
-
-This pass measured **817 passed / 84.32%** backend and **537 passed / 83 files** frontend on this
-tree (after adding camera-share notification, per-account holiday isolation, and mobile notification
-row tests). Both totals reflect what this machine actually ran.
-
-The 2026-12-01 pass re-ran both suites after the holiday widget moved to the bundled public
-calendar, the holiday PDF import learned to name which failure it hit, and the CSP allow-list
-gained the Vercel Toolbar socket: backend **828 passed / 85.31%**, frontend **538 passed / 81
-files**. `flake8`, `tsc` and `eslint` were re-checked on the changed files only; `mypy`,
-`alembic check`, `npm run build` and Playwright are still from the 2026-11-29 pass.
-
-The later 2026-11-29 pass split `auth.py` (1,660 lines) and `profile.py` (1,459) into focused
-modules, moved quick notes, planner reminders and the watchlist out of the legacy JSON columns into
-`user_quick_notes` / `user_reminders` / `user_watchlist` (additive migration + backfill), and added
-route-level tests for `dashboard`, `profile`, `camera` and `notifications`: backend **813 passed /
-85.62%**, frontend **535 passed / 81 files**, `flake8`, `mypy` (92 files), `tsc`, `eslint`,
-`alembic upgrade head` + `alembic check` and `npm run build` all clean. The earlier 2026-11-29 pass
-(camera wall + page audience) re-ran both suites after the admin/2FA work: backend **807 passed**,
-frontend **526 passed / 78 files**, coverage not re-measured then (85.38% from the finance pass).
-
-The 2026-11-28 pass added production TLS/email fail-closed checks and re-ran the backend suite, which then measured 796 passed (+17 against the 779 recorded on 11-27). The 2026-11-27 pass re-ran both suites to check the numbers this file reports and fixed the drift that check exposed. The finance table migration that followed re-ran the backend suite, `flake8`, `mypy` and the Alembic round trip: backend measured **796 passed / 85.38%**, frontend **498 passed / 74 files** (untouched by the 11-28 change, still from the 11-23 run). Those are history now — the 2026-11-29 run above supersedes the test counts. Build was re-run on 2026-11-29; Playwright has not been re-run since the 2026-11-22 pass.
-
-The 2026-11-22 passes were the AI Copilot prompt/chip change, the Phase 4 session-IP work and a
-small correctness sweep (session expiry from settings, model ranking, `architecture.md` drift) — see
-`changelog.md`. They re-ran both suites, `flake8`, `mypy`, `tsc`, `eslint`, `npm run build` and
-Playwright. The 2026-11-21 theme sweep re-ran the frontend checks only. The frontend suite was re-run
-nine times on 2026-11-23 — the IP-free device lists, the #418 branding fix, the #418 menu fix,
-the grouped signed-in device list, its "ออกจากทุกอุปกรณ์" button, the own-device warnings, the
-redirect to /login once your own session is revoked, then that redirect for a partly failed
-batch, the /audit action-label guard, then the filtered CSV export, the revoke entry's victim details, the two-way label guard and the /audit → /admin account link, its page-level test, the five investigation-loop items, then the /audit row-anchor sync, the optional revoke reason, the anchored-row scroll, its visible-row guard and the linked-row page lookup and its clear-filters action (latest: 498 passed / 74
-files, unchanged by the /audit view-and-export logging because it added labels only). The backend suite was also re-run for the self-revoke audit entry, the filtered CSV
-export, the revoke reason, the anchor page lookup and the view/export audit rows, and again for the finance table migration (**779 passed**, coverage **85.00%** at the time; the 11-28 pass measures **796 / 85.38%**); its lint, type and migration rows are current, every deployed check
-is still from the 2026-11-22 pass.
+**Pending from this pass:** the hashed backend locks are still compiled for cp311. After pushing,
+run **Actions → Lockfile → Run workflow**, download the `requirements-lock` artifact and commit both
+locks; CI's Lockfile and backend jobs stay red until that is done. No deployed check in §5 was re-run.
 
 > **CCTV is active again (2026-11-29).** The 2026-11-24 pause is over: the camera page now plays a
 > stream as soon as a camera is selected (no "play stream" step), shows 1, 2 or 4 cameras at once,
@@ -69,33 +32,30 @@ is still from the 2026-11-22 pass.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **822 passed / 84.49%** (2026-12-03 run, Python 3.14.6) |
+| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **825 passed / 84.65%** (2026-12-21, Python 3.14.6, 80% gate) |
 | Backend lint | `./venv/Scripts/python.exe -m flake8 app` | clean |
-| Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 94 source files |
+| Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 99 source files (mypy 2.5.0) |
 | Migrations | `alembic upgrade head` + `alembic check` on a throwaway SQLite file | full chain applies, **no drift** |
-| Frontend tests | `cd frontend && npx vitest run` | **537 passed**, 83 files (2026-12-04) |
-| Bundle budget | `cd frontend && npm run check:bundle` | total 3634 KB across 80 chunks, largest 567 KB (within `bundle-budget.json`) |
-| i18n ratchet | `cd frontend && npm run check:i18n` | green after `--write` re-recorded the baseline (130 files, 43,115 Thai code points — the Thai half of a `tr()` pair counts) |
+| Frontend tests | `cd frontend && npx vitest run` | **541 passed**, 84 files (2026-12-21) |
+| Bundle budget | `cd frontend && npm run check:bundle` | total 3712 KB, largest chunk 568 KB — budget raised to 3760 / 576 on purpose (upgraded dependencies) |
+| i18n ratchet | `cd frontend && npm run check:i18n` | green after `--write` re-recorded the baseline (130 files; camera page, PageUsersDialog and FinanceWidget had grown since 2026-12-04) |
 | Frontend types | `npx tsc --noEmit` | clean |
 | Frontend lint | `npx eslint .` | clean (0 errors, 0 warnings) |
-| Frontend build | `npm run build` | succeeds (2026-12-02) |
-| Dependency audit | `pip-audit -r backend/requirements.lock` + `pip-audit -r backend/requirements-dev.lock` + `npm audit --omit=dev` | not re-run in this pass (clean on prior 2026-12-02 pass) |
-| Docs links | link & fence check across 7 markdown docs | 7 files, links and fences OK |
+| Frontend build | `npm run build` | succeeds (2026-12-21), `public/sw.js` generated |
+| Dependency audit | `pip-audit -r backend/requirements.lock` + `pip-audit -r backend/requirements-dev.lock` + `npm audit --omit=dev` | `pip-audit` over the Linux locks not run here — CI runs it after the locks are regenerated. Local Windows venv audit flagged dev/transitive packages (filelock, orjson, opentelemetry-api, pyasn1, dnspython). `npm audit --omit=dev`: 3 advisories (1 low, 2 moderate) via `@serwist/next` → `semver`, no fixed release yet |
+| Lockfiles | `pip-compile` on a Linux/cp314 host (Lockfile workflow) | **pending** — regenerate both locks after pushing this change |
+| Docs links | link & fence check across markdown docs | 12 files, links and fences OK |
 
-The CI job runs the suite on 3.11 **and with no `.env`**; the numbers above are this machine's
-(3.14.6 with the local `.env`). Both differences matter: 3.11 measures ~8 points lower than 3.14, and a local `.env` silently
-changes behaviour the suite can assert on — that is exactly how `test_ai_settings.py` passed here and
-failed in CI (the test sent `http://` and expected the private-address error, which a `DEBUG=False`
-CI only reaches after the earlier https-scheme rejection). The skipped test is
-`test_security_headers.py`'s docs check, which skips itself when `DEBUG=False`. Re-measure with
-`mv .env .env.bak` before running whenever a test asserts on configuration-driven behaviour.
+The CI job runs the suite on Python 3.14 **and with no `.env`**; the numbers above are this machine's
+(3.14.6 with the local `.env`). The interpreter now matches CI, but the local `.env` difference
+remains: a local `.env` silently changes behaviour the suite can assert on — that is how
+`test_ai_settings.py` once passed here and failed in CI. The skipped test is `test_security_headers.py`'s
+docs check, which skips itself when `DEBUG=False`. Re-measure with `mv .env .env.bak` before running
+whenever a test asserts on configuration-driven behaviour.
 
-Playwright was re-run against the dev server already serving this checkout: **9 passed, 8 skipped**
-(the 4 signed-in axe scans skip without `E2E_USER_*`, the 4 live-backend specs skip without a running
-API). **Still not run**: the live register→login E2E, the signed-in axe sweep, `pip-audit`, and every
-deployed-only check in §5. Two
-interpreter differences matter when reading coverage: Python 3.11 (what CI runs) measures lower than
-3.14 on this suite, and the gate is deliberately 75 rather than 80.
+Playwright was **not re-run** in this pass (the last recorded run was 9 passed, 8 skipped). **Still
+not run**: the live register→login E2E, the signed-in axe sweep, `pip-audit` against the Linux locks,
+and every deployed-only check in §5. The coverage gate is now 80% on Python 3.14 (measured 84.65%).
 
 ## 2. Open findings from the November 10, 2026 audit
 

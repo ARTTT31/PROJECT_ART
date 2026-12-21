@@ -3625,3 +3625,49 @@ shared toasts, date pickers and user-agent helpers.
   clean (0 errors, 0 warnings); `npm run check:i18n` green after `--write` re-recorded the baseline
   (130 files). The backend was not touched. **Not verified:** no screen was re-read in a browser after
   the sweep — the English copy is type-checked, not looked at.
+
+## Dependency Refresh, Python 3.14 and Lock Refresh (December 21, 2026)
+
+Routine currency pass across both stacks, plus the runtime move to Python 3.14 in CI, Render and
+the local Dockerfile.
+
+- **Backend pins** (`backend/requirements.in` / `requirements-dev.in`): FastAPI 0.165 → 0.168.3,
+  Starlette 1.10 → 1.11.2, Uvicorn 0.54 → 0.58, SQLAlchemy 2.1.9 → 2.1.10, pydantic / pydantic-settings
+  → 2.14.4 / 2.16.4, httpx 0.28.1 → 0.29.0, google-auth 2.62.2 → 2.63.7, pypdf 7.1.1 → 7.4.2,
+  redis 8.1 → 8.2.1, python-multipart 0.0.34 → 0.0.37, cryptography 50 → 51.0.1, urllib3 → 2.8.1,
+  mypy 2.4.1 → 2.5.0. `sentry-sdk` moved to 3.1.0 (<4): the `[fastapi]` extra is gone,
+  `profiles_sample_rate` became `profile_session_sample_rate`, `transaction_style` was dropped and
+  `send_default_pii` was replaced by `data_collection`; `app/main.py` now collects no user identity,
+  cookies, request headers, bodies, query strings, DB query data or stack variables.
+- **Python 3.14:** CI matrix + audit + live E2E, `render.yaml` (`PYTHON_VERSION=3.14.6`), the
+  Lockfile workflow and `backend/Dockerfile` use 3.14; `pytest.ini` coverage gate raised 75 → 80.
+  Checked that the runtime set resolves for Linux cp314: `uvloop 0.24.0` and `pillow 13.0.0`
+  publish cp314 manylinux wheels, and a `pip install --dry-run --platform manylinux_2_28_x86_64
+  --python-version 3.14` resolved every runtime pin.
+- **Lockfiles:** not regenerated here — `pip-compile` needs Linux/cp314 and this checkout is
+  Windows. After pushing, run **Actions → Lockfile → Run workflow**, download the
+  `requirements-lock` artifact and commit both locks. Until then CI's Lockfile and backend jobs
+  fail on the stale cp311 locks.
+- **Frontend:** `npm update --save` refreshed everything inside the existing ranges — Next
+  16.4.6 → 16.5.3 (with `eslint-config-next`), `@radix-ui/react-dialog` 1.3.6, `@sentry/nextjs`
+  11.28.0, `@serwist/next` 9.6.0, lucide-react 1.94.0, hls.js 1.7.5, Vitest 5.1.2, Vite 8.4.5,
+  Playwright 1.66.1, ESLint 10.17, Prettier 3.10.3, PostCSS/autoprefixer; framer-motion 14.14 →
+  15.0.3 (major). TypeScript stays at 6.0.3: `eslint-config-next@16.5.3` and `typescript-eslint`
+  still declare `typescript >=4.8.4 <6.1.0`. The `postcss` override moved with the direct
+  dependency, and `jsdom` is pinned exact at 31.0.1 because 31.3.0 + Vitest 5.1.2 throws
+  "Vitest cannot read the bytes of a jsdom Blob" in `URL.createObjectURL` (one
+  WorkspaceBackupCard test failed until pinned).
+- **Bundle budget:** the upgraded build measures 3712 KB total / 568 KB largest chunk (was 3634 /
+  567). `frontend/bundle-budget.json` raised to 3760 / 576 on purpose.
+- **i18n baseline:** `check:i18n` was already red on HEAD before this pass — camera page,
+  PageUsersDialog and FinanceWidget had grown past the December 4 baseline (recent commits added
+  Thai copy). Re-recorded with `--write`; the new counts are 2231 / 456 / 629.
+- **Workflows/docs:** `db-backup.yml` uses `upload-artifact@v7`; README/QUICK_START/architecture/
+  roadmap updated for Python 3.14, the 80% gate, cp314 locks, and stale test numbers removed from
+  the roadmap.
+- **Verified (2026-12-21, Windows, Python 3.14.6, Node 26.12.1):** backend `pytest -q` **825 passed /
+  84.65%** (80% gate), flake8 clean, mypy clean (99 files), `alembic upgrade head` + `alembic check`
+  no drift; frontend `vitest run` **541 passed / 84 files**, `tsc` clean, `eslint` clean, `next build` + `sw.js` OK,
+  `check:bundle` and `check:i18n` green after the two baselines above; requirements caps, runtime
+  lock and docs links (12 files) OK. **Not verified:** the regenerated Linux locks, `pip-audit` over
+  those locks, Playwright, and every deployed-only check.

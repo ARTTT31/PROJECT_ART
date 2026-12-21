@@ -14,7 +14,7 @@
 # this one alone, because its backend runs on SQLite.
 #
 # Regenerate both locks with the Lockfile workflow (see README), never by hand:
-# the hashes are for Linux cp311 wheels and cannot be produced on a Windows box.
+# the hashes are for Linux cp314 wheels and cannot be produced on a Windows box.
 -r requirements.in
 
 # Testing
@@ -28,4 +28,4 @@ aiosqlite==0.22.1
 
 # Linting and type checking
 flake8==7.5.0
-mypy==2.4.1
+mypy==2.5.0

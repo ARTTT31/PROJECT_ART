@@ -2,7 +2,7 @@
 #
 # The runtime lock is installed with `--require-hashes`, exactly like Render and
 # CI do, so a swapped or tampered wheel fails the build instead of running.
-FROM python:3.11-slim
+FROM python:3.14-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

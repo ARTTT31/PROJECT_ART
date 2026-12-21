@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11"]
+        python-version: ["3.14"]
 
     steps:
       - uses: actions/checkout@v5
@@ -116,7 +116,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: "3.14"
 
       # Both locks: the runtime one is what ships, the dev one is what the tests
       # import. An advisory in either fails the build rather than waiting for a
@@ -254,7 +254,7 @@ jobs:
       - name: Set up Python for the live backend
         uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: "3.14"
 
       # The dev lock, not the production one: the live E2E backend runs on
       # sqlite+aiosqlite, and that driver is a test dependency.
