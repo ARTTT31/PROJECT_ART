@@ -184,7 +184,7 @@ async def sync_notifications(
         )
         now = utcnow()
         added = 0
-        fresh_items: list[tuple[str, str]] = []
+        fresh_items: list[tuple[str, str, str]] = []
         fresh_cutoff = now - timedelta(minutes=15)
         # `existing` only covers rows already stored. Two items with the same
         # client_id inside *one* payload both passed that check and the flush
@@ -211,7 +211,8 @@ async def sync_notifications(
             )
             added += 1
             if occurred >= fresh_cutoff:
-                fresh_items.append((item.title, item.body))
+                link = "/dashboard?action=oil-prices" if item.type == "oilprice" else "/dashboard"
+                fresh_items.append((item.title, item.body, link))
         if added:
             await db.flush()
             await _trim(db, current_user.id)
@@ -219,8 +220,10 @@ async def sync_notifications(
             logger.debug("synced %s notifications for user %s", added, current_user.id)
             if fresh_items and current_user.external_notifications:
                 raw_cfg = current_user.external_notifications
-                for title, body in fresh_items:
-                    background_tasks.add_task(dispatch_external_config, raw_cfg, title, body)
+                for title, body, link in fresh_items:
+                    background_tasks.add_task(
+                        dispatch_external_config, raw_cfg, title, body, link
+                    )
 
     return await _list(db, current_user.id, MAX_PER_USER)
 

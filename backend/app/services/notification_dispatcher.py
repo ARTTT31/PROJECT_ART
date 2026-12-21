@@ -212,6 +212,7 @@ async def dispatch_external_config(
     raw_config: Optional[str],
     title: str,
     body: str = "",
+    deep_link: str = "/dashboard",
 ) -> int:
     """Forward a single in-app alert to a user's configured external channels.
 
@@ -242,15 +243,15 @@ async def dispatch_external_config(
 
     message = f"{title}\n{body}".strip() if body else title
     sent = 0
-    async with httpx.AsyncClient(timeout=10.0) as client:
+    async with httpx.AsyncClient(timeout=10.0, follow_redirects=False) as client:
         if config.get("line_token") or config.get("line_webhook_url"):
-            if await send_to_channel(client, "line", config, message):
+            if await send_to_channel(client, "line", config, message, deep_link):
                 sent += 1
         if config.get("telegram_bot_token") and config.get("telegram_chat_id"):
-            if await send_to_channel(client, "telegram", config, message):
+            if await send_to_channel(client, "telegram", config, message, deep_link):
                 sent += 1
         if config.get("webhook_url"):
-            if await send_to_channel(client, "webhook", config, message):
+            if await send_to_channel(client, "webhook", config, message, deep_link):
                 sent += 1
     return sent
 

@@ -154,6 +154,7 @@ export default function NotificationBell() {
     const smartAlerts: Notification[] = [];
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const dayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
     let dismissedSet = new Set<string>();
     try {
@@ -228,7 +229,7 @@ export default function NotificationBell() {
 
         if (typeof pm25 === 'number') {
           if (pm25 >= 75) {
-            const id = 'weather-pm25-critical';
+            const id = `weather-pm25-critical-${dayKey}`;
             if (!dismissedSet.has(id)) {
               smartAlerts.push({
                 id,
@@ -248,7 +249,7 @@ export default function NotificationBell() {
               });
             }
           } else if (pm25 >= 37.6) {
-            const id = 'weather-pm25-high';
+            const id = `weather-pm25-high-${dayKey}`;
             if (!dismissedSet.has(id)) {
               smartAlerts.push({
                 id,
@@ -268,7 +269,7 @@ export default function NotificationBell() {
               });
             }
           } else if (pm25 <= 15) {
-            const id = 'weather-pm25-good';
+            const id = `weather-pm25-good-${dayKey}`;
             if (!dismissedSet.has(id)) {
               smartAlerts.push({
                 id,
@@ -291,7 +292,7 @@ export default function NotificationBell() {
         }
 
         if (typeof rainProb === 'number' && rainProb >= 60) {
-          const id = 'weather-rain-high';
+          const id = `weather-rain-high-${dayKey}`;
           if (!dismissedSet.has(id)) {
             smartAlerts.push({
               id,
@@ -681,6 +682,7 @@ export default function NotificationBell() {
     appendHistory(notifications);
     const localOnly = notifications.filter((n) => !serverIdsRef.current.has(n.id));
     if (localOnly.length > 0) {
+      localOnly.forEach((n) => serverIdsRef.current.add(n.id));
       void syncHistoryToServer(localOnly);
     }
   }, [notifications]);

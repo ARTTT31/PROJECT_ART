@@ -63,6 +63,7 @@ export default function PageUsersDialog({
   }, [open, page, users]);
 
   const members = useMemo(() => users.filter((user) => user.role !== 'admin'), [users]);
+  const admins = useMemo(() => users.filter((user) => user.role === 'admin'), [users]);
 
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -73,6 +74,16 @@ export default function PageUsersDialog({
       ),
     );
   }, [members, query]);
+
+  const matchingAdmins = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return [];
+    return admins.filter((user) =>
+      [user.name, user.username, user.email].some((value) =>
+        (value || '').toLowerCase().includes(term),
+      ),
+    );
+  }, [admins, query]);
 
   const toggle = (id: number) =>
     setSelected((previous) => {
@@ -170,9 +181,16 @@ export default function PageUsersDialog({
               {tr('ยังไม่มีบัญชีผู้ใช้ใน workspace นี้', 'No member accounts in this workspace yet')}
             </p>
           ) : visible.length === 0 ? (
-            <p className="rounded-apple-md bg-[var(--surface-grouped)] px-4 py-6 text-center text-[13px] text-[var(--ink-muted)]">
-              {tr('ไม่พบบัญชีที่ตรงกับคำค้น', 'No matching accounts found')}
-            </p>
+            <div className="rounded-apple-md bg-[var(--surface-grouped)] px-4 py-6 text-center text-[13px] text-[var(--ink-muted)]">
+              <p>
+                {matchingAdmins.length > 0
+                  ? tr(
+                      'บัญชีที่ค้นหาเป็นผู้ดูแลระบบ (Admin) — เปิดใช้หน้านี้ได้อัตโนมัติอยู่แล้ว',
+                      'Matching account(s) are Admin — they already have access automatically',
+                    )
+                  : tr('ไม่พบบัญชีที่ตรงกับคำค้น', 'No matching accounts found')}
+              </p>
+            </div>
           ) : (
             <div className="max-h-[46vh] space-y-1 overflow-y-auto pr-0.5">
               {visible.map((user) => {
@@ -215,6 +233,19 @@ export default function PageUsersDialog({
                 );
               })}
             </div>
+          )}
+
+          {admins.length > 0 && (
+            <p className="text-[11px] leading-relaxed text-[var(--ink-tertiary)]">
+              {tr(
+                `หมายเหตุ: ไม่แสดงบัญชีผู้ดูแลระบบ ${admins.length} บัญชี (${admins
+                  .map((a) => a.email || a.name || a.username || `#${a.id}`)
+                  .join(', ')}) เพราะ Admin เข้าใช้หน้านี้ได้ทุกหน้าอัตโนมัติอยู่แล้ว`,
+                `Note: ${admins.length} admin account(s) (${admins
+                  .map((a) => a.email || a.name || a.username || `#${a.id}`)
+                  .join(', ')}) are hidden because admins always have access.`,
+              )}
+            </p>
           )}
 
           {error && (
