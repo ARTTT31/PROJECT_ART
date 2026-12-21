@@ -16,45 +16,30 @@ import {
   Trash2,
 } from 'lucide-react';
 
-export interface Notification {
-  id: string;
-  type: 'holiday' | 'weather' | 'oilprice' | 'system';
-  level: 'info' | 'warning' | 'danger';
-  title: string;
-  body: string;
-  at: Date;
-}
+import {
+  clearNotificationStore,
+  dismissNotificationFromStore,
+  getNotificationsSnapshot,
+  pushNotifications,
+  subscribeNotifications,
+  type Notification,
+} from '@/lib/notifications/store';
+import {
+  fetchWsTicket,
+  isCrossOriginSocket,
+  resolveNotificationsWsUrl,
+} from '@/lib/notifications/ws';
 
-type Listener = (notifications: Notification[]) => void;
-const listeners = new Set<Listener>();
-let store: Notification[] = [];
-
-export function pushNotifications(items: Notification[], options?: { silent?: boolean }) {
-  const known = new Set(store.map((n) => n.id));
-  const map = new Map(store.map((n) => [n.id, n]));
-  items.forEach((n) => map.set(n.id, n));
-  store = Array.from(map.values())
-    .sort((a, b) => b.at.getTime() - a.at.getTime())
-    .slice(0, 30);
-  // Only a genuinely new entry rings, not a re-push of the same holiday alert.
-  if (!options?.silent && items.some((item) => !known.has(item.id))) playBellSound();
-  listeners.forEach((fn) => fn([...store]));
-}
-
-export function clearNotificationStore() {
-  store = [];
-  listeners.forEach((fn) => fn([]));
-}
-
-if (typeof window !== 'undefined') {
-  window.addEventListener('auth-logout', () => {
-    clearNotificationStore();
-  });
-}
+export {
+  clearNotificationStore,
+  isCrossOriginSocket,
+  pushNotifications,
+  resolveNotificationsWsUrl,
+  type Notification,
+};
 
 import { buildHolidayDiff, companyHolidayItems, type CompanyHolidayInput } from '@/utils/holidays';
 import { readPreferences } from '@/hooks/usePreferences';
-import { playBellSound } from '@/utils/sound';
 import {
   appendHistory,
   fetchServerHistory,
@@ -68,21 +53,6 @@ import { translateText } from '@/lib/i18n/translate';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { setAppBadge, clearAppBadge } from '@/utils/appBadge';
 import { readWorkspaceSnapshot } from '@/lib/widgetSnapshot';
-
-/*
- * Late-subscriber guarantee: when a second <NotificationBell/> (e.g. soft
- * navigation remount) subscribes AFTER the smart alerts and WebSocket pushes
- * were generated, the module-level store already holds those events. The mount
- * effect below re-subscribes — but only for FUTURE pushes; without the replay
- * below it would render an EMPTY list until the next unrelated push, which
- * makes the bell badge "disappear" on first app open.
- */
-function subscribe(listener: Listener): () => void {
-  listeners.add(listener);
-  // Replay the current store upsream so the subscriber's first render matches.
-  listener([...store]);
-  return () => listeners.delete(listener);
-}
 
 const levelIcon = {
   info: <Info size={14} className="text-[var(--info-ink)] shrink-0 mt-0.5" />,
@@ -131,73 +101,10 @@ const typeLabel: Record<Notification['type'], { th: string; en: string }> = {
 const READ_STORAGE_KEY = 'artNotificationReadV2';
 const DISMISSED_STORAGE_KEY = 'artNotificationDismissedV2';
 
-const WS_PATH = '/api/v1/ws/notifications';
-const WS_TICKET_PATH = '/api/v1/ws/ticket';
-
-/**
- * WebSocket endpoint for the notification feed.
- *
- * Priority: an explicit `NEXT_PUBLIC_WS_URL`, then the API origin derived from
- * `NEXT_PUBLIC_API_URL`, then this origin (the Next.js `/api` rewrite forwards
- * the upgrade). The socket authenticates during the handshake, so it has to be
- * an origin that sends the session cookie — guessing `hostname:8080` (the old
- * behaviour) or the query string cannot work.
- *
- * `NEXT_PUBLIC_API_URL` is the documented escape hatch when the Vercel rewrite
- * does not forward WebSocket upgrades; `NEXT_PUBLIC_WS_URL` exists for the case
- * where the socket lives somewhere the HTTP API does not.
- */
-export function resolveNotificationsWsUrl(location: { protocol: string; host: string }) {
-  const explicit = process.env.NEXT_PUBLIC_WS_URL?.trim();
-  if (explicit) return `${explicit.replace(/\/+$/, '')}${WS_PATH}`;
-
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
-  if (apiUrl) return `${apiUrl.replace(/\/+$/, '').replace(/^http/, 'ws')}${WS_PATH}`;
-
-  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${protocol}//${location.host}${WS_PATH}`;
-}
-
-/**
- * Whether the socket would leave this origin.
- *
- * The page and the API are different sites in the Vercel → Render deployment;
- * a same-site socket (localhost:3000 → localhost:8080) is fine either way, so
- * only a real origin change has to pay for a ticket.
- */
-export function isCrossOriginSocket(url: string, location: { host: string }) {
-  try {
-    return new URL(url).host !== location.host;
-  } catch {
-    return true;
-  }
-}
-
-/**
- * Trade the session cookie for a one-time handshake ticket.
- *
- * The HttpOnly `access_token` cookie belongs to the origin that *set* it — the
- * frontend, because every browser call goes through the same-origin `/api`
- * rewrite. A socket opened against the API origin therefore arrives without a
- * cookie and the backend closes it with 1008 ("WebSocket connection failed").
- * The ticket is issued over the same-origin rewrite, where the cookie is
- * sent, and is single-use, so a logged upgrade URL cannot be replayed.
- */
-async function fetchWsTicket(): Promise<string | null> {
-  try {
-    const res = await fetchWithAuth(WS_TICKET_PATH, { method: 'POST' });
-    if (!res.ok) return null;
-    const body = (await res.json()) as { ticket?: unknown };
-    return typeof body.ticket === 'string' && body.ticket ? body.ticket : null;
-  } catch {
-    return null;
-  }
-}
-
 export default function NotificationBell() {
   const { user } = useAuth();
   const { t, tr, locale } = useI18n();
-  const [notifications, setNotifications] = useState<Notification[]>([...store]);
+  const [notifications, setNotifications] = useState<Notification[]>(() => getNotificationsSnapshot());
   const [open, setOpen] = useState(false);
   const [readIds, setReadIds] = useState<Set<string>>(() => {
     if (typeof window === 'undefined') return new Set();
@@ -567,19 +474,18 @@ export default function NotificationBell() {
 
   // Subscribe to store updates & WebSocket
   useEffect(() => {
-    const fn: Listener = (items) => setNotifications([...items]);
+    const fn = (items: Notification[]) => setNotifications([...items]);
     // subscribe() (not `listeners.add`) → replays the store so a bell that
     // mounts after the initial alerts were pushed is not stuck empty.
-    const unsubscribe = subscribe(fn);
+    const unsubscribe = subscribeNotifications(fn);
 
     // The store is module-level, so without this the next account signing in on
     // the same tab would be handed the previous session's notifications (and
     // pushNotifications' replay shows them immediately). localStorage is wiped
     // on logout; the in-memory copy has to be wiped with it.
     const handleLogout = () => {
-      store = [];
       serverIdsRef.current.clear();
-      listeners.forEach((listener) => listener([]));
+      clearNotificationStore();
     };
     const handleNotificationRead = (event: Event) => {
       const id = (event as CustomEvent<{ id?: string }>).detail?.id;
@@ -813,9 +719,8 @@ export default function NotificationBell() {
         localStorage.setItem(DISMISSED_STORAGE_KEY, JSON.stringify(allIds));
       } catch {}
     }
-    store = [];
     setNotifications([]);
-    listeners.forEach((fn) => fn([]));
+    clearNotificationStore();
   };
 
   const dismiss = (id: string) => {
@@ -829,9 +734,8 @@ export default function NotificationBell() {
         }
       } catch {}
     }
-    store = store.filter((n) => n.id !== id);
-    setNotifications([...store]);
-    listeners.forEach((fn) => fn([...store]));
+    dismissNotificationFromStore(id);
+    setNotifications(getNotificationsSnapshot());
   };
 
   const formatTime = (date: Date) =>
