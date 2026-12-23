@@ -14,7 +14,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.endpoints.oil_prices import BANGCHAK_OIL_URL
+from app.services.oil_prices_provider import BANGCHAK_OIL_URL
 from app.models.notification_log import NotificationLog
 from app.models.system_setting import SystemSetting
 from app.models.user import User

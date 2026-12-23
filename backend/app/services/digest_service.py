@@ -34,9 +34,9 @@ from app.services.market_provider import (
     _fetch_quote,
     _fetch_set_index,
 )
-from app.api.v1.endpoints.oil_prices import (
+from app.api.v1.endpoints.oil_prices import NS_OIL_PRICES
+from app.services.oil_prices_provider import (
     BANGCHAK_OIL_URL,
-    NS_OIL_PRICES,
     _parse_bangchak_data,
 )
 from app.domain.company_holidays import parse_company_calendar

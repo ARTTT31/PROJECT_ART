@@ -1720,11 +1720,11 @@ def _bangchak_payload(price_95=40.69):
 
 
 def _install_oil_http(monkeypatch, responses):
-    from app.api.v1.endpoints import oil_prices as oil
+    from app.services import oil_prices_provider as oil_provider
 
     counter = {"calls": 0}
     monkeypatch.setattr(
-        oil.httpx, "AsyncClient", lambda **kwargs: _FakeOilClient(responses, counter)
+        oil_provider.httpx, "AsyncClient", lambda **kwargs: _FakeOilClient(responses, counter)
     )
     return counter
 
@@ -1847,8 +1847,17 @@ class TestOilPriceCacheLayers:
     def test_the_dead_eppo_provider_constant_is_gone(self):
         """It was declared but never read; the docs pointed at it as if it worked."""
         from app.api.v1.endpoints import oil_prices as oil
+        from app.services import oil_prices_provider as oil_provider
 
         assert not hasattr(oil, "EPPO_OIL_URL")
+        assert not hasattr(oil_provider, "EPPO_OIL_URL")
+
+    def test_parser_lives_in_the_provider_module(self):
+        from app.services import oil_prices_provider as oil_provider
+
+        prices = oil_provider._parse_bangchak_data(_bangchak_payload())
+        keys = [price["key"] for price in prices]
+        assert keys == [key for key in oil_provider.ORDERED_KEYS if key in keys]
 
 
 # ── WebSocket broadcast fan-out ───────────────────────────

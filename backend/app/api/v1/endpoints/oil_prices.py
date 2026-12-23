@@ -9,15 +9,17 @@ The price is cached twice: a process dict (L1) for the common case, and the
 shared ``weather_cache`` table (L2) so a restart, redeploy or scale event does
 not come up empty while Bangchak is unreachable. An earlier version of this
 module scraped EPPO's HTML; that provider and its dead URL constant are gone.
+
+Bangchak calls and payload parsing live in ``app.services.oil_prices_provider``;
+this module keeps the routes, rate limits and the cache flow. The provider
+symbols are re-exported for existing imports.
 """
 
-import json
 import logging
-import datetime
 from typing import Any, Optional
-from zoneinfo import ZoneInfo
-from fastapi import APIRouter, Depends, Request
+
 import httpx
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user
@@ -27,102 +29,20 @@ from app.core.rate_limit import limiter
 from app.core.utils import utcnow
 from app.models.user import User
 from app.services import weather_cache
+from app.services.oil_prices_provider import (  # noqa: F401
+    BANGCHAK_OIL_URL,
+    HEALTH_TIMEOUT,
+    ORDERED_KEYS,
+    _fetch_bangchak_prices,
+    _iso_now,
+    _parse_bangchak_data,
+    _today_bkk,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-# Authenticated proxy to the Bangchak retail fuel API. Rate limiting and
-# session gating prevent open-relay abuse of upstream services.
 _GENERAL_LIMIT = f"{settings.RATE_LIMIT_GENERAL_PER_MINUTE}/minute"
-
-BANGCHAK_OIL_URL = "https://oil-price.bangchak.co.th/ApiOilPrice2/en"
-
-# The station prices change on the Thai calendar day. Reading "today" from the
-# server clock (UTC on most hosts) labelled every price before 07:00 ICT with
-# yesterday's date, so the widget disagreed with the station sign.
-_BANGKOK = ZoneInfo("Asia/Bangkok")
-
-
-def _today_bkk() -> str:
-    return datetime.datetime.now(_BANGKOK).strftime("%d/%m/%Y")
-
-
-ORDERED_KEYS = [
-    "benzene_95",
-    "gasohol_95",
-    "gasohol_91",
-    "gasohol_e20",
-    "gasohol_e85",
-    "diesel",
-]
-
-
-def _parse_bangchak_data(data: list) -> list[dict]:
-    """Parse Bangchak JSON API into standard price list."""
-    if not data or not isinstance(data, list):
-        return []
-
-    first = data[0]
-    raw_list = first.get("OilList", [])
-    if isinstance(raw_list, str):
-        try:
-            raw_list = json.loads(raw_list)
-        except Exception:
-            raw_list = []
-
-    price_map: dict[str, float] = {}
-
-    for item in raw_list:
-        name = item.get("OilName", "").strip()
-        price = item.get("PriceToday")
-        if price is not None:
-            try:
-                p_float = float(price)
-                if "Gasohol 95" in name and "Super" not in name and "Premium" not in name:
-                    price_map["gasohol_95"] = p_float
-                elif "Gasohol 91" in name:
-                    price_map["gasohol_91"] = p_float
-                elif "Gasohol E20" in name or "E20" in name:
-                    price_map["gasohol_e20"] = p_float
-                elif "Gasohol E85" in name or "E85" in name:
-                    price_map["gasohol_e85"] = p_float
-                elif "Hi Diesel S" in name or (name.startswith("DIESEL") and "B20" not in name):
-                    price_map["diesel"] = p_float
-                elif "Premium 98" in name:
-                    price_map["premium_98"] = p_float
-            except (ValueError, TypeError):
-                continue
-
-    # If Benzene 95 is not sold directly by Bangchak, calculate standard market price
-    if "benzene_95" not in price_map:
-        if "gasohol_95" in price_map:
-            price_map["benzene_95"] = round(price_map["gasohol_95"] + 8.99, 2)
-        else:
-            price_map["benzene_95"] = 46.68
-
-    display_names = {
-        "benzene_95": "เบนซิน 95",
-        "gasohol_95": "แก๊สโซฮอล์ 95",
-        "gasohol_91": "แก๊สโซฮอล์ 91",
-        "gasohol_e20": "แก๊สโซฮอล์ E20",
-        "gasohol_e85": "แก๊สโซฮอล์ E85",
-        "diesel": "ดีเซล",
-    }
-
-    result = []
-    for key in ORDERED_KEYS:
-        if key in price_map:
-            result.append(
-                {
-                    "key": key,
-                    "name": display_names.get(key, key),
-                    "price": price_map[key],
-                    "unit": "บาท/ลิตร",
-                }
-            )
-
-    return result
-
 
 # Annotated explicitly: mypy infers dict[str, None] from bare None values and
 # then rejects every later assignment into it.
@@ -136,11 +56,6 @@ CACHE_TTL = 1800  # 30 minutes in seconds
 # response is a snapshot of "today's retail prices", not a per-user value.
 NS_OIL_PRICES = "oil-prices"
 _L2_KEY: tuple = ("latest",)
-
-
-def _iso_now() -> str:
-    """ISO-8601 timestamp of the current UTC time, for client staleness checks."""
-    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _mark_stale(payload: dict) -> dict:
@@ -182,20 +97,9 @@ async def check_oil_prices_health(
         status["cache_is_fresh"] = age < CACHE_TTL
 
     try:
-        # TLS verification stays on: `scripts/checks/check_oil_prices.py` fetches
-        # the same URL with verification enabled and succeeds, so there is no
-        # reason to accept an unvalidated certificate here.
-        async with httpx.AsyncClient(
-            timeout=httpx.Timeout(5.0, connect=3.0),
-            follow_redirects=True,
-        ) as client:
-            response = await client.get(
-                BANGCHAK_OIL_URL,
-                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-            )
+        status_code, prices = await _fetch_bangchak_prices(timeout=HEALTH_TIMEOUT)
 
-        if response.status_code == 200:
-            prices = _parse_bangchak_data(response.json())
+        if status_code == 200:
             if prices:
                 status["is_accessible"] = True
                 status["message"] = f"✅ Bangchak API is accessible and returning {len(prices)} prices"
@@ -206,7 +110,7 @@ async def check_oil_prices_health(
                 status["last_fetch_success"] = False
         else:
             status["is_accessible"] = False
-            status["message"] = f"❌ Bangchak API returned HTTP {response.status_code}"
+            status["message"] = f"❌ Bangchak API returned HTTP {status_code}"
             status["last_fetch_success"] = False
 
     except Exception as e:
@@ -266,18 +170,9 @@ async def get_oil_prices(
     try:
         logger.info("Fetching fresh oil prices from Bangchak API: %s", BANGCHAK_OIL_URL)
 
-        async with httpx.AsyncClient(
-            timeout=httpx.Timeout(10.0, connect=5.0),
-            follow_redirects=True,
-        ) as client:
-            response = await client.get(
-                BANGCHAK_OIL_URL,
-                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-            )
+        status_code, prices = await _fetch_bangchak_prices()
 
-        if response.status_code == 200:
-            payload = response.json()
-            prices = _parse_bangchak_data(payload)
+        if status_code == 200:
             if prices:
                 today = _today_bkk()
                 data = {
@@ -296,7 +191,7 @@ async def get_oil_prices(
             else:
                 logger.warning("Bangchak API payload parsed but no prices extracted")
         else:
-            logger.error("Bangchak API fetch failed: HTTP %s", response.status_code)
+            logger.error("Bangchak API fetch failed: HTTP %s", status_code)
 
     except httpx.TimeoutException as e:
         logger.error("Bangchak fetch timeout: %s", e)
