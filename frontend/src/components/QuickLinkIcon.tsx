@@ -83,7 +83,12 @@ export function QuickLinkIcon({
             return next;
           })
         }
-        className={['shrink-0 rounded-[4px] object-contain', className].filter(Boolean).join(' ')}
+        className={[
+          'shrink-0 rounded-[4px] bg-[var(--favicon-plate)] object-contain',
+          className,
+        ]
+          .filter(Boolean)
+          .join(' ')}
         style={{ width: size, height: size }}
       />
     );
