@@ -52,7 +52,8 @@ frontend/src/
 ├── components/            AICopilot · Admin · Auth · Branding · Camera · Dashboard · Layout · Onboarding
 │                          PWA · Profile · Toast · Widgets · ui
 ├── hooks/                 useAuth · useDashboardLayout · useEnabledPages · usePreferences
-│                          usePwaInstall · useWebPush · useQuickLinkEnvironment
+│                          usePwaInstall · useWebPush · useQuickLinkEnvironment · camera/
+│                          (camera/: useCameraStreams · useCameraForm · useCameraWall · useCameraShares)
 ├── lib/                   api/ · audit/ · branding/ · finance/ · i18n/ · notifications/ · offline/
 │                          + CSV, quickNotes, widgetSnapshot
 └── utils/                 pure helpers (dates, holidays, quick links, user agent, camera URL, …)
