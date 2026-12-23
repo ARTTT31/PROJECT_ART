@@ -5,6 +5,7 @@ import datetime
 import pytest
 
 from app.api.v1.endpoints import football
+from app.services import football_provider
 
 SCOREBOARD_PAYLOAD = {
     "events": [
@@ -57,7 +58,7 @@ def _payload() -> dict:
     return {
         "success": True,
         "league": "English Premier League",
-        "events": football._parse_events(SCOREBOARD_PAYLOAD),
+        "events": football_provider._parse_events(SCOREBOARD_PAYLOAD),
         "fetched_at": "2026-11-08T15:00:00Z",
         "is_stale": False,
         "source": "ESPN",
@@ -83,7 +84,7 @@ def test_normalize_date_accepts_both_forms():
 
 
 def test_parse_events_flattens_the_scoreboard():
-    events = football._parse_events(SCOREBOARD_PAYLOAD)
+    events = football_provider._parse_events(SCOREBOARD_PAYLOAD)
 
     assert len(events) == 1
     match = events[0]
@@ -238,7 +239,7 @@ async def test_fetch_events_falls_back_to_latest_completed_matchday(monkeypatch)
     # calendar day is still ahead of the clock, so a fixed date rots — on
     # 2026-11-22 the old 2026-11-21 fixture became "the latest past matchday"
     # and the test asserted against a day the mock never served.
-    today = football.utcnow().date()
+    today = football_provider.utcnow().date()
     past_day = today - datetime.timedelta(days=7)
     future_day = today + datetime.timedelta(days=3)
     past_stamp = f"{past_day.isoformat()}T15:00Z"
@@ -303,8 +304,8 @@ async def test_fetch_events_falls_back_to_latest_completed_matchday(monkeypatch)
                 return MockResponse(completed_payload)
             return MockResponse(scheduled_payload)
 
-    monkeypatch.setattr(football.httpx, "AsyncClient", MockAsyncClient)
-    res = await football._fetch_events(None)
+    monkeypatch.setattr(football_provider.httpx, "AsyncClient", MockAsyncClient)
+    res = await football_provider._fetch_events(None)
     assert res["success"] is True
     ids = [e["id"] for e in res["events"]]
     assert "past1" in ids
@@ -339,7 +340,7 @@ def test_parse_standings_extracts_table():
             }
         ]
     }
-    standings = football._parse_standings(sample)
+    standings = football_provider._parse_standings(sample)
     assert len(standings) == 1
     team = standings[0]
     assert team["rank"] == 1
