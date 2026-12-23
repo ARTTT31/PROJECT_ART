@@ -241,8 +241,8 @@ export const QUICK_LINK_ICON_OPTIONS: QuickLinkIconOption[] = [
     category: 'general',
   },
 
-  // General UI Icons
-  { key: 'link', label: 'ลิงก์', labelEn: 'Link', category: 'general' },
+  // General UI Icons (the legacy `link` key stays valid in the map but is not
+  // offered: the real site icon / globe covers it without duplicating it)
   { key: 'globe', label: 'เว็บไซต์', labelEn: 'Website', category: 'general' },
   { key: 'calendar', label: 'ปฏิทิน', labelEn: 'Calendar', category: 'general' },
   { key: 'file', label: 'ไฟล์/เอกสาร', labelEn: 'File / document', category: 'general' },
@@ -337,6 +337,29 @@ export function getQuickLinkFaviconUrl(url: string, size = 64): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Real-site icon sources tried in order until one loads. Google's favicon
+ * service is first, then DuckDuckGo's icon cache, then the site itself.
+ */
+export function getQuickLinkFaviconSources(url: string, size = 64): string[] {
+  const first = getQuickLinkFaviconUrl(url, size);
+  if (!first) return [];
+  const parsed = new URL(url.trim());
+  const hostname = parsed.hostname.toLowerCase();
+  const origin = parsed.origin;
+  const sources = [
+    first,
+    `https://icons.duckduckgo.com/ip3/${encodeURIComponent(hostname)}.ico`,
+    `${origin}/favicon.ico`,
+  ];
+  return sources.filter((source, index) => sources.indexOf(source) === index);
+}
+
+/** True for the "use the real website icon" state (including legacy links). */
+export function isAutoQuickLinkIcon(icon: QuickLinkIconKey): boolean {
+  return icon === 'favicon' || icon === 'link';
 }
 
 const DOMAIN_BRAND_RULES: ReadonlyArray<{ match: readonly string[]; icon: QuickLinkIconKey }> = [
