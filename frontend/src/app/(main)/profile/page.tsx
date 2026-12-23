@@ -608,6 +608,7 @@ export default function ProfilePage() {
         open={quickLinkDialogOpen}
         onOpenChange={setQuickLinkDialogOpen}
         link={editingQuickLink}
+        existingLinks={quickLinks}
         onSubmit={handleSubmitQuickLink}
       />
     </div>

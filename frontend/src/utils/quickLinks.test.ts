@@ -5,6 +5,7 @@ import {
   QUICK_LINK_ICON_OPTIONS,
   getQuickLinkFaviconSources,
   getQuickLinkFaviconUrl,
+  hasQuickLinkUrl,
   isExternalUrl,
   isPublicExternalHostname,
   matchBrandIconByUrl,
@@ -139,6 +140,27 @@ describe('serializeQuickLinks', () => {
     expect(JSON.parse(serializeQuickLinks(dirty))).toEqual([
       { id: 'ok', label: 'OK', url: 'https://ok.test', icon: 'link' },
     ]);
+  });
+});
+
+describe('hasQuickLinkUrl', () => {
+  const links = [
+    { id: 'a', url: 'https://a.test' },
+    { id: 'b', url: 'https://b.test' },
+  ];
+
+  it('detects a destination another link already uses', () => {
+    expect(hasQuickLinkUrl(links, 'https://a.test')).toBe(true);
+    expect(hasQuickLinkUrl(links, '  https://b.test  ')).toBe(true);
+  });
+
+  it('ignores the link being edited', () => {
+    expect(hasQuickLinkUrl(links, 'https://a.test', 'a')).toBe(false);
+  });
+
+  it('allows a new destination and ignores an empty value', () => {
+    expect(hasQuickLinkUrl(links, 'https://c.test')).toBe(false);
+    expect(hasQuickLinkUrl(links, '   ')).toBe(false);
   });
 });
 

@@ -409,6 +409,21 @@ export function matchBrandIconByUrl(url: string): QuickLinkIconKey | null {
 }
 
 /**
+ * True when another quick link already points at this URL. The server drops
+ * duplicate URLs when it sanitises the list, so the dialog checks this first
+ * instead of reporting a save that would silently lose the new row.
+ */
+export function hasQuickLinkUrl(
+  links: readonly Pick<QuickLink, 'id' | 'url'>[],
+  url: string,
+  excludeId?: string | null,
+): boolean {
+  const target = url.trim();
+  if (!target) return false;
+  return links.some((link) => link.id !== excludeId && link.url.trim() === target);
+}
+
+/**
  * A destination this app is willing to render: an absolute http(s) URL or a
  * single-slash in-app path. Protocol-relative (`//host`) and other schemes
  * (`javascript:`, `data:`, `file:`) are rejected — the server applies the same

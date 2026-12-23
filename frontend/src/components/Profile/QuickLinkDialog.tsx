@@ -17,6 +17,7 @@ import {
   QUICK_LINK_ICON_MAP,
   QUICK_LINK_ICON_OPTIONS,
   describeQuickLink,
+  hasQuickLinkUrl,
   isAutoQuickLinkIcon,
   isExternalUrl,
   isQuickLinkUrl,
@@ -41,6 +42,8 @@ interface QuickLinkDialogProps {
   onOpenChange: (open: boolean) => void;
   /** The link being edited, or null when creating a new one. */
   link: QuickLink | null;
+  /** Every saved link, so a duplicate destination is caught before the save. */
+  existingLinks?: readonly Pick<QuickLink, 'id' | 'url'>[];
   onSubmit: (values: QuickLinkFormValues) => Promise<boolean>;
 }
 
@@ -49,7 +52,13 @@ interface QuickLinkDialogProps {
  * live preview row whose icon opens the picker only when needed. The icon
  * follows the real website by default until the user picks another one.
  */
-export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLinkDialogProps) {
+export function QuickLinkDialog({
+  open,
+  onOpenChange,
+  link,
+  existingLinks = [],
+  onSubmit,
+}: QuickLinkDialogProps) {
   const { tr } = useI18n();
   const [label, setLabel] = useState('');
   const [url, setUrl] = useState('');
@@ -108,6 +117,16 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
         tr(
           'ลิงก์ต้องขึ้นต้นด้วย http://, https:// หรือ /',
           'URL must start with http://, https://, or /',
+        ),
+        'warning',
+      );
+      return;
+    }
+    if (hasQuickLinkUrl(existingLinks, cleanUrl, link?.id)) {
+      showToast(
+        tr(
+          'มีควิกลิ้งค์ที่ชี้ไปลิงก์นี้อยู่แล้ว',
+          'A quick link to this URL already exists',
         ),
         'warning',
       );
