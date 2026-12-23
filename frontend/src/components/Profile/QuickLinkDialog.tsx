@@ -18,11 +18,15 @@ import {
   QUICK_LINK_ICON_MAP,
   QUICK_LINK_ICON_OPTIONS,
   describeQuickLink,
+  getQuickLinkFaviconUrl,
+  isExternalUrl,
   isQuickLinkUrl,
+  matchBrandIconByUrl,
   type QuickLink,
   type QuickLinkEnvironment,
   type QuickLinkIconKey,
 } from '@/utils/quickLinks';
+import { QuickLinkIcon } from '@/components/QuickLinkIcon';
 import {
   DEFAULT_QUICK_LINK_COLOR,
   QUICK_LINK_COLOR_PRESETS,
@@ -60,6 +64,7 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
   const [devUrl, setDevUrl] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [iconTab, setIconTab] = useState<'all' | 'general' | 'brand'>('all');
+  const [iconManuallyPicked, setIconManuallyPicked] = useState(false);
   // The two environment links are optional and used by a minority of links,
   // so they start folded unless this link already has one.
   const [showEnvs, setShowEnvs] = useState(false);
@@ -70,14 +75,29 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
     setLabel(link?.label ?? '');
     setUrl(link?.url ?? '');
     setIcon(link?.icon ?? 'link');
+    setIconManuallyPicked(Boolean(link));
     setColor(link?.color || DEFAULT_QUICK_LINK_COLOR);
     setStagingUrl(link?.envs?.staging ?? '');
     setDevUrl(link?.envs?.development ?? '');
     setShowEnvs(Boolean(link?.envs?.staging || link?.envs?.development));
   }, [open, link]);
 
+  // Auto-select the website's favicon whenever a public URL is pasted, until
+  // the user manually picks an icon from the grid below.
+  const handleUrlChange = (nextUrl: string) => {
+    setUrl(nextUrl);
+    if (iconManuallyPicked) return;
+    if (getQuickLinkFaviconUrl(nextUrl)) {
+      setIcon('favicon');
+    } else {
+      const matched = matchBrandIconByUrl(nextUrl);
+      if (matched) setIcon(matched);
+      else if (isExternalUrl(nextUrl.trim())) setIcon('globe');
+      else setIcon('link');
+    }
+  };
+
   const previewMeta = useMemo(() => describeQuickLink(url), [url]);
-  const PreviewIcon = QUICK_LINK_ICON_MAP[icon];
   const selectedIconOption = QUICK_LINK_ICON_OPTIONS.find((option) => option.key === icon);
   const previewIconLabel = selectedIconOption
     ? tr(selectedIconOption.label, selectedIconOption.labelEn ?? selectedIconOption.label)
@@ -172,7 +192,7 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
                     backgroundColor: `color-mix(in srgb, ${color} 9%, transparent)`,
                   }}
                 >
-                  <PreviewIcon size={17} aria-hidden="true" style={{ color }} />
+                  <QuickLinkIcon icon={icon} url={url} size={17} color={color} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-bold tracking-tight text-[var(--ink)]">
@@ -210,7 +230,7 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
                 id="ql-url"
                 label={tr('URL / ที่อยู่ลิงก์', 'URL / Destination')}
                 value={url}
-                onChange={setUrl}
+                onChange={handleUrlChange}
                 placeholder={tr('https://mail.google.com หรือ /dashboard', 'https://mail.google.com or /dashboard')}
                 icon={<Link2 size={16} aria-hidden="true" />}
                 required
@@ -318,6 +338,7 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
                         key={option.key}
                         type="button"
                         onClick={() => {
+                          setIconManuallyPicked(true);
                           setIcon(option.key);
                           if (
                             option.brandColor &&
@@ -335,11 +356,15 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
                             : 'bg-[var(--glass-60)] hover:bg-[var(--surface)] ring-1 ring-[var(--hairline)] hover:ring-[var(--hairline)]',
                         ].join(' ')}
                       >
-                        <OptionIcon
-                          size={17}
-                          aria-hidden="true"
-                          className={active ? 'text-[var(--accent-text)]' : 'text-[var(--ink-secondary)]'}
-                        />
+                        {option.key === 'favicon' && getQuickLinkFaviconUrl(url) ? (
+                          <QuickLinkIcon icon="favicon" url={url} size={17} />
+                        ) : (
+                          <OptionIcon
+                            size={17}
+                            aria-hidden="true"
+                            className={active ? 'text-[var(--accent-text)]' : 'text-[var(--ink-secondary)]'}
+                          />
+                        )}
                       </button>
                     );
                   })}

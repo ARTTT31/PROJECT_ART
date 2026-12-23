@@ -7,7 +7,6 @@ import Image from 'next/image';
 import { LogOut, ExternalLink, Sparkles, X } from 'lucide-react';
 import {
   QUICK_LINK_ENVIRONMENT_LABELS,
-  QUICK_LINK_ICON_MAP,
   isExternalUrl,
   isQuickLinkVisible,
   newQuickLinkId,
@@ -16,6 +15,7 @@ import {
   resolveQuickLinkUrl,
   type QuickLink,
 } from '@/utils/quickLinks';
+import { QuickLinkIcon } from '@/components/QuickLinkIcon';
 import { useQuickLinkEnvironment } from '@/hooks/useQuickLinkEnvironment';
 import {
   dismissQuickLinkSuggestion,
@@ -142,7 +142,6 @@ export default function Sidebar({
       ? {
           title: t('nav.section.quickLinks'),
           items: visibleQuickLinks.map((ql) => {
-            const Icon = QUICK_LINK_ICON_MAP[ql.icon];
             const options = quickLinkEnvironmentOptions(ql);
             const selected = getEnvironment(ql.id);
             const target = resolveQuickLinkUrl(ql, selected);
@@ -160,7 +159,14 @@ export default function Sidebar({
                       },
                     }
                   : undefined,
-              icon: <Icon size={20} aria-hidden="true" style={{ color: ql.color || undefined }} />,
+              icon: (
+                <QuickLinkIcon
+                  icon={ql.icon}
+                  url={target}
+                  size={20}
+                  color={ql.color || undefined}
+                />
+              ),
             };
           }),
         }

@@ -3,7 +3,10 @@ import { describe, it, expect } from 'vitest';
 import {
   QUICK_LINK_ICON_MAP,
   QUICK_LINK_ICON_OPTIONS,
+  getQuickLinkFaviconUrl,
   isExternalUrl,
+  isPublicExternalHostname,
+  matchBrandIconByUrl,
   parseQuickLinks,
   serializeQuickLinks,
 } from './quickLinks';
@@ -165,5 +168,43 @@ describe('icon catalogue', () => {
     expect(brandKeys).toContain('github');
     expect(brandKeys).toContain('line');
     expect(brandKeys).toContain('youtube');
+  });
+});
+
+describe('favicon helpers', () => {
+  it('accepts public external hostnames and rejects local/private hosts', () => {
+    expect(isPublicExternalHostname('github.com')).toBe(true);
+    expect(isPublicExternalHostname('mail.google.com')).toBe(true);
+    expect(isPublicExternalHostname('localhost')).toBe(false);
+    expect(isPublicExternalHostname('127.0.0.1')).toBe(false);
+    expect(isPublicExternalHostname('192.168.1.50')).toBe(false);
+    expect(isPublicExternalHostname('10.0.0.1')).toBe(false);
+    expect(isPublicExternalHostname('172.16.0.1')).toBe(false);
+    expect(isPublicExternalHostname('nas.local')).toBe(false);
+  });
+
+  it('builds a favicon URL only for public http(s) destinations', () => {
+    expect(getQuickLinkFaviconUrl('https://github.com/org/repo')).toBe(
+      'https://www.google.com/s2/favicons?domain=github.com&sz=64',
+    );
+    expect(getQuickLinkFaviconUrl('http://192.168.1.10:8080')).toBeNull();
+    expect(getQuickLinkFaviconUrl('/dashboard')).toBeNull();
+    expect(getQuickLinkFaviconUrl('not-a-url')).toBeNull();
+  });
+
+  it('matches known brand domains as vector fallbacks', () => {
+    expect(matchBrandIconByUrl('https://mail.google.com/mail')).toBe('gmail');
+    expect(matchBrandIconByUrl('https://drive.google.com/drive')).toBe('googledrive');
+    expect(matchBrandIconByUrl('https://www.github.com/user')).toBe('github');
+    expect(matchBrandIconByUrl('https://youtu.be/abc')).toBe('youtube');
+    expect(matchBrandIconByUrl('https://unknown-site.example')).toBeNull();
+    expect(matchBrandIconByUrl('/camera')).toBeNull();
+  });
+
+  it('round-trips favicon quick links through parse/serialize', () => {
+    const links = [
+      { id: 'f1', label: 'GitHub', url: 'https://github.com', icon: 'favicon' as const },
+    ];
+    expect(parseQuickLinks(serializeQuickLinks(links))).toEqual(links);
   });
 });

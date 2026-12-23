@@ -12,11 +12,11 @@ import {
 } from 'lucide-react';
 import { SectionCard } from './SectionCard';
 import {
-  QUICK_LINK_ICON_MAP,
   describeQuickLink,
   isExternalUrl,
   type QuickLink,
 } from '@/utils/quickLinks';
+import { QuickLinkIcon } from '@/components/QuickLinkIcon';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 
 interface QuickLinksCardProps {
@@ -89,7 +89,6 @@ export function QuickLinksCard({
       ) : (
         <div className="space-y-2">
           {links.map((link, index) => {
-            const Icon = QUICK_LINK_ICON_MAP[link.icon] || Link2;
             const linkMeta = describeQuickLink(link.url);
             const external = isExternalUrl(link.url);
             return (
@@ -102,7 +101,12 @@ export function QuickLinksCard({
                     className="flex h-10 w-10 items-center justify-center rounded-apple-widget ring-1 ring-[var(--hairline)]"
                     style={{ backgroundColor: `${link.color || 'var(--accent)'}15` }}
                   >
-                    <Icon size={17} aria-hidden="true" style={{ color: link.color || 'var(--accent)' }} />
+                    <QuickLinkIcon
+                      icon={link.icon}
+                      url={link.url}
+                      size={17}
+                      color={link.color || 'var(--accent)'}
+                    />
                   </div>
                 </div>
 

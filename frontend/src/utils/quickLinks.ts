@@ -68,6 +68,7 @@ import {
 } from 'lucide-react';
 
 export type QuickLinkIconKey =
+  | 'favicon'
   | 'link'
   | 'globe'
   | 'calendar'
@@ -159,6 +160,7 @@ export interface QuickLink {
 }
 
 export const QUICK_LINK_ICON_MAP: Record<QuickLinkIconKey, QuickLinkIconComponent> = {
+  favicon: Globe,
   link: LinkIcon,
   globe: Globe,
   calendar: Calendar,
@@ -231,6 +233,14 @@ export interface QuickLinkIconOption {
 }
 
 export const QUICK_LINK_ICON_OPTIONS: QuickLinkIconOption[] = [
+  // Auto / Website Favicon
+  {
+    key: 'favicon',
+    label: 'จากเว็บไซต์ (อัตโนมัติ)',
+    labelEn: 'Website icon (Auto)',
+    category: 'general',
+  },
+
   // General UI Icons
   { key: 'link', label: 'ลิงก์', labelEn: 'Link', category: 'general' },
   { key: 'globe', label: 'เว็บไซต์', labelEn: 'Website', category: 'general' },
@@ -297,6 +307,76 @@ export const QUICK_LINK_ICON_OPTIONS: QuickLinkIconOption[] = [
 
 export function isExternalUrl(url: string) {
   return /^https?:\/\//i.test(url);
+}
+
+const PRIVATE_IPV4_PATTERN =
+  /^(?:0|10|127)\.\d{1,3}\.\d{1,3}\.\d{1,3}$|^169\.254\.\d{1,3}\.\d{1,3}$|^172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$|^192\.168\.\d{1,3}\.\d{1,3}$/;
+
+/** True when a hostname is a public domain worth asking a favicon service about. */
+export function isPublicExternalHostname(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase();
+  if (!host || !host.includes('.')) return false;
+  if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return false;
+  if (host.includes(':')) return false; // IPv6 literal
+  if (PRIVATE_IPV4_PATTERN.test(host)) return false;
+  return true;
+}
+
+/**
+ * Returns a Google S2 favicon URL for a public external http(s) URL, or `null`
+ * for internal paths, invalid URLs, or private/LAN hosts.
+ */
+export function getQuickLinkFaviconUrl(url: string, size = 64): string | null {
+  const trimmed = url.trim();
+  if (!isExternalUrl(trimmed)) return null;
+  try {
+    const parsed = new URL(trimmed);
+    const hostname = parsed.hostname.toLowerCase();
+    if (!isPublicExternalHostname(hostname)) return null;
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=${size}`;
+  } catch {
+    return null;
+  }
+}
+
+const DOMAIN_BRAND_RULES: ReadonlyArray<{ match: readonly string[]; icon: QuickLinkIconKey }> = [
+  { match: ['mail.google.com'], icon: 'gmail' },
+  { match: ['drive.google.com'], icon: 'googledrive' },
+  { match: ['google.com', 'google.co.th'], icon: 'google' },
+  { match: ['github.com'], icon: 'github' },
+  { match: ['line.me'], icon: 'line' },
+  { match: ['facebook.com', 'fb.com'], icon: 'facebook' },
+  { match: ['youtube.com', 'youtu.be'], icon: 'youtube' },
+  { match: ['x.com', 'twitter.com'], icon: 'x' },
+  { match: ['apple.com', 'icloud.com'], icon: 'apple' },
+  { match: ['instagram.com'], icon: 'instagram' },
+  { match: ['tiktok.com'], icon: 'tiktok' },
+  { match: ['discord.com', 'discord.gg'], icon: 'discord' },
+  { match: ['t.me', 'telegram.org'], icon: 'telegram' },
+  { match: ['notion.so', 'notion.site'], icon: 'notion' },
+  { match: ['figma.com'], icon: 'figma' },
+  { match: ['trello.com'], icon: 'trello' },
+  { match: ['spotify.com'], icon: 'spotify' },
+  { match: ['whatsapp.com', 'wa.me'], icon: 'whatsapp' },
+  { match: ['reddit.com'], icon: 'reddit' },
+  { match: ['docker.com'], icon: 'docker' },
+];
+
+/** Matches a URL hostname against the built-in brand icon set (used as fallback or hint). */
+export function matchBrandIconByUrl(url: string): QuickLinkIconKey | null {
+  const trimmed = url.trim();
+  if (!isExternalUrl(trimmed)) return null;
+  try {
+    const hostname = new URL(trimmed).hostname.toLowerCase().replace(/^www\./, '');
+    for (const rule of DOMAIN_BRAND_RULES) {
+      if (rule.match.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`))) {
+        return rule.icon;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 /**
