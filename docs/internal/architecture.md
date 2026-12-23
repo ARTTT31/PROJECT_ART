@@ -232,9 +232,9 @@ reach and page-scoped APIs enforce it server-side.
 ## 7. External data and caching
 
 Provider calls, retry/Retry-After handling and provider-shape conversion live in
-`services/weather_provider.py`; the endpoint module keeps the routes, rate limits and the L1/L2
-cache flow. `market.py`, `football.py` and `oil_prices.py` still hold their upstream fetchers in
-the endpoint module and can follow the same split.
+`services/weather_provider.py` and `services/market_provider.py`; the endpoint modules keep the
+routes, rate limits, response models and the cache flow. `football.py` and `oil_prices.py` still
+hold their upstream fetchers in the endpoint module and can follow the same split.
 
 | Data | Primary | Fallback |
 |---|---|---|

@@ -22,9 +22,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.v1.endpoints.market import (
     CURRENCY_TTL,
     GOLD_TTL,
-    QuoteItem,
     SET_TTL,
     _cached as _market_cached,
+)
+from app.services.market_provider import (
+    QuoteItem,
     _fetch_currency,
     _fetch_currency_ecb,
     _fetch_gold,

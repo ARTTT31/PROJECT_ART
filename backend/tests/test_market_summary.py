@@ -6,6 +6,7 @@ import pytest
 
 from app.api.v1.endpoints import market
 from app.core.utils import utcnow
+from app.services import market_provider
 
 FRANKFURTER_PAYLOAD = {
     "id": "frankfurter",
@@ -181,9 +182,9 @@ def test_currency_rows_invert_the_rate(monkeypatch):
         async def get(self, url, params=None):
             return _Response()
 
-    monkeypatch.setattr(market.httpx, "AsyncClient", _Client)
+    monkeypatch.setattr(market_provider.httpx, "AsyncClient", _Client)
 
-    payload = asyncio.run(market._fetch_currency())
+    payload = asyncio.run(market_provider._fetch_currency())
     usd = next(row for row in payload["rates"] if row["code"] == "USD")
     jpy = next(row for row in payload["rates"] if row["code"] == "JPY")
 
@@ -223,10 +224,10 @@ def test_frankfurter_rows_and_provider_selection(monkeypatch):
             requested.append((url, params))
             return _Response()
 
-    monkeypatch.setattr(market.httpx, "AsyncClient", _Client)
+    monkeypatch.setattr(market_provider.httpx, "AsyncClient", _Client)
 
-    blended = asyncio.run(market._fetch_currency())
-    ecb = asyncio.run(market._fetch_currency_ecb())
+    blended = asyncio.run(market_provider._fetch_currency())
+    ecb = asyncio.run(market_provider._fetch_currency_ecb())
 
     assert blended["id"] == "frankfurter"
     assert ecb["id"] == "ecb"
