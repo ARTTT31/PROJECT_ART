@@ -21,7 +21,7 @@ from typing import Any, Iterable
 from sqlalchemy import Connection, insert, literal, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.personal_lists import (
+from app.domain.personal_lists import (
     FINANCE_TOMBSTONE_TTL_SECONDS,
     MAX_FINANCE_TOMBSTONES,
     parse_finance_budget,

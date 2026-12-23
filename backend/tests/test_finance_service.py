@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from sqlalchemy import func, select
 
-from app.core.personal_lists import (
+from app.domain.personal_lists import (
     FINANCE_TOMBSTONE_TTL_SECONDS,
     MAX_FINANCE_ENTRIES,
     MAX_FINANCE_TOMBSTONES,

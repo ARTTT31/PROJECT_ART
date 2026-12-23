@@ -1,6 +1,6 @@
 """Tests for the dashboard finance and watchlist preference endpoints.
 
-These cover the two serialisers in ``app.core.personal_lists`` directly as well
+These cover the two serialisers in ``app.domain.personal_lists`` directly as well
 as the HTTP endpoints. The endpoint tests matter because the serialisers used to
 receive pydantic models: finance silently saved ``[]`` and watchlist raised a
 ``TypeError`` (HTTP 500) on every save.
@@ -13,7 +13,7 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from app.core.personal_lists import (
+from app.domain.personal_lists import (
     FINANCE_TOMBSTONE_TTL_SECONDS,
     MAX_FINANCE_ENTRIES,
     MAX_FINANCE_TOMBSTONES,

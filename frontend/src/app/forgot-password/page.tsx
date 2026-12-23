@@ -6,7 +6,7 @@ import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Mail } from 'lucide-rea
 import AuthPageShell from '@/components/Auth/AuthPageShell';
 import { getApiBaseUrl } from '@/lib/api/apiBase';
 import { useI18n } from '@/lib/i18n/I18nProvider';
-import '../../styles/pages/login.css';
+import '@/styles/auth.css';
 
 const FORGOT_ENDPOINT = `${getApiBaseUrl()}/api/v1/auth/forgot-password`;
 

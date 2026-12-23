@@ -8,7 +8,7 @@ from alembic import op
 import sqlalchemy as sa
 from datetime import datetime, timezone
 
-from app.core.branding import DEFAULT_COMPANY_NAME, DEFAULT_COMPANY_TAGLINE
+from app.domain.branding import DEFAULT_COMPANY_NAME, DEFAULT_COMPANY_TAGLINE
 
 
 # revision identifiers, used by Alembic.

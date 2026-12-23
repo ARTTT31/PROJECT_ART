@@ -3,9 +3,9 @@
 The endpoint used to store whatever string arrived (capped at 100KB only), so a
 crafted request could persist ``javascript:`` URLs, thousands of entries, or
 duplicate ids — and every ``/profile/me`` response then carried them. Finance and
-the watchlist already sanitise on the way in (``app/core/personal_lists.py``);
+the watchlist already sanitise on the way in (``app/domain/personal_lists.py``);
 quick links were the exception. This module mirrors the shape the frontend
-writes in ``frontend/src/utils/quickLinks.ts``.
+writes in ``frontend/src/utils/quickLinks/model.ts``.
 """
 
 import json

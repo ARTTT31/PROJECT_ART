@@ -1066,8 +1066,7 @@
   }
 }
 
-/* Page styles live in:
-   - src/styles/pages/login.css   (sign-in screen)
+/* Auth screen styles live in src/styles/auth.css (shared by every auth page).
    The App Router global error boundary is self-contained: its styles are
    inlined in src/app/global-error.tsx so it never depends on a stylesheet. */
 

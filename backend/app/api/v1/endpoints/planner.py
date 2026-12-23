@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user, load_profile_columns
-from app.core.company_holidays import (
+from app.domain.company_holidays import (
     MAX_HOLIDAYS_PER_YEAR,
     MAX_PDF_BYTES,
     MAX_TITLE_LENGTH,
@@ -35,7 +35,7 @@ from app.core.company_holidays import (
 )
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.personal_reminders import (
+from app.domain.personal_reminders import (
     MAX_NOTE,
     MAX_REMINDERS,
 )

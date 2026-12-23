@@ -21,12 +21,12 @@ from typing import Any, Iterable, Sequence
 from sqlalchemy import Connection, insert, literal, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.personal_lists import parse_watchlist, serialize_watchlist
-from app.core.personal_reminders import (
+from app.domain.personal_lists import parse_watchlist, serialize_watchlist
+from app.domain.personal_reminders import (
     parse_personal_reminders,
     serialize_personal_reminders,
 )
-from app.core.quick_notes import parse_quick_notes, serialize_quick_notes
+from app.domain.quick_notes import parse_quick_notes, serialize_quick_notes
 from app.models.personal_items import (
     PersonalReminderRow,
     QuickNoteRow,

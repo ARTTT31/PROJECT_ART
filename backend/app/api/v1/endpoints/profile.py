@@ -39,8 +39,8 @@ from app.core.brand_logo import (
     normalise_logo_image,
     validate_logo_content,
 )
-from app.core.branding import normalise_personal_workspace_name
-from app.core.company_holidays import parse_company_calendar
+from app.domain.branding import normalise_personal_workspace_name
+from app.domain.company_holidays import parse_company_calendar
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.rate_limit import get_real_client_ip, limiter

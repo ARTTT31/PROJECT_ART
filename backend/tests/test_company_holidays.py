@@ -2,14 +2,14 @@
 
 from datetime import date
 
-from app.core.company_holidays import (
+from app.domain.company_holidays import (
     extract_pdf_text,
     normalise_year,
     parse_company_calendar,
     parse_holiday_candidates,
     serialize_company_calendar,
 )
-from app.core.personal_reminders import (
+from app.domain.personal_reminders import (
     parse_personal_reminders,
     serialize_personal_reminders,
 )

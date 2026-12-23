@@ -12,7 +12,7 @@ import pytest
 import sqlalchemy as sa
 from alembic import op
 
-from app.core.branding import (
+from app.domain.branding import (
     DEFAULT_COMPANY_NAME,
     is_legacy_company_name,
     normalise_company_name,

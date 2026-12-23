@@ -3,7 +3,7 @@
 import json
 from typing import Any
 
-from app.core.quick_links import (
+from app.domain.quick_links import (
     MAX_QUICK_LINKS,
     default_quick_links,
     parse_quick_links,

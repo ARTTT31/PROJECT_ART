@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 import sqlalchemy as sa
 from alembic import op
 
-from app.core.branding import DEFAULT_COMPANY_NAME, LEGACY_COMPANY_NAMES
+from app.domain.branding import DEFAULT_COMPANY_NAME, LEGACY_COMPANY_NAMES
 
 # revision identifiers, used by Alembic.
 revision = "20261119_normalise_branding"
@@ -27,7 +27,7 @@ down_revision = "b8e2f5c10a97"
 branch_labels = None
 depends_on = None
 
-# The legacy values live in app.core.branding and are bound as parameters:
+# The legacy values live in app.domain.branding and are bound as parameters:
 # keeping one predicate there is what stops the migration and the read path
 # drifting.
 def _legacy_rows(conn, table: str, columns: tuple[str, ...], where: str) -> list[tuple]:

@@ -1,6 +1,6 @@
 'use client';
 
-import '../../styles/pages/login.css';
+import '@/styles/auth.css';
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,

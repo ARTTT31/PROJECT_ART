@@ -17,7 +17,7 @@ from app.models.user import User
 from app.schemas.user import UserCreate, UserRegister, UserUpdate, UserAdminUpdate, UserAdminCreate
 from app.core.security import get_password_hash, verify_password
 from app.core.utils import utcnow
-from app.core.quick_links import default_quick_links, parse_quick_links, serialize_quick_links
+from app.domain.quick_links import default_quick_links, parse_quick_links, serialize_quick_links
 
 
 # Columns excluded from the per-request authentication lookup. They are larger

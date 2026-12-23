@@ -22,7 +22,7 @@ from app.api.v1.endpoints.profile_shared import (
     _GENERAL_LIMIT,
     _claim_profile_version,
 )
-from app.core.quick_links import parse_quick_links
+from app.domain.quick_links import parse_quick_links
 from app.core.rate_limit import get_real_client_ip, limiter
 from app.models.user import User
 from app.schemas.response import ResponseModel

@@ -29,7 +29,7 @@ from app.core.brand_logo import (
     normalise_logo_image,
     validate_logo_content,
 )
-from app.core.branding import (
+from app.domain.branding import (
     DEFAULT_COMPANY_TAGLINE,
     normalise_company_name,
 )

@@ -1,5 +1,6 @@
 /* =============================================
-   LOGIN PAGE STYLES — Apple HIG (design-system/workspace/MASTER.md)
+   AUTH PAGE STYLES — Apple HIG (design-system/workspace/MASTER.md)
+   Shared by login, register, verify-email, forgot-password and reset-password.
    Flat surfaces + hairline borders (no card shadows), Apple ink/muted colors,
    press feedback via scale(0.95), visible focus rings for keyboard users.
    ============================================= */

@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 import sqlalchemy as sa
 from alembic import op
 
-from app.core.branding import DEFAULT_COMPANY_NAME, DEFAULT_COMPANY_TAGLINE
+from app.domain.branding import DEFAULT_COMPANY_NAME, DEFAULT_COMPANY_TAGLINE
 
 # revision identifiers, used by Alembic.
 revision = "20261022_registration_mode_seed"

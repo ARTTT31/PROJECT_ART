@@ -103,15 +103,17 @@ backend/app/
 │                           profile (+ profile_shared/media/widgets/alerts) · audit · oil_prices
 │                           market · weather · football · system · planner · notifications
 │                           websockets · cameras
-├── core/                   config · database · security · rate_limit · observability · middleware
-│                           cookies · totp
+├── core/                   runtime infrastructure only: config · database · security · rate_limit
+│                           observability · middleware · cookies · totp
 │                           secret_box · url_safety · turnstile · disposable_email · utils
-│                           page_settings · brand_logo · company_holidays
+│                           page_settings · brand_logo
+├── domain/                 pure business rules, no I/O: branding · company_holidays
 │                           quick_links · quick_notes · personal_lists · personal_reminders
 ├── models/                 SQLAlchemy 2.0 declarative tables (app/models/base.py)
 ├── schemas/                Pydantic v2 request/response models
 ├── services/               auth · user · session_cleanup · scheduler_state · email
-│                           notification_dispatcher · web_push · fuel_warning · weather_cache · ws_bus
+│                           notification_dispatcher · web_push · fuel_warning · weather_cache
+│                           weather_provider · ws_bus
 │                           registration_policy · finance · personal_items · ai_provider (vision only)
 └── alembic/versions/       the only schema authority
 ```
@@ -226,6 +228,11 @@ reach and page-scoped APIs enforce it server-side.
 ---
 
 ## 7. External data and caching
+
+Provider calls, retry/Retry-After handling and provider-shape conversion live in
+`services/weather_provider.py`; the endpoint module keeps the routes, rate limits and the L1/L2
+cache flow. `market.py`, `football.py` and `oil_prices.py` still hold their upstream fetchers in
+the endpoint module and can follow the same split.
 
 | Data | Primary | Fallback |
 |---|---|---|

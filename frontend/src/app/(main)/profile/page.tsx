@@ -25,6 +25,7 @@ import { useI18n } from '@/lib/i18n/I18nProvider';
 import type { MessageKey } from '@/lib/i18n/messages';
 
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
+import { saveQuickLinks } from '@/lib/api/quickLinks';
 import { apiMessage } from '@/lib/api/apiMessage';
 import AccountDetailsCard from '@/components/Profile/AccountDetailsCard';
 import PasswordCard from '@/components/Profile/PasswordCard';
@@ -37,7 +38,7 @@ import ProfileHero from '@/components/Profile/ProfileHero';
 import PreferencesPanels, {
   type PreferenceSection,
 } from '@/components/Profile/PreferencesPanels';
-import { type QuickLink, parseQuickLinks, serializeQuickLinks } from '@/utils/quickLinks';
+import { type QuickLink, parseQuickLinks } from '@/utils/quickLinks';
 import {
   parseMainMenuConfig,
   serializeMainMenuConfig,
@@ -354,29 +355,29 @@ export default function ProfilePage() {
 
   const persistQuickLinks = async (nextLinks: QuickLink[]) => {
     if (!user) return false;
-    try {
-      const raw = serializeQuickLinks(nextLinks);
-      const response = await fetchWithAuth('/api/v1/profile/quick-links', {
-        method: 'POST',
-        body: JSON.stringify({ quick_links: raw }),
-      });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({ detail: '' }));
-        showError(tr('เกิดข้อผิดพลาด', 'Error'), apiMessage(data, tr('ไม่สามารถบันทึก Quick Links ได้', 'Could not save quick links')));
-        return false;
+    const result = await saveQuickLinks(nextLinks);
+    if (!result.ok) {
+      if (result.reason === 'network') {
+        showError(
+          tr('ไม่สามารถเชื่อมต่อได้', 'Connection failed'),
+          tr('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้', 'Could not connect to the server'),
+        );
+      } else {
+        showError(
+          tr('เกิดข้อผิดพลาด', 'Error'),
+          apiMessage(result.data, tr('ไม่สามารถบันทึก Quick Links ได้', 'Could not save quick links')),
+        );
       }
-      const updatedUser: AuthUser = { ...user, quick_links: raw };
-      localStorage.setItem('user', JSON.stringify(updatedUser));
-      setUser(updatedUser);
-      updateUser({ quick_links: raw });
-      window.dispatchEvent(new Event('user-profile-updated'));
-      setQuickLinks(nextLinks);
-      return true;
-    } catch (error) {
-      console.error('Quick links update error:', error);
-      showError(tr('ไม่สามารถเชื่อมต่อได้', 'Connection failed'), tr('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้', 'Could not connect to the server'));
       return false;
     }
+    const raw = result.raw;
+    const updatedUser: AuthUser = { ...user, quick_links: raw };
+    localStorage.setItem('user', JSON.stringify(updatedUser));
+    setUser(updatedUser);
+    updateUser({ quick_links: raw });
+    window.dispatchEvent(new Event('user-profile-updated'));
+    setQuickLinks(nextLinks);
+    return true;
   };
 
   const handleSubmitQuickLink = async (values: QuickLinkFormValues) => {

@@ -27,7 +27,7 @@ from app.services.ai_provider import (
     AIProvider,
     _post_json,
 )
-from app.core.company_holidays import MAX_HOLIDAYS_PER_YEAR, MAX_TITLE_LENGTH
+from app.domain.company_holidays import MAX_HOLIDAYS_PER_YEAR, MAX_TITLE_LENGTH
 
 logger = logging.getLogger(__name__)
 

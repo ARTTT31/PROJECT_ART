@@ -13,7 +13,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import create_engine, delete, insert, select
 
-from app.core.personal_lists import (
+from app.domain.personal_lists import (
     parse_finance_budget,
     parse_finance_entries,
     parse_finance_tombstones,

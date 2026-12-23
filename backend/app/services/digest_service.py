@@ -37,7 +37,7 @@ from app.api.v1.endpoints.oil_prices import (
     NS_OIL_PRICES,
     _parse_bangchak_data,
 )
-from app.core.company_holidays import parse_company_calendar
+from app.domain.company_holidays import parse_company_calendar
 from app.models.finance import FinanceEntry, FinanceSettings
 from app.models.personal_items import PersonalReminderRow, QuickNoteRow, WatchlistRow
 from app.models.user import User

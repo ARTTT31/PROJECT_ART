@@ -969,7 +969,7 @@ class _FakeClient:
 
 
 def _install_fake_http(monkeypatch, responses):
-    import app.api.v1.endpoints.weather as weather
+    import app.services.weather_provider as weather
 
     counter = {"calls": 0}
 
@@ -989,13 +989,13 @@ class TestUpstreamRetryDelay:
     """
 
     def test_prefers_retry_after_header(self):
-        from app.api.v1.endpoints.weather import _retry_delay
+        from app.services.weather_provider import _retry_delay
 
         response = _FakeResponse(429, headers={"Retry-After": "2"})
         assert _retry_delay(0, response) == 2.0
 
     def test_stops_retrying_when_the_window_is_too_long(self):
-        from app.api.v1.endpoints.weather import _retry_delay
+        from app.services.weather_provider import _retry_delay
 
         # A window we cannot wait out means "don't come back yet", not "come
         # back sooner": the caller must stop and fall back to stale cache.
@@ -1003,19 +1003,19 @@ class TestUpstreamRetryDelay:
         assert _retry_delay(0, response) is None
 
     def test_waits_out_a_short_retry_after(self):
-        from app.api.v1.endpoints.weather import _retry_delay
+        from app.services.weather_provider import _retry_delay
 
         response = _FakeResponse(429, headers={"Retry-After": "4"})
         assert _retry_delay(0, response) == 4.0
 
     def test_falls_back_to_the_fixed_schedule(self):
-        from app.api.v1.endpoints.weather import RETRY_DELAYS, _retry_delay
+        from app.services.weather_provider import RETRY_DELAYS, _retry_delay
 
         assert _retry_delay(0, _FakeResponse(429)) == RETRY_DELAYS[0]
         assert _retry_delay(1, _FakeResponse(429)) == RETRY_DELAYS[1]
 
     def test_rejects_unusable_retry_after_values(self):
-        from app.api.v1.endpoints.weather import RETRY_DELAYS, _retry_delay
+        from app.services.weather_provider import RETRY_DELAYS, _retry_delay
 
         # HTTP-date form and negative values must not blow up the retry path.
         http_date = _FakeResponse(429, headers={"Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT"})
@@ -1034,7 +1034,7 @@ class TestWeatherUpstreamResilience:
 
     async def test_retries_then_succeeds_on_429(self, monkeypatch):
         """A throttled 429 must be retried, not surfaced to the user."""
-        from app.api.v1.endpoints.weather import _upstream_get
+        from app.services.weather_provider import _upstream_get
 
         holder = _install_fake_http(monkeypatch, [
             _FakeResponse(429, text="rate limited"),
@@ -1048,7 +1048,7 @@ class TestWeatherUpstreamResilience:
 
     async def test_gives_up_after_retries_exhausted(self, monkeypatch):
         from fastapi import HTTPException
-        from app.api.v1.endpoints.weather import _upstream_get
+        from app.services.weather_provider import _upstream_get
 
         holder = _install_fake_http(monkeypatch, [_FakeResponse(429, text="nope")])
 
@@ -1061,7 +1061,7 @@ class TestWeatherUpstreamResilience:
     async def test_does_not_retry_client_errors(self, monkeypatch):
         """404 means our request was wrong; retrying it is pure waste."""
         from fastapi import HTTPException
-        from app.api.v1.endpoints.weather import _upstream_get
+        from app.services.weather_provider import _upstream_get
 
         holder = _install_fake_http(monkeypatch, [_FakeResponse(404, text="nope")])
 
