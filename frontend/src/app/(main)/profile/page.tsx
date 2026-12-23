@@ -390,7 +390,8 @@ export default function ProfilePage() {
       url: values.url,
       icon: values.icon,
       color: values.color || undefined,
-      envs: values.envs,
+      // Keep alternate environment URLs that already exist; the dialog no longer edits them.
+      envs: editingQuickLink?.envs,
     };
     const nextLinks = editingQuickLink
       ? quickLinks.map((l) => (l.id === editingQuickLink.id ? next : l))

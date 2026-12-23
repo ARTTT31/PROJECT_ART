@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Bookmark, Check, ChevronDown, Layers, Link2, Palette } from 'lucide-react';
+import { Bookmark, Check, ChevronDown, Link2, Palette } from 'lucide-react';
 import {
   Dialog,
   DialogBody,
@@ -17,11 +17,10 @@ import {
   QUICK_LINK_ICON_MAP,
   QUICK_LINK_ICON_OPTIONS,
   describeQuickLink,
-  getQuickLinkFaviconUrl,
   isAutoQuickLinkIcon,
+  isExternalUrl,
   isQuickLinkUrl,
   type QuickLink,
-  type QuickLinkEnvironment,
   type QuickLinkIconKey,
 } from '@/utils/quickLinks';
 import { QuickLinkIcon } from '@/components/QuickLinkIcon';
@@ -35,8 +34,6 @@ export interface QuickLinkFormValues {
   url: string;
   icon: QuickLinkIconKey;
   color: string;
-  /** Optional alternate destinations (internal tools only). */
-  envs?: Partial<Record<QuickLinkEnvironment, string>>;
 }
 
 interface QuickLinkDialogProps {
@@ -58,13 +55,10 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
   const [url, setUrl] = useState('');
   const [icon, setIcon] = useState<QuickLinkIconKey>('favicon');
   const [color, setColor] = useState<string>(DEFAULT_QUICK_LINK_COLOR);
-  const [stagingUrl, setStagingUrl] = useState('');
-  const [devUrl, setDevUrl] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [iconTab, setIconTab] = useState<'all' | 'general' | 'brand'>('all');
   const [iconManuallyPicked, setIconManuallyPicked] = useState(false);
   const [showIcons, setShowIcons] = useState(false);
-  const [showEnvs, setShowEnvs] = useState(false);
 
   // Reset the form each time the dialog opens (or the edited link changes).
   useEffect(() => {
@@ -77,9 +71,6 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
     setIcon(isAutoQuickLinkIcon(initialIcon) ? 'favicon' : initialIcon);
     setIconManuallyPicked(Boolean(link) && !isAutoQuickLinkIcon(initialIcon));
     setColor(link?.color || DEFAULT_QUICK_LINK_COLOR);
-    setStagingUrl(link?.envs?.staging ?? '');
-    setDevUrl(link?.envs?.development ?? '');
-    setShowEnvs(Boolean(link?.envs?.staging || link?.envs?.development));
     setShowIcons(false);
   }, [open, link]);
 
@@ -123,33 +114,12 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
       return;
     }
 
-    const envs: Partial<Record<QuickLinkEnvironment, string>> = {};
-    for (const [key, value] of [
-      ['staging', stagingUrl],
-      ['development', devUrl],
-    ] as Array<[QuickLinkEnvironment, string]>) {
-      const clean = value.trim();
-      if (!clean) continue;
-      if (!isQuickLinkUrl(clean)) {
-        showToast(
-          tr(
-            `ลิงก์ ${key} ต้องขึ้นต้นด้วย http://, https:// หรือ /`,
-            `${key} URL must start with http://, https://, or /`,
-          ),
-          'warning',
-        );
-        return;
-      }
-      envs[key] = clean;
-    }
-
     setIsSaving(true);
     const success = await onSubmit({
       label: cleanLabel,
       url: cleanUrl,
       icon,
       color,
-      envs: Object.keys(envs).length > 0 ? envs : undefined,
     });
     setIsSaving(false);
     if (success) onOpenChange(false);
@@ -277,7 +247,7 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
                               : 'hover:bg-[var(--surface-grouped)] ring-1 ring-transparent',
                           ].join(' ')}
                         >
-                          {option.key === 'favicon' && getQuickLinkFaviconUrl(url) ? (
+                          {option.key === 'favicon' && isExternalUrl(url.trim()) ? (
                             <QuickLinkIcon icon="favicon" url={url} size={17} />
                           ) : (
                             <OptionIcon
@@ -326,47 +296,6 @@ export function QuickLinkDialog({ open, onOpenChange, link, onSubmit }: QuickLin
               </div>
             )}
 
-            <div className="rounded-apple-widget border border-[var(--hairline)]">
-              <button
-                type="button"
-                onClick={() => setShowEnvs((shown) => !shown)}
-                aria-expanded={showEnvs}
-                className="flex w-full items-center gap-2 rounded-apple-widget px-3 py-2 text-left transition-colors hover:bg-[var(--surface-grouped)] active:scale-[0.99]"
-              >
-                <Layers size={14} aria-hidden="true" className="text-[var(--ink-tertiary)]" />
-                <span className="flex-1 text-[12px] font-semibold text-[var(--ink-secondary)]">
-                  Staging / Dev
-                </span>
-                <ChevronDown
-                  size={14}
-                  aria-hidden="true"
-                  className={`text-[var(--ink-tertiary)] transition-transform duration-200 ${
-                    showEnvs ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-
-              {showEnvs && (
-                <div className="space-y-3 border-t border-[var(--hairline-soft)] p-3">
-                  <InsetField
-                    id="ql-staging"
-                    label="Staging URL"
-                    value={stagingUrl}
-                    onChange={setStagingUrl}
-                    placeholder="https://staging.example.com"
-                    icon={<Layers size={16} aria-hidden="true" />}
-                  />
-                  <InsetField
-                    id="ql-dev"
-                    label="Dev URL"
-                    value={devUrl}
-                    onChange={setDevUrl}
-                    placeholder="https://dev.example.com"
-                    icon={<Layers size={16} aria-hidden="true" />}
-                  />
-                </div>
-              )}
-            </div>
           </DialogBody>
 
           <DialogFooter className="flex-col gap-2 sm:flex-row">

@@ -124,11 +124,6 @@ export function QuickLinksCard({
                     >
                       {linkMeta.tone}
                     </span>
-                    {link.envs && Object.keys(link.envs).length > 0 && (
-                      <span className="rounded-full bg-[var(--surface-grouped-2)] px-1.5 py-[1px] text-[11px] font-bold text-[var(--ink-muted)] ring-1 ring-[var(--hairline)]">
-                        +{Object.keys(link.envs).length} env
-                      </span>
-                    )}
                   </div>
                   <p className="mt-0.5 truncate text-[11px] text-[var(--ink-muted)]">{link.url}</p>
                 </div>

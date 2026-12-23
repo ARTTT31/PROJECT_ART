@@ -25,6 +25,9 @@ import {
   SiDocker,
 } from '@icons-pack/react-simple-icons';
 import { ALL_PAGES, canAccessPage, type PageAccessSubject } from './accessiblePages';
+import { isPublicExternalHostname } from './publicHost';
+
+export { isPublicExternalHostname };
 import {
   Bookmark,
   Briefcase,
@@ -309,19 +312,6 @@ export function isExternalUrl(url: string) {
   return /^https?:\/\//i.test(url);
 }
 
-const PRIVATE_IPV4_PATTERN =
-  /^(?:0|10|127)\.\d{1,3}\.\d{1,3}\.\d{1,3}$|^169\.254\.\d{1,3}\.\d{1,3}$|^172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$|^192\.168\.\d{1,3}\.\d{1,3}$/;
-
-/** True when a hostname is a public domain worth asking a favicon service about. */
-export function isPublicExternalHostname(hostname: string): boolean {
-  const host = hostname.trim().toLowerCase();
-  if (!host || !host.includes('.')) return false;
-  if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return false;
-  if (host.includes(':')) return false; // IPv6 literal
-  if (PRIVATE_IPV4_PATTERN.test(host)) return false;
-  return true;
-}
-
 /**
  * Returns a Google S2 favicon URL for a public external http(s) URL, or `null`
  * for internal paths, invalid URLs, or private/LAN hosts.
@@ -340,21 +330,37 @@ export function getQuickLinkFaviconUrl(url: string, size = 64): string | null {
 }
 
 /**
- * Real-site icon sources tried in order until one loads. Google's favicon
- * service is first, then DuckDuckGo's icon cache, then the site itself.
+ * Real-site icon sources tried in order until one loads. For public sites the
+ * server resolver goes first: like a browser bookmark, it reads the page's
+ * `<link rel="icon">` tags (the browser cannot read cross-origin HTML itself).
+ * Google's favicon service, DuckDuckGo's icon cache and `/favicon.ico` stay as
+ * fallbacks. Private/LAN hosts skip public services and load the site's own
+ * icon files directly from the browser.
  */
 export function getQuickLinkFaviconSources(url: string, size = 64): string[] {
-  const first = getQuickLinkFaviconUrl(url, size);
-  if (!first) return [];
-  const parsed = new URL(url.trim());
+  const trimmed = url.trim();
+  if (!isExternalUrl(trimmed)) return [];
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return [];
+  }
   const hostname = parsed.hostname.toLowerCase();
   const origin = parsed.origin;
-  const sources = [
-    first,
-    `https://icons.duckduckgo.com/ip3/${encodeURIComponent(hostname)}.ico`,
-    `${origin}/favicon.ico`,
-  ];
-  return sources.filter((source, index) => sources.indexOf(source) === index);
+  const sources = isPublicExternalHostname(hostname)
+    ? [
+        `/quick-link-icon?url=${encodeURIComponent(trimmed)}&sz=${size}`,
+        getQuickLinkFaviconUrl(trimmed, size) ?? '',
+        `https://icons.duckduckgo.com/ip3/${encodeURIComponent(hostname)}.ico`,
+        `${origin}/favicon.ico`,
+      ]
+    : [
+        `${origin}/favicon.ico`,
+        `${origin}/apple-touch-icon.png`,
+        `${origin}/apple-touch-icon-precomposed.png`,
+      ];
+  return sources.filter((source, index) => source && sources.indexOf(source) === index);
 }
 
 /** True for the "use the real website icon" state (including legacy links). */

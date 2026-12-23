@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import {
   QUICK_LINK_ICON_MAP,
   QUICK_LINK_ICON_OPTIONS,
+  getQuickLinkFaviconSources,
   getQuickLinkFaviconUrl,
   isExternalUrl,
   isPublicExternalHostname,
@@ -190,6 +191,24 @@ describe('favicon helpers', () => {
     expect(getQuickLinkFaviconUrl('http://192.168.1.10:8080')).toBeNull();
     expect(getQuickLinkFaviconUrl('/dashboard')).toBeNull();
     expect(getQuickLinkFaviconUrl('not-a-url')).toBeNull();
+  });
+
+  it('tries the server resolver first for public sites, then fallbacks', () => {
+    expect(getQuickLinkFaviconSources('https://github.com/org/repo')).toEqual([
+      '/quick-link-icon?url=https%3A%2F%2Fgithub.com%2Forg%2Frepo&sz=64',
+      'https://www.google.com/s2/favicons?domain=github.com&sz=64',
+      'https://icons.duckduckgo.com/ip3/github.com.ico',
+      'https://github.com/favicon.ico',
+    ]);
+    expect(getQuickLinkFaviconSources('/dashboard')).toEqual([]);
+  });
+
+  it('loads the site icon files directly for private LAN hosts', () => {
+    expect(getQuickLinkFaviconSources('http://192.168.1.10:8080/app')).toEqual([
+      'http://192.168.1.10:8080/favicon.ico',
+      'http://192.168.1.10:8080/apple-touch-icon.png',
+      'http://192.168.1.10:8080/apple-touch-icon-precomposed.png',
+    ]);
   });
 
   it('matches known brand domains as vector fallbacks', () => {
