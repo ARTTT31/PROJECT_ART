@@ -134,8 +134,10 @@ export function BrandingProvider({
     toBrandingInfo(initialBranding),
   );
   const apiApplied = useRef(false);
-  // Previous effective workspace name, used to rewrite the document title.
+  // Previous effective workspace name/logo, used to rewrite tab title, icons,
+  // and manifest URL live without waiting for a full reload.
   const previousBrandName = useRef<string | null>(null);
+  const previousBrandIconKey = useRef<string | null>(null);
 
   const [personal, setPersonal] = useState<WorkspaceBrandingInfo>(EMPTY_PERSONAL);
   const [isLoading, setIsLoading] = useState(false);
@@ -252,13 +254,11 @@ export function BrandingProvider({
   }, [refreshBranding, refreshWorkspaceBranding]);
 
   useEffect(() => {
-    // The browser tab and the iOS/Android install label are written by the
-    // server, so a rename changed the sidebar immediately but left the tab
-    // reading the old name until a full reload. Track the previous value and
-    // rewrite only the name inside the existing title, which keeps Next's
-    // `%s | name` template intact.
     if (typeof document === 'undefined') return;
     const name = personal.name || branding.company_name;
+    const logo = personal.logo || branding.brand_logo_url || '';
+
+    // 1. Update browser tab title + iOS web app title when the name changes.
     const previous = previousBrandName.current;
     if (previous && previous !== name && name) {
       document.title = document.title.split(previous).join(name);
@@ -266,7 +266,38 @@ export function BrandingProvider({
       if (meta) meta.setAttribute('content', name);
     }
     previousBrandName.current = name;
-  }, [personal.name, branding.company_name]);
+
+    // 2. Update favicon, apple-touch-icon and manifest URL live when name or
+    //    logo changes so PC tabs and Android/PC PWAs pick up the new identity.
+    const iconKey = `${name}|${logo}`;
+    if (previousBrandIconKey.current !== null && previousBrandIconKey.current !== iconKey) {
+      let hash = 0;
+      for (let i = 0; i < iconKey.length; i += 1) {
+        hash = (hash * 31 + iconKey.charCodeAt(i)) | 0;
+      }
+      const version = Math.abs(hash).toString(36);
+      const iconHref = logo || `/branding-icon?size=192&v=${version}`;
+      const appleHref = logo || `/branding-icon?size=180&safe=1&v=${version}`;
+
+      document
+        .querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="shortcut icon"]')
+        .forEach((link) => {
+          link.href = iconHref;
+        });
+
+      document
+        .querySelectorAll<HTMLLinkElement>('link[rel="apple-touch-icon"]')
+        .forEach((link) => {
+          link.href = appleHref;
+        });
+
+      const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+      if (manifestLink) {
+        manifestLink.href = `/manifest.webmanifest?v=${version}`;
+      }
+    }
+    previousBrandIconKey.current = iconKey;
+  }, [personal.name, personal.logo, branding.company_name, branding.brand_logo_url]);
 
   const uploadBrandLogo = useCallback(
     async (file: File): Promise<{ success: boolean; error?: string }> => {
