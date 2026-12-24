@@ -14,9 +14,7 @@ import { InsetField, SectionCard } from './SectionCard';
  * "ข้อมูลส่วนตัว" — the name/email form.
  *
  * Split out of the profile page so the account tab is one card with one job;
- * the page only passes the account in and hears about saved changes. The
- * account data export that used to sit under it was removed: workspace backup
- * (`WorkspaceBackupCard`) already downloads the same JSON and can restore it.
+ * the page only passes the account in and hears about saved changes.
  */
 export default function AccountDetailsCard({
   user,

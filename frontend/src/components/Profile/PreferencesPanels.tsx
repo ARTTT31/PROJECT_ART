@@ -8,7 +8,6 @@ import ExternalNotificationCard from './ExternalNotificationCard';
 import MainMenuCard from './MainMenuCard';
 import QuickLinksCard from './QuickLinksCard';
 import ThemeCard from './ThemeCard';
-import WorkspaceBackupCard from './WorkspaceBackupCard';
 import type { MainMenuItemConfig } from '@/utils/mainMenu';
 import type { QuickLink } from '@/utils/quickLinks';
 
@@ -84,7 +83,6 @@ export default function PreferencesPanels({
             <div id="settings-holidays" className="scroll-mt-24">
               <CompanyHolidayCard />
             </div>
-            <WorkspaceBackupCard />
           </>
         )}
       </div>
