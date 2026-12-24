@@ -295,7 +295,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                 }
                 width={68}
                 height={68}
-                className="h-full w-full object-contain p-1.5"
+                className="h-full w-full object-cover"
               />
               {isUploadingBrandLogo ? (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/45">
@@ -397,7 +397,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                   width={22}
                   height={22}
                   aria-hidden="true"
-                  className="h-[22px] w-[22px] shrink-0 rounded-full object-contain"
+                  className="h-[22px] w-[22px] shrink-0 rounded-full object-cover"
                 />
                 <div className="min-w-0 truncate text-[12px]">
                   <span className="font-bold text-[var(--ink)]">{displayNamePreview}</span>
