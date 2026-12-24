@@ -150,7 +150,7 @@ export default function AdminPage() {
                 )}
             </p>
             <Link
-              href="/profile"
+              href="/profile?tab=security"
               className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--accent-text)] hover:underline active:scale-[0.98]"
             >
               {tr('ไปที่โปรไฟล์เพื่อเปิด 2FA', 'Go to profile to enable 2FA')}

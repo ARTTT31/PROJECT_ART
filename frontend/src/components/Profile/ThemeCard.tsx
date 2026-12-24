@@ -35,7 +35,7 @@ const MODE_ICON: Record<ThemeMode, React.ReactNode> = {
 function ModePreview({ mode, accentColor }: { mode: ThemeMode; accentColor: string }) {
   if (mode === 'system') {
     return (
-      <div className="relative h-14 w-full overflow-hidden rounded-[10px] ring-1 ring-black/10">
+      <div className="relative h-11 w-full overflow-hidden rounded-[9px] ring-1 ring-black/10 sm:h-13">
         {/* Light half */}
         <div className="absolute inset-0 flex bg-white">
           <div className="w-[30%] bg-neutral-100 p-1.5">
@@ -73,7 +73,7 @@ function ModePreview({ mode, accentColor }: { mode: ThemeMode; accentColor: stri
   const isDark = mode === 'dark';
   return (
     <div
-      className={`flex h-14 w-full overflow-hidden rounded-[10px] ring-1 ${
+      className={`flex h-11 w-full overflow-hidden rounded-[9px] ring-1 sm:h-13 ${
         isDark ? 'bg-neutral-900 ring-white/10' : 'bg-white ring-black/10'
       }`}
     >
@@ -155,7 +155,7 @@ export function ThemeCard() {
         </button>
       }
     >
-      <div className="space-y-6">
+      <div className="space-y-5">
         {/* ── Appearance Mode Visual Picker ── */}
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
@@ -232,7 +232,7 @@ export function ThemeCard() {
           <div
             role="radiogroup"
             aria-label={tr('สีหลัก', 'Accent color')}
-            className="grid grid-cols-4 gap-x-2 gap-y-4 rounded-apple-lg bg-[var(--surface-grouped)] px-3 py-4 sm:grid-cols-6 sm:px-5"
+            className="grid grid-cols-6 gap-x-1 gap-y-2.5 rounded-apple-lg bg-[var(--surface-grouped)] px-2.5 py-3 sm:grid-cols-12 sm:gap-x-1 sm:px-3"
           >
             {THEME_ACCENTS.map((option) => {
               const selected = accent === option.id;
@@ -268,7 +268,7 @@ export function ThemeCard() {
                     setAccent(ids[next]);
                     document.getElementById(`theme-accent-${ids[next]}`)?.focus();
                   }}
-                  className="group flex flex-col items-center gap-2 rounded-apple-md py-0.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                  className="group flex flex-col items-center gap-1.5 rounded-apple-md py-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                 >
                   <span
                     aria-hidden="true"
@@ -278,7 +278,7 @@ export function ThemeCard() {
                         resolvedMode === 'dark',
                       ),
                     }}
-                    className={`flex h-10 w-10 items-center justify-center rounded-full shadow-[inset_0_1px_2px_rgba(255,255,255,0.35),inset_0_-1px_2px_rgba(0,0,0,0.12)] transition-all duration-150 group-hover:scale-110 group-active:scale-95 sm:h-11 sm:w-11 ${
+                    className={`flex h-7 w-7 items-center justify-center rounded-full shadow-[inset_0_1px_2px_rgba(255,255,255,0.35),inset_0_-1px_2px_rgba(0,0,0,0.12)] transition-all duration-150 group-hover:scale-110 group-active:scale-95 sm:h-7 sm:w-7 ${
                       selected
                         ? 'scale-105 ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface-grouped)]'
                         : 'ring-1 ring-[var(--swatch-edge)]'
@@ -286,14 +286,14 @@ export function ThemeCard() {
                   >
                     {selected && (
                       <Check
-                        size={16}
+                        size={13}
                         aria-hidden="true"
                         className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
                       />
                     )}
                   </span>
                   <span
-                    className={`max-w-full truncate text-[11px] leading-tight transition-colors ${
+                    className={`max-w-full truncate text-[10px] leading-tight transition-colors ${
                       selected
                         ? 'font-bold text-[var(--ink)]'
                         : 'font-medium text-[var(--ink-secondary)] group-hover:text-[var(--ink)]'

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Info, Loader2, Save, UserPlus } from 'lucide-react';
+import { Check, Globe, Info, Loader2, Lock, Save, ShieldCheck, UserPlus } from 'lucide-react';
 import { SectionCard } from '@/components/Profile/SectionCard';
 import { useBranding } from '@/context/BrandingContext';
 import { useI18n } from '@/lib/i18n/I18nProvider';
@@ -10,6 +10,7 @@ import { showError, showSuccess } from '@/utils/sweetalert';
 const REGISTRATION_OPTIONS = [
   {
     value: 'approval',
+    icon: ShieldCheck,
     label: 'ต้องรอแอดมินอนุมัติ',
     labelEn: 'Admin approval required',
     desc: 'สมัครได้ทันที แต่แอดมินต้องกดอนุมัติก่อนจึงจะเข้าใช้งานได้',
@@ -17,6 +18,7 @@ const REGISTRATION_OPTIONS = [
   },
   {
     value: 'open',
+    icon: Globe,
     label: 'เปิดรับสมัครอิสระ',
     labelEn: 'Open registration',
     desc: 'สมัครแล้วสามารถเข้าสู่ระบบและเริ่มใช้งานได้ทันที',
@@ -24,6 +26,7 @@ const REGISTRATION_OPTIONS = [
   },
   {
     value: 'closed',
+    icon: Lock,
     label: 'ปิดรับสมัคร',
     labelEn: 'Closed',
     desc: 'ไม่อนุญาตให้บุคคลภายนอกสมัคร (แอดมินต้องสร้างให้เท่านั้น)',
@@ -32,9 +35,8 @@ const REGISTRATION_OPTIONS = [
 ];
 
 /**
- * Sign-up policy for the whole workspace. It lives on the admin tab (not with
- * the branding form) because only an admin may decide who can create an
- * account, and it is saved through the same branding endpoint.
+ * Sign-up policy for the whole workspace. Styled to match the visual card
+ * pickers on /profile (ring-2 accent selection + crisp icon badges).
  */
 export function RegistrationPolicyCard() {
   const { tr } = useI18n();
@@ -75,13 +77,14 @@ export function RegistrationPolicyCard() {
         'Control who can sign up for this workspace',
       )}
     >
-      <div className="space-y-3">
+      <div className="space-y-4">
         <div
           role="radiogroup"
           aria-label={tr('นโยบายการรับสมัครสมาชิก', 'Registration policy')}
           className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
         >
           {REGISTRATION_OPTIONS.map((opt) => {
+            const Icon = opt.icon;
             const selected = mode === opt.value;
             return (
               <button
@@ -108,32 +111,39 @@ export function RegistrationPolicyCard() {
                     .item(nextIndex)
                     ?.focus();
                 }}
-                // These are selectable surfaces, so they keep the control
-                // radius instead of the default pill button.
-                className={`flex h-full flex-col items-center rounded-apple-md border p-3.5 text-center transition-colors duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] focus-visible:ring-offset-2 ${
+                className={`relative flex h-full flex-col items-start rounded-apple-lg p-3.5 text-left transition-all duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                   selected
-                    ? 'border-[var(--accent-border)] bg-[var(--accent-soft-weak)]'
-                    : 'border-[var(--hairline)] bg-[var(--surface)] hover:border-[var(--hairline-strong)] hover:bg-[var(--surface-grouped)]'
+                    ? 'bg-[var(--accent-soft)] ring-2 ring-[var(--accent)]'
+                    : 'bg-[var(--surface-grouped)] ring-1 ring-[var(--hairline)] hover:ring-[var(--hairline-strong)]'
                 }`}
               >
-                {/* Centered stack: the label sits directly under the radio mark
-                    so the three options line up on the same axis. */}
-                <span
-                  aria-hidden="true"
-                  className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${
-                    selected
-                      ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                      : 'border-[var(--hairline-strong)] bg-[var(--surface)]'
-                  }`}
-                >
-                  {selected && <Check size={11} />}
-                </span>
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md transition-colors ${
+                      selected
+                        ? 'bg-[var(--accent)] text-white'
+                        : 'bg-[var(--surface)] text-[var(--ink-secondary)] ring-1 ring-[var(--hairline)]'
+                    }`}
+                  >
+                    <Icon size={16} aria-hidden="true" />
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-colors ${
+                      selected
+                        ? 'bg-[var(--accent)] text-white'
+                        : 'ring-1 ring-[var(--hairline-strong)]'
+                    }`}
+                  >
+                    {selected && <Check size={10} />}
+                  </span>
+                </div>
 
-                <span className="mt-2 text-[13px] font-semibold leading-snug text-[var(--ink)]">
+                <span className="mt-2.5 text-[13px] font-bold leading-snug text-[var(--ink)]">
                   {tr(opt.label, opt.labelEn)}
                 </span>
 
-                <span className="mt-1.5 block text-[12px] leading-relaxed text-[var(--ink-muted)] text-balance">
+                <span className="mt-1 block text-[11px] leading-relaxed text-[var(--ink-muted)] text-balance">
                   {tr(opt.desc, opt.descEn)}
                 </span>
               </button>
@@ -141,7 +151,7 @@ export function RegistrationPolicyCard() {
           })}
         </div>
 
-        <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2.5 pt-0.5 sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-center gap-1.5 text-[12px] text-[var(--ink-tertiary)]">
             <Info size={13} className="shrink-0" aria-hidden="true" />
             {tr(
@@ -153,7 +163,7 @@ export function RegistrationPolicyCard() {
             type="button"
             onClick={handleSave}
             disabled={isSaving || mode === (registrationMode || 'approval')}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-apple-md bg-[var(--accent)] px-5 py-2.5 text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 active:scale-[0.95] disabled:opacity-40 sm:w-auto"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2 text-[13px] font-bold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.96] disabled:opacity-40 sm:w-auto"
           >
             {isSaving ? (
               <Loader2 size={15} className="animate-spin" aria-hidden="true" />

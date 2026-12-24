@@ -261,7 +261,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
       title={tr(copy.title, copy.titleEn)}
       subtitle={tr(copy.subtitle, copy.subtitleEn)}
     >
-      <form onSubmit={handleSaveBranding} className="space-y-6">
+      <form onSubmit={handleSaveBranding} className="space-y-4 sm:space-y-5">
         {/* ── Identity Studio: Interactive Logo + Name & Tagline ── */}
         <div
           onDragOver={(e) => {
@@ -270,21 +270,21 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
           }}
           onDragLeave={() => setIsDraggingLogo(false)}
           onDrop={handleLogoDrop}
-          className={`flex flex-col gap-5 rounded-apple-lg p-4 transition-all sm:flex-row sm:items-start sm:p-5 ${
+          className={`flex flex-col gap-3.5 rounded-apple-lg p-3.5 transition-all sm:flex-row sm:items-start sm:gap-5 sm:p-5 ${
             isDraggingLogo
               ? 'bg-[var(--accent-soft)] ring-2 ring-[var(--accent)]'
               : 'bg-[var(--surface-grouped)] ring-1 ring-[var(--hairline)]'
           }`}
         >
           {/* Logo upload tile */}
-          <div className="flex flex-row items-center gap-4 sm:flex-col sm:items-center sm:gap-2.5 sm:pt-1">
+          <div className="flex flex-row items-center gap-3.5 sm:flex-col sm:items-center sm:gap-2 sm:pt-1">
             <button
               type="button"
               onClick={() => brandLogoInputRef.current?.click()}
               disabled={isBusyLogo}
               aria-label={brandLogoUrl ? tr('เปลี่ยนโลโก้', 'Change logo') : tr('อัปโหลดโลโก้', 'Upload logo')}
               title={tr('คลิกหรือลากไฟล์มาวาง (PNG, JPG, GIF, WebP ไม่เกิน 1MB)', 'Click or drag image (PNG, JPG, GIF, WebP up to 1 MB)')}
-              className="group relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-[20px] bg-[var(--surface)] ring-1 ring-[var(--hairline-strong)] transition-all duration-150 hover:ring-[var(--accent)] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60"
+              className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-[16px] bg-[var(--surface)] ring-1 ring-[var(--hairline-strong)] transition-all duration-150 hover:ring-[var(--accent)] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60 sm:h-[68px] sm:w-[68px] sm:rounded-[18px]"
             >
               <Image
                 src={brandLogoUrl || '/workspace-mark.svg'}
@@ -293,8 +293,8 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                     ? tr('โลโก้ที่ตั้งไว้', 'Custom logo')
                     : tr('โลโก้เริ่มต้นของระบบ', 'Default workspace logo')
                 }
-                width={76}
-                height={76}
+                width={68}
+                height={68}
                 className="h-full w-full object-contain p-1.5"
               />
               {isUploadingBrandLogo ? (
@@ -347,13 +347,13 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
             />
           </div>
 
-          {/* Name & Tagline fields + subtle live sidebar preview chip */}
-          <div className="min-w-0 flex-1 space-y-3.5">
-            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+            {/* Name & Tagline fields + subtle live sidebar preview chip */}
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="grid grid-cols-1 gap-2.5 sm:gap-3.5 md:grid-cols-2">
               <div>
                 <label
                   htmlFor="branding-company-name"
-                  className="mb-1.5 block text-[12px] font-semibold text-[var(--ink-secondary)]"
+                  className="mb-1 block text-[12px] font-semibold text-[var(--ink-secondary)]"
                 >
                   {tr(copy.nameLabel, copy.nameLabelEn)} <span className="text-[var(--danger-ink)]">*</span>
                 </label>
@@ -365,14 +365,14 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                   placeholder={tr(copy.namePlaceholder, copy.namePlaceholderEn)}
                   disabled={isSavingBranding}
                   required
-                  className="w-full rounded-apple-md border border-[var(--hairline-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)]"
+                  className="w-full rounded-apple-md border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)] sm:px-3.5 sm:py-2.5"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="branding-company-tagline"
-                  className="mb-1.5 block text-[12px] font-semibold text-[var(--ink-secondary)]"
+                  className="mb-1 block text-[12px] font-semibold text-[var(--ink-secondary)]"
                 >
                   {tr('คำโปรย (ไม่บังคับ)', 'Tagline (optional)')}
                 </label>
@@ -383,14 +383,14 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                   onChange={(e) => setFormCompanyTagline(e.target.value)}
                   placeholder={tr('เช่น ทำงานให้ง่ายขึ้นทุกวัน', 'e.g. Work simpler every day')}
                   disabled={isSavingBranding}
-                  className="w-full rounded-apple-md border border-[var(--hairline-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)]"
+                  className="w-full rounded-apple-md border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)] sm:px-3.5 sm:py-2.5"
                 />
               </div>
             </div>
 
             {/* Live mini-preview + save button row */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="inline-flex max-w-full items-center gap-2.5 rounded-full bg-[var(--surface)] py-1 pl-1.5 pr-3.5 ring-1 ring-[var(--hairline)]">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
+              <div className="hidden max-w-full items-center gap-2.5 rounded-full bg-[var(--surface)] py-1 pl-1.5 pr-3.5 ring-1 ring-[var(--hairline)] sm:inline-flex">
                 <Image
                   src={brandLogoUrl || '/workspace-mark.svg'}
                   alt=""
@@ -409,7 +409,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
               <button
                 type="submit"
                 disabled={isSavingBranding}
-                className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2 text-[13px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] active:scale-[0.96] disabled:opacity-50"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2 text-[13px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] active:scale-[0.96] disabled:opacity-50 sm:w-auto"
               >
                 {isSavingBranding ? (
                   <>
@@ -438,7 +438,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
             </span>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5 lg:grid-cols-6">
             {BRAND_PRESETS.map((preset) => {
               const active =
                 formCompanyName.trim() === preset.name && brandLogoUrl === preset.logo;
@@ -450,7 +450,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                   disabled={isBusyLogo}
                   aria-pressed={active}
                   aria-label={tr('ใช้ชุด {name}', 'Use preset {name}', { name: preset.name })}
-                  className={`group relative flex flex-col items-center gap-2 rounded-apple-lg px-2 py-3 text-center transition-all duration-150 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                  className={`group relative flex flex-col items-center gap-1.5 rounded-apple-md px-1.5 py-2 text-center transition-all duration-150 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:gap-2 sm:rounded-apple-lg sm:px-2 sm:py-2.5 ${
                     active
                       ? 'bg-[var(--accent-soft)] ring-2 ring-[var(--accent)]'
                       : 'bg-[var(--surface-grouped)] hover:bg-[var(--surface-subtle)] ring-1 ring-transparent hover:ring-[var(--hairline)]'
@@ -460,22 +460,22 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                     <Image
                       src={preset.logo}
                       alt=""
-                      width={44}
-                      height={44}
+                      width={40}
+                      height={40}
                       aria-hidden="true"
-                      className="h-11 w-11 rounded-[14px] transition-transform duration-150 group-hover:scale-105"
+                      className="h-9 w-9 rounded-[11px] transition-transform duration-150 group-hover:scale-105 sm:h-10 sm:w-10 sm:rounded-[13px]"
                     />
                     {active && (
                       <span
                         aria-hidden="true"
-                        className="absolute -right-1 -top-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[var(--accent)] text-white ring-2 ring-[var(--surface)]"
+                        className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--accent)] text-white ring-2 ring-[var(--surface)]"
                       >
-                        <Check size={10} />
+                        <Check size={9} />
                       </span>
                     )}
                   </div>
                   <span
-                    className={`line-clamp-2 w-full text-[11px] font-semibold leading-tight ${
+                    className={`line-clamp-2 w-full text-[10px] font-semibold leading-tight sm:text-[11px] ${
                       active ? 'text-[var(--ink)]' : 'text-[var(--ink-secondary)]'
                     }`}
                   >

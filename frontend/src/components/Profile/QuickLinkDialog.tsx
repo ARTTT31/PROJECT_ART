@@ -211,12 +211,12 @@ export function QuickLinkDialog({
             />
 
             {showIcons && (
-              <div className="space-y-2.5 rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-subtle)] p-2.5">
+              <div className="space-y-3 rounded-apple-lg bg-[var(--surface-grouped)] p-3 ring-1 ring-[var(--hairline)]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-[12px] font-semibold text-[var(--ink-secondary)]">
                     {previewIconLabel}
                   </span>
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-[var(--surface)] p-0.5 ring-1 ring-[var(--hairline)]">
                     {(
                       [
                         ['all', tr('ทั้งหมด', 'All')],
@@ -228,10 +228,10 @@ export function QuickLinkDialog({
                         key={tab}
                         type="button"
                         onClick={() => setIconTab(tab)}
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold transition-all active:scale-[0.95] ${
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-all active:scale-[0.95] ${
                           iconTab === tab
                             ? 'bg-[var(--accent)] text-white'
-                            : 'text-[var(--ink-muted)] ring-1 ring-[var(--hairline)] hover:bg-[var(--surface)]'
+                            : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                         }`}
                       >
                         {text}
@@ -240,7 +240,7 @@ export function QuickLinkDialog({
                   </div>
                 </div>
 
-                <div className="max-h-36 overflow-y-auto rounded-apple-md bg-[var(--surface)] p-1.5 ring-1 ring-[var(--hairline)]">
+                <div className="max-h-36 overflow-y-auto rounded-apple-md bg-[var(--surface)] p-2">
                   <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
                     {filteredOptions.map((option) => {
                       const OptionIcon = QUICK_LINK_ICON_MAP[option.key];
@@ -259,11 +259,12 @@ export function QuickLinkDialog({
                           }}
                           title={optionLabel}
                           aria-label={optionLabel}
+                          aria-pressed={active}
                           className={[
-                            'flex h-9 w-9 items-center justify-center rounded-apple-md transition-all duration-150 active:scale-[0.95]',
+                            'flex h-9 w-9 items-center justify-center rounded-[11px] transition-all duration-150 active:scale-[0.95]',
                             active
-                              ? 'bg-[var(--surface)] ring-2 ring-[var(--accent)]'
-                              : 'hover:bg-[var(--surface-grouped)] ring-1 ring-transparent',
+                              ? 'bg-[var(--accent-soft)] ring-2 ring-[var(--accent)]'
+                              : 'hover:bg-[var(--surface-grouped)]',
                           ].join(' ')}
                         >
                           {option.key === 'favicon' && isExternalUrl(url.trim()) ? (
@@ -281,7 +282,7 @@ export function QuickLinkDialog({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
                   {QUICK_LINK_COLOR_PRESETS.map((preset) => {
                     const active = color === preset;
                     return (
@@ -290,17 +291,26 @@ export function QuickLinkDialog({
                         type="button"
                         onClick={() => setColor(preset)}
                         aria-label={tr(`สี ${preset}`, `Color ${preset}`)}
+                        aria-pressed={active}
                         className={[
-                          'h-6 w-6 rounded-full transition-all duration-150 ring-offset-2 ring-offset-[var(--surface-subtle)]',
+                          'flex h-6 w-6 items-center justify-center rounded-full shadow-[inset_0_1px_2px_rgba(255,255,255,0.3),inset_0_-1px_2px_rgba(0,0,0,0.12)] transition-all duration-150 hover:scale-110 active:scale-95',
                           active
-                            ? 'ring-2 ring-[var(--ink)]'
-                            : 'ring-1 ring-[var(--hairline-strong)] hover:scale-105',
+                            ? 'scale-105 ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface-grouped)]'
+                            : 'ring-1 ring-[var(--swatch-edge)]',
                         ].join(' ')}
                         style={{ backgroundColor: preset }}
-                      />
+                      >
+                        {active && (
+                          <Check
+                            size={11}
+                            aria-hidden="true"
+                            className="text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]"
+                          />
+                        )}
+                      </button>
                     );
                   })}
-                  <label className="relative flex h-6 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-[var(--surface)] px-2 text-[var(--ink-muted)] ring-1 ring-[var(--hairline-strong)] transition-all hover:text-[var(--ink)]">
+                  <label className="relative flex h-6 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-[var(--surface)] px-2.5 text-[var(--ink-muted)] ring-1 ring-[var(--hairline)] transition-all hover:text-[var(--ink)]">
                     <Palette size={12} aria-hidden="true" />
                     <span className="ml-1 text-[11px] font-semibold">{tr('อื่นๆ', 'Custom')}</span>
                     <input
