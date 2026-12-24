@@ -13,8 +13,6 @@ const MAX_LOGO_BYTES = 1 * 1024 * 1024;
 const ACCEPTED_LOGO_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 const ACCEPTED_LOGO_ATTR = ACCEPTED_LOGO_TYPES.join(',');
 
-/** Mirrors the validation the upload endpoint applies, so the user gets the
- *  message before a pointless round-trip. */
 function validateLogoFile(
   file: File,
   tr: (th: string, en: string) => string,
@@ -75,8 +73,10 @@ const COPY = {
 } as const;
 
 /**
- * Workspace branding card — redesigned for effortless icon picking and a clean
- * identity studio layout (no nested boxy previews).
+ * Compact, uncluttered workspace branding card:
+ * - One flat row: clickable/droppable logo squircle + name & tagline inputs
+ * - Clean action footer: upload/reset on the left, save on the right
+ * - Compact borderless preset icon strip underneath (no heavy card-in-card)
  */
 export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
   const { tr } = useI18n();
@@ -217,7 +217,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
     await uploadLogoFile(file);
   };
 
-  const handleLogoDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+  const handleLogoDrop = async (e: React.DragEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsDraggingLogo(false);
     const file = e.dataTransfer.files?.[0];
@@ -249,8 +249,6 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
   };
 
   const isBusyLogo = isUploadingBrandLogo || isSavingBranding;
-  const displayNamePreview = formCompanyName.trim() || companyName || tr('ชื่อของคุณ', 'Your name');
-  const displayTaglinePreview = formCompanyTagline.trim() || companyTagline || tr('พร้อมใช้งาน', 'Ready');
 
   return (
     <SectionCard
@@ -261,184 +259,158 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
       title={tr(copy.title, copy.titleEn)}
       subtitle={tr(copy.subtitle, copy.subtitleEn)}
     >
-      <form onSubmit={handleSaveBranding} className="space-y-4 sm:space-y-5">
-        {/* ── Identity Studio: Interactive Logo + Name & Tagline ── */}
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsDraggingLogo(true);
-          }}
-          onDragLeave={() => setIsDraggingLogo(false)}
-          onDrop={handleLogoDrop}
-          className={`flex flex-col gap-3.5 rounded-apple-lg p-3.5 transition-all sm:flex-row sm:items-start sm:gap-5 sm:p-5 ${
-            isDraggingLogo
-              ? 'bg-[var(--accent-soft)] ring-2 ring-[var(--accent)]'
-              : 'bg-[var(--surface-grouped)] ring-1 ring-[var(--hairline)]'
-          }`}
-        >
-          {/* Logo upload tile */}
-          <div className="flex flex-row items-center gap-3.5 sm:flex-col sm:items-center sm:gap-2 sm:pt-1">
+      <form
+        onSubmit={handleSaveBranding}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDraggingLogo(true);
+        }}
+        onDragLeave={() => setIsDraggingLogo(false)}
+        onDrop={handleLogoDrop}
+        className={`space-y-4 rounded-apple-lg transition-all ${
+          isDraggingLogo ? 'bg-[var(--accent-soft)] p-3 ring-2 ring-[var(--accent)]' : ''
+        }`}
+      >
+        {/* ── Single flat identity row: Logo + Name + Tagline ── */}
+        <div className="flex items-start gap-3.5 sm:items-end sm:gap-4">
+          <button
+            type="button"
+            onClick={() => brandLogoInputRef.current?.click()}
+            disabled={isBusyLogo}
+            aria-label={brandLogoUrl ? tr('เปลี่ยนโลโก้', 'Change logo') : tr('อัปโหลดโลโก้', 'Upload logo')}
+            title={tr('คลิกหรือลากรูปมาวาง (PNG, JPG, GIF, WebP ไม่เกิน 1MB)', 'Click or drag image (PNG, JPG, GIF, WebP up to 1 MB)')}
+            className="group relative mt-0.5 h-14 w-14 shrink-0 overflow-hidden rounded-[15px] bg-[var(--surface-grouped)] ring-1 ring-[var(--hairline-strong)] transition-all duration-150 hover:ring-[var(--accent)] active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-60 sm:mt-0 sm:h-11 sm:w-11 sm:rounded-[12px]"
+          >
+            <Image
+              src={brandLogoUrl || '/workspace-mark.svg'}
+              alt={
+                brandLogoUrl
+                  ? tr('โลโก้ที่ตั้งไว้', 'Custom logo')
+                  : tr('โลโก้เริ่มต้นของระบบ', 'Default workspace logo')
+              }
+              width={56}
+              height={56}
+              className="h-full w-full object-cover"
+            />
+            {isUploadingBrandLogo ? (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/45">
+                <Loader2 size={16} className="animate-spin text-white" />
+              </div>
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                <Camera size={15} aria-hidden="true" />
+              </div>
+            )}
+          </button>
+
+          <div className="grid min-w-0 flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
+            <div>
+              <label
+                htmlFor="branding-company-name"
+                className="mb-1 block text-[12px] font-semibold text-[var(--ink-secondary)]"
+              >
+                {tr(copy.nameLabel, copy.nameLabelEn)} <span className="text-[var(--danger-ink)]">*</span>
+              </label>
+              <input
+                id="branding-company-name"
+                type="text"
+                value={formCompanyName}
+                onChange={(e) => setFormCompanyName(e.target.value)}
+                placeholder={tr(copy.namePlaceholder, copy.namePlaceholderEn)}
+                disabled={isSavingBranding}
+                required
+                className="w-full rounded-apple-md border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="branding-company-tagline"
+                className="mb-1 block text-[12px] font-semibold text-[var(--ink-secondary)]"
+              >
+                {tr('คำโปรย (ไม่บังคับ)', 'Tagline (optional)')}
+              </label>
+              <input
+                id="branding-company-tagline"
+                type="text"
+                value={formCompanyTagline}
+                onChange={(e) => setFormCompanyTagline(e.target.value)}
+                placeholder={tr('เช่น ทำงานให้ง่ายขึ้นทุกวัน', 'e.g. Work simpler every day')}
+                disabled={isSavingBranding}
+                className="w-full rounded-apple-md border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)]"
+              />
+            </div>
+          </div>
+
+          <input
+            ref={brandLogoInputRef}
+            type="file"
+            accept={ACCEPTED_LOGO_ATTR}
+            onChange={handleLogoFileSelect}
+            className="hidden"
+            aria-label={tr('เลือกรูปโลโก้ของทีม', 'Select team logo image')}
+          />
+        </div>
+
+        {/* ── Clean action bar ── */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-3 text-[12px]">
             <button
               type="button"
               onClick={() => brandLogoInputRef.current?.click()}
               disabled={isBusyLogo}
-              aria-label={brandLogoUrl ? tr('เปลี่ยนโลโก้', 'Change logo') : tr('อัปโหลดโลโก้', 'Upload logo')}
-              title={tr('คลิกหรือลากไฟล์มาวาง (PNG, JPG, GIF, WebP ไม่เกิน 1MB)', 'Click or drag image (PNG, JPG, GIF, WebP up to 1 MB)')}
-              className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-[16px] bg-[var(--surface)] ring-1 ring-[var(--hairline-strong)] transition-all duration-150 hover:ring-[var(--accent)] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60 sm:h-[68px] sm:w-[68px] sm:rounded-[18px]"
+              className="inline-flex items-center gap-1.5 font-semibold text-[var(--accent-text)] transition-opacity hover:opacity-80 disabled:opacity-50"
             >
-              <Image
-                src={brandLogoUrl || '/workspace-mark.svg'}
-                alt={
-                  brandLogoUrl
-                    ? tr('โลโก้ที่ตั้งไว้', 'Custom logo')
-                    : tr('โลโก้เริ่มต้นของระบบ', 'Default workspace logo')
-                }
-                width={68}
-                height={68}
-                className="h-full w-full object-cover"
-              />
-              {isUploadingBrandLogo ? (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/45">
-                  <Loader2 size={18} className="animate-spin text-white" />
-                </div>
-              ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-black/45 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-                  <Camera size={16} aria-hidden="true" />
-                  <span className="text-[10px] font-semibold">
-                    {tr('เปลี่ยน', 'Edit')}
-                  </span>
-                </div>
-              )}
+              <Upload size={13} aria-hidden="true" />
+              <span>{brandLogoUrl ? tr('เปลี่ยนโลโก้', 'Change logo') : tr('อัปโหลดโลโก้', 'Upload logo')}</span>
             </button>
-
-            <div className="flex flex-col items-start gap-1 sm:items-center">
+            {brandLogoUrl && (
               <button
                 type="button"
-                onClick={() => brandLogoInputRef.current?.click()}
+                onClick={handleResetBrandLogo}
                 disabled={isBusyLogo}
-                className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--accent-text)] transition-opacity hover:opacity-80 disabled:opacity-50"
+                className="inline-flex items-center gap-1 font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] disabled:opacity-50"
               >
-                <Upload size={12} aria-hidden="true" />
-                <span>{brandLogoUrl ? tr('เปลี่ยนโลโก้', 'Change logo') : tr('อัปโหลดโลโก้', 'Upload logo')}</span>
+                <RotateCcw size={12} aria-hidden="true" />
+                <span>{tr('ใช้โลโก้เดิม', 'Reset logo')}</span>
               </button>
-              {brandLogoUrl && (
-                <button
-                  type="button"
-                  onClick={handleResetBrandLogo}
-                  disabled={isBusyLogo}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] disabled:opacity-50"
-                >
-                  <RotateCcw size={11} aria-hidden="true" />
-                  <span>{tr('ใช้โลโก้เดิม', 'Reset logo')}</span>
-                </button>
-              )}
-              <span className="text-[10px] text-[var(--ink-tertiary)] sm:hidden">
-                {tr('PNG, JPG, GIF, WebP ไม่เกิน 1MB', 'PNG, JPG, GIF, WebP up to 1 MB')}
-              </span>
-            </div>
-
-            <input
-              ref={brandLogoInputRef}
-              type="file"
-              accept={ACCEPTED_LOGO_ATTR}
-              onChange={handleLogoFileSelect}
-              className="hidden"
-              aria-label={tr('เลือกรูปโลโก้ของทีม', 'Select team logo image')}
-            />
+            )}
+            <span className="hidden text-[11px] text-[var(--ink-tertiary)] sm:inline">
+              {tr('PNG, JPG, GIF, WebP ≤ 1MB', 'PNG, JPG, GIF, WebP ≤ 1 MB')}
+            </span>
           </div>
 
-            {/* Name & Tagline fields + subtle live sidebar preview chip */}
-          <div className="min-w-0 flex-1 space-y-3">
-            <div className="grid grid-cols-1 gap-2.5 sm:gap-3.5 md:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="branding-company-name"
-                  className="mb-1 block text-[12px] font-semibold text-[var(--ink-secondary)]"
-                >
-                  {tr(copy.nameLabel, copy.nameLabelEn)} <span className="text-[var(--danger-ink)]">*</span>
-                </label>
-                <input
-                  id="branding-company-name"
-                  type="text"
-                  value={formCompanyName}
-                  onChange={(e) => setFormCompanyName(e.target.value)}
-                  placeholder={tr(copy.namePlaceholder, copy.namePlaceholderEn)}
-                  disabled={isSavingBranding}
-                  required
-                  className="w-full rounded-apple-md border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)] sm:px-3.5 sm:py-2.5"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="branding-company-tagline"
-                  className="mb-1 block text-[12px] font-semibold text-[var(--ink-secondary)]"
-                >
-                  {tr('คำโปรย (ไม่บังคับ)', 'Tagline (optional)')}
-                </label>
-                <input
-                  id="branding-company-tagline"
-                  type="text"
-                  value={formCompanyTagline}
-                  onChange={(e) => setFormCompanyTagline(e.target.value)}
-                  placeholder={tr('เช่น ทำงานให้ง่ายขึ้นทุกวัน', 'e.g. Work simpler every day')}
-                  disabled={isSavingBranding}
-                  className="w-full rounded-apple-md border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)] sm:px-3.5 sm:py-2.5"
-                />
-              </div>
-            </div>
-
-            {/* Live mini-preview + save button row */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
-              <div className="hidden max-w-full items-center gap-2.5 rounded-full bg-[var(--surface)] py-1 pl-1.5 pr-3.5 ring-1 ring-[var(--hairline)] sm:inline-flex">
-                <Image
-                  src={brandLogoUrl || '/workspace-mark.svg'}
-                  alt=""
-                  width={22}
-                  height={22}
-                  aria-hidden="true"
-                  className="h-[22px] w-[22px] shrink-0 rounded-full object-cover"
-                />
-                <div className="min-w-0 truncate text-[12px]">
-                  <span className="font-bold text-[var(--ink)]">{displayNamePreview}</span>
-                  <span className="mx-1.5 text-[var(--ink-tertiary)]">·</span>
-                  <span className="text-[var(--ink-muted)]">{displayTaglinePreview}</span>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSavingBranding}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2 text-[13px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] active:scale-[0.96] disabled:opacity-50 sm:w-auto"
-              >
-                {isSavingBranding ? (
-                  <>
-                    <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-                    <span>{tr('กำลังบันทึก...', 'Saving...')}</span>
-                  </>
-                ) : (
-                  <>
-                    <Save size={14} aria-hidden="true" />
-                    <span>{tr(copy.saveLabel, copy.saveLabelEn)}</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
+          <button
+            type="submit"
+            disabled={isSavingBranding}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-5 py-2 text-[13px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] active:scale-[0.96] disabled:opacity-50 sm:w-auto"
+          >
+            {isSavingBranding ? (
+              <>
+                <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                <span>{tr('กำลังบันทึก...', 'Saving...')}</span>
+              </>
+            ) : (
+              <>
+                <Save size={14} aria-hidden="true" />
+                <span>{tr(copy.saveLabel, copy.saveLabelEn)}</span>
+              </>
+            )}
+          </button>
         </div>
 
-        {/* ── Ready-Made Icon Gallery ── */}
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 px-0.5">
-            <span className="text-[13px] font-semibold text-[var(--ink)]">
+        {/* ── Compact Preset Strip (no heavy tiles) ── */}
+        <div className="border-t border-[var(--hairline)] pt-3.5">
+          <div className="mb-2.5 flex items-baseline justify-between gap-2">
+            <span className="text-[12px] font-semibold text-[var(--ink-secondary)]">
               {tr('ชุดชื่อและโลโก้สำเร็จรูป', 'Ready-made presets')}
             </span>
-            <span className="text-[11px] text-[var(--ink-muted)]">
-              {tr('เลือกแล้วบันทึกให้ทันที', 'Saves immediately when selected')}
+            <span className="text-[11px] text-[var(--ink-tertiary)]">
+              {tr('เลือกแล้วบันทึกทันที', 'Saves on click')}
             </span>
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5 lg:grid-cols-6">
+          <div className="grid grid-cols-4 gap-x-1.5 gap-y-2.5 sm:grid-cols-6">
             {BRAND_PRESETS.map((preset) => {
               const active =
                 formCompanyName.trim() === preset.name && brandLogoUrl === preset.logo;
@@ -450,33 +422,35 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                   disabled={isBusyLogo}
                   aria-pressed={active}
                   aria-label={tr('ใช้ชุด {name}', 'Use preset {name}', { name: preset.name })}
-                  className={`group relative flex flex-col items-center gap-1.5 rounded-apple-md px-1.5 py-2 text-center transition-all duration-150 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:gap-2 sm:rounded-apple-lg sm:px-2 sm:py-2.5 ${
-                    active
-                      ? 'bg-[var(--accent-soft)] ring-2 ring-[var(--accent)]'
-                      : 'bg-[var(--surface-grouped)] hover:bg-[var(--surface-subtle)] ring-1 ring-transparent hover:ring-[var(--hairline)]'
-                  }`}
+                  className="group flex flex-col items-center gap-1 rounded-apple-md py-1 text-center transition-all active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                 >
                   <div className="relative">
                     <Image
                       src={preset.logo}
                       alt=""
-                      width={40}
-                      height={40}
+                      width={34}
+                      height={34}
                       aria-hidden="true"
-                      className="h-9 w-9 rounded-[11px] transition-transform duration-150 group-hover:scale-105 sm:h-10 sm:w-10 sm:rounded-[13px]"
+                      className={`h-8 w-8 rounded-[10px] transition-all duration-150 group-hover:scale-105 sm:h-9 sm:w-9 sm:rounded-[11px] ${
+                        active
+                          ? 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface)]'
+                          : 'ring-1 ring-[var(--hairline)]'
+                      }`}
                     />
                     {active && (
                       <span
                         aria-hidden="true"
-                        className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--accent)] text-white ring-2 ring-[var(--surface)]"
+                        className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[var(--accent)] text-white ring-2 ring-[var(--surface)]"
                       >
-                        <Check size={9} />
+                        <Check size={8} />
                       </span>
                     )}
                   </div>
                   <span
-                    className={`line-clamp-2 w-full text-[10px] font-semibold leading-tight sm:text-[11px] ${
-                      active ? 'text-[var(--ink)]' : 'text-[var(--ink-secondary)]'
+                    className={`w-full truncate px-0.5 text-[10px] leading-tight ${
+                      active
+                        ? 'font-bold text-[var(--ink)]'
+                        : 'font-medium text-[var(--ink-secondary)] group-hover:text-[var(--ink)]'
                     }`}
                   >
                     {preset.name}
