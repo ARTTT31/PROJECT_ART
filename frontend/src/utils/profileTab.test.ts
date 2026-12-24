@@ -3,41 +3,20 @@ import { describe, expect, it } from 'vitest';
 import { resolveProfileLocation } from './profileTab';
 
 describe('resolveProfileLocation', () => {
-  it('opens the security section for ?tab=security', () => {
-    expect(resolveProfileLocation('?tab=security', '')).toEqual({
-      tab: 'profile',
-      section: 'security',
-    });
+  it('opens the security tab for ?tab=security', () => {
+    expect(resolveProfileLocation('?tab=security', '')).toBe('security');
   });
 
-  it('accepts the section in the hash and the password alias', () => {
-    expect(resolveProfileLocation('', '#security')).toEqual({
-      tab: 'profile',
-      section: 'security',
-    });
-    expect(resolveProfileLocation('?tab=password', '')).toEqual({
-      tab: 'profile',
-      section: 'security',
-    });
-    expect(resolveProfileLocation('?tab=account', '')).toEqual({
-      tab: 'profile',
-      section: 'account',
-    });
+  it('accepts the tab in the hash and aliases', () => {
+    expect(resolveProfileLocation('', '#security')).toBe('security');
+    expect(resolveProfileLocation('?tab=password', '')).toBe('security');
+    expect(resolveProfileLocation('?tab=account', '')).toBe('profile');
   });
 
   it('keeps the other tabs and their aliases working', () => {
-    expect(resolveProfileLocation('?tab=appearance', '')).toEqual({
-      tab: 'appearance',
-      section: 'account',
-    });
-    expect(resolveProfileLocation('?tab=alerts', '')).toEqual({
-      tab: 'notifications',
-      section: 'account',
-    });
-    expect(resolveProfileLocation('?tab=admin', '')).toEqual({
-      tab: 'workspace',
-      section: 'account',
-    });
+    expect(resolveProfileLocation('?tab=appearance', '')).toBe('appearance');
+    expect(resolveProfileLocation('?tab=alerts', '')).toBe('notifications');
+    expect(resolveProfileLocation('?tab=admin', '')).toBe('workspace');
   });
 
   it('returns null when the link names nothing or something unknown', () => {

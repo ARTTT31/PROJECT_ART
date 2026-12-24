@@ -59,12 +59,14 @@ const th = {
   'palette.reminder.subtitle.dated': 'เตือนของฉัน · {date}',
   'palette.user.subtitle': 'ผู้ใช้ในระบบ',
 
-  'profile.tab.profile': 'บัญชีของฉัน',
+  'profile.tab.profile': 'ข้อมูลส่วนตัว',
+  'profile.tab.security': 'ความปลอดภัย',
   'profile.tab.preferences': 'ทางลัด & ปรับแต่งเมนู',
   'profile.tab.appearance': 'รูปลักษณ์ & เมนู',
   'profile.tab.notifications': 'การแจ้งเตือน',
   'profile.tab.workspace': 'พื้นที่ทำงาน',
-  'profile.tab.profile.desc': 'ข้อมูลบัญชี ชื่อ อีเมล รูปโปรไฟล์ และรหัสผ่านของคุณ',
+  'profile.tab.profile.desc': 'ชื่อที่แสดง อีเมล และรูปโปรไฟล์ของคุณ',
+  'profile.tab.security.desc': 'รหัสผ่าน 2FA อุปกรณ์ที่เชื่อถือได้ และโซนอันตราย',
   'profile.tab.appearance.desc': 'ธีม รูปแบบวันที่ เมนูด้านข้าง และควิกลิ้งค์',
   'profile.tab.notifications.desc':
     'เลือกช่องทางและหัวข้อที่จะแจ้งเตือน และเวลาส่งสรุปประจำวัน',
@@ -198,12 +200,14 @@ const en: Record<keyof typeof th, string> = {
   'palette.reminder.subtitle.dated': 'My reminders · {date}',
   'palette.user.subtitle': 'Workspace member',
 
-  'profile.tab.profile': 'My account',
+  'profile.tab.profile': 'Personal info',
+  'profile.tab.security': 'Security',
   'profile.tab.preferences': 'Shortcuts & menu',
   'profile.tab.appearance': 'Appearance',
   'profile.tab.notifications': 'Notifications',
   'profile.tab.workspace': 'Workspace',
-  'profile.tab.profile.desc': 'Your account details, name, email, photo and password',
+  'profile.tab.profile.desc': 'Your display name, email and profile photo',
+  'profile.tab.security.desc': 'Password, 2FA, trusted devices and danger zone',
   'profile.tab.appearance.desc': 'Theme, date format, sidebar menu and quick links',
   'profile.tab.notifications.desc':
     'Choose which channels and topics alert you, and when the daily summary is sent',

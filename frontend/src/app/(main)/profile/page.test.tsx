@@ -80,15 +80,14 @@ afterEach(() => {
 });
 
 describe('/profile', () => {
-  it('renders the account identity and all four tabs for a normal account', () => {
+  it('renders the account identity and all five flat tabs for a normal account', () => {
     render(<ProfilePage />);
 
     expect(screen.getByTestId('profile-hero').textContent).toBe('สมชาย ใจดี');
-    const tabs = screen
-      .getAllByRole('tab')
-      .filter((tab) => tab.id.startsWith('profile-tab-'));
+    const tabs = screen.getAllByRole('tab');
     expect(tabs.map((tab) => tab.id)).toEqual([
       'profile-tab-profile',
+      'profile-tab-security',
       'profile-tab-appearance',
       'profile-tab-notifications',
       'profile-tab-workspace',

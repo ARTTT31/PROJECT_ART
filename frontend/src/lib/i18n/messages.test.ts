@@ -34,6 +34,7 @@ describe('i18n messages', () => {
   it('defines required profile tab keys', () => {
     const requiredKeys: MessageKey[] = [
       'profile.tab.profile',
+      'profile.tab.security',
       'profile.tab.appearance',
       'profile.tab.notifications',
       'profile.tab.workspace',

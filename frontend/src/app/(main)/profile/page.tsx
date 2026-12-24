@@ -15,7 +15,6 @@ import { showDeleteConfirm, showToast, showSuccess, showError } from '@/utils/sw
 import { canAccessPage } from '@/utils/accessiblePages';
 import {
   resolveProfileLocation,
-  type ProfileAccountSection,
   type ProfileTabKey,
 } from '@/utils/profileTab';
 import { usePageHeading } from '@/components/ui/PageHeader';
@@ -35,9 +34,7 @@ import TrustedDevicesCard from '@/components/Profile/TrustedDevicesCard';
 import { MyDevicesCard } from '@/components/Profile/MyDevicesCard';
 import DangerZoneCard from '@/components/Profile/DangerZoneCard';
 import ProfileHero from '@/components/Profile/ProfileHero';
-import PreferencesPanels, {
-  type PreferenceSection,
-} from '@/components/Profile/PreferencesPanels';
+import PreferencesPanels from '@/components/Profile/PreferencesPanels';
 import { type QuickLink, parseQuickLinks } from '@/utils/quickLinks';
 import {
   parseMainMenuConfig,
@@ -52,9 +49,8 @@ import type { AuthUser } from '@/types';
 // ─────────────────────────────────────────────────────────────
 
 type TabKey = ProfileTabKey;
-type AccountSection = ProfileAccountSection;
 
-/** One tab per settings area; the description tells the user what lives inside. */
+/** One flat tab per settings area (no nested sub-tabs). */
 const PROFILE_TABS: {
   key: TabKey;
   icon: LucideIcon;
@@ -63,6 +59,7 @@ const PROFILE_TABS: {
   adminOnly?: boolean;
 }[] = [
   { key: 'profile', icon: User, label: 'profile.tab.profile', desc: 'profile.tab.profile.desc' },
+  { key: 'security', icon: Lock, label: 'profile.tab.security', desc: 'profile.tab.security.desc' },
   {
     key: 'appearance',
     icon: Palette,
@@ -90,7 +87,6 @@ export default function ProfilePage() {
   const [user, setUser] = useState<AuthUser | null>(authUser);
   const currentUser = user || authUser;
   const [activeTab, setActiveTab] = useState<TabKey>('profile');
-  const [accountSection, setAccountSection] = useState<AccountSection>('account');
 
   // Avatar Upload
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -127,13 +123,10 @@ export default function ProfilePage() {
     if (typeof window === 'undefined') return;
 
     const applyTabFromUrl = () => {
-      // One parser for both levels: `?tab=security` is a section of the account
-      // tab, and a link to it must land there instead of on "ข้อมูลส่วนตัว".
       const requested = resolveProfileLocation(window.location.search, window.location.hash);
       if (!requested) return;
 
-      setActiveTab(requested.tab);
-      setAccountSection(requested.section);
+      setActiveTab(requested);
     };
 
     applyTabFromUrl();
@@ -181,15 +174,14 @@ export default function ProfilePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authUser?.main_menu, authUser?.id]);
 
-  /** Mirror the visible screen into the URL so the address can be shared. */
-  const writeTabToUrl = (tab: TabKey, section: AccountSection) => {
+  /** Mirror the visible tab into the URL so the address can be shared. */
+  const writeTabToUrl = (tab: TabKey) => {
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
-    const target = section === 'security' ? 'security' : tab === 'profile' ? null : tab;
-    if (target) {
-      url.searchParams.set('tab', target);
-    } else {
+    if (tab === 'profile') {
       url.searchParams.delete('tab');
+    } else {
+      url.searchParams.set('tab', tab);
     }
     url.hash = '';
     window.history.replaceState(null, '', url.toString());
@@ -197,12 +189,7 @@ export default function ProfilePage() {
 
   const handleTabChange = (tab: TabKey) => {
     setActiveTab(tab);
-    writeTabToUrl(tab, accountSection);
-  };
-
-  const handleSectionChange = (section: AccountSection) => {
-    setAccountSection(section);
-    writeTabToUrl(activeTab, section);
+    writeTabToUrl(tab);
   };
 
   // Only tabs this user can open belong in the tablist.
@@ -457,16 +444,20 @@ export default function ProfilePage() {
       />
 
       {/* ══════════════════════════════════════════════════
-          CLEAN TOP SEGMENTED TABS (Single-column, no double sidebar)
+          CLEAN SINGLE-LEVEL SEGMENTED TABS
           ══════════════════════════════════════════════════ */}
       <nav
         aria-label={tr('แท็บตั้งค่าโปรไฟล์', 'Profile settings tabs')}
         role="tablist"
         onKeyDown={handleTabKeyDown}
-        className="grid grid-cols-2 gap-1 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface-grouped)] p-1 sm:grid-cols-4"
+        className="grid grid-cols-2 gap-1 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface-grouped)] p-1 sm:grid-cols-5"
       >
-        {visibleTabs.map(({ key, icon: Icon, label }) => {
+        {visibleTabs.map(({ key, icon: Icon, label }, idx) => {
           const active = activeTab === key;
+          const spanLastOnMobile =
+            visibleTabs.length % 2 === 1 && idx === visibleTabs.length - 1
+              ? 'col-span-2 sm:col-span-1'
+              : '';
           return (
             <button
               key={key}
@@ -477,7 +468,7 @@ export default function ProfilePage() {
               aria-controls={`profile-panel-${key}`}
               tabIndex={active ? 0 : -1}
               onClick={() => handleTabChange(key)}
-              className={`inline-flex h-10 items-center justify-center gap-2 rounded-apple-md px-3 text-[13px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+              className={`inline-flex h-10 items-center justify-center gap-2 rounded-apple-md px-3 text-[13px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${spanLastOnMobile} ${
                 active
                   ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]'
                   : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -512,76 +503,30 @@ export default function ProfilePage() {
             transition={{ duration: 0.16, ease: 'easeOut' }}
             className="space-y-4"
           >
-            <div
-              className="inline-flex w-fit items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface-grouped)] p-1"
-              role="tablist"
-              aria-label={t('profile.sub.label.account')}
-            >
-              <button
-                type="button"
-                role="tab"
-                id="profile-section-tab-account"
-                aria-selected={accountSection === 'account'}
-                aria-controls="profile-section-panel-account"
-                onClick={() => handleSectionChange('account')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
-                  accountSection === 'account'
-                    ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                }`}
-              >
-                <User size={13} aria-hidden="true" />
-                {t('profile.sub.account')}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id="profile-section-tab-security"
-                aria-selected={accountSection === 'security'}
-                aria-controls="profile-section-panel-security"
-                onClick={() => handleSectionChange('security')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
-                  accountSection === 'security'
-                    ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                }`}
-              >
-                <Lock size={13} aria-hidden="true" />
-                {t('profile.sub.security')}
-              </button>
-            </div>
-
-            <div
-              role="tabpanel"
-              id="profile-section-panel-account"
-              aria-labelledby="profile-section-tab-account"
-              tabIndex={0}
-              hidden={accountSection !== 'account'}
-            >
-              <AccountDetailsCard
-                user={currentUser}
-                onUpdated={(patch) => setUser((prev) => (prev ? { ...prev, ...patch } : prev))}
-              />
-            </div>
-
-            <div
-              role="tabpanel"
-              id="profile-section-panel-security"
-              aria-labelledby="profile-section-tab-security"
-              tabIndex={0}
-              hidden={accountSection !== 'security'}
-              className="space-y-4 focus-visible:outline-hidden"
-            >
-              <PasswordCard user={currentUser} />
-              <SecurityCard />
-              <TrustedDevicesCard />
-              <MyDevicesCard />
-              <DangerZoneCard />
-            </div>
+            <AccountDetailsCard
+              user={currentUser}
+              onUpdated={(patch) => setUser((prev) => (prev ? { ...prev, ...patch } : prev))}
+            />
           </motion.div>
         )}
 
-        {activeTab !== 'profile' && (
+        {activeTab === 'security' && (
+          <motion.div
+            key="security"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="space-y-4"
+          >
+            <PasswordCard user={currentUser} />
+            <SecurityCard />
+            <TrustedDevicesCard />
+            <MyDevicesCard />
+            <DangerZoneCard />
+          </motion.div>
+        )}
+
+        {activeTab !== 'profile' && activeTab !== 'security' && (
           <motion.div
             key={activeTab}
             initial={{ opacity: 0, y: 6 }}
