@@ -2,7 +2,6 @@
 
 import { Check, Monitor, Moon, Palette, RotateCcw, Sun } from 'lucide-react';
 import { SectionCard } from './SectionCard';
-import SegmentedControl from '@/components/ui/SegmentedControl';
 import {
   THEME_ACCENTS,
   THEME_MODES,
@@ -11,12 +10,6 @@ import {
 } from '@/context/ThemeContext';
 import { showToast } from '@/utils/sweetalert';
 import { useI18n } from '@/lib/i18n/I18nProvider';
-
-const MODE_ICON: Record<ThemeMode, React.ReactNode> = {
-  system: <Monitor size={16} aria-hidden="true" />,
-  light: <Sun size={16} aria-hidden="true" />,
-  dark: <Moon size={16} aria-hidden="true" />,
-};
 
 /**
  * A near-black preset (graphite) melts into a dark card, so its chip is drawn
@@ -29,14 +22,95 @@ function swatchFill(color: string, dark: boolean) {
   return luma < 0.32 ? `color-mix(in srgb, ${color} 70%, white)` : color;
 }
 
+const MODE_ICON: Record<ThemeMode, React.ReactNode> = {
+  system: <Monitor size={13} aria-hidden="true" />,
+  light: <Sun size={13} aria-hidden="true" />,
+  dark: <Moon size={13} aria-hidden="true" />,
+};
+
 /**
- * Theme card: appearance (light / dark / follow the OS) and the accent colour
- * used by buttons, links, focus rings and selected states.
- *
- * The choice is stored per browser on purpose — it is a display preference, so
- * a shared account on a second device should not inherit this screen's dark mode.
- * That is why the card says nothing about it: the labels below describe what the
- * controls do, and a footer explaining storage scope only competed with them.
+ * Miniature macOS-style window thumbnail that updates its accent bar live as
+ * the user clicks different colour orbs.
+ */
+function ModePreview({ mode, accentColor }: { mode: ThemeMode; accentColor: string }) {
+  if (mode === 'system') {
+    return (
+      <div className="relative h-14 w-full overflow-hidden rounded-[10px] ring-1 ring-black/10">
+        {/* Light half */}
+        <div className="absolute inset-0 flex bg-white">
+          <div className="w-[30%] bg-neutral-100 p-1.5">
+            <div className="h-1.5 w-3/4 rounded-full bg-neutral-300" />
+            <div
+              className="mt-1.5 h-2 w-full rounded-[3px]"
+              style={{ backgroundColor: accentColor }}
+            />
+            <div className="mt-1 h-1.5 w-4/5 rounded-full bg-neutral-200" />
+          </div>
+          <div className="flex-1 p-2">
+            <div className="h-1.5 w-1/2 rounded-full bg-neutral-200" />
+            <div className="mt-1.5 h-5 w-full rounded-[4px] bg-neutral-100" />
+          </div>
+        </div>
+        {/* Dark diagonal half */}
+        <div
+          className="absolute inset-0 flex bg-neutral-900"
+          style={{ clipPath: 'polygon(52% 0, 100% 0, 100% 100%, 42% 100%)' }}
+        >
+          <div className="w-[30%] bg-neutral-800" />
+          <div className="flex-1 p-2">
+            <div className="h-1.5 w-3/4 rounded-full bg-neutral-700" />
+            <div className="mt-1.5 h-5 w-full rounded-[4px] bg-neutral-800" />
+            <div
+              className="ml-auto mt-1 h-1.5 w-6 rounded-full"
+              style={{ backgroundColor: accentColor }}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const isDark = mode === 'dark';
+  return (
+    <div
+      className={`flex h-14 w-full overflow-hidden rounded-[10px] ring-1 ${
+        isDark ? 'bg-neutral-900 ring-white/10' : 'bg-white ring-black/10'
+      }`}
+    >
+      {/* Mini sidebar */}
+      <div className={`w-[30%] p-1.5 ${isDark ? 'bg-neutral-800/90' : 'bg-neutral-100'}`}>
+        <div className="mb-1.5 flex gap-0.5">
+          <span className="h-1 w-1 rounded-full bg-neutral-400/60" />
+          <span className="h-1 w-1 rounded-full bg-neutral-400/60" />
+          <span className="h-1 w-1 rounded-full bg-neutral-400/60" />
+        </div>
+        <div
+          className="h-2 w-full rounded-[3px]"
+          style={{ backgroundColor: accentColor }}
+        />
+        <div className={`mt-1 h-1.5 w-4/5 rounded-full ${isDark ? 'bg-neutral-700' : 'bg-neutral-200'}`} />
+        <div className={`mt-1 h-1.5 w-3/5 rounded-full ${isDark ? 'bg-neutral-700' : 'bg-neutral-200'}`} />
+      </div>
+      {/* Mini main pane */}
+      <div className="flex flex-1 flex-col justify-between p-2">
+        <div className="space-y-1.5">
+          <div className={`h-1.5 w-2/5 rounded-full ${isDark ? 'bg-neutral-700' : 'bg-neutral-200'}`} />
+          <div className={`h-4 w-full rounded-[4px] ${isDark ? 'bg-neutral-800' : 'bg-neutral-100'}`} />
+        </div>
+        <div className="flex justify-end">
+          <div
+            className="h-2 w-7 rounded-full"
+            style={{ backgroundColor: accentColor }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Theme card: visual light/dark/system previews + smooth borderless colour orbs
+ * + compact live accent UI preview strip.
  */
 export function ThemeCard() {
   const { t, tr } = useI18n();
@@ -49,6 +123,7 @@ export function ThemeCard() {
 
   const selectedAccent =
     THEME_ACCENTS.find((entry) => entry.id === accent) ?? THEME_ACCENTS[0];
+  const activeSwatchColor = swatchFill(selectedAccent.color, resolvedMode === 'dark');
 
   const modeSummary =
     mode === 'system'
@@ -80,63 +155,84 @@ export function ThemeCard() {
         </button>
       }
     >
-      <div className="space-y-3">
-        {/* Appearance */}
-        <div className="rounded-apple-lg bg-[var(--surface-grouped)] p-3 ring-1 ring-[var(--hairline)] sm:p-4">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <span className="text-[12px] font-semibold text-[var(--ink-secondary)]">
+      <div className="space-y-6">
+        {/* ── Appearance Mode Visual Picker ── */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-semibold text-[var(--ink)]">
               {tr('โหมดการแสดงผล', 'Appearance mode')}
             </span>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-muted)] ring-1 ring-[var(--hairline)]">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink-muted)]">
               {MODE_ICON[mode]}
               <span className="tabular-nums">{modeSummary}</span>
             </span>
           </div>
-          <SegmentedControl
-            label={tr('โหมดการแสดงผล', 'Appearance mode')}
-            fullWidth
-            value={mode}
-            onChange={setMode}
-            options={THEME_MODES.map((option) => ({
-              value: option.id,
-              label: tr(option.label, option.labelEn ?? option.label),
-              // A phone's segment is ~85px wide; the icon alone takes a fifth of
-              // that, so "ตามระบบ" was truncated to "ตามร…".
-              icon: <span className="hidden sm:inline-flex">{MODE_ICON[option.id]}</span>,
-            }))}
-          />
+
+          <div
+            role="radiogroup"
+            aria-label={tr('โหมดการแสดงผล', 'Appearance mode')}
+            className="grid grid-cols-3 gap-3"
+          >
+            {THEME_MODES.map((option) => {
+              const selected = mode === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setMode(option.id)}
+                  className={`group flex flex-col gap-2 rounded-apple-lg p-2 text-left transition-all duration-150 active:scale-[0.97] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                    selected
+                      ? 'bg-[var(--accent-soft)] ring-2 ring-[var(--accent)]'
+                      : 'bg-[var(--surface-grouped)] ring-1 ring-[var(--hairline)] hover:ring-[var(--hairline-strong)]'
+                  }`}
+                >
+                  <ModePreview mode={option.id} accentColor={activeSwatchColor} />
+                  <div className="flex items-center justify-between gap-1 px-0.5">
+                    <span
+                      className={`inline-flex items-center gap-1 truncate text-[12px] font-semibold ${
+                        selected ? 'text-[var(--ink)]' : 'text-[var(--ink-secondary)]'
+                      }`}
+                    >
+                      <span className="hidden sm:inline-flex">{MODE_ICON[option.id]}</span>
+                      {tr(option.label, option.labelEn ?? option.label)}
+                    </span>
+                    {selected && (
+                      <span
+                        aria-hidden="true"
+                        className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white"
+                      >
+                        <Check size={10} />
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Accent */}
-        <div className="rounded-apple-lg bg-[var(--surface-grouped)] p-3 ring-1 ring-[var(--hairline)] sm:p-4">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <span className="text-[12px] font-semibold text-[var(--ink-secondary)]">
+        {/* ── Accent Colour Orbs (borderless, Apple macOS style) ── */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-semibold text-[var(--ink)]">
               {tr('สีหลัก (Accent)', 'Accent color')}
             </span>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-muted)] ring-1 ring-[var(--hairline)]">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink-muted)]">
               <span
                 aria-hidden="true"
-                style={{
-                  backgroundColor: swatchFill(
-                    selectedAccent.color,
-                    resolvedMode === 'dark',
-                  ),
-                }}
+                style={{ backgroundColor: activeSwatchColor }}
                 className="h-2.5 w-2.5 rounded-full ring-1 ring-[var(--swatch-edge)]"
               />
               {tr(selectedAccent.label, selectedAccent.labelEn ?? selectedAccent.label)}
             </span>
           </div>
-          {/* Swatch tiles: a round colour disc with the name underneath. The
-              disc is the thing being chosen, so it is the largest element — a
-              small square beside a label made every preset look the same at a
-              glance, and the name is still there for anyone who cannot tell two
-              greens apart. Selection shows on the disc (check) and on the tile
-              (accent ring), so it reads at 44px without growing the control. */}
+
           <div
             role="radiogroup"
             aria-label={tr('สีหลัก', 'Accent color')}
-            className="grid grid-cols-4 gap-2 sm:grid-cols-6"
+            className="grid grid-cols-4 gap-x-2 gap-y-4 rounded-apple-lg bg-[var(--surface-grouped)] px-3 py-4 sm:grid-cols-6 sm:px-5"
           >
             {THEME_ACCENTS.map((option) => {
               const selected = accent === option.id;
@@ -172,11 +268,7 @@ export function ThemeCard() {
                     setAccent(ids[next]);
                     document.getElementById(`theme-accent-${ids[next]}`)?.focus();
                   }}
-                  className={`group flex min-w-0 flex-col items-center gap-1.5 rounded-apple-md px-1 py-2.5 transition-all duration-apple-1 active:scale-[0.97] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-                    selected
-                      ? 'bg-[var(--accent-soft-weak)] ring-[1.5px] ring-[var(--accent)]'
-                      : 'bg-[var(--surface)] ring-1 ring-[var(--hairline)] hover:bg-[var(--surface-subtle)] hover:ring-[var(--hairline-strong)]'
-                  }`}
+                  className="group flex flex-col items-center gap-2 rounded-apple-md py-0.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                 >
                   <span
                     aria-hidden="true"
@@ -186,22 +278,28 @@ export function ThemeCard() {
                         resolvedMode === 'dark',
                       ),
                     }}
-                    className="flex h-8 w-8 items-center justify-center rounded-full shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)] ring-1 ring-[var(--swatch-edge)] transition-transform duration-apple-1 group-active:scale-[0.94]"
+                    className={`flex h-10 w-10 items-center justify-center rounded-full shadow-[inset_0_1px_2px_rgba(255,255,255,0.35),inset_0_-1px_2px_rgba(0,0,0,0.12)] transition-all duration-150 group-hover:scale-110 group-active:scale-95 sm:h-11 sm:w-11 ${
+                      selected
+                        ? 'scale-105 ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface-grouped)]'
+                        : 'ring-1 ring-[var(--swatch-edge)]'
+                    }`}
                   >
                     {selected && (
                       <Check
-                        size={14}
+                        size={16}
                         aria-hidden="true"
-                        className="text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.4)]"
+                        className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
                       />
                     )}
                   </span>
                   <span
-                    className={`w-full truncate text-center text-[11px] font-semibold leading-tight ${
-                      selected ? 'text-[var(--ink)]' : 'text-[var(--ink-secondary)]'
+                    className={`max-w-full truncate text-[11px] leading-tight transition-colors ${
+                      selected
+                        ? 'font-bold text-[var(--ink)]'
+                        : 'font-medium text-[var(--ink-secondary)] group-hover:text-[var(--ink)]'
                     }`}
                   >
-                    {tr(option.label, option.labelEn ?? option.label)}
+                    {optionLabel}
                   </span>
                 </button>
               );
