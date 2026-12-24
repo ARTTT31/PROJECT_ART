@@ -86,27 +86,29 @@ export default function AccountDetailsCard({
       )}
     >
       <form onSubmit={handleUpdateProfile} className="space-y-4">
-        <InsetField
-          id="profile-name"
-          label={tr('ชื่อที่แสดง', 'Display name')}
-          value={name}
-          onChange={setName}
-          placeholder={tr('เช่น สมชาย ใจดี', 'e.g. Alex Morgan')}
-          icon={<User size={16} aria-hidden="true" />}
-          required
-        />
-        <InsetField
-          id="profile-email"
-          label={tr('อีเมลสำหรับเข้าสู่ระบบ', 'Sign-in email')}
-          type="email"
-          value={email}
-          onChange={setEmail}
-          placeholder="name@company.com"
-          icon={<Mail size={16} aria-hidden="true" />}
-          required
-          autoComplete="email"
-        />
-        <div className="flex justify-end pt-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <InsetField
+            id="profile-name"
+            label={tr('ชื่อที่แสดง', 'Display name')}
+            value={name}
+            onChange={setName}
+            placeholder={tr('เช่น สมชาย ใจดี', 'e.g. Alex Morgan')}
+            icon={<User size={16} aria-hidden="true" />}
+            required
+          />
+          <InsetField
+            id="profile-email"
+            label={tr('อีเมลสำหรับเข้าสู่ระบบ', 'Sign-in email')}
+            type="email"
+            value={email}
+            onChange={setEmail}
+            placeholder="name@company.com"
+            icon={<Mail size={16} aria-hidden="true" />}
+            required
+            autoComplete="email"
+          />
+        </div>
+        <div className="flex justify-end pt-1">
           <button
             type="submit"
             disabled={isSavingProfile}

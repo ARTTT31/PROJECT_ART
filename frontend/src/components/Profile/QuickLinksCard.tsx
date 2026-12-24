@@ -96,9 +96,16 @@ export function QuickLinksCard({
                 key={link.id}
                 className="group flex items-center gap-3 rounded-apple-lg bg-[var(--surface)] p-2.5 sm:p-3 ring-1 ring-[var(--hairline)] transition-all hover:bg-[var(--surface-subtle)]"
               >
-                <div className="shrink-0">
+                {/* Clickable link area (replaces dedicated open icon button) */}
+                <a
+                  href={link.url}
+                  target={external ? '_blank' : undefined}
+                  rel={external ? 'noopener noreferrer' : undefined}
+                  aria-label={tr('เปิดลิงก์ {label}', 'Open {label}', { label: link.label })}
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-apple-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                >
                   <div
-                    className="flex h-10 w-10 items-center justify-center rounded-apple-widget ring-1 ring-[var(--hairline)]"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-apple-widget ring-1 ring-[var(--hairline)] transition-transform duration-150 group-hover:scale-105"
                     style={{ backgroundColor: `${link.color || 'var(--accent)'}15` }}
                   >
                     <QuickLinkIcon
@@ -108,36 +115,44 @@ export function QuickLinksCard({
                       color={link.color || 'var(--accent)'}
                     />
                   </div>
-                </div>
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="truncate text-[13px] font-bold tracking-tight text-[var(--ink)]">
-                      {link.label}
-                    </span>
-                    <span
-                      className={`rounded-full px-1.5 py-[1px] text-[11px] font-bold ring-1 ${
-                        external
-                          ? 'bg-[var(--info-soft)] text-[var(--info-ink)] ring-[var(--hairline)]'
-                          : 'bg-[var(--accent-soft)] text-[var(--accent-text)] ring-[var(--hairline)]'
-                      }`}
-                    >
-                      {linkMeta.tone}
-                    </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-[13px] font-bold tracking-tight text-[var(--ink)] group-hover:text-[var(--accent-text)]">
+                        {link.label}
+                      </span>
+                      <span
+                        className={`shrink-0 rounded-full px-1.5 py-[1px] text-[10px] font-bold ring-1 ${
+                          external
+                            ? 'bg-[var(--info-soft)] text-[var(--info-ink)] ring-[var(--hairline)]'
+                            : 'bg-[var(--accent-soft)] text-[var(--accent-text)] ring-[var(--hairline)]'
+                        }`}
+                      >
+                        {linkMeta.tone}
+                      </span>
+                      {external && (
+                        <ExternalLink
+                          size={11}
+                          aria-hidden="true"
+                          className="hidden shrink-0 text-[var(--ink-tertiary)] transition-opacity group-hover:opacity-100 sm:inline sm:opacity-0"
+                        />
+                      )}
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] text-[var(--ink-muted)]">{link.url}</p>
                   </div>
-                  <p className="mt-0.5 truncate text-[11px] text-[var(--ink-muted)]">{link.url}</p>
-                </div>
+                </a>
 
-                <div className="flex shrink-0 items-center gap-0.5">
+                {/* Reorder pill (separated from edit/delete) */}
+                <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-[var(--surface-grouped)] p-0.5">
                   <button
                     type="button"
                     onClick={() => onMove(link.id, 'up')}
                     disabled={index === 0}
                     aria-label={tr('ย้าย {label} ขึ้น', 'Move {label} up', { label: link.label })}
                     title={tr('ย้ายขึ้น', 'Move up')}
-                    className="relative flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] disabled:opacity-30 disabled:hover:bg-transparent after:absolute after:-inset-1"
+                    className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--ink)] disabled:opacity-30 disabled:hover:bg-transparent"
                   >
-                    <ChevronUp size={14} aria-hidden="true" />
+                    <ChevronUp size={13} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
@@ -145,37 +160,31 @@ export function QuickLinksCard({
                     disabled={index === links.length - 1}
                     aria-label={tr('ย้าย {label} ลง', 'Move {label} down', { label: link.label })}
                     title={tr('ย้ายลง', 'Move down')}
-                    className="relative flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] disabled:opacity-30 disabled:hover:bg-transparent after:absolute after:-inset-1"
+                    className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--ink)] disabled:opacity-30 disabled:hover:bg-transparent"
                   >
-                    <ChevronDown size={14} aria-hidden="true" />
+                    <ChevronDown size={13} aria-hidden="true" />
                   </button>
-                  <a
-                    href={link.url}
-                    target={external ? '_blank' : undefined}
-                    rel={external ? 'noopener noreferrer' : undefined}
-                    aria-label={tr('เปิดลิงก์ {label}', 'Open {label}', { label: link.label })}
-                    title={tr('เปิดลิงก์', 'Open link')}
-                    className="relative flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] after:absolute after:-inset-1"
-                  >
-                    <ExternalLink size={13} aria-hidden="true" />
-                  </a>
+                </div>
+
+                {/* Edit / Delete actions */}
+                <div className="flex shrink-0 items-center gap-0.5 border-l border-[var(--hairline)] pl-1.5">
                   <button
                     type="button"
                     onClick={() => onEdit(link)}
                     aria-label={tr('แก้ไข {label}', 'Edit {label}', { label: link.label })}
                     title={tr('แก้ไข', 'Edit')}
-                    className="relative flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] after:absolute after:-inset-1"
+                    className="flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)]"
                   >
-                    <PencilLine size={13} aria-hidden="true" />
+                    <PencilLine size={14} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     onClick={() => onDelete(link.id)}
                     aria-label={tr('ลบ {label}', 'Delete {label}', { label: link.label })}
                     title={tr('ลบ', 'Delete')}
-                    className="relative flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--danger-ink)] transition-colors hover:bg-[var(--danger-soft)] after:absolute after:-inset-1"
+                    className="flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--danger-ink)] transition-colors hover:bg-[var(--danger-soft)]"
                   >
-                    <Trash2 size={13} aria-hidden="true" />
+                    <Trash2 size={14} aria-hidden="true" />
                   </button>
                 </div>
               </div>
