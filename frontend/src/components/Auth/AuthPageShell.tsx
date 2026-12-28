@@ -1,8 +1,36 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
+import { Clock } from 'lucide-react';
 import { useBranding } from '@/context/BrandingContext';
+import { useI18n } from '@/lib/i18n/I18nProvider';
+import { useGlassSpotlight } from '@/hooks/useGlassSpotlight';
+import AuthThemeToggle from '@/components/Auth/AuthThemeToggle';
 import { brandingVersion } from '@/lib/branding/serverBranding';
+
+const DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+};
+
+const TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+};
+
+const dateFormatters = {
+  th: new Intl.DateTimeFormat('th-TH', DATE_FORMAT_OPTIONS),
+  en: new Intl.DateTimeFormat('en-GB', DATE_FORMAT_OPTIONS),
+} as const;
+const timeFormatters = {
+  th: new Intl.DateTimeFormat('th-TH', TIME_FORMAT_OPTIONS),
+  en: new Intl.DateTimeFormat('en-GB', TIME_FORMAT_OPTIONS),
+} as const;
 
 /**
  * Shared chrome for the account-email screens (forgot / reset / verify).
@@ -25,6 +53,15 @@ export default function AuthPageShell({
   // logo is requested at the largest icon size so the 72px mark stays sharp on
   // a high-density screen.
   const { companyName, brandLogoUrl } = useBranding();
+  const { locale, tr } = useI18n();
+  const { onPointerMove } = useGlassSpotlight<HTMLElement>();
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const logoSrc = brandLogoUrl
     ? brandLogoUrl.startsWith('data:')
       ? brandLogoUrl
@@ -33,7 +70,8 @@ export default function AuthPageShell({
 
   return (
     <main className="login-page">
-      <section aria-label={tagline} className="login-shell">
+      <AuthThemeToggle />
+      <section aria-label={tagline} onPointerMove={onPointerMove} className="login-shell">
         <div className="login-panel">
           <header className="login-brand">
             <Image
@@ -48,6 +86,20 @@ export default function AuthPageShell({
             />
             <h1 className="login-title">{companyName}</h1>
             <p className="login-tagline">{tagline}</p>
+            <p className="login-clock">
+              <Clock size={15} aria-hidden="true" className="login-clock-icon" />
+              <time
+                suppressHydrationWarning
+                className="login-clock-time"
+                dateTime={now.toISOString()}
+              >
+                {tr('{time} น.', '{time}', { time: timeFormatters[locale].format(now) })}
+              </time>
+              <span aria-hidden="true" className="login-clock-sep">
+                •
+              </span>
+              <span className="login-clock-date">{dateFormatters[locale].format(now)}</span>
+            </p>
           </header>
           {children}
         </div>

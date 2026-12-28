@@ -145,11 +145,10 @@ describe('RegisterPage', () => {
       target: { value: 'somchai@example.com' },
     });
 
-    const passwordInputs = screen.getAllByPlaceholderText('••••••••');
-    fireEvent.change(passwordInputs[0], {
+    fireEvent.change(screen.getByPlaceholderText('อย่างน้อย 8 ตัวอักษร'), {
       target: { value: 'Password123!' },
     });
-    fireEvent.change(passwordInputs[1], {
+    fireEvent.change(screen.getByPlaceholderText('กรอกรหัสผ่านอีกครั้ง'), {
       target: { value: 'Password123!' },
     });
 

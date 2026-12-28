@@ -23,6 +23,8 @@ import TurnstileWidget from '@/components/Auth/TurnstileWidget';
 import LoginSecondFactorDialog from '@/components/Auth/LoginSecondFactorDialog';
 import ApprovalPending from '@/components/Auth/ApprovalPending';
 import AuthTransitionOverlay from '@/components/Auth/AuthTransitionOverlay';
+import AuthThemeToggle from '@/components/Auth/AuthThemeToggle';
+import { useGlassSpotlight } from '@/hooks/useGlassSpotlight';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { parseUserAgent } from '@/utils/userAgent';
@@ -124,9 +126,11 @@ function LoginFrame({
   tagline: string;
   children: React.ReactNode;
 }) {
+  const { onPointerMove } = useGlassSpotlight<HTMLElement>();
   return (
     <main className="login-page">
-      <section aria-label={tagline} className="login-shell">
+      <AuthThemeToggle />
+      <section aria-label={tagline} onPointerMove={onPointerMove} className="login-shell">
         <div className="login-panel">
           <LoginHeader now={now} tagline={tagline} />
           {children}
@@ -141,6 +145,7 @@ function LoginContent() {
   const { tr } = useI18n();
   const toast = useToast();
   const router = useRouter();
+  const { onPointerMove } = useGlassSpotlight<HTMLElement>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
@@ -645,7 +650,7 @@ function LoginContent() {
                 type="password"
                 value={signupPassword}
                 onChange={(event) => setSignupPassword(event.target.value)}
-                placeholder="••••••••"
+                placeholder={tr('อย่างน้อย 8 ตัวอักษร', 'At least 8 characters')}
                 required
                 minLength={8}
                 autoComplete="new-password"
@@ -704,7 +709,8 @@ function LoginContent() {
 
   return (
     <main className="login-page">
-      <section aria-label={tr('เข้าสู่ระบบ', 'Sign in')} className="login-shell">
+      <AuthThemeToggle />
+      <section aria-label={tr('เข้าสู่ระบบ', 'Sign in')} onPointerMove={onPointerMove} className="login-shell">
         <div className="login-panel">
           <LoginHeader now={now} tagline={tr('เข้าสู่ระบบเพื่อใช้งานแดชบอร์ดของคุณ', 'Sign in to your dashboard')} />
 
@@ -746,7 +752,7 @@ function LoginContent() {
                   onChange={(event) => setPassword(event.target.value)}
                   onKeyDown={handleCapsLock}
                   onKeyUp={handleCapsLock}
-                  placeholder="••••••••"
+                  placeholder={tr('กรอกรหัสผ่าน', 'Enter password')}
                   required
                   minLength={6}
                   autoComplete="current-password"
@@ -759,8 +765,8 @@ function LoginContent() {
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={
                     showPassword
-                      ? tr('ซ่อนรหัสผ่าน', 'Hide password')
-                      : tr('แสดงรหัสผ่าน', 'Show password')
+                      ? tr('ปิดการแสดงผลช่องรหัส', 'Conceal password characters')
+                      : tr('เปิดดูข้อความที่กรอก', 'Reveal typed password')
                   }
                   className="login-eye"
                   disabled={isSubmitting}
@@ -840,7 +846,7 @@ function LoginContent() {
             </button>
 
             {/* Dedicated prominent registration box */}
-            <div className="pt-4 mt-3 border-t border-[var(--hairline)] text-center">
+            <div className="pt-5 mt-5 border-t border-[var(--hairline)] text-center">
               <p className="text-[13px] text-[var(--ink-muted)] mb-2.5">
                 {tr('ยังไม่มีบัญชีสำหรับใช้งาน?', "Don't have an account yet?")}
               </p>

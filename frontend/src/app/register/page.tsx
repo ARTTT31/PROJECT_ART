@@ -21,6 +21,8 @@ import { useBranding } from '@/context/BrandingContext';
 import TurnstileWidget from '@/components/Auth/TurnstileWidget';
 import ApprovalPending from '@/components/Auth/ApprovalPending';
 import AuthTransitionOverlay from '@/components/Auth/AuthTransitionOverlay';
+import AuthThemeToggle from '@/components/Auth/AuthThemeToggle';
+import { useGlassSpotlight } from '@/hooks/useGlassSpotlight';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { getApiBaseUrl } from '@/lib/api/apiBase';
@@ -51,10 +53,11 @@ type RegistrationMode = 'closed' | 'approval' | 'open';
 
 export default function RegisterPage() {
   const { status } = useAuth();
-  const { companyName, companyTagline, brandLogoUrl } = useBranding();
+  const { companyName, brandLogoUrl } = useBranding();
   const { tr } = useI18n();
   const toast = useToast();
   const router = useRouter();
+  const { onPointerMove } = useGlassSpotlight<HTMLElement>();
 
   const [registrationMode, setRegistrationMode] = useState<RegistrationMode | null>(null);
   const [isCheckingMode, setIsCheckingMode] = useState(true);
@@ -218,8 +221,10 @@ export default function RegisterPage() {
 
   return (
     <main className="login-page">
+      <AuthThemeToggle />
       <section
         aria-label={tr('สมัครสมาชิก {name}', 'Sign up for {name}', { name: companyName })}
+        onPointerMove={onPointerMove}
         className="login-shell"
       >
         <div className="login-panel">
@@ -236,8 +241,7 @@ export default function RegisterPage() {
             />
             <h1 className="login-title">{companyName}</h1>
             <p className="login-tagline">
-              {companyTagline ||
-                tr('สมัครสมาชิกเพื่อเริ่มต้นใช้งานแดชบอร์ด', 'Sign up to start using the dashboard')}
+              {tr('สร้างบัญชีใหม่เพื่อเริ่มใช้งานแดชบอร์ด', 'Create an account to start using the dashboard')}
             </p>
             <p className="login-clock">
               <Clock size={15} aria-hidden="true" className="login-clock-icon" />
@@ -341,7 +345,7 @@ export default function RegisterPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     onKeyDown={handleCapsLock}
                     onKeyUp={handleCapsLock}
-                    placeholder="••••••••"
+                    placeholder={tr('อย่างน้อย 8 ตัวอักษร', 'At least 8 characters')}
                     required
                     minLength={8}
                     autoComplete="new-password"
@@ -353,8 +357,8 @@ export default function RegisterPage() {
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={
                       showPassword
-                        ? tr('ซ่อนรหัสผ่าน', 'Hide password')
-                        : tr('แสดงรหัสผ่าน', 'Show password')
+                        ? tr('ปิดการแสดงผลช่องรหัส', 'Conceal password characters')
+                        : tr('เปิดดูข้อความที่กรอก', 'Reveal typed password')
                     }
                     className="login-eye"
                     disabled={isSubmitting}
@@ -373,7 +377,7 @@ export default function RegisterPage() {
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="••••••••"
+                    placeholder={tr('กรอกรหัสผ่านอีกครั้ง', 'Re-enter password')}
                     required
                     minLength={8}
                     autoComplete="new-password"
@@ -384,8 +388,8 @@ export default function RegisterPage() {
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     aria-label={
                       showConfirmPassword
-                        ? tr('ซ่อนรหัสผ่าน', 'Hide password')
-                        : tr('แสดงรหัสผ่าน', 'Show password')
+                        ? tr('ปิดการแสดงผลช่องยืนยัน', 'Conceal confirmation characters')
+                        : tr('เปิดดูข้อความช่องยืนยัน', 'Reveal typed confirmation')
                     }
                     className="login-eye"
                     disabled={isSubmitting}
