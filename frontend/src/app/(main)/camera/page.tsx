@@ -1,12 +1,10 @@
 'use client';
 
-import { useState } from 'react';
 import PageAccessGuard from '@/components/Auth/PageAccessGuard';
 import { AlertTriangle, Camera, Loader2, Plus, Shield } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import CameraPicker from '@/components/Camera/CameraPicker';
 import CameraShareDialog from '@/components/Camera/CameraShareDialog';
-import CameraPlaybackDialog from '@/components/Camera/CameraPlaybackDialog';
 import CameraWall from '@/components/Camera/CameraWall';
 import CameraFormDialog from '@/components/Camera/CameraFormDialog';
 import CameraShareInvites from '@/components/Camera/CameraShareInvites';
@@ -18,12 +16,10 @@ import { useCameraShares } from '@/hooks/camera/useCameraShares';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { showToast, showDeleteConfirm } from '@/utils/sweetalert';
 import { useI18n } from '@/lib/i18n/I18nProvider';
-import type { CameraStreamConfig } from '@/types';
 
 export default function CameraPage() {
   const { user } = useAuth();
   const { tr } = useI18n();
-  const [playbackCamera, setPlaybackCamera] = useState<CameraStreamConfig | null>(null);
 
   const cameraData = useCameraStreams();
   const form = useCameraForm({
@@ -221,7 +217,6 @@ export default function CameraPage() {
             <CameraWall
               cameraData={cameraData}
               wall={wall}
-              onOpenPlayback={() => setPlaybackCamera(activeCamera ?? null)}
               onOpenEdit={form.openEditDialog}
               onOpenAdd={form.openAddDialog}
             />
@@ -304,15 +299,6 @@ export default function CameraPage() {
           }}
           onCancel={shares.closeShareDialog}
           onSubmit={shares.handleShareCamera}
-        />
-
-        <CameraPlaybackDialog
-          open={Boolean(playbackCamera)}
-          onOpenChange={(next) => {
-            if (!next) setPlaybackCamera(null);
-          }}
-          cameraId={playbackCamera?.managedId}
-          cameraName={playbackCamera?.name ?? ''}
         />
       </div>
     </PageAccessGuard>

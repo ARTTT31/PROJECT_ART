@@ -9,7 +9,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass
-from urllib.parse import quote, unquote, urlencode, urlsplit, urlunsplit
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 import httpx
 
@@ -338,25 +338,12 @@ async def sync_mediamtx_path(stream_key: str, rtsp_url: str) -> bool:
     if cached is not None and cached[0] == rtsp_url and (now - cached[1]) < _SYNC_CACHE_TTL_SECONDS:
         return True
     base = settings.CCTV_MEDIAMTX_URL.strip().rstrip("/")
-    # Recording is what makes the wall replayable, and MediaMTX defaults every
-    # path to `record: no`. The static path in mediamtx/start.sh turned it on for
-    # its one camera, but a camera added in the app was registered through this
-    # payload only — so it produced no segments and "ภาพย้อนหลัง" stayed empty
-    # with no error to explain why.
     payload = {
         "source": rtsp_url,
-        # Playback can only replay what the edge recorded, and MediaMTX records
-        # only while the source is running. With `sourceOnDemand` a camera
-        # produced footage only when somebody happened to be watching live, so
-        # "ภาพย้อนหลัง" was empty for every hour nobody watched.
-        "sourceOnDemand": not settings.CCTV_RECORD_ALWAYS,
+        "sourceOnDemand": True,
         "sourceOnDemandCloseAfter": "30s",
         "rtspTransport": "tcp",
-        "record": True,
-        "recordPath": "/recordings/%path/%Y-%m-%d_%H-%M-%S-%f",
-        "recordFormat": "fmp4",
-        "recordSegmentDuration": "10m",
-        "recordDeleteAfter": "168h",
+        "record": False,
     }
 
     async def _do_sync(client: httpx.AsyncClient) -> bool:
@@ -390,90 +377,6 @@ async def sync_mediamtx_path(stream_key: str, rtsp_url: str) -> bool:
         return await _do_sync(shared)
     async with httpx.AsyncClient(timeout=15.0) as client:
         return await _do_sync(client)
-
-
-def build_playback_url(stream_key: str, start: str, duration: float) -> str:
-    """URL that streams a recorded window back as fragmented MP4.
-
-    MediaMTX's playback server exposes exactly two routes — ``/list`` and
-    ``/get``. It has no HLS manifest for recordings (the HLS listener serves the
-    live path only), so the old ``{path}/index.m3u8`` URL answered 404 and the
-    dialog could never start a picture. ``/get`` answers fMP4 that a plain
-    ``<video>`` element plays, which is the usage MediaMTX documents.
-
-    The edge proxies playback under ``/_playback`` (see mediamtx/start.sh), so
-    the browser requests the same origin it already trusts for live video.
-    """
-    base = settings.CCTV_MEDIAMTX_URL.strip().rstrip("/")
-    if not base:
-        return ""
-    query = urlencode(
-        {
-            "path": stream_key,
-            "start": start,
-            "duration": round(duration, 3),
-            "format": "fmp4",
-        }
-    )
-    return f"{base}/_playback/get?{query}"
-
-
-async def list_playback_segments(
-    stream_key: str, start: str, end: str
-) -> list[dict[str, object]] | None:
-    """Recorded segments for ``stream_key`` between two RFC 3339 timestamps.
-
-    MediaMTX's playback server answers ``/list`` with ``{"segments": [{start,
-    duration}]}``. ``None`` means the request failed (unreachable, refused, or a
-    body we cannot read) — the caller reports "recording unavailable" instead of
-    an empty list, which would read as "nothing was recorded".
-    """
-    base = settings.CCTV_MEDIAMTX_URL.strip().rstrip("/")
-    if not base:
-        return None
-    query = urlencode({"path": stream_key, "start": start, "end": end})
-    shared = _get_shared_client()
-    if shared is not None:
-        res = await _control_call(shared, "GET", f"{base}/_playback/list?{query}")
-    else:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            res = await _control_call(client, "GET", f"{base}/_playback/list?{query}")
-    if res is None or not res.is_success:
-        logger.warning(
-            "MediaMTX playback list failed for %s: %s",
-            stream_key,
-            res.status_code if res is not None else "no response",
-        )
-        return None
-    try:
-        payload = res.json()
-    except ValueError:
-        logger.warning("MediaMTX playback list for %s was not JSON", stream_key)
-        return None
-
-    raw = payload.get("segments") if isinstance(payload, dict) else payload
-    if not isinstance(raw, list):
-        return None
-
-    segments: list[dict[str, object]] = []
-    for item in raw:
-        if not isinstance(item, dict):
-            continue
-        segment_start = str(item.get("start") or "")
-        try:
-            duration = float(item.get("duration") or 0)
-        except (TypeError, ValueError):
-            continue
-        if not segment_start or duration <= 0:
-            continue
-        segments.append(
-            {
-                "start": segment_start,
-                "duration": duration,
-                "url": build_playback_url(stream_key, segment_start, duration),
-            }
-        )
-    return segments
 
 
 async def delete_mediamtx_path(stream_key: str) -> bool:

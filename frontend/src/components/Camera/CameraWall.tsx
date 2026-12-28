@@ -4,7 +4,6 @@ import {
   Camera,
   ChevronLeft,
   ChevronRight,
-  History,
   Plus,
   RefreshCw,
   Sparkles,
@@ -19,7 +18,6 @@ import type { CameraStreamConfig } from '@/types';
 interface CameraWallProps {
   cameraData: UseCameraStreamsReturn;
   wall: UseCameraWallReturn;
-  onOpenPlayback: () => void;
   onOpenEdit: (cam: CameraStreamConfig) => void;
   onOpenAdd: () => void;
 }
@@ -31,7 +29,6 @@ interface CameraWallProps {
 export default function CameraWall({
   cameraData,
   wall,
-  onOpenPlayback,
   onOpenEdit,
   onOpenAdd,
 }: CameraWallProps) {
@@ -116,26 +113,6 @@ export default function CameraWall({
           </button>
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={onOpenPlayback}
-            disabled={!activeCamera?.managedId}
-            title={
-              activeCamera?.managedId
-                ? tr('ดูภาพที่บันทึกไว้ ย้อนหลัง 7 วัน', 'Replay the last 7 days of recordings')
-                : tr(
-                    'กล้องที่บันทึกไว้บนเซิร์ฟเวอร์เท่านั้นที่มีภาพย้อนหลัง',
-                    'Only cameras saved on the server have recordings',
-                  )
-            }
-            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <History size={12} aria-hidden="true" />
-            {/* A phone gets the icon and its aria-label; three labelled
-                buttons plus the view switch did not fit one row. */}
-            <span className="hidden sm:inline">{tr('ภาพย้อนหลัง', 'Playback')}</span>
-            <span className="sr-only sm:hidden">{tr('ภาพย้อนหลัง', 'Playback')}</span>
-          </button>
           <button
             type="button"
             onClick={handleRefresh}

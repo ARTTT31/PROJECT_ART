@@ -1,9 +1,7 @@
 """Shared dependencies, constants, and helpers for the camera endpoints."""
 
-from datetime import date, datetime, time as dt_time, timedelta
 from typing import Annotated
 from urllib.parse import unquote, urlsplit
-from zoneinfo import ZoneInfo
 
 from fastapi import Depends, HTTPException, status
 from sqlalchemy import update
@@ -28,18 +26,6 @@ CameraUserDep = Annotated[User, Depends(require_page_access("camera"))]
 DbDep = Annotated[AsyncSession, Depends(get_db)]
 
 _MAX_CAMERAS_PER_USER = 20
-
-# The date a user picks is their own calendar day. This workspace runs on Bangkok
-# time (the digest, market and oil endpoints do too), so the window handed to
-# MediaMTX is a Bangkok day, not UTC midnight — reading it as UTC shifted it by
-# seven hours and "today" listed nothing before 07:00 local.
-_BANGKOK = ZoneInfo("Asia/Bangkok")
-
-
-def _playback_window(day: date) -> tuple[datetime, datetime]:
-    """The picked day as a half-open ``[start, end)`` Bangkok window."""
-    start = datetime.combine(day, dt_time.min, tzinfo=_BANGKOK)
-    return start, start + timedelta(days=1)
 
 
 async def _resolve_and_validate_rtsp(payload: RtspConnectionInput) -> str:

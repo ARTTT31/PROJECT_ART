@@ -13,16 +13,6 @@ NAME="${CCTV_PATH:-camera1}"
 SRC="${CCTV_RTSP_URL:-}"
 CONTROL_SECRET="${CCTV_CONTROL_SECRET:-}"
 ORIGINS="${CCTV_ALLOWED_ORIGINS:-*}"
-# Recording is what makes the wall replayable, and MediaMTX records only while
-# the source is running. sourceOnDemand therefore means "no viewer, no footage":
-# continuous recording is the default, and CCTV_RECORD_ALWAYS=0 restores the
-# cheaper on-demand behaviour for a workspace that only wants live video.
-RECORD_ALWAYS="${CCTV_RECORD_ALWAYS:-1}"
-if [ "$RECORD_ALWAYS" = "0" ]; then
-  ON_DEMAND="yes"
-else
-  ON_DEMAND="no"
-fi
 CONFIG="${CCTV_CONFIG_PATH:-/mediamtx.yml}"
 CADDYFILE="${CCTV_CADDYFILE_PATH:-/etc/caddy/Caddyfile}"
 
@@ -54,11 +44,8 @@ logDestinations: [stdout]
 
 api: $API_ENABLED
 apiAddress: 127.0.0.1:9997
-# Playback (recorded video) is served on loopback and proxied under /_playback.
 metrics: no
 pprof: no
-playback: yes
-playbackAddress: 127.0.0.1:9996
 
 # Ingest happens by pulling the camera, so nothing has to reach RTSP from the
 # internet; the listener stays on loopback.
@@ -91,18 +78,10 @@ if [ -n "$SRC" ]; then
 paths:
   $NAME:
     source: '$SRC_YAML'
-    sourceOnDemand: $ON_DEMAND
+    sourceOnDemand: yes
     sourceOnDemandCloseAfter: 30s
     rtspTransport: tcp
-    # Recording is what makes the wall replayable. Segments are 10 minutes and
-    # older ones are deleted after 7 days so a single camera cannot fill the
-    # disk. sourceOnDemand is off by default (see CCTV_RECORD_ALWAYS above), so
-    # the day has footage even when nobody watched it live.
-    record: yes
-    recordPath: /recordings/%path/%Y-%m-%d_%H-%M-%S-%f
-    recordFormat: fmp4
-    recordSegmentDuration: 10m
-    recordDeleteAfter: 168h
+    record: no
 EOF
 else
   cat >> "$CONFIG" <<EOF
@@ -124,25 +103,6 @@ if [ -n "$CONTROL_SECRET" ]; then
     respond @unauthorized 403
     reverse_proxy 127.0.0.1:9997
   }
-  # The segment list is an API call (the backend sends the control secret); the
-  # recorded stream itself is what a <video> element fetches, and it cannot
-  # attach an Authorization header, so only /list stays gated. MediaMTX's
-  # playback server has two routes — /list and /get — and /get is the fMP4
-  # stream the player renders.
-  handle_path /_playback/* {
-    # Exact match, not a wildcard: `handle_path` has already stripped the
-    # /_playback prefix, and a matcher that does not hit leaves the list
-    # unauthenticated or 404s it, which reads as "recording unavailable".
-    @list path /list
-    handle @list {
-      @unauthorized not header Authorization "Bearer $CONTROL_SECRET"
-      respond @unauthorized 403
-      reverse_proxy 127.0.0.1:9996
-    }
-    handle {
-      reverse_proxy 127.0.0.1:9996
-    }
-  }
   handle {
     reverse_proxy 127.0.0.1:8888
   }
@@ -157,9 +117,6 @@ else
 
 :$PORT {
   handle /_control/* {
-    respond 403
-  }
-  handle /_playback/* {
     respond 403
   }
   handle {

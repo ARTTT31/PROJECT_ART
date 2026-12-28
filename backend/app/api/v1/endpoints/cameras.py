@@ -1,28 +1,25 @@
 """Per-account RTSP camera management and MediaMTX stream provisioning.
 
 Sharing routes live in ``cameras_shares.py`` and shared helpers in
-``cameras_shared.py``; this module keeps the core CRUD, probe, activate and
-playback endpoints and mounts the share sub-router so public paths stay intact.
+``cameras_shared.py``; this module keeps the core CRUD, probe and activate
+endpoints and mounts the share sub-router so public paths stay intact.
 """
 
 import asyncio
 import logging
 import secrets
-from datetime import datetime
 
-from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import select
 
 from app.api.v1.endpoints import cameras_shares
 from app.api.v1.endpoints.cameras_shared import (
     CameraUserDep,
     DbDep,
-    _BANGKOK,
     _MAX_CAMERAS_PER_USER,
     _has_connection_update,
     _mark_share_notification_read,
     _merge_camera_rtsp_url,
-    _playback_window,
     _resolve_and_validate_rtsp,
     _to_response,
 )
@@ -37,10 +34,8 @@ from app.schemas.camera import (
 )
 from app.services.cctv_service import (
     build_loopback_rtsp_url,
-    build_playback_url,
     delete_mediamtx_path,
     invalidate_mediamtx_cache,
-    list_playback_segments,
     mask_rtsp_host,
     mediamtx_configured,
     probe_rtsp_stream,
@@ -55,11 +50,9 @@ logger = logging.getLogger(__name__)
 # Re-exported for callers/tests that patch or import from this module.
 __all__ = [
     "router",
-    "_playback_window",
     "probe_rtsp_stream",
     "sync_mediamtx_path",
     "delete_mediamtx_path",
-    "list_playback_segments",
     "broadcast_bus",
     "send_web_push_to_user",
 ]
@@ -391,76 +384,3 @@ async def delete_camera(
                 camera_id,
             )
     return {"message": "ลบกล้องเรียบร้อย"}
-
-
-@router.get("/{camera_id}/playback", response_model=dict)
-@limiter.limit("60/minute")
-async def list_camera_playback(
-    camera_id: int,
-    request: Request,
-    current_user: CameraUserDep,
-    db: DbDep,
-    raw_day: str = Query(..., alias="date", description="วันที่ต้องการดู (YYYY-MM-DD)"),
-):
-    """Recorded segments for one day, so the wall can be replayed, not only watched.
-
-    Recording is the MediaMTX edge's job (``record: yes`` in mediamtx/start.sh);
-    this endpoint only asks its playback server what exists and hands the browser
-    a manifest URL per segment. Nothing is stored here, so a workspace whose edge
-    has recording off answers ``400`` with the reason instead of an empty list
-    that reads as "nothing was recorded".
-    """
-    _ = request
-    result = await db.execute(
-        select(UserCamera).where(
-            UserCamera.id == camera_id,
-            UserCamera.user_id == current_user.id,
-            UserCamera.status == "active",
-        )
-    )
-    camera = result.scalar_one_or_none()
-    if camera is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบกล้องนี้")
-
-    if not mediamtx_configured():
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="เซิร์ฟเวอร์กล้องยังไม่ได้ตั้งค่า จึงยังไม่มีภาพย้อนหลัง",
-        )
-
-    try:
-        day = datetime.strptime(raw_day, "%Y-%m-%d").date()
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="รูปแบบวันที่ต้องเป็น YYYY-MM-DD",
-        ) from exc
-
-    day_start, day_end = _playback_window(day)
-    segments = await list_playback_segments(
-        camera.stream_key, day_start.isoformat(), day_end.isoformat()
-    )
-    if segments is None:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="อ่านรายการภาพย้อนหลังจากเซิร์ฟเวอร์กล้องไม่สำเร็จ",
-        )
-
-    # One URL for the whole day, so the wall can be watched back continuously
-    # instead of one 10-minute clip at a time. A day that has not happened yet
-    # (or a future clock) has nothing to stream.
-    played_until = min(day_end, datetime.now(_BANGKOK))
-    stream_seconds = max(0.0, (played_until - day_start).total_seconds())
-
-    return {
-        "data": {
-            "camera_id": camera.id,
-            "date": day.isoformat(),
-            "segments": segments,
-            "stream_url": (
-                build_playback_url(camera.stream_key, day_start.isoformat(), stream_seconds)
-                if stream_seconds > 0
-                else ""
-            ),
-        }
-    }
