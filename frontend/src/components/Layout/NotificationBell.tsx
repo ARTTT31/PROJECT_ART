@@ -73,7 +73,7 @@ export default function NotificationBell() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="relative flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink)] transition-all duration-150 hover:bg-[var(--surface-chip)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+        className="liquid-glass-pill relative flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink)] transition-all duration-150 hover:text-[var(--accent-text)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
         aria-label={`${tr('การแจ้งเตือน', 'Notifications')}${
           unreadCount > 0 ? ` (${unreadCount} ${tr('รายการใหม่', 'new')})` : ''
         }`}

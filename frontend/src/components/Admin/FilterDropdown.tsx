@@ -80,7 +80,7 @@ export default function FilterDropdown({
       {isOpen && (
         <div
           role="listbox"
-          className={`absolute top-[calc(100%+6px)] z-50 min-w-[175px] max-w-[240px] overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--glass-95)] p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.12),0_2px_6px_rgba(0,0,0,0.04)] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 ${
+          className={`absolute top-[calc(100%+6px)] z-50 min-w-[175px] max-w-[240px] overflow-hidden rounded-apple-lg liquid-glass-popover p-1.5 animate-in fade-in zoom-in-95 duration-150 ${
             align === 'right' ? 'right-0 sm:left-0' : 'left-0'
           }`}
         >

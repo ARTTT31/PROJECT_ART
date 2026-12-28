@@ -1,7 +1,8 @@
 'use client';
 
-import { Check, Monitor, Moon, Palette, RotateCcw, Sun } from 'lucide-react';
+import { Check, Monitor, Moon, Palette, RotateCcw, Sparkles, Sun } from 'lucide-react';
 import { SectionCard } from './SectionCard';
+import { Switch } from '@/components/ui/Switch';
 import {
   THEME_ACCENTS,
   THEME_MODES,
@@ -114,7 +115,7 @@ function ModePreview({ mode, accentColor }: { mode: ThemeMode; accentColor: stri
  */
 export function ThemeCard() {
   const { t, tr } = useI18n();
-  const { mode, accent, resolvedMode, setMode, setAccent, resetTheme } = useTheme();
+  const { mode, accent, ambient, resolvedMode, setMode, setAccent, setAmbient, resetTheme } = useTheme();
 
   const handleReset = () => {
     resetTheme();
@@ -304,6 +305,32 @@ export function ThemeCard() {
                 </button>
               );
             })}
+          </div>
+        </div>
+        {/* ── Liquid Glass Ambient Backdrop (opt-in) ── */}
+        <div className="ios-grouped-list">
+          <div className="ios-grouped-row justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="ios-squircle-icon bg-[var(--accent-soft)] text-[var(--accent-text)]">
+                <Sparkles size={16} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-semibold text-[var(--ink)]">
+                  {tr('แสงสีพื้นหลัง (Ambient Glass)', 'Ambient glass backdrop')}
+                </p>
+                <p className="truncate text-[11px] text-[var(--ink-muted)]">
+                  {tr(
+                    'เติมโทนสีอ่อนตามธีมหลังพื้นจอเพื่อให้กระจกใสเล่นแสงชัดขึ้น',
+                    'Adds a soft accent tint behind surfaces so Liquid Glass catches more depth',
+                  )}
+                </p>
+              </div>
+            </div>
+            <Switch
+              checked={ambient}
+              onChange={setAmbient}
+              label={tr('เปิดแสงสีพื้นหลัง', 'Toggle ambient glass backdrop')}
+            />
           </div>
         </div>
       </div>

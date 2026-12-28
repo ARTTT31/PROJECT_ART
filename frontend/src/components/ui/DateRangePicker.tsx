@@ -323,7 +323,7 @@ export default function DateRangePicker({
               bottom: placement.bottom,
               maxHeight: placement.maxHeight,
             }}
-            className="z-[70] overflow-y-auto overscroll-contain rounded-apple-lg border border-[var(--hairline)] bg-[var(--glass-95)] p-3 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.28)] backdrop-blur-xl"
+            className="z-[70] overflow-y-auto overscroll-contain rounded-apple-lg liquid-glass-popover p-3"
           >
             <div className="mb-3 flex items-center justify-between gap-1">
               <button

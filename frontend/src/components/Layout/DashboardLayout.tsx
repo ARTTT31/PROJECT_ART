@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Header from './Header';
 import Sidebar from './Sidebar';
@@ -42,7 +42,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     if (window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1') setSidebarCollapsed(true);
   }, []);
 
-  const toggleSidebarCollapsed = () => {
+  const toggleSidebarCollapsed = useCallback(() => {
     setSidebarCollapsed((value) => {
       const next = !value;
       try {
@@ -52,7 +52,17 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       }
       return next;
     });
-  };
+  }, []);
+
+  const handleCloseSidebar = useCallback(() => setSidebarOpen(false), []);
+
+  const handleMenuClick = useCallback(() => {
+    if (window.matchMedia('(min-width: 1024px)').matches) {
+      toggleSidebarCollapsed();
+      return;
+    }
+    setSidebarOpen((open) => !open);
+  }, [toggleSidebarCollapsed]);
 
   // The mobile drawer is a modal surface: Escape must close it, background
   // scrolling is locked on mobile, and focus starts inside the drawer.
@@ -88,10 +98,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth >= 1024) {
-        setSidebarOpen(false);
+        setSidebarOpen((open) => (open ? false : open));
       }
     };
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', handleResize, { passive: true });
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
@@ -131,7 +141,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           <Sidebar
             isOpen={sidebarOpen}
             isCollapsed={sidebarCollapsed}
-            onClose={() => setSidebarOpen(false)}
+            onClose={handleCloseSidebar}
             user={user}
             onLogout={handleLogout}
           />
@@ -142,16 +152,20 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               sidebarCollapsed ? 'lg:pl-0' : 'lg:pl-[17rem]'
             }`}
           >
+            {/* Progressive scroll-edge fades behind floating Header and MobileTabBar */}
+            <div
+              aria-hidden="true"
+              className="liquid-scroll-edge-top pointer-events-none fixed inset-x-0 top-0 z-10 h-14 lg:h-16"
+            />
+            <div
+              aria-hidden="true"
+              className="liquid-scroll-edge-bottom pointer-events-none fixed inset-x-0 bottom-0 z-20 h-20 lg:hidden"
+            />
+
             {/* Header */}
             <Header
               user={user}
-              onMenuClick={() => {
-                if (window.matchMedia('(min-width: 1024px)').matches) {
-                  toggleSidebarCollapsed();
-                  return;
-                }
-                setSidebarOpen((open) => !open);
-              }}
+              onMenuClick={handleMenuClick}
               sidebarCollapsed={sidebarCollapsed}
             />
 

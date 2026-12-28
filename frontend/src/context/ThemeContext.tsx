@@ -55,26 +55,31 @@ export const THEME_STORAGE_KEY = 'art_theme_settings';
 interface ThemeSettings {
   mode: ThemeMode;
   accent: AccentId;
+  ambient: boolean;
 }
 
-const DEFAULT_SETTINGS: ThemeSettings = { mode: 'system', accent: 'blue' };
+const DEFAULT_SETTINGS: ThemeSettings = { mode: 'system', accent: 'blue', ambient: false };
 
 interface ThemeContextValue {
   mode: ThemeMode;
   accent: AccentId;
+  ambient: boolean;
   /** What is actually painted right now ('system' resolved through the OS). */
   resolvedMode: ResolvedTheme;
   setMode: (mode: ThemeMode) => void;
   setAccent: (accent: AccentId) => void;
+  setAmbient: (ambient: boolean) => void;
   resetTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
   mode: DEFAULT_SETTINGS.mode,
   accent: DEFAULT_SETTINGS.accent,
+  ambient: DEFAULT_SETTINGS.ambient,
   resolvedMode: 'light',
   setMode: () => {},
   setAccent: () => {},
+  setAmbient: () => {},
   resetTheme: () => {},
 });
 
@@ -100,6 +105,7 @@ function readStoredSettings(): ThemeSettings {
     return {
       mode: isMode(stored.mode) ? stored.mode : DEFAULT_SETTINGS.mode,
       accent: isAccent(stored.accent) ? stored.accent : DEFAULT_SETTINGS.accent,
+      ambient: stored.ambient === true,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -139,6 +145,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     root.dataset.theme = resolvedMode;
     root.dataset.accent = settings.accent;
+    if (settings.ambient) {
+      root.dataset.ambient = 'true';
+    } else {
+      delete root.dataset.ambient;
+    }
     root.style.colorScheme = resolvedMode;
 
     // The phone paints its status and navigation bars with `theme-color`, and the
@@ -150,7 +161,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     document
       .querySelectorAll('meta[name="theme-color"]')
       .forEach((tag) => tag.setAttribute('content', chromeColor));
-  }, [resolvedMode, settings.accent]);
+  }, [resolvedMode, settings.accent, settings.ambient]);
 
   const persist = useCallback((next: ThemeSettings) => {
     setSettings(next);
@@ -169,18 +180,24 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     (accent: AccentId) => persist({ ...settings, accent }),
     [persist, settings],
   );
+  const setAmbient = useCallback(
+    (ambient: boolean) => persist({ ...settings, ambient }),
+    [persist, settings],
+  );
   const resetTheme = useCallback(() => persist(DEFAULT_SETTINGS), [persist]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({
       mode: settings.mode,
       accent: settings.accent,
+      ambient: settings.ambient,
       resolvedMode,
       setMode,
       setAccent,
+      setAmbient,
       resetTheme,
     }),
-    [settings.mode, settings.accent, resolvedMode, setMode, setAccent, resetTheme],
+    [settings.mode, settings.accent, settings.ambient, resolvedMode, setMode, setAccent, setAmbient, resetTheme],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

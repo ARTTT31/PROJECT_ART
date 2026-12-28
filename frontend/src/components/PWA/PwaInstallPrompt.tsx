@@ -131,14 +131,11 @@ export function PwaInstallPrompt() {
       {/* ── Mobile Floating Install Banner ────────────────────────────── */}
       <aside
         aria-label={tr('แนะนำการติดตั้งแอป', 'Install app suggestion')}
-        // `max(…)` keeps the banner above the iOS home indicator on a notched
-        // phone, where a flat 1rem sits on top of the system gesture bar.
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-3 z-40 mx-auto max-w-md transform transition-all duration-300 animate-in fade-in slide-in-from-bottom-5"
+        // Offset above the floating MobileTabBar on small viewports so the two
+        // glass bars never overlap; sit near the bottom edge on desktop.
+        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-3 right-3 z-40 mx-auto max-w-md transform transition-all duration-300 animate-in fade-in slide-in-from-bottom-5 lg:bottom-[max(1rem,env(safe-area-inset-bottom))]"
       >
-        {/* A flat hairline card, not a shadowed one: the design system keeps
-            drop shadows off surfaces, and the blur behind the hairlines is
-            enough to separate it from the page. */}
-        <div className="flex items-center justify-between gap-3 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]/95 p-3.5 backdrop-blur-md">
+        <div className="flex items-center justify-between gap-3 rounded-[22px] liquid-glass-floating p-3.5">
           <div className="flex items-center gap-3 min-w-0">
             <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-apple-md bg-[var(--surface-grouped)] ring-1 ring-[var(--hairline)]">
               <Image
@@ -212,7 +209,7 @@ export function PwaHeaderButton() {
         onClick={handleClick}
         title={tr('ติดตั้งแอปลงในเครื่อง', 'Install app to this device')}
         aria-label={tr('ติดตั้งแอป', 'Install app')}
-        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 text-[12px] font-semibold text-[var(--ink)] transition-all duration-150 hover:bg-[var(--surface-grouped)] hover:text-[var(--accent-text)] active:scale-[0.95]"
+        className="liquid-glass-pill inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold text-[var(--ink)] transition-all duration-150 hover:text-[var(--accent-text)] active:scale-[0.95]"
       >
         <Download size={13} className="text-[var(--accent-text)]" aria-hidden="true" />
         <span className="hidden xs:inline">{tr('ติดตั้งแอป', 'Install app')}</span>

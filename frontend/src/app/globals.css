@@ -425,6 +425,14 @@
     background-color: var(--surface-grouped);
   }
 
+  /* Opt-in soft ambient tint for users who enable it in Theme settings */
+  :root[data-ambient='true'] body,
+  :root[data-ambient='true'] .art-app-shell,
+  :root[data-ambient='true'] .login-page {
+    background-image: var(--liquid-ambient-backdrop);
+    background-attachment: fixed;
+  }
+
   .liquid-glass-floating {
     position: relative;
     background-color: var(--liquid-glass-floating-bg);
@@ -487,6 +495,34 @@
       var(--liquid-glass-specular),
       0 22px 54px rgba(15, 23, 42, 0.16),
       0 4px 12px rgba(15, 23, 42, 0.06);
+  }
+
+  .liquid-glass-popover {
+    background-color: color-mix(in srgb, var(--liquid-glass-floating-bg) 84%, var(--surface));
+    background-image: var(--liquid-glass-sheen);
+    -webkit-backdrop-filter: blur(26px) saturate(210%) brightness(1.05);
+    backdrop-filter: blur(26px) saturate(210%) brightness(1.05);
+    border: 1px solid var(--liquid-glass-border);
+    box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow);
+  }
+
+  /* Subtle top/bottom viewport fade strip so scrolled content eases behind floating chrome */
+  .liquid-scroll-edge-top {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--surface-grouped) 86%, transparent) 0%,
+      color-mix(in srgb, var(--surface-grouped) 42%, transparent) 55%,
+      transparent 100%
+    );
+  }
+
+  .liquid-scroll-edge-bottom {
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--surface-grouped) 84%, transparent) 0%,
+      color-mix(in srgb, var(--surface-grouped) 38%, transparent) 58%,
+      transparent 100%
+    );
   }
 
   :root[data-theme='dark'] .liquid-glass-floating.header-scrolled {
@@ -619,17 +655,30 @@ time {
 @media (prefers-reduced-transparency: reduce) {
   .liquid-glass-floating,
   .liquid-glass-surface,
+  .liquid-glass-popover,
   .liquid-glass-pill,
-  .liquid-glass-well {
-    background: var(--surface);
+  .liquid-glass-well,
+  .art-swal-popup,
+  .swal2-toast {
+    background: var(--surface) !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-color: var(--hairline) !important;
+    box-shadow: var(--shadow-glass-sm) !important;
+  }
+  :root[data-ambient='true'] body,
+  :root[data-ambient='true'] .art-app-shell,
+  :root[data-ambient='true'] .login-page {
     background-image: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    border-color: var(--hairline);
-    box-shadow: var(--shadow-glass-sm);
   }
   .liquid-glass-floating::before,
-  .liquid-glass-surface::before {
+  .liquid-glass-surface::before,
+  .art-swal-popup::before {
+    display: none;
+  }
+  .liquid-scroll-edge-top,
+  .liquid-scroll-edge-bottom {
     display: none;
   }
   .liquid-glass-control-dark {
@@ -1118,36 +1167,7 @@ time {
   }
 }
 
-/* ═══════════════════════════════════════════════════════
-   CUSTOM SCROLLBAR - Liquid Glass Style
-   ═══════════════════════════════════════════════════════ */
-
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-::-webkit-scrollbar-track {
-  background: rgba(241, 245, 249, 0.6);
-  border-radius: 8px;
-  margin: 4px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, rgba(148, 163, 184, 0.6), rgba(148, 163, 184, 0.8));
-  border-radius: 8px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-  transition: all 250ms ease;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, rgba(100, 116, 139, 0.7), rgba(100, 116, 139, 0.9));
-}
-
-::-webkit-scrollbar-thumb:active {
-  background: rgba(71, 85, 105, 0.9);
-}
+/* Scrollbar styling is centralized once above (6px subtle iOS overlay style). */
 
 /* Focus Styles (in @layer base so Tailwind outline-hidden + ring-* utilities win) */
 @layer base {
@@ -1358,9 +1378,9 @@ time {
 .swal2-container.swal2-backdrop-show:not(.swal2-top-end):not(.swal2-top-start):not(
     .swal2-bottom-end
   ):not(.swal2-bottom-start):not(.swal2-toast-shown) {
-  background: rgba(15, 23, 42, 0.42) !important;
-  backdrop-filter: blur(6px) saturate(120%) !important;
-  -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
+  background: var(--scrim) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
 }
 
 .swal2-container.swal2-top-end,
@@ -1383,19 +1403,60 @@ time {
 }
 
 .art-swal-popup {
+  position: relative !important;
   width: min(28rem, calc(100vw - 2rem)) !important;
-  border-radius: 18px !important;
-  border: 1px solid var(--hairline) !important;
-  background:
-    radial-gradient(120% 70% at 50% -12%, var(--accent-soft-weak), rgba(255, 255, 255, 0) 62%),
-    var(--surface) !important;
+  border-radius: 26px !important;
+  border: 1px solid var(--liquid-glass-border) !important;
+  background-color: color-mix(in srgb, var(--liquid-glass-floating-bg) 82%, var(--surface)) !important;
+  background-image:
+    radial-gradient(120% 70% at 50% -12%, var(--accent-soft-weak), transparent 62%),
+    var(--liquid-glass-sheen) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(210%) brightness(1.05) !important;
+  backdrop-filter: blur(26px) saturate(210%) brightness(1.05) !important;
   color: var(--art-ink) !important;
   box-shadow:
-    0 40px 90px -24px rgba(15, 23, 42, 0.32),
-    0 14px 32px -14px rgba(15, 23, 42, 0.16) !important;
+    var(--liquid-glass-specular),
+    var(--liquid-glass-shadow) !important;
   padding: 2.5rem 1.75rem 1.75rem !important;
   font-family: inherit !important;
   text-align: center !important;
+}
+
+.art-swal-popup::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.1px;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(186, 230, 253, 0.42) 26%,
+    rgba(255, 255, 255, 0.06) 54%,
+    rgba(196, 181, 253, 0.34) 80%,
+    rgba(255, 255, 255, 0.62) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.92;
+}
+
+:root[data-theme='dark'] .art-swal-popup::before {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(125, 211, 252, 0.24) 28%,
+    rgba(255, 255, 255, 0.03) 56%,
+    rgba(167, 139, 250, 0.22) 82%,
+    rgba(255, 255, 255, 0.3) 100%
+  );
 }
 
 /* Gradient badge replacing the default flat SweetAlert icon */
@@ -1585,11 +1646,14 @@ time {
 }
 
 .swal2-toast {
-  /* Was pinned to white, which left dark-mode ink on a white card. */
-  background: color-mix(in srgb, var(--surface) 96%, transparent) !important;
-  border: 1px solid var(--hairline-strong) !important;
-  box-shadow: var(--shadow-glass) !important;
-  border-radius: var(--art-radius-lg) !important;
+  /* Liquid Glass toast matching ToastProvider */
+  background-color: color-mix(in srgb, var(--liquid-glass-floating-bg) 82%, var(--surface)) !important;
+  background-image: var(--liquid-glass-sheen) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(200%) brightness(1.04) !important;
+  backdrop-filter: blur(22px) saturate(200%) brightness(1.04) !important;
+  border: 1px solid var(--liquid-glass-border) !important;
+  box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow-sm) !important;
+  border-radius: 20px !important;
   padding: 0.875rem 1rem !important;
   color: var(--art-ink) !important;
   font-family: inherit !important;
@@ -1647,30 +1711,6 @@ time {
     min-width: 100% !important;
   }
 }
-/* Apple HIG Scrollbar */
-
-/* ═══════════════════════════════════════════════════════
-   APPLE HIG SCROLLBAR
-   ═══════════════════════════════════════════════════════ */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.15);
-  border-radius: 9999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.3);
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
 /* Apple HIG Shimmer Skeleton */
 .skeleton-shimmer {
   background: linear-gradient(90deg, var(--surface-grouped-2) 25%, var(--surface-chip) 50%, var(--surface-grouped-2) 75%);

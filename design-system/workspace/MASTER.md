@@ -1,8 +1,8 @@
 # Workspace — Design System Master Document
 
-**Version:** 4.2 (Apple HIG & SF Symbols Standard - Web/Desktop Focus)
-**Last Updated:** 2026-10-05
-**Philosophy:** Apple Human Interface Guidelines (HIG) — Clean typography, SF Symbols iconography, macOS materials & translucency, dynamic system colors, continuous squircle radii, and intuitive interactive states.
+**Version:** 4.3 (Apple HIG + iOS 26 Liquid Glass Standard - Web/Desktop/Mobile)
+**Last Updated:** 2026-12-28
+**Philosophy:** Apple Human Interface Guidelines (HIG) + iOS 26 Liquid Glass — Clean typography, SF Symbols iconography, translucent layered floating chrome with specular rims, dynamic system colors, continuous squircle radii, and springy interactive states.
 
 ---
 
@@ -28,7 +28,8 @@ This document defines the strict rules for **Workspace**. All components, pages,
 
 ### 2. Apple System Colors
 - **Interactive Blue:** `#0066cc` (Apple Action Blue — Web CTA). Focus/hover `#0071e3`; on dark surfaces use `#2997ff`.
-- **No decorative gradients** and **no shadows on cards/buttons/text** — the only drop-shadow is for product imagery.
+- **Content cards** stay flat with hairline borders (no card shadow, no hover lift). **Floating chrome** (Header, Sidebar, MobileTabBar, Dialog, SweetAlert, popovers, banners, toasts) uses Liquid Glass (`liquid-glass-floating`, `liquid-glass-popover`, `liquid-glass-pill`) with specular rim highlights and solid `--surface` fallbacks under `prefers-reduced-transparency: reduce`.
+- **Ambient backdrop** is opt-in via `data-ambient="true"` in `ThemeCard` (default off).
 - **Semantic Tints:**
   - Green: `#34c759`
   - Orange: `#ff9500`

@@ -23,6 +23,7 @@ const anuphan = Anuphan({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
   // The phone's own status/navigation bar is painted with this colour. It used
   // to be the accent blue, which made every page open with two bright blue
   // bands that matched nothing in the app; the neutral page background
@@ -108,7 +109,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * writes the same attributes. Keep the key and the attribute names in sync with
  * context/ThemeContext.tsx (THEME_STORAGE_KEY).
  */
-const themeInitScript = `(function(){try{var s=JSON.parse(localStorage.getItem('art_theme_settings')||'{}');var m=s.mode==='light'||s.mode==='dark'?s.mode:'system';var a=typeof s.accent==='string'?s.accent:'blue';var d=m==='dark'||(m==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.accent=a;r.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
+const themeInitScript = `(function(){try{var s=JSON.parse(localStorage.getItem('art_theme_settings')||'{}');var m=s.mode==='light'||s.mode==='dark'?s.mode:'system';var a=typeof s.accent==='string'?s.accent:'blue';var d=m==='dark'||(m==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.accent=a;if(s.ambient===true){r.dataset.ambient='true';}else{delete r.dataset.ambient;}r.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
 
 /**
  * The session the browser already holds, read on the server from the readable

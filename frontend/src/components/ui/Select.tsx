@@ -250,7 +250,7 @@ export default function Select({
               bottom: placement.bottom,
               maxHeight: MENU_MAX_HEIGHT,
             }}
-            className="z-[70] overflow-y-auto overscroll-contain rounded-apple-widget border border-[var(--hairline)] bg-[var(--glass-95)] p-1 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.28)] outline-hidden backdrop-blur-xl"
+            className="z-[70] overflow-y-auto overscroll-contain rounded-apple-lg liquid-glass-popover p-1 outline-hidden"
           >
             {groups.map(([group, groupOptions]) => (
               <div key={group || 'default'} role="group" aria-label={group || undefined}>

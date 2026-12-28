@@ -7,10 +7,15 @@ Workspace uses an **Apple Liquid Glass (iOS 26)** direction built on top of Appl
 > **Revert note:** The previous flat Apple HIG baseline (commit `f2af33f`) is recorded in [`docs/design/flat-apple-hig-baseline.md`](docs/design/flat-apple-hig-baseline.md).
 
 ### Liquid Glass Classes (`globals.css`)
-- `.liquid-glass-floating` — floating chrome (Header capsule, Sidebar, Dialog, CommandPalette, Toast) with translucent tint, `backdrop-filter: blur(24px) saturate(180%)`, specular inset rim, and ambient elevation shadow.
-- `.liquid-glass-pill` — compact pills, segmented active thumbs, clock chip, and floating media controls.
-- `.liquid-glass-surface` — subtle translucent surface for secondary panels/cards (respects `prefers-reduced-transparency: reduce`).
-- Always keep `@media (prefers-reduced-transparency: reduce)` falling back to solid `--surface`.
+- `.liquid-glass-floating` — floating chrome (Header capsule, Sidebar, MobileTabBar, Dialog, CommandPalette, Toast, NotificationPanel, OfflineBanner, PwaInstallPrompt, AuthTransitionOverlay) with translucent tint, `backdrop-filter: blur(26px) saturate(210%)`, chromatic specular rim (`::before`), optional cursor spotlight (`useGlassSpotlight` → `--glass-mx`/`--glass-my`), and ambient elevation shadow.
+- `.liquid-glass-popover` — floating dropdown menus & pickers (`Select`, `DateRangePicker`, `FilterDropdown`, `CitySelector`) without a scrolling `::before` pseudo-element.
+- `.liquid-glass-pill` — compact pills, header toolbar controls, segmented & tab active thumbs, clock chip, and keyboard badges.
+- `.liquid-glass-well` — recessed translucent input wells (e.g. CommandPalette search input).
+- `.liquid-glass-refract` — progressive Chromium SVG edge-refraction hook (`#liquid-glass-refract` in `DashboardLayout.tsx`), applied to `Header` and `MobileTabBar`.
+- `.liquid-glass-surface` — subtle translucent surface for secondary panels/cards.
+- `.liquid-scroll-edge-top` / `.liquid-scroll-edge-bottom` — subtle viewport fade strips so content eases smoothly beneath floating bars.
+- `.ios-grouped-list` / `.ios-grouped-row` / `.ios-squircle-icon` — iOS inset grouped settings row primitives (used in `ThemeCard` ambient toggle).
+- Always keep `@media (prefers-reduced-transparency: reduce)` falling back to solid `--surface` and hiding pseudo-element rims, scroll-edge fades, and ambient tint.
 
 ## Color
 
@@ -28,6 +33,7 @@ Colours are declared once as CSS custom properties in `frontend/src/app/globals.
 The user picks a mode and an accent in **โปรไฟล์ → ทางลัด & ปรับแต่งเมนู → ธีมและการแสดงผล**. The card writes `data-theme="light|dark"` and `data-accent="…"` on `<html>`; `globals.css` reacts to both. A pre-paint script in `app/layout.tsx` applies the saved choice before the first paint, so a dark reload never flashes white.
 
 - Modes: `system` (follows `prefers-color-scheme`), `light`, `dark`. Default is `system`.
+- Ambient Glass backdrop (`data-ambient="true"`): opt-in toggle in `ThemeCard` (default off, keeping `--surface-grouped` flat unless the user enables it) that layers `--liquid-ambient-backdrop` behind surfaces so Liquid Glass catches subtle accent depth.
 - Accents: ฟ้า (default), ทะเล, ฟ้าคราม, เขียว, อำพัน, ส้ม, แดง, ชมพู, ม่วง, คราม, เทาเงิน, ดำเทา. Every accent keeps WCAG AA contrast with white button text; the picker shows all twelve as name chips (a square colour bar beside the name, ring on the selected one) in a 3/4/6-column grid.
 - The choice is stored per browser (`localStorage: art_theme_settings`) — it is a display preference, not workspace data.
 - Semantic colour tokens (`--surface*`, `--ink*`, `--danger*`, `--warning*`, `--success*`, `--info*`, `--accent*`) handle both light/dark themes and all twelve accents in `globals.css`; avoid Tailwind palette utilities (`bg-emerald-50`, `text-slate-500`, `dark:`) in components.
@@ -41,11 +47,11 @@ Rules: sentence case only; `text-wrap: balance` for headings; max 75ch line leng
 
 ## Surfaces, Depth & Shape
 
-- No decorative gradients. Atmosphere comes from content, never CSS gradients.
-- Elevation comes from surface color and hairline borders — not from shadows on cards, buttons, or text. Cards, widgets and settings panels carry no shadow at all, and nothing lifts or gains a shadow on hover.
-- Shadows are allowed only where a surface floats above the page and needs to be separated from it: the Dialog, dropdown menus, popovers and toasts. Chips, tabs and switches use a 1px shadow at most, as their own control affordance.
+- Base content cards stay flat with hairline borders (`border-[var(--hairline)]`) — no decorative card shadows and no hover lift.
+- Floating chrome (Header, Sidebar, MobileTabBar, Dialog, SweetAlert, CommandPalette, popovers, dropdowns, banners, toasts) uses Liquid Glass (`liquid-glass-floating` / `liquid-glass-popover` / `liquid-glass-pill`) with specular highlights and elevation shadows so floating layers separate cleanly from scrolling content.
+- Decorative gradients are avoided on data cards; the only ambient tint is the opt-in `--liquid-ambient-backdrop` (`data-ambient="true"`).
 - Exactly one drop-shadow exists for product imagery: `3px 5px 30px 0 rgba(0, 0, 0, 0.22)` (`shadow-apple-product`).
-- Radius scale: `none` 0 / `apple-xs` 5px / `apple-sm` 8px / `apple-md` 11px / `apple-widget` 14px / `apple-lg` 18px / `rounded-full` pill. Use the Tailwind classes (`rounded-apple-widget`), never a raw `rounded-[14px]`: the scale is the only place a radius is decided.
+- Radius scale: `none` 0 / `apple-xs` 5px / `apple-sm` 8px / `apple-md` 11px / `apple-widget` 14px / `apple-lg` 18px / `rounded-full` pill. Floating glass chrome uses squircle capsules (`22px`–`28px` / `rounded-full`).
 - Buttons default to a pill through `@layer base`, so a card-shaped button just writes its own radius class (`rounded-apple-md`) instead of forcing `!`.
 - Active/press state is `scale(0.95)` on buttons — no hover lift.
 
@@ -83,9 +89,9 @@ Workspace maintains strict iconography standards split between general UI contro
 All modal dialogs use `components/ui/Dialog.tsx`, wrapping Radix UI `@radix-ui/react-dialog` with HIG styles.
 
 Dialog rules:
-- Border radius: `18px` (`rounded-[18px]`).
+- Mobile renders as an iOS bottom sheet (`rounded-t-[28px]`) with a swipe-down-to-close grabber; desktop (`sm+`) uses a centered squircle (`rounded-[24px]`).
 - The close button (X) is built in.
-- Only the overlay uses backdrop blur; the dialog surface is flat white with a hairline ring.
+- Both the overlay (`backdrop-blur-md`) and the dialog surface (`.liquid-glass-floating`) use Liquid Glass with a solid `--surface` fallback under `prefers-reduced-transparency: reduce`.
 
 ## Notifications, Alerts, Toasts, and Modals
 

@@ -89,19 +89,25 @@ export default function OfflineBanner() {
   // and pushed the whole page down every time the connection flapped, and it was
   // rendered twice (providers + dashboard layout) so it stacked.
   const tone = isOffline
-    ? 'border-[var(--hairline)] bg-[var(--warning-soft)] text-[var(--warning)]'
+    ? 'text-[var(--warning-ink)]'
     : queued > 0
-      ? 'border-[var(--hairline)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
-      : 'border-[var(--hairline)] bg-[var(--success-soft)] text-[var(--success-ink)]';
+      ? 'text-[var(--accent-text)]'
+      : 'text-[var(--success-ink)]';
+
+  const toneBg = isOffline
+    ? 'bg-[color-mix(in_srgb,var(--warning)_14%,var(--liquid-glass-floating-bg))]'
+    : queued > 0
+      ? 'bg-[color-mix(in_srgb,var(--accent)_12%,var(--liquid-glass-floating-bg))]'
+      : 'bg-[color-mix(in_srgb,var(--success)_12%,var(--liquid-glass-floating-bg))]';
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-3 bottom-3 z-[70] flex justify-center sm:inset-x-auto sm:right-5 sm:bottom-5 sm:justify-end"
+      className="pointer-events-none fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[70] flex justify-center sm:inset-x-auto sm:right-5 sm:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] sm:justify-end lg:bottom-5"
     >
       <div
-        className={`pointer-events-auto flex max-w-md items-start gap-2.5 rounded-apple-lg border px-4 py-3 text-[12px] font-semibold shadow-xs backdrop-blur-md transition-all duration-300 md:text-[13px] ${tone}`}
+        className={`pointer-events-auto flex max-w-md items-start gap-2.5 rounded-[20px] liquid-glass-floating px-4 py-3 text-[12px] font-semibold transition-all duration-300 md:text-[13px] ${toneBg} ${tone}`}
       >
         {isOffline ? (
           <>

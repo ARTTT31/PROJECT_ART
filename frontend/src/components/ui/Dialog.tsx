@@ -5,6 +5,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { translateText } from '@/lib/i18n/translate';
+import { useGlassSpotlight } from '@/hooks/useGlassSpotlight';
 
 /**
  * Centralized Dialog Component - Radix UI + Liquid Glass Styling
@@ -58,6 +59,7 @@ function DialogContent({
   const sheetRef = React.useRef<HTMLDivElement | null>(null);
   const dragStartY = React.useRef<number | null>(null);
   const dragOffsetY = React.useRef(0);
+  const { onPointerMove } = useGlassSpotlight<HTMLDivElement>();
 
   const setRefs = React.useCallback(
     (node: HTMLDivElement | null) => {
@@ -96,6 +98,7 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         ref={setRefs}
+        onPointerMove={onPointerMove}
         className={cn(
           // Positioning: iOS bottom sheet on mobile, centered modal on sm+
           'fixed inset-x-0 bottom-0 z-[1001] sm:inset-x-auto sm:bottom-auto sm:left-[50%] sm:top-[50%]',
