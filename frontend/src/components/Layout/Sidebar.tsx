@@ -303,10 +303,10 @@ export default function Sidebar({
                           href={item.href}
                           target={item.external ? '_blank' : undefined}
                           rel={item.external ? 'noopener noreferrer' : undefined}
-                          className={`group flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 rounded-apple-md px-3 py-2 text-[14px] font-semibold transition-all duration-150 active:scale-[0.95] ${
+                          className={`group flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 rounded-full px-3 py-2 text-[14px] font-semibold transition-all duration-150 ease-[cubic-bezier(0.34,1.4,0.64,1)] active:scale-[0.95] ${
                             isActive
-                              ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                              : 'text-[var(--ink)] hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]'
+                              ? 'liquid-glass-pill text-[var(--accent-text)]'
+                              : 'text-[var(--ink)] hover:bg-[var(--surface-chip)]/60 hover:text-[var(--ink)]'
                           }`}
                           onClick={() => !item.external && onClose()}
                         >

@@ -145,7 +145,7 @@ export default function Header({ user, onMenuClick, sidebarCollapsed = false }: 
             type="button"
             onClick={openCommandPalette}
             title={t('nav.search.title')}
-            className="flex h-9 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--glass-80)] px-2.5 text-[var(--ink-secondary)] transition-all hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] xl:pr-2"
+            className="liquid-glass-pill flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[var(--ink-secondary)] transition-all hover:text-[var(--ink)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] xl:pr-2"
           >
             <Search size={16} aria-hidden="true" />
             <span className="sr-only xl:hidden">{t('nav.search.aria')}</span>

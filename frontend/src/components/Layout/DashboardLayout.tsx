@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Header from './Header';
 import Sidebar from './Sidebar';
 import CommandPalette from './CommandPalette';
+import MobileTabBar from './MobileTabBar';
 import { PwaInstallPrompt } from '@/components/PWA/PwaInstallPrompt';
 import { showConfirm } from '@/utils/sweetalert';
 import AuthGuard from '@/components/Auth/AuthGuard';
@@ -112,6 +113,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     <>
       <AuthGuard>
         <div className="art-app-shell relative overflow-x-hidden bg-[var(--surface-grouped)] min-h-[100dvh] text-[var(--ink)]">
+          {/* Drifting ambient color orbs behind Liquid Glass chrome */}
+          <div className="liquid-mesh-orbs" aria-hidden="true">
+            <span className="liquid-orb liquid-orb-1" />
+            <span className="liquid-orb liquid-orb-2" />
+            <span className="liquid-orb liquid-orb-3" />
+          </div>
+
           {/* Mobile Sidebar Backdrop Overlay — sits at z-30 to blur background behind the z-40 drawer */}
           {sidebarOpen && (
             <button
@@ -154,13 +162,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
             {/* Page Content */}
             {/* Page Content: Fluid responsive width that adapts cleanly across mobile, laptop, and desktop monitors */}
-            <main className="min-h-[calc(100dvh-52px)] w-full flex-1 p-4 pb-16 sm:p-6 sm:pb-16 lg:px-8 xl:px-10 lg:pb-20">
+            <main className="min-h-[calc(100dvh-52px)] w-full flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:px-8 xl:px-10 lg:pb-20">
               <div key={pathname} className="page-enter h-full">
                 {children}
               </div>
             </main>
           </div>
 
+          <MobileTabBar />
           <CommandPalette />
           <PwaInstallPrompt />
 
