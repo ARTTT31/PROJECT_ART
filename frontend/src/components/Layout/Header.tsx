@@ -66,8 +66,8 @@ export default function Header({ user, onMenuClick, sidebarCollapsed = false }: 
   const currentTitle = headerMeta.title || pageTitle.title || 'Workspace';
 
   return (
-    <header className="sticky top-0 z-20 border-b border-[var(--hairline)] bg-[var(--apple-nav-bg)] backdrop-blur-2xl transition-all">
-      <div className="flex items-center justify-between px-4 py-2.5 lg:px-6">
+    <header className="sticky top-2.5 z-20 mx-3 mt-2.5 rounded-[24px] liquid-glass-floating transition-all lg:mx-6">
+      <div className="flex items-center justify-between px-4 py-2.5 lg:px-5">
         {/* Left Side: Sidebar Toggle & Page Title/Breadcrumb */}
         <div className="flex items-center gap-3 sm:gap-4">
           <button
@@ -115,7 +115,7 @@ export default function Header({ user, onMenuClick, sidebarCollapsed = false }: 
         {/* Right Side: Clock, Notification Bell & User Profile Pill */}
         <div className="flex items-center gap-2 sm:gap-3">
           <PwaHeaderButton />
-          <div className="hidden min-h-[36px] items-center gap-2 rounded-full border border-[var(--hairline)] bg-[var(--glass-80)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] md:flex">
+          <div className="hidden min-h-[36px] items-center gap-2 rounded-full liquid-glass-pill px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] md:flex">
             <ClockTime />
           </div>
 

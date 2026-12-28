@@ -201,6 +201,26 @@
   --glass-20: rgba(255, 255, 255, 0.2);
   --glass-10: rgba(255, 255, 255, 0.1);
 
+  /* ── iOS 26 Liquid Glass Tokens ────────────────────────────────────────── */
+  --liquid-glass-bg: rgba(255, 255, 255, 0.62);
+  --liquid-glass-floating-bg: rgba(255, 255, 255, 0.68);
+  --liquid-glass-pill-bg: rgba(255, 255, 255, 0.72);
+  --liquid-glass-border: rgba(255, 255, 255, 0.68);
+  --liquid-glass-outer-edge: rgba(15, 23, 42, 0.08);
+  --liquid-glass-specular:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.28);
+  --liquid-glass-shadow:
+    0 14px 40px rgba(15, 23, 42, 0.10),
+    0 2px 8px rgba(15, 23, 42, 0.05);
+  --liquid-glass-shadow-sm:
+    0 4px 16px rgba(15, 23, 42, 0.07),
+    0 1px 2px rgba(15, 23, 42, 0.04);
+  --liquid-ambient-backdrop:
+    radial-gradient(62% 52% at 12% 8%, color-mix(in srgb, var(--accent) 13%, transparent) 0%, transparent 65%),
+    radial-gradient(50% 45% at 88% 12%, color-mix(in srgb, #5856d6 10%, transparent) 0%, transparent 68%),
+    radial-gradient(55% 48% at 72% 88%, color-mix(in srgb, var(--accent) 9%, transparent) 0%, transparent 70%);
+
   --danger: #ff3b30;
   --danger-ink: #b42318;
   --danger-soft: rgba(255, 59, 48, 0.1);
@@ -310,6 +330,25 @@
   --glass-20: rgba(28, 28, 30, 0.2);
   --glass-10: rgba(28, 28, 30, 0.1);
 
+  --liquid-glass-bg: rgba(28, 28, 32, 0.62);
+  --liquid-glass-floating-bg: rgba(30, 30, 36, 0.68);
+  --liquid-glass-pill-bg: rgba(48, 48, 54, 0.72);
+  --liquid-glass-border: rgba(255, 255, 255, 0.18);
+  --liquid-glass-outer-edge: rgba(255, 255, 255, 0.10);
+  --liquid-glass-specular:
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  --liquid-glass-shadow:
+    0 16px 44px rgba(0, 0, 0, 0.44),
+    0 2px 10px rgba(0, 0, 0, 0.24);
+  --liquid-glass-shadow-sm:
+    0 6px 18px rgba(0, 0, 0, 0.34),
+    0 1px 3px rgba(0, 0, 0, 0.20);
+  --liquid-ambient-backdrop:
+    radial-gradient(60% 50% at 14% 8%, color-mix(in srgb, var(--accent) 20%, transparent) 0%, transparent 66%),
+    radial-gradient(48% 44% at 88% 12%, color-mix(in srgb, #6366f1 16%, transparent) 0%, transparent 68%),
+    radial-gradient(52% 48% at 72% 90%, color-mix(in srgb, var(--accent) 14%, transparent) 0%, transparent 70%);
+
   --danger: #ff453a;
   --danger-ink: #ff8a80;
   --danger-soft: rgba(255, 69, 58, 0.16);
@@ -357,6 +396,71 @@
    Only the v3 border default restored above still needs a dark value. */
 :root[data-theme='dark'] {
   --color-gray-200: oklch(31% 0.006 264.531);
+}
+
+/* ═══════════════════════════════════════════════════════
+   iOS 26 LIQUID GLASS UTILITIES
+   Cross-browser CSS glass (blur + saturate + specular rim).
+   Falls back to solid surfaces when reduced transparency is requested.
+   ═══════════════════════════════════════════════════════ */
+.art-app-shell {
+  background-color: var(--surface-grouped);
+  background-image: var(--liquid-ambient-backdrop);
+  background-attachment: fixed;
+}
+
+.liquid-glass-floating {
+  background: var(--liquid-glass-floating-bg);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid var(--liquid-glass-border);
+  box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow);
+}
+
+.liquid-glass-surface {
+  background: var(--liquid-glass-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(20px) saturate(175%);
+  border: 1px solid var(--liquid-glass-border);
+  box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow-sm);
+}
+
+.liquid-glass-pill {
+  background: var(--liquid-glass-pill-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid var(--liquid-glass-border);
+  box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow-sm);
+}
+
+.liquid-glass-control-dark {
+  background: rgba(18, 18, 22, 0.48);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    0 6px 20px rgba(0, 0, 0, 0.28);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .art-app-shell {
+    background-image: none;
+  }
+  .liquid-glass-floating,
+  .liquid-glass-surface,
+  .liquid-glass-pill {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--hairline);
+    box-shadow: var(--shadow-glass-sm);
+  }
+  .liquid-glass-control-dark {
+    background: rgba(0, 0, 0, 0.78);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* ═══════════════════════════════════════════════════════

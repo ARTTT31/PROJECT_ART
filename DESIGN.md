@@ -2,7 +2,15 @@
 
 ## Visual Direction
 
-Workspace uses a refined Web/Desktop UI based on Apple Human Interface Guidelines: light surfaces, flat color fields, clear focus states, and the signature Apple blue accent for primary actions and selected states. All design decisions are governed by the single source of truth at `design-system/workspace/MASTER.md`.
+Workspace uses an **Apple Liquid Glass (iOS 26)** direction built on top of Apple Human Interface Guidelines: translucent layered chrome, subtle specular inner highlights, vibrant `saturate(180%)` backdrop blur over a soft accent-tinted ambient backdrop, and high-contrast ink. All design decisions remain governed by `design-system/workspace/MASTER.md` and CSS custom properties in `frontend/src/app/globals.css`.
+
+> **Revert note:** The previous flat Apple HIG baseline (commit `f2af33f`) is recorded in [`docs/design/flat-apple-hig-baseline.md`](docs/design/flat-apple-hig-baseline.md).
+
+### Liquid Glass Classes (`globals.css`)
+- `.liquid-glass-floating` — floating chrome (Header capsule, Sidebar, Dialog, CommandPalette, Toast) with translucent tint, `backdrop-filter: blur(24px) saturate(180%)`, specular inset rim, and ambient elevation shadow.
+- `.liquid-glass-pill` — compact pills, segmented active thumbs, clock chip, and floating media controls.
+- `.liquid-glass-surface` — subtle translucent surface for secondary panels/cards (respects `prefers-reduced-transparency: reduce`).
+- Always keep `@media (prefers-reduced-transparency: reduce)` falling back to solid `--surface`.
 
 ## Color
 

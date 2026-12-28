@@ -65,7 +65,7 @@ export function SegmentedControl<T extends string>({
       role="radiogroup"
       aria-label={label}
       className={[
-        'items-center gap-0.5 rounded-full bg-[var(--surface-chip)] p-0.5',
+        'items-center gap-0.5 rounded-full bg-[var(--surface-chip)]/75 p-0.5 backdrop-blur-md ring-1 ring-[var(--hairline)]',
         fullWidth ? 'flex w-full' : 'inline-flex',
         className,
       ]
@@ -92,7 +92,7 @@ export function SegmentedControl<T extends string>({
               'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
               fullWidth ? 'min-w-0 flex-1' : '',
               selected
-                ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs'
+                ? 'liquid-glass-pill text-[var(--ink)]'
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink)]',
             ]
               .filter(Boolean)

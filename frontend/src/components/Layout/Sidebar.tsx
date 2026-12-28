@@ -248,7 +248,7 @@ export default function Sidebar({
       role={isOpen ? 'dialog' : undefined}
       aria-modal={isOpen ? true : undefined}
       aria-label={t('nav.section.main')}
-      className={`fixed left-0 top-0 z-40 h-screen w-[80vw] max-w-64 border-r border-[var(--hairline)] bg-[var(--apple-nav-bg)] backdrop-blur-2xl text-[var(--ink)] shadow-[4px_0_24px_rgba(0,0,0,0.12)] lg:shadow-none transition-transform duration-300 ease-out ${
+      className={`fixed left-0 top-0 z-40 h-screen w-[80vw] max-w-64 liquid-glass-floating rounded-none border-y-0 border-l-0 text-[var(--ink)] transition-transform duration-300 ease-out ${
         isOpen ? 'translate-x-0' : '-translate-x-full'
       } ${isCollapsed ? 'lg:-translate-x-full' : 'lg:translate-x-0'}`}
     >
