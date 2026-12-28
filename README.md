@@ -73,7 +73,7 @@ The migration step matters: the test suite builds its schema from the models, so
 | Auth | PyJWT access + refresh tokens in HTTP-only cookies + double-submit-cookie CSRF (`X-CSRF-Token`) |
 | Rate Limiting | SlowAPI |
 | Upstream data | httpx (Bangchak oil prices, Open-Meteo & MET Norway weather forecast, Open-Meteo air quality, BigDataCloud & OpenStreetMap Nominatim reverse geocode) |
-| Linting | flake8 7.4, mypy 2.4 |
+| Linting | flake8 7.5, mypy 2.5 |
 
 ### Infrastructure
 

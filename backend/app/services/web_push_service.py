@@ -251,7 +251,9 @@ async def send_web_push_to_user(
     title: str,
     body: str,
     url: str = "/dashboard",
-    icon: str = "/icons/icon-192x192.png",
+    icon: str = "/icon-192.png",
+    *,
+    commit: bool = True,
 ) -> bool:
     """Send a Web Push notification to all active devices registered to the user.
 
@@ -319,9 +321,11 @@ async def send_web_push_to_user(
     if modified:
         user.web_push_subscription = json.dumps(valid_subs) if valid_subs else None
         db.add(user)
-        try:
-            await db.commit()
-        except Exception as exc:
-            logger.error("Failed to prune expired subscription for user %s: %s", user.id, exc)
+        if commit:
+            try:
+                await db.commit()
+            except Exception as exc:
+                await db.rollback()
+                logger.error("Failed to prune expired subscription for user %s: %s", user.id, exc)
 
     return delivered_count > 0

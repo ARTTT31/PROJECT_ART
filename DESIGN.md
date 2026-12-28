@@ -22,7 +22,7 @@ The user picks a mode and an accent in **โปรไฟล์ → ทางล�
 - Modes: `system` (follows `prefers-color-scheme`), `light`, `dark`. Default is `system`.
 - Accents: ฟ้า (default), ทะเล, ฟ้าคราม, เขียว, อำพัน, ส้ม, แดง, ชมพู, ม่วง, คราม, เทาเงิน, ดำเทา. Every accent keeps WCAG AA contrast with white button text; the picker shows all twelve as name chips (a square colour bar beside the name, ring on the selected one) in a 3/4/6-column grid.
 - The choice is stored per browser (`localStorage: art_theme_settings`) — it is a display preference, not workspace data.
-- Tailwind's pastel scales used by widgets (`bg-emerald-50`, `text-rose-700`, …) are re-toned inside `:root[data-theme='dark']`, so widget tints follow the theme without per-component classes.
+- Semantic colour tokens (`--surface*`, `--ink*`, `--danger*`, `--warning*`, `--success*`, `--info*`, `--accent*`) handle both light/dark themes and all twelve accents in `globals.css`; avoid Tailwind palette utilities (`bg-emerald-50`, `text-slate-500`, `dark:`) in components.
 - New components must use the tokens above; a hard-coded hex is a bug because it breaks both dark mode and accent switching.
 
 ## Typography

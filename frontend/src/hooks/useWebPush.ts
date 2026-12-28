@@ -376,14 +376,14 @@ export function useWebPush(): UseWebPushReturn {
           const reg = await navigator.serviceWorker.ready;
           await reg.showNotification(notif.title, {
             body: notif.body,
-            icon: '/icons/icon-192x192.png',
-            badge: '/icons/icon-192x192.png',
+            icon: '/icon-192.png',
+            badge: '/icon-192.png',
             data: { url: notif.url },
           });
         } else {
           new Notification(notif.title, {
             body: notif.body,
-            icon: '/icons/icon-192x192.png',
+            icon: '/icon-192.png',
           });
         }
       }

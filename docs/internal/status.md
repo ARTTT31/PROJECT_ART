@@ -1,9 +1,13 @@
 # Workspace — Current Status
 
-**Verified:** December 21, 2026 · `main` · Windows dev machine, Python 3.14.6, Node 26.12.1 ·
-dependency refresh (FastAPI 0.168, Starlette 1.11, Uvicorn 0.58, Sentry SDK 3.1, cryptography 51,
-httpx 0.29, mypy 2.5), Python 3.14 for CI/Render/Docker with an 80% coverage gate, Next 16.5,
-framer-motion 15, and the frontend lock refreshed
+**Verified:** December 28, 2026 · `main` · Windows dev machine, Python 3.14.6, Node 26.12.1 ·
+audit-remediation, widget-split & system-wide bug-fix pass (Wave 1: optional Redis-backed
+`ws_tickets`, Bearer `require_step_up`, background admin signup notices, MediaMTX hardening, SW push
+URL normalisation, 5 widget splits; Wave 2: SSRF DNS/IPv6 pinning, branding-icon cache isolation,
+profile concurrency headers & share-target/layout sync, email HTML escaping, push icon & commit
+control, step-up Bearer + recovery-code row locks, backoff cap, camera share escaping/limits, PDF
+vision caps & JSON decoder, CSV formula neutralization, offline reminders guard, FocusTimer ref fix,
+Bangkok/local date stamps, HLS media-recovery cap, QR storage scoping)
 
 **Pending from this pass:** the hashed backend locks are still compiled for cp311. After pushing,
 run **Actions → Lockfile → Run workflow**, download the `requirements-lock` artifact and commit both
@@ -32,16 +36,16 @@ locks; CI's Lockfile and backend jobs stay red until that is done. No deployed c
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **825 passed / 84.65%** (2026-12-21, Python 3.14.6, 80% gate) |
-| Backend lint | `./venv/Scripts/python.exe -m flake8 app` | clean |
-| Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 99 source files (mypy 2.5.0) |
+| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **836 passed / 84.69%** (2026-12-28, Python 3.14.6, 80% gate) |
+| Backend lint | `./venv/Scripts/python.exe -m flake8 app` | clean (`EXIT_FLAKE8=0`) |
+| Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 104 source files (mypy 2.5.0; only blank-line formatting touched in `holiday_vision.py` afterward) |
 | Migrations | `alembic upgrade head` + `alembic check` on a throwaway SQLite file | full chain applies, **no drift** |
-| Frontend tests | `cd frontend && npx vitest run` | **541 passed**, 84 files (2026-12-21) |
-| Bundle budget | `cd frontend && npm run check:bundle` | total 3712 KB, largest chunk 568 KB — budget raised to 3760 / 576 on purpose (upgraded dependencies) |
-| i18n ratchet | `cd frontend && npm run check:i18n` | green after `--write` re-recorded the baseline (130 files; camera page, PageUsersDialog and FinanceWidget had grown since 2026-12-04) |
+| Frontend tests | `cd frontend && npx vitest run` | **557 passed**, 84 files (2026-12-28) |
+| Bundle budget | `cd frontend && npm run check:bundle` | total 3709 KB across 84 chunks, largest 568 KB (budget 3760 / 576) |
+| i18n ratchet | `cd frontend && npm run check:i18n` | green (156 files checked, no file grew past baseline; Wave 1 baseline at 42,142 Thai code points) |
 | Frontend types | `npx tsc --noEmit` | clean |
 | Frontend lint | `npx eslint .` | clean (0 errors, 0 warnings) |
-| Frontend build | `npm run build` | succeeds (2026-12-21), `public/sw.js` generated |
+| Frontend build | `npm run build` | succeeds (2026-12-28), `public/sw.js` generated (50,323 bytes) |
 | Dependency audit | `pip-audit -r backend/requirements.lock` + `pip-audit -r backend/requirements-dev.lock` + `npm audit --omit=dev` | `pip-audit` over the Linux locks not run here — CI runs it after the locks are regenerated. Local Windows venv audit flagged dev/transitive packages (filelock, orjson, opentelemetry-api, pyasn1, dnspython). `npm audit --omit=dev`: 3 advisories (1 low, 2 moderate) via `@serwist/next` → `semver`, no fixed release yet |
 | Lockfiles | `pip-compile` on a Linux/cp314 host (Lockfile workflow) | **pending** — regenerate both locks after pushing this change |
 | Docs links | link & fence check across markdown docs | 12 files, links and fences OK |
@@ -55,7 +59,7 @@ whenever a test asserts on configuration-driven behaviour.
 
 Playwright was **not re-run** in this pass (the last recorded run was 9 passed, 8 skipped). **Still
 not run**: the live register→login E2E, the signed-in axe sweep, `pip-audit` against the Linux locks,
-and every deployed-only check in §5. The coverage gate is now 80% on Python 3.14 (measured 84.65%).
+and every deployed-only check in §5. The coverage gate is now 80% on Python 3.14 (measured 84.69%).
 
 ## 2. Open findings from the November 10, 2026 audit
 
@@ -111,7 +115,7 @@ These are decisions, not defects — recorded so they are not re-litigated as bu
 | Single instance by default | Rate limiting and the WebSocket registry are process-local; Redis paths exist (`SLOWAPI_STORAGE_URI`, `WS_BROADCAST_REDIS_URL`) and startup logs a `[SCALING]` notice. |
 | Third-party market data has no SLA | Yahoo Finance / Frankfurter / Thai Gold / Bangchak / Open-Meteo may throttle; widgets show the last known value or an empty block instead of failing the page. |
 | Partial i18n | Screen copy is an inline `tr('ไทย', 'English')` pair (swept across 91 files on 2026-12-04) while shared navigation/page/widget labels live in `lib/i18n/messages.ts`. `check:i18n` ratchets the remaining Thai per file, so the count only falls; a third language would need the catalogue, not the inline pairs. |
-| Partial frontend coverage | 537 unit tests across 83 files. Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin`, `audit`, `dashboard`, `profile`, `camera`, `notifications`, and since 2026-12-02 `verify-email`, `reset-password` and `login-success`. |
+| Partial frontend coverage | 557 unit tests across 84 files. Route-level tests exist for `login`, `register`, `forgot-password`, `share-target`, `admin`, `audit`, `dashboard`, `profile`, `camera`, `notifications`, and since 2026-12-02 `verify-email`, `reset-password` and `login-success`. |
 | Whole-document JSON blobs | Menu, dashboard layout, quick links and notification state are still whole-document columns; conflict detection is `profile_version`. Quick notes, finance, reminders and the watchlist are real tables now. The legacy JSON columns stay for one release as each migration's rollback target. |
 | One colour token layer | Components must not use Tailwind palette utilities (`bg-emerald-50`, `text-slate-500`, `dark:`) — those bind to the palette and to `prefers-color-scheme`, not to `data-theme`. Every surface, ink, accent and status colour comes from the semantic tokens in `globals.css` (`--surface*`, `--ink*`, `--danger*`, `--warning*`, `--success*`, `--info*`, `--accent*`), which both themes and the twelve accents override in one place. The ramp re-tone that used to mask this was removed on 2026-11-21. |
 | No password-reset email in CI | Password recovery is shipped, but delivery depends on `EMAIL_BACKEND` being configured on Render — unverified from a local checkout. |

@@ -2,7 +2,7 @@
 import { defaultCache } from '@serwist/next/worker';
 import type { PrecacheEntry, RuntimeCaching, SerwistGlobalConfig } from 'serwist';
 import { ExpirationPlugin, NetworkFirst, NetworkOnly, Serwist } from 'serwist';
-import { isApiPathname } from '@/utils/swCacheRules';
+import { isApiPathname, normalizeNotificationUrl } from '@/utils/swCacheRules';
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -159,6 +159,7 @@ self.addEventListener('activate', (event) => {
 // Push Notifications
 self.addEventListener('push', (event: PushEvent) => {
   let title = 'Workspace';
+  let badgeCount = 1;
   let options: NotificationOptions = {
     body: 'คุณมีการแจ้งเตือนใหม่',
     icon: '/icon-192.png',
@@ -168,14 +169,23 @@ self.addEventListener('push', (event: PushEvent) => {
 
   if (event.data) {
     try {
-      const data = event.data.json();
+      const data = event.data.json() as {
+        title?: string;
+        body?: string;
+        icon?: string;
+        url?: string;
+        badgeCount?: number;
+      };
       title = data.title || title;
+      if (typeof data.badgeCount === 'number' && Number.isFinite(data.badgeCount)) {
+        badgeCount = data.badgeCount;
+      }
       options = {
         ...options,
         body: data.body || options.body,
         icon: data.icon || options.icon,
         data: {
-          url: data.url || '/dashboard',
+          url: normalizeNotificationUrl(data.url, self.location.origin),
         },
       };
     } catch {
@@ -187,10 +197,6 @@ self.addEventListener('push', (event: PushEvent) => {
     (async () => {
       if ('setAppBadge' in self.navigator) {
         try {
-          const badgeCount =
-            event.data && typeof event.data.json === 'function'
-              ? (event.data.json()?.badgeCount ?? 1)
-              : 1;
           await (self.navigator as unknown as { setAppBadge: (c?: number) => Promise<void> }).setAppBadge(badgeCount);
         } catch {
           // Badging may fail gracefully
@@ -208,13 +214,20 @@ self.addEventListener('notificationclick', (event: NotificationEvent) => {
       void (self.navigator as unknown as { clearAppBadge: () => Promise<void> }).clearAppBadge();
     } catch {}
   }
-  const targetUrl = (event.notification.data as { url?: string } | undefined)?.url || '/dashboard';
+  const rawUrl = (event.notification.data as { url?: string } | undefined)?.url;
+  const targetUrl = normalizeNotificationUrl(rawUrl, self.location.origin);
+  const targetPath = new URL(targetUrl, self.location.origin).pathname;
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
-        if (client.url.includes(targetUrl) && 'focus' in client) {
-          return client.focus();
+        try {
+          const clientUrl = new URL(client.url);
+          if (clientUrl.origin === self.location.origin && clientUrl.pathname === targetPath && 'focus' in client) {
+            return client.focus();
+          }
+        } catch {
+          // Ignore malformed client URLs.
         }
       }
       if (self.clients.openWindow) {

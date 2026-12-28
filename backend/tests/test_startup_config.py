@@ -61,3 +61,22 @@ def test_debug_skips_the_check(production_email):
 
     # Local development is allowed to run without a transport.
     log_email_delivery_configuration()
+
+
+def test_require_shared_state_rejects_local_ws_tickets(monkeypatch):
+    from app.main import broadcast_bus, log_shared_state_limitations, ws_tickets
+
+    monkeypatch.setattr(settings, "REQUIRE_SHARED_STATE", True)
+    monkeypatch.setattr(settings, "SLOWAPI_STORAGE_URI", "redis://localhost:6379/0")
+    monkeypatch.setattr(broadcast_bus, "_url", "redis://localhost:6379/1")
+    monkeypatch.setattr(ws_tickets, "_url", "")
+
+    with pytest.raises(RuntimeError, match="WebSocket ticket store is process-local"):
+        log_shared_state_limitations()
+
+
+async def test_root_docs_field_matches_app_docs_url():
+    from app.main import app, root
+
+    body = await root()
+    assert body["docs"] == app.docs_url

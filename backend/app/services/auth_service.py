@@ -61,6 +61,7 @@ REFRESH_GRACE_SECONDS = 30
 # machine. Backoff expires on its own and is cleared by a successful check.
 _BACKOFF_MAX_FAILURES = 5
 _BACKOFF_SECONDS = 300.0
+_BACKOFF_MAX_ENTRIES = 10_000
 _login_backoff: Dict[Tuple[str, Optional[str]], Tuple[float, float]] = {}
 
 # ── Shared (Redis) backoff backend (T20) ─────────────────────────────────
@@ -155,10 +156,17 @@ def _memory_backoff_failures(key: Tuple[str, Optional[str]]) -> float:
 
 
 def _memory_backoff_record_failure(key: Tuple[str, Optional[str]]) -> None:
+    now = time.time()
+    if key not in _login_backoff and len(_login_backoff) >= _BACKOFF_MAX_ENTRIES:
+        expired = [k for k, (_c, until) in _login_backoff.items() if until and now >= until]
+        for k in expired:
+            _login_backoff.pop(k, None)
+        while len(_login_backoff) >= _BACKOFF_MAX_ENTRIES:
+            _login_backoff.pop(next(iter(_login_backoff)), None)
     count, _until = _login_backoff.get(key, (0, 0.0))
     count = min(count + 1, _BACKOFF_MAX_FAILURES)
     if count >= _BACKOFF_MAX_FAILURES:
-        until = time.time() + _BACKOFF_SECONDS
+        until = now + _BACKOFF_SECONDS
     else:
         until = 0.0
     _login_backoff[key] = (count, until)
@@ -566,13 +574,25 @@ class AuthService:
         if not recovery_code:
             return False
 
-        stored = load_recovery_hashes(user.totp_recovery_codes)
+        # Lock and re-read the row so two concurrent logins cannot redeem the
+        # same single-use recovery code twice.
+        locked_user = (
+            await self.db.execute(
+                select(User)
+                .where(User.id == user.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+        target_user = locked_user or user
+        stored = load_recovery_hashes(target_user.totp_recovery_codes)
         index = match_recovery_code(recovery_code, stored)
         if index is None:
             return False
 
         stored.pop(index)
-        user.totp_recovery_codes = json.dumps(stored)
+        target_user.totp_recovery_codes = json.dumps(stored)
+        user.totp_recovery_codes = target_user.totp_recovery_codes
         logger.warning(
             "Recovery code used for account %s (%d left)", user.id, len(stored)
         )

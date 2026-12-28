@@ -64,12 +64,12 @@ class TestProfileVersionConflict:
     async def test_layout_writes_are_guarded_too(self, client, logged_in_user):
         version = (await client.get("/api/v1/profile/me")).json()["profile_version"]
 
-        assert (
-            await client.post(
-                "/api/v1/profile/dashboard-layout",
-                json={"dashboard_layout": "[]", "base_version": version},
-            )
-        ).status_code == 200
+        first = await client.post(
+            "/api/v1/profile/dashboard-layout",
+            json={"dashboard_layout": "[]", "base_version": version},
+        )
+        assert first.status_code == 200
+        assert first.headers["x-profile-version"] == str(version + 1)
 
         assert (
             await client.post(

@@ -67,6 +67,7 @@ async def get_quick_links(
 @limiter.limit(_GENERAL_LIMIT)
 async def update_quick_links(
     request: Request,
+    response: Response,
     quick_links_update: UserQuickLinksUpdate,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -75,6 +76,7 @@ async def update_quick_links(
     Update user quick links (JSON string)
     """
     await _claim_profile_version(current_user, quick_links_update.base_version, db)
+    version = current_user.profile_version
     user_service = UserService(db)
 
     try:
@@ -94,6 +96,7 @@ async def update_quick_links(
             user_agent=request.headers.get("user-agent"),
         )
         await db.commit()
+        response.headers["X-Profile-Version"] = str(version)
 
         return ResponseModel(
             result="success",
@@ -114,6 +117,7 @@ async def update_quick_links(
 @limiter.limit(_GENERAL_LIMIT)
 async def update_main_menu(
     request: Request,
+    response: Response,
     menu_update: UserMainMenuUpdate,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -124,10 +128,12 @@ async def update_main_menu(
     never reached the phone the same person signs in from.
     """
     await _claim_profile_version(current_user, menu_update.base_version, db)
+    version = current_user.profile_version
     user_service = UserService(db)
 
     try:
         await user_service.update_main_menu(current_user.id, menu_update.main_menu)
+        response.headers["X-Profile-Version"] = str(version)
 
         return ResponseModel(result="success", message="บันทึกเมนูหลักสำเร็จ")
 
@@ -143,6 +149,7 @@ async def update_main_menu(
 @limiter.limit(_GENERAL_LIMIT)
 async def update_dashboard_layout(
     request: Request,
+    response: Response,
     layout_update: UserDashboardLayoutUpdate,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -151,12 +158,14 @@ async def update_dashboard_layout(
     Update user dashboard layout preferences (JSON string)
     """
     await _claim_profile_version(current_user, layout_update.base_version, db)
+    version = current_user.profile_version
     user_service = UserService(db)
 
     try:
         await user_service.update_dashboard_layout(
             current_user.id, layout_update.dashboard_layout
         )
+        response.headers["X-Profile-Version"] = str(version)
 
         return ResponseModel(
             result="success",
@@ -177,6 +186,7 @@ async def update_dashboard_layout(
 @limiter.limit(_GENERAL_LIMIT)
 async def update_camera_config(
     request: Request,
+    response: Response,
     camera_update: UserCameraConfigUpdate,
     current_user: User = Depends(require_page_access("camera")),
     db: AsyncSession = Depends(get_db),
@@ -189,12 +199,14 @@ async def update_camera_config(
     this endpoint directly.
     """
     await _claim_profile_version(current_user, camera_update.base_version, db)
+    version = current_user.profile_version
     user_service = UserService(db)
 
     try:
         await user_service.update_camera_config(
             current_user.id, camera_update.camera_config
         )
+        response.headers["X-Profile-Version"] = str(version)
 
         return ResponseModel(
             result="success",
@@ -257,6 +269,7 @@ async def get_notification_state(
 @limiter.limit(_GENERAL_LIMIT)
 async def update_notification_state(
     request: Request,
+    response: Response,
     payload: NotificationStatePayload,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -270,6 +283,7 @@ async def update_notification_state(
     )
     version = current_user.profile_version
     await db.commit()
+    response.headers["X-Profile-Version"] = str(version)
     return {
         "read": read_ids,
         "dismissed": dismissed_ids,
@@ -408,6 +422,7 @@ async def get_watchlist(
 @limiter.limit(_GENERAL_LIMIT)
 async def update_watchlist(
     request: Request,
+    response: Response,
     payload: WatchlistUpdate,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -417,5 +432,7 @@ async def update_watchlist(
     saved = await PersonalItemsService(db).replace_watchlist(
         current_user.id, payload.symbols
     )
+    version = current_user.profile_version
     await db.commit()
+    response.headers["X-Profile-Version"] = str(version)
     return _watchlist_response(saved)

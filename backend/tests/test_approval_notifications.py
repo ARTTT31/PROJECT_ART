@@ -89,3 +89,29 @@ async def test_rejection_emails_the_applicant(client, make_user, monkeypatch):
     messages = outbox_messages(HOPEFUL_EMAIL)
     assert len(messages) == 1
     assert "ผลการพิจารณา" in messages[0]["subject"]
+
+
+async def test_new_request_schedules_admin_email_in_background(client, make_user, monkeypatch):
+    from fastapi import BackgroundTasks
+    from app.api.v1.endpoints import auth as auth_ep
+
+    monkeypatch.setattr(settings, "REGISTRATION_MODE", "approval")
+    await make_user(email="admin@example.com", name="Admin", role="admin")
+
+    scheduled = []
+    original_add_task = BackgroundTasks.add_task
+
+    def spy_add_task(self, func, *args, **kwargs):
+        scheduled.append((func, args, kwargs))
+        return original_add_task(self, func, *args, **kwargs)
+
+    monkeypatch.setattr(BackgroundTasks, "add_task", spy_add_task)
+
+    r = await client.post(
+        "/api/v1/auth/register",
+        json={"email": "queued@example.com", "password": PASSWORD, "name": "Queued"},
+    )
+
+    assert r.status_code == 201, r.text
+    assert any(fn is auth_ep._send_admin_request_notices for fn, _, _ in scheduled)
+    assert len(outbox_messages("admin@example.com")) == 1

@@ -14,7 +14,7 @@
 | Layer | Runs on | Technology |
 |---|---|---|
 | Web app | Vercel | Next.js 16 App Router (webpack), React 19, TypeScript 6, Tailwind CSS 4 |
-| API | Render (single uvicorn process) | FastAPI 0.165, Starlette 1.10, SQLAlchemy 2.1 async, Alembic |
+| API | Render (single uvicorn process) | FastAPI 0.168, Starlette 1.11, SQLAlchemy 2.1 async, Alembic |
 | Database | Supabase (PostgreSQL) | PostgreSQL in production, SQLite in tests and CI |
 | Object storage | — | none: avatars are re-encoded to WebP and stored as base64 text on the user row |
 
@@ -49,7 +49,7 @@ frontend/src/
 │   ├── (main)/            dashboard · profile · admin · audit · camera · notifications · share-target
 │   ├── login · register · verify-email · forgot-password · reset-password · login-success
 │   └── branding-icon/     generated PWA icon route
-├── components/            AICopilot · Admin · Auth · Branding · Camera · Dashboard · Layout · Onboarding
+├── components/            Admin · Auth · Branding · Camera · Dashboard · Layout · Onboarding
 │                          PWA · Profile · Toast · Widgets · ui
 ├── hooks/                 useAuth · useDashboardLayout · useEnabledPages · usePreferences
 │                          usePwaInstall · useWebPush · useQuickLinkEnvironment · camera/ · notifications/
@@ -218,8 +218,8 @@ reach and page-scoped APIs enforce it server-side.
   single-use `POST /ws/ticket`), rejects anonymous clients with `1008`, caps the registry at 200
   connections / 3 per user and closes over-capacity handshakes with `1013`. Admin broadcasts fan out
   to every socket while targeted payloads (`target_user_id`, e.g. camera-share invites) deliver only
-  to that user's sockets; `WS_BROADCAST_REDIS_URL` fans out across instances, otherwise it is
-  process-local.
+  to that user's sockets; `WS_BROADCAST_REDIS_URL` fans broadcasts and single-use `ws_tickets`
+  across instances, otherwise both stay process-local.
 - **Web Push.** VAPID keys resolve at startup (env → DB → generated), the private key is sealed with
   `secret_box`, and a user keeps up to five device subscriptions. Endpoints are validated before they
   are stored; a missing VAPID key no longer produces a fake subscription.

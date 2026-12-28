@@ -1,21 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ArrowDownCircle,
-  ArrowUpCircle,
-  BarChart3,
-  Download,
-  Loader2,
-  Pencil,
-  Plus,
-  Trash2,
-  Wallet,
-} from 'lucide-react';
+import { BarChart3, Download, Loader2, Wallet } from 'lucide-react';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import FinanceSummaryDialog from './FinanceSummaryDialog';
 import FinanceEntryDialog, { type FinanceEntryValues } from './FinanceEntryDialog';
-import DatePicker from '@/components/ui/DatePicker';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { readUserCookie } from '@/lib/api/userCookie';
 import {
@@ -29,7 +18,6 @@ import {
 import { useOnlineStatus } from '@/lib/offline/useOnlineStatus';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import {
-  FINANCE_CATEGORIES,
   MAX_FINANCE_ENTRIES,
   MAX_FINANCE_LABEL,
   type EntryType,
@@ -38,36 +26,19 @@ import {
   parseAmountInput,
   summarize,
   todayKey,
-  toCsv,
 } from '@/lib/finance/summary';
-
-const money = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 });
-
-const FINANCE_OFFLINE_KEY = 'profile/finance';
-
-interface FinanceSnapshot {
-  entries: FinanceEntry[];
-  budget: number | null;
-}
-
-interface FinancePendingWrite extends FinanceSnapshot {
-  /** Deletions made offline, so the reconnect merge does not resurrect them. */
-  deletedIds: string[];
-}
-
-/**
- * Ids another device deleted. The API keeps them as tombstones and returns them
- * with every read; anything in this list must not survive a merge, or a browser
- * holding an old copy would write the row straight back.
- */
-function deletedIdSet(raw: unknown): Set<string> {
-  return new Set(Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : []);
-}
-
-function newId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
-  return `f-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
+import {
+  FINANCE_OFFLINE_KEY,
+  deletedIdSet,
+  exportFinanceCsv,
+  money,
+  newFinanceId,
+  type FinancePendingWrite,
+  type FinanceSnapshot,
+} from './finance/storage';
+import { FinanceSummaryStrip } from './finance/FinanceSummaryStrip';
+import { FinanceForm } from './finance/FinanceForm';
+import { FinanceEntryList } from './finance/FinanceEntryList';
 
 /**
  * Income / expense tracker for today, stored per account on the server.
@@ -85,8 +56,6 @@ export default function FinanceWidget({
   onResize?: (size: number) => void;
 }) {
   const { tr } = useI18n();
-  // Paint the last known list before the network answers — and when it cannot:
-  // the server copy is one source, the offline mirror in localStorage the other.
   const [initial] = useState(() => ({
     cached: readCached<FinanceSnapshot>(FINANCE_OFFLINE_KEY),
     pending: readPending<FinancePendingWrite>(FINANCE_OFFLINE_KEY),
@@ -123,8 +92,6 @@ export default function FinanceWidget({
 
   const load = useCallback(async () => {
     setError(null);
-    // Offline: the cached list already painted, and fetching would only add
-    // failed requests to the console.
     if (isOffline()) {
       setLoading(false);
       return;
@@ -147,11 +114,7 @@ export default function FinanceWidget({
         (entry) => !deleted.has(entry.id),
       );
       const loadedBudget = typeof data.budget === 'number' ? data.budget : null;
-      // An edit made offline has not reached the server yet. Replacing the list
-      // with the older server copy would silently drop it before the flush.
       if (readPending(FINANCE_OFFLINE_KEY)) {
-        // The unsent local list wins, except for rows another device deleted
-        // while this one was away: the tombstones are newer than the edit.
         const local = latestRef.current.filter((entry) => !deleted.has(entry.id));
         if (local.length !== latestRef.current.length) {
           latestRef.current = local;
@@ -166,8 +129,6 @@ export default function FinanceWidget({
       setBudget(loadedBudget);
       writeCached(FINANCE_OFFLINE_KEY, { entries: loaded, budget: loadedBudget });
     } catch {
-      // A cached list stays on screen; only a first load with nothing stored is
-      // worth the error banner.
       if (!readCached<FinanceSnapshot>(FINANCE_OFFLINE_KEY)) {
         setError(tr('โหลดรายการไม่สำเร็จ', 'Could not load entries'));
       }
@@ -176,12 +137,6 @@ export default function FinanceWidget({
     }
   }, [tr]);
 
-  /**
-   * Add entries another tab/device saved since this one loaded.
-   *
-   * The endpoint replaces the whole list, so without this a save from here
-   * would erase whatever the other client added in the meantime.
-   */
   const mergeWithServer = useCallback(async (local: FinanceEntry[]): Promise<FinanceEntry[]> => {
     try {
       const res = await fetchWithAuth('/api/v1/profile/finance');
@@ -193,8 +148,6 @@ export default function FinanceWidget({
       const data = (await res.json()) as { entries?: FinanceEntry[]; deleted_ids?: unknown };
       const serverEntries = Array.isArray(data.entries) ? data.entries : [];
       const serverDeleted = deletedIdSet(data.deleted_ids);
-      // A row another device deleted must disappear here too, not come back
-      // with this save simply because it is still in this browser's list.
       const keptLocal = local.filter((entry) => !serverDeleted.has(entry.id));
       const localIds = new Set(keptLocal.map((entry) => entry.id));
       const remoteOnly = serverEntries.filter(
@@ -221,8 +174,6 @@ export default function FinanceWidget({
   const persist = useCallback(
     (next: FinanceEntry[], nextBudget: number | null) => {
       const sequence = ++saveSequenceRef.current;
-      // Mirror the edit before touching the network: if the request cannot go
-      // out, this snapshot is what the next connection replays.
       writeCached(FINANCE_OFFLINE_KEY, { entries: next, budget: nextBudget });
       writePending(FINANCE_OFFLINE_KEY, {
         entries: next,
@@ -234,13 +185,9 @@ export default function FinanceWidget({
         setPendingSync(true);
       }
 
-      // Queue writes so a slower earlier request cannot overwrite a newer list,
-      // and so the payload order matches the order the user made the edits.
       const save = async () => {
         try {
           if (isOffline()) {
-            // Keep the snapshot pending; the `online` event or the retry timer
-            // below flushes it once the connection is back.
             retryPendingRef.current = true;
             if (sequence === saveSequenceRef.current && mountedRef.current) setSaving(false);
             return;
@@ -265,8 +212,6 @@ export default function FinanceWidget({
             body: JSON.stringify(payload),
           });
           if (res.status === 409) {
-            // Do NOT advance profileVersionRef here — doing so would make the
-            // next retry silently overwrite the other device's newer changes.
             retryPendingRef.current = false;
             if (sequence === saveSequenceRef.current && mountedRef.current) {
               setError(
@@ -289,11 +234,7 @@ export default function FinanceWidget({
             window.dispatchEvent(new CustomEvent('workspace:profile-version', { detail: profileVersionRef.current }));
           }
           retryPendingRef.current = false;
-          // A newer edit may already be queued; it owns the pending snapshot, so
-          // only the last save reconciles the mirror and tombstones.
           if (sequence === saveSequenceRef.current) {
-            // Everything local (including this session's deletions) is now the
-            // server copy, so tombstones are no longer needed.
             deletedRef.current.clear();
             clearPending(FINANCE_OFFLINE_KEY);
             writeCached(FINANCE_OFFLINE_KEY, { entries: merged, budget: nextBudget });
@@ -340,9 +281,6 @@ export default function FinanceWidget({
     return () => {
       window.removeEventListener('workspace:profile-version', onVersion);
       mountedRef.current = false;
-      // Leaving the dashboard must not drop an edit made inside the debounce
-      // window. Flush only when a save is still pending; a fired timer is
-      // cleared when it runs, so this cannot double-save.
       if (pendingRef.current) {
         clearTimeout(pendingRef.current);
         pendingRef.current = null;
@@ -352,16 +290,12 @@ export default function FinanceWidget({
     };
   }, [load, persist]);
 
-  // An edit queued in an earlier session (tab closed while offline) is replayed
-  // as soon as this widget is back on screen with a connection.
   useEffect(() => {
     if (!readPending(FINANCE_OFFLINE_KEY)) return;
     retryPendingRef.current = true;
     if (!isOffline()) void persist(latestRef.current, latestBudgetRef.current);
   }, [persist]);
 
-  // A failed save keeps a retry pending instead of losing the edit: retry when
-  // the connection comes back, and on a slow interval as a fallback.
   useEffect(() => {
     const retry = () => {
       if (!retryPendingRef.current) return;
@@ -376,8 +310,6 @@ export default function FinanceWidget({
     };
   }, [persist]);
 
-  // "Today" has to move on its own: an always-on dashboard used to keep showing
-  // yesterday's rows under the "วันนี้" heading until the next edit.
   useEffect(() => {
     const tick = () => setToday(todayKey());
     const interval = setInterval(tick, 60_000);
@@ -431,7 +363,7 @@ export default function FinanceWidget({
     setDate(todayKey());
     update([
       {
-        id: newId(),
+        id: newFinanceId(),
         type,
         label: label.trim().slice(0, MAX_FINANCE_LABEL),
         amount: value,
@@ -504,22 +436,6 @@ export default function FinanceWidget({
   const budgetUsed = budget && budget > 0 ? Math.min(100, (monthExpense / budget) * 100) : 0;
   const overBudget = budget !== null && monthExpense > budget;
 
-  const handleExportCsv = () => {
-    if (entries.length === 0) return;
-    const blob = new Blob([`\uFEFF${toCsv(entries)}`], {
-      type: 'text/csv;charset=utf-8',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    const stamp = new Date().toISOString().slice(0, 10);
-    link.download = `finance-all-${stamp}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
   if (loading) {
     return (
       <div
@@ -563,7 +479,7 @@ export default function FinanceWidget({
         <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
-            onClick={handleExportCsv}
+            onClick={() => exportFinanceCsv(entries)}
             disabled={entries.length === 0}
             aria-label={tr('ส่งออกข้อมูล CSV', 'Export CSV data')}
             title={tr('ดาวน์โหลดไฟล์ CSV', 'Download CSV file')}
@@ -586,66 +502,15 @@ export default function FinanceWidget({
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2.5">
-        <div className="rounded-apple-widget bg-[var(--success-soft)] px-3 py-2.5">
-          <span className="block text-[11px] font-semibold text-[var(--success-ink)]">
-            {tr('รายรับ', 'Income')}
-          </span>
-          <span className="mt-0.5 block tabular-nums text-[15px] font-extrabold text-[var(--ink)]">
-            {money.format(income)}
-          </span>
-        </div>
-        <div className="rounded-apple-widget bg-[var(--danger-soft)] px-3 py-2.5">
-          <span className="block text-[11px] font-semibold text-[var(--danger-ink)]">
-            {tr('รายจ่าย', 'Expenses')}
-          </span>
-          <span className="mt-0.5 block tabular-nums text-[15px] font-extrabold text-[var(--ink)]">
-            {money.format(expense)}
-          </span>
-        </div>
-        <div className="rounded-apple-widget bg-[var(--surface-grouped)] px-3 py-2.5">
-          <span className="block text-[11px] font-semibold text-[var(--ink-muted)]">
-            {tr('คงเหลือ', 'Balance')}
-          </span>
-          <span
-            className={`mt-0.5 block tabular-nums text-[15px] font-extrabold ${
-              balance < 0 ? 'text-[var(--danger-ink)]' : 'text-[var(--ink)]'
-            }`}
-          >
-            {money.format(balance)}
-          </span>
-        </div>
-      </div>
-
-      {budget !== null && (
-        <div className="mt-2.5 rounded-apple-widget bg-[var(--surface-subtle)] px-3 py-2">
-          <div className="flex items-baseline justify-between gap-2 text-[11px]">
-            <span className="font-semibold text-[var(--ink-muted)]">
-              {tr('งบเดือนนี้', 'Monthly budget')}
-            </span>
-            <span
-              className={`tabular-nums font-bold ${overBudget ? 'text-[var(--danger-ink)]' : 'text-[var(--ink)]'}`}
-            >
-              {money.format(monthExpense)} / {money.format(budget)}
-            </span>
-          </div>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-chip)]">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                overBudget ? 'bg-[var(--danger)]' : budgetUsed > 80 ? 'bg-[var(--warning)]' : 'bg-[var(--success)]'
-              }`}
-              style={{ width: `${Math.max(2, budgetUsed)}%` }}
-            />
-          </div>
-          {overBudget && (
-            <p className="mt-1 text-[11px] font-semibold text-[var(--danger-ink)]">
-              {tr('เกินงบไป {amount} แล้ว', 'Over budget by {amount}', {
-                amount: money.format(monthExpense - budget),
-              })}
-            </p>
-          )}
-        </div>
-      )}
+      <FinanceSummaryStrip
+        income={income}
+        expense={expense}
+        balance={balance}
+        budget={budget}
+        monthExpense={monthExpense}
+        budgetUsed={budgetUsed}
+        overBudget={overBudget}
+      />
 
       {error && (
         <p
@@ -681,153 +546,21 @@ export default function FinanceWidget({
         </div>
       )}
 
-      <form
-        className="mt-3 space-y-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          addEntry();
-        }}
-      >
-        <div className="flex gap-2">
-          <div
-            className="inline-flex rounded-full bg-[var(--surface-chip)] p-0.5"
-            role="group"
-            aria-label={tr('ประเภทรายการ', 'Entry type')}
-          >
-            {(['expense', 'income'] as EntryType[]).map((option) => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => setType(option)}
-                aria-pressed={type === option}
-                className={`rounded-full px-3 py-1 text-[12px] font-bold transition-colors ${
-                  type === option ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs' : 'text-[var(--ink-muted)]'
-                }`}
-              >
-                {option === 'expense' ? tr('รายจ่าย', 'Expense') : tr('รายรับ', 'Income')}
-              </button>
-            ))}
-          </div>
-          <input
-            type="text"
-            value={label}
-            onChange={(event) => setLabel(event.target.value)}
-            placeholder={tr('รายการ เช่น ค่ากาแฟ', 'Entry, e.g. coffee')}
-            aria-label={tr('ชื่อรายการ', 'Entry name')}
-            maxLength={MAX_FINANCE_LABEL}
-            className="min-w-0 flex-1 rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-1.5 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
-          />
-        </div>
+      <FinanceForm
+        type={type}
+        label={label}
+        amount={amount}
+        date={date}
+        category={category}
+        onTypeChange={setType}
+        onLabelChange={setLabel}
+        onAmountChange={setAmount}
+        onDateChange={setDate}
+        onCategoryChange={setCategory}
+        onSubmit={addEntry}
+      />
 
-        <div className="flex gap-2">
-          <input
-            type="text"
-            inputMode="decimal"
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-            placeholder={tr('จำนวนเงิน', 'Amount')}
-            aria-label={tr('จำนวนเงิน', 'Amount')}
-            className="min-w-0 flex-1 rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[13px] tabular-nums text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
-          />
-          <DatePicker
-            value={date}
-            onChange={setDate}
-            ariaLabel={tr('วันที่', 'Date')}
-            size="sm"
-            className="w-[144px] shrink-0"
-          />
-          <button
-            type="submit"
-            aria-label={tr('เพิ่มรายการ', 'Add entry')}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] transition-all hover:bg-[var(--accent-soft-hover)] active:scale-95 disabled:opacity-40"
-            disabled={!amount.trim()}
-          >
-            <Plus size={16} aria-hidden="true" />
-          </button>
-        </div>
-
-        <input
-          type="text"
-          list="finance-categories"
-          value={category}
-          onChange={(event) => setCategory(event.target.value)}
-          placeholder={tr('หมวดหมู่ (ไม่บังคับ)', 'Category (optional)')}
-          aria-label={tr('หมวดหมู่', 'Category')}
-          maxLength={40}
-          className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-1.5 text-[12px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
-        />
-        <datalist id="finance-categories">
-          {FINANCE_CATEGORIES.map((option) => (
-            <option key={option} value={option} />
-          ))}
-        </datalist>
-      </form>
-
-      <ul
-        className="mt-3 max-h-[248px] min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5"
-        aria-label={tr('รายการวันนี้', "Today's entries")}
-      >
-        {todayEntries.length === 0 ? (
-          <li className="flex min-h-[92px] flex-col items-center justify-center rounded-apple-widget border border-dashed border-[var(--hairline)] bg-[var(--surface-subtle)] px-3 py-4 text-center text-[13px] text-[var(--ink-tertiary)]">
-            <Wallet size={18} className="mb-1.5 text-[var(--ink-faint)]" aria-hidden="true" />
-            {tr('ยังไม่มีรายการวันนี้', 'No entries today yet')}
-          </li>
-        ) : (
-          todayEntries.map((entry) => (
-            <li
-              key={entry.id}
-              className="group flex items-center gap-2.5 rounded-apple-widget bg-[var(--surface-grouped)] px-3 py-2"
-            >
-              {entry.type === 'income' ? (
-                <ArrowUpCircle size={16} className="shrink-0 text-[var(--success-ink)]" aria-hidden="true" />
-              ) : (
-                <ArrowDownCircle size={16} className="shrink-0 text-[var(--danger-ink)]" aria-hidden="true" />
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] text-[var(--ink)]">
-                  {entry.label ||
-                    (entry.type === 'income' ? tr('รายรับ', 'Income') : tr('รายจ่าย', 'Expense'))}
-                </span>
-                {entry.category && (
-                  <span className="block truncate text-[11px] text-[var(--ink-tertiary)]">
-                    {entry.category}
-                  </span>
-                )}
-              </span>
-              <span
-                className={`shrink-0 tabular-nums text-[13px] font-bold ${
-                  entry.type === 'income' ? 'text-[var(--success-ink)]' : 'text-[var(--ink)]'
-                }`}
-              >
-                {entry.type === 'income' ? '+' : '−'}
-                {money.format(entry.amount)}
-              </span>
-              <button
-                type="button"
-                onClick={() => setEditing(entry)}
-                aria-label={tr(
-                  `แก้ไข ${entry.label || 'รายการ'}`,
-                  `Edit ${entry.label || 'entry'}`,
-                )}
-                className="shrink-0 rounded-full p-1 text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--accent-text)] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
-              >
-                <Pencil size={13} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => removeEntry(entry)}
-                aria-label={tr(
-                  `ลบ ${entry.label || 'รายการ'}`,
-                  `Delete ${entry.label || 'entry'}`,
-                )}
-                className="shrink-0 rounded-full p-1 text-[var(--ink-tertiary)] opacity-100 transition-colors hover:bg-[var(--surface)] hover:text-[var(--danger-ink)] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
-              >
-                <Trash2 size={13} aria-hidden="true" />
-              </button>
-            </li>
-          ))
-        )}
-      </ul>
+      <FinanceEntryList entries={todayEntries} onEdit={setEditing} onRemove={removeEntry} />
 
       <div className="mt-3 flex items-center justify-between border-t border-[var(--hairline-soft)] pt-2 text-[11px] text-[var(--ink-secondary)]">
         <span>{tr('บันทึกอัตโนมัติ', 'Auto-saved')}</span>

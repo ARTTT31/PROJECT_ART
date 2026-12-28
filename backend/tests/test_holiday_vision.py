@@ -45,6 +45,13 @@ class TestParseVisionHolidays:
         assert items == []
         assert warnings
 
+    def test_trailing_bracket_note_does_not_break_json_array(self):
+        items, warnings = parse_vision_holidays(
+            '[{"date":"2027-01-01","title":"วันขึ้นปีใหม่"}] [หมายเหตุ: อ้างอิงประกาศ]'
+        )
+        assert warnings == []
+        assert items == [{"date": "2027-01-01", "title": "วันขึ้นปีใหม่"}]
+
 
 @pytest.mark.asyncio
 async def test_image_import_needs_an_ai_provider(client, db_session) -> None:

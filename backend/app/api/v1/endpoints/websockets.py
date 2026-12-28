@@ -195,7 +195,7 @@ async def issue_websocket_ticket(
         raise HTTPException(status_code=401, detail="Could not validate credentials")
 
     return JSONResponse(
-        {"ticket": ws_tickets.issue(token), "expires_in": ws_tickets.ttl_seconds},
+        {"ticket": await ws_tickets.issue_async(token), "expires_in": ws_tickets.ttl_seconds},
         headers={"Cache-Control": "no-store"},
     )
 

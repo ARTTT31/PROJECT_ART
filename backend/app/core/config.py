@@ -402,10 +402,6 @@ class Settings(BaseSettings):
             env_val = self.GOOGLE_ALLOWED_DOMAINS_FROM_ENV
         return (env_val or "").strip()
 
-    # ── Terms / PDPA consent ────────────────────────────────────────────────
-    # Version string recorded on an account when it accepts the terms. Bump it
-    # when the terms change so a re-consent can be required later.
-
     # ── Transactional email ─────────────────────────────────────────────────
     # console (default): messages are logged + kept in an in-memory outbox — the
     #   safe choice for local work and for deployments with no provider yet. A

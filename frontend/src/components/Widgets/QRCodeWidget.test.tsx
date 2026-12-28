@@ -10,6 +10,7 @@ vi.mock('jsbarcode', () => ({ default: vi.fn() }));
 vi.mock('@/utils/sweetalert', () => ({ showToast: vi.fn() }));
 
 import QRCodeWidget from './QRCodeWidget';
+import { scopedStorageKey } from '@/lib/offline/localStore';
 
 describe('QRCodeWidget', () => {
   beforeEach(() => {
@@ -58,7 +59,7 @@ describe('QRCodeWidget', () => {
     });
 
     await waitFor(() => {
-      const saved = localStorage.getItem('artQrWidgetV2');
+      const saved = localStorage.getItem(scopedStorageKey('qr-widget'));
       expect(saved).toContain('ART-10023');
     });
   });

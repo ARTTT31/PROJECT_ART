@@ -3671,3 +3671,127 @@ the local Dockerfile.
   `check:bundle` and `check:i18n` green after the two baselines above; requirements caps, runtime
   lock and docs links (12 files) OK. **Not verified:** the regenerated Linux locks, `pip-audit` over
   those locks, Playwright, and every deployed-only check.
+
+## Audit Remediation, Widget Splits & Doc Alignment (December 28, 2026)
+
+Implemented the local code-level items from the December 28 audit (see
+[`plans/2026-12-28-audit-fixes-and-widget-splits.md`](../superpowers/plans/2026-12-28-audit-fixes-and-widget-splits.md)
+for the remaining Linux/cloud-only follow-ups):
+
+- **Backend security & scaling:**
+  - `app/services/ws_tickets.py`: added optional Redis backing (`art:ws:ticket:{ticket}`, `SET EX` +
+    atomic `GETDEL`), `start()`/`stop()` lifecycle, `shared` property, and `issue_async()` /
+    `redeem_async()`. Wired into `app/main.py` lifespan, `app/api/v1/endpoints/websockets.py`,
+    `app/api/dependencies.py`, and `REQUIRE_SHARED_STATE` checks.
+  - `app/api/dependencies.py`: `_access_session_id()` now checks `Authorization: Bearer` in addition
+    to the `access_token` cookie so `require_step_up` matches `get_current_user`.
+  - `app/api/v1/endpoints/auth.py`: moved approval-mode admin new-request email notices into
+    `BackgroundTasks` with snapshotted `(email, name)` tuples (no DB session across tasks, no inline
+    SMTP timing side-channel), added `await db.rollback()` in `register()` error handlers, and
+    dropped unused `typing.Any`.
+  - `app/main.py`: gated `root()["docs"]` on `_docs_enabled`, removed stale Python 3.10 comment, and
+    fixed scheduler comment numbering (`1`/`2`/`3`).
+  - `app/core/secret_box.py` & `app/core/config.py`: updated stale `"AI API key"` docstring/warning
+    to RTSP/VAPID secrets, removed leftover empty PDPA consent comment, and deleted 12 orphan local
+    AI `.pyc` files from `__pycache__`.
+- **Edge & Service Worker:**
+  - `mediamtx/start.sh`: YAML single-quote escaping for `CCTV_RTSP_URL` and startup warning when
+    `CCTV_ALLOWED_ORIGINS=*`.
+  - `frontend/src/utils/swCacheRules.ts` & `frontend/src/app/sw.ts`: added
+    `normalizeNotificationUrl()` (same-origin/relative guard), parsed push `event.data.json()` once,
+    and matched `clientUrl.origin` + `pathname` instead of substring `includes()`.
+- **Widget splits (keeping public exports intact):**
+  - `PremierLeagueWidget.tsx` → `premierLeague/{types.ts,MatchRow.tsx,StandingsTable.tsx}` (dropped
+    unused `CalendarDays` and `formatFullDay`).
+  - `FinanceWidget.tsx` → `finance/{storage.ts,FinanceSummaryStrip.tsx,FinanceForm.tsx,FinanceEntryList.tsx}`.
+  - `WeatherWidget.tsx` → `weather/{useWeatherData.ts,CitySelector.tsx,WeatherMetrics.tsx}`.
+  - `QuickNotesWidget.tsx` → `quickNotes/{storage.ts,QuickNoteRow.tsx}` (re-exporting
+    `resetQuickNotesCache`).
+  - `CalendarWidget.tsx` → `calendar/{model.ts,CalendarGrid.tsx,CalendarDayInspector.tsx}` (dropped
+    unused `holidayTitle` import).
+- **Docs & i18n:** aligned `docs/internal/architecture.md` (FastAPI 0.168/Starlette 1.11, removed
+  `AICopilot`, noted `ws_tickets` Redis backing), `DESIGN.md` (semantic tokens instead of removed
+  palette re-tone), `README.md` (`flake8 7.5, mypy 2.5`), and `docs/internal/status.md`. Re-recorded
+  `frontend/scripts/i18n-baseline.json` after verifying total Thai code points dropped from 43,362
+  (130 files) to 42,142 (156 files, **−1,220**), with every split widget group delta ≤ 0.
+- **Verified (2026-12-28, Windows, Python 3.14.6, Node 26.12.1):** backend `pytest -q` **830 passed /
+  84.23%** (80% gate) + `test_approval_notifications.py` re-run at 4/4 after adding background-task
+  spy test; `flake8 app` clean; `mypy app` clean (104 files); `alembic upgrade head` + `alembic check`
+  no drift; frontend `vitest run` **549 passed / 83 files**; `tsc --noEmit` clean; `eslint .` clean;
+  `next build` OK (`public/sw.js` 50,323 bytes); `check:bundle` 3706 KB / 568 KB OK; `check:i18n`
+  green; repo guards (`check_requirements_caps.py`, `check_runtime_lock.py`, `check_docs_links.py`,
+  `check_skills_routing.mjs`, `check_skills_lock.mjs`) all exit 0. **Still pending:** regenerate
+  Linux/cp314 backend lockfiles via GitHub Actions **Lockfile** workflow, decide on MediaMTX signed
+  auth / persistent disk, and run deployed-only checks.
+
+## System-Wide Bug-Fix Pass — Wave 2 (December 28, 2026)
+
+Fixed 19 verified bugs spanning frontend routes, widgets, concurrency, timezone handling, HLS
+playback, and backend security/data integrity:
+
+- **Frontend security routes & profile sync:**
+  - `src/utils/publicHost.ts` & `src/app/quick-link-icon/route.ts`: blocked private/special IPv4 and
+    IPv6 ranges (including IPv4-mapped `::ffff:`), `.home.arpa` / hex / decimal IP hostnames,
+    DNS-resolved private IPs on every redirect hop (`node:dns/promises` + `node:net`), and added
+    `Content-Security-Policy: default-src 'none'; sandbox` on icon responses.
+  - `src/app/branding-icon/route.ts`: served cookie-resolved personal logos with
+    `Cache-Control: private, no-store` and `Vary: Cookie` (keeping public caching only for
+    anonymous/explicit `?u=` responses).
+  - `src/app/(main)/share-target/ShareTargetClient.tsx` + `src/lib/i18n/messages.ts`: aborted when
+    `GET /api/v1/profile/quick-notes` fails, sent `base_version` from `X-Profile-Version`, handled
+    `409` conflicts via `messages.ts` keys (`share.loadNotesFailed`, `share.conflict`), used
+    `crypto.randomUUID()` fallback, and dispatched `workspace:profile-version`.
+  - `src/hooks/useDashboardLayout.ts`: tracked `profileVersionRef` across saves and
+    `workspace:profile-version` events, read `X-Profile-Version` on save, and flushed pending
+    debounced saves on unmount.
+- **Backend security, concurrency & correctness:**
+  - `app/services/email_service.py`: HTML-escaped all user-controlled values (`html.escape(..., quote=True)`)
+    across `_wrap_html()` and every email template.
+  - `app/api/v1/endpoints/profile_widgets.py`: returned `X-Profile-Version` response headers on
+    `update_quick_links`, `update_main_menu`, `update_dashboard_layout`, `update_camera_config`,
+    `update_notification_state`, and `update_watchlist`.
+  - `app/services/web_push_service.py` & `app/services/notification_dispatcher.py`: switched default
+    push icon to `/icon-192.png`, added keyword-only `commit: bool = True` with rollback on commit
+    failure, and passed `commit=False` inside the dispatcher loop.
+  - `app/api/v1/endpoints/auth_2fa.py` & `app/services/auth_service.py`: accepted `Authorization: Bearer`
+    in `verify_step_up`, locked the `User` row (`with_for_update().execution_options(populate_existing=True)`)
+    when burning recovery codes, and capped `_login_backoff` (`_BACKOFF_MAX_ENTRIES = 10_000`) with
+    expired sweep and oldest eviction.
+  - `app/api/v1/endpoints/cameras_shares.py`: escaped `\`, `%`, `_` in `list_share_targets` LIKE,
+    filtered `User.deleted_at.is_(None)`, required active source camera in `share_camera`, rejected
+    duplicate `pending` or `active` shares, and enforced `_MAX_CAMERAS_PER_USER` in
+    `accept_camera_share`.
+  - `app/domain/company_holidays.py`, `app/services/holiday_vision.py`,
+    `app/api/v1/endpoints/planner.py`: enforced `MAX_PDF_IMAGES = 6` and `MAX_IMAGE_PIXELS = 25_000_000`,
+    offloaded PDF/image work via `asyncio.to_thread`, bounded vision concurrency with
+    `asyncio.Semaphore(2)`, and replaced greedy regex parsing with `json.JSONDecoder().raw_decode()`.
+- **Frontend widgets, timezones, HLS, push icon & QR privacy:**
+  - `src/lib/finance/summary.ts`: neutralized CSV formula injection (`=`, `+`, `-`, `@`, tab, CR).
+  - `src/components/Widgets/CalendarWidget.tsx`: avoided overwriting pending offline reminders with
+    stale server data and persisted offline edits via `writePending` / `clearPending`.
+  - `src/components/Widgets/FocusTimerWidget.tsx`: moved timer state read inside `setInterval` into
+    refs so the effect depends only on `[isRunning]`.
+  - `OilPriceWidget.tsx`, `useSmartAlerts.ts`, `finance/storage.ts`, `FinanceSummaryDialog.tsx`,
+    `CameraPlaybackDialog.tsx`: replaced UTC `toISOString().slice(0, 10)` with local/`Asia/Bangkok`
+    date stamps.
+  - `src/components/Camera/HlsPlayer.tsx`: stopped frame timer on unsupported/fatal error and capped
+    `MEDIA_ERROR` recovery attempts (`MAX_MEDIA_RECOVERIES = 2`).
+  - `src/hooks/useWebPush.ts`: switched push icon path to `/icon-192.png`.
+  - `src/components/Widgets/QRCodeWidget.tsx` & `src/lib/offline/localStore.ts`: scoped QR history
+    storage per account (`scopedStorageKey('qr-widget')`) and registered `artQrWidgetV2` in
+    `LEGACY_ACCOUNT_KEYS`.
+- **Regression tests added/updated:** backend (`test_email_service.py`, `test_web_push_service.py`,
+  `test_profile_version_and_quota.py`, `test_holiday_vision.py`, `test_step_up.py`, `test_cameras.py`,
+  `test_notification_dispatcher.py`); frontend (`publicHost.test.ts`, `QRCodeWidget.test.tsx`,
+  `ShareTargetClient.test.tsx`, `summary.test.ts`, `CalendarWidget.test.tsx`,
+  `useDashboardLayout.test.ts`).
+- **Verified (2026-12-28, Windows, Python 3.14.6, Node 26.12.1):** backend `pytest -q` **836 passed /
+  84.69%** (80% gate), `flake8 app` clean, `mypy app` clean (104 files; only a blank line added in
+  `holiday_vision.py` afterward for E302), `alembic upgrade head` + `alembic check` no drift;
+  frontend `vitest run` **557 passed / 84 files**, `tsc --noEmit` clean, `eslint .` clean,
+  `check:i18n` green (156 files checked, no baseline bump needed), `next build` OK (`public/sw.js`
+  50,323 bytes), `check:bundle` 3709 KB / 568 KB OK; repo guards (`check_requirements_caps.py`,
+  `check_runtime_lock.py`, `check_docs_links.py`, `check_skills_routing.mjs`,
+  `check_skills_lock.mjs`) all exit 0. **Still pending:** regenerate Linux/cp314 lockfiles via
+  GitHub Actions **Lockfile** workflow, MediaMTX edge auth + persistent disk, DB TLS `verify-full`
+  review, Playwright E2E/axe, and deployed-only checks.

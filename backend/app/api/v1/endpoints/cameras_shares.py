@@ -59,17 +59,22 @@ async def list_share_targets(
             detail="ต้องมีกล้องในบัญชีก่อนจึงจะแชร์ให้ผู้อื่นได้",
         )
 
-    stmt = select(User).where(User.is_active.is_(True), User.id != current_user.id)
+    stmt = select(User).where(
+        User.is_active.is_(True),
+        User.deleted_at.is_(None),
+        User.id != current_user.id,
+    )
     needle = q.strip().lower()
     if needle and len(needle) < 2:
         return {"data": {"users": []}}
     if needle:
-        pattern = f"%{needle}%"
+        escaped = needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped}%"
         stmt = stmt.where(
             or_(
-                func.lower(User.username).like(pattern),
-                func.lower(User.name).like(pattern),
-                func.lower(func.coalesce(User.display_name, "")).like(pattern),
+                func.lower(User.username).like(pattern, escape="\\"),
+                func.lower(User.name).like(pattern, escape="\\"),
+                func.lower(func.coalesce(User.display_name, "")).like(pattern, escape="\\"),
             )
         )
     stmt = stmt.order_by(func.lower(func.coalesce(User.username, User.name)).asc()).limit(20)
@@ -137,6 +142,20 @@ async def accept_camera_share(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="ไม่สามารถถอดรหัสการเชื่อมต่อกล้องได้ กรุณาปฏิเสธแล้วขอใหม่",
+        )
+
+    active_count = (
+        await db.execute(
+            select(UserCamera.id).where(
+                UserCamera.user_id == current_user.id,
+                UserCamera.status == "active",
+            )
+        )
+    ).scalars().all()
+    if len(active_count) >= _MAX_CAMERAS_PER_USER:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"เพิ่มกล้องได้สูงสุด {_MAX_CAMERAS_PER_USER} ตัวต่อบัญชี",
         )
 
     share.status = "active"
@@ -213,6 +232,7 @@ async def share_camera(
         select(UserCamera).where(
             UserCamera.id == camera_id,
             UserCamera.user_id == current_user.id,
+            UserCamera.status == "active",
         )
     )
     camera = result.scalar_one_or_none()
@@ -221,7 +241,7 @@ async def share_camera(
 
     if payload.user_id is not None:
         target = await db.get(User, payload.user_id)
-        if target is not None and not target.is_active:
+        if target is not None and (not target.is_active or target.deleted_at is not None):
             target = None
         missing_detail = "ไม่พบผู้ใช้ที่เลือก"
     else:
@@ -230,6 +250,7 @@ async def share_camera(
             select(User).where(
                 func.lower(User.email) == email,
                 User.is_active.is_(True),
+                User.deleted_at.is_(None),
             )
         )
         target = target_result.scalar_one_or_none()
@@ -253,14 +274,19 @@ async def share_camera(
 
     already_offered = (
         await db.execute(
-            select(UserCamera.id).where(
+            select(UserCamera.status).where(
                 UserCamera.user_id == target.id,
                 UserCamera.shared_from_id == camera.id,
-                UserCamera.status == "pending",
+                UserCamera.status.in_(("pending", "active")),
             )
         )
-    ).first()
-    if already_offered is not None:
+    ).scalar_one_or_none()
+    if already_offered == "active":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="ผู้ใช้นี้รับกล้องตัวนี้ไปแล้ว",
+        )
+    if already_offered == "pending":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="ส่งคำขอแชร์กล้องนี้ให้ผู้ใช้คนนี้ไปแล้ว รอผู้รับตอบรับ",

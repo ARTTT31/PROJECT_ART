@@ -31,6 +31,8 @@ MAX_HOLIDAYS_PER_YEAR = 80
 MAX_TITLE_LENGTH = 120
 MAX_PDF_BYTES = 5 * 1024 * 1024
 MAX_PDF_PAGES = 40
+MAX_PDF_IMAGES = 6
+MAX_IMAGE_PIXELS = 25_000_000
 
 BUDDHIST_YEAR_OFFSET = 543
 
@@ -222,6 +224,8 @@ def _xobject_image_bytes(obj: Any) -> bytes | None:
         return None
     try:
         with Image.open(io.BytesIO(raw)) as img:
+            if img.width * img.height > MAX_IMAGE_PIXELS:
+                return None
             img.verify()
         return raw
     except Exception:
@@ -229,7 +233,7 @@ def _xobject_image_bytes(obj: Any) -> bytes | None:
 
     width = int(obj.get("/Width") or 0)
     height = int(obj.get("/Height") or 0)
-    if width <= 0 or height <= 0:
+    if width <= 0 or height <= 0 or width * height > MAX_IMAGE_PIXELS:
         return None
     color_space = str(obj.get("/ColorSpace") or "/DeviceRGB")
     mode = "L" if "Gray" in color_space else "CMYK" if "CMYK" in color_space else "RGB"
@@ -258,6 +262,8 @@ def extract_pdf_images(data: bytes) -> list[bytes]:
 
     images: list[bytes] = []
     for page in reader.pages[:MAX_PDF_PAGES]:
+        if len(images) >= MAX_PDF_IMAGES:
+            break
         try:
             resources = page.get("/Resources") or {}
             if hasattr(resources, "get_object"):
@@ -266,6 +272,8 @@ def extract_pdf_images(data: bytes) -> list[bytes]:
             if hasattr(xobjects, "get_object"):
                 xobjects = xobjects.get_object()
             for ref in xobjects.values():
+                if len(images) >= MAX_PDF_IMAGES:
+                    break
                 obj = ref.get_object() if hasattr(ref, "get_object") else ref
                 if obj.get("/Subtype") != "/Image":
                     continue

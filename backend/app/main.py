@@ -27,6 +27,7 @@ from app.api.v1.endpoints.websockets import manager as ws_manager
 from app.models import base  # Import all models
 from app.services.session_cleanup import cleanup_expired_sessions_async
 from app.services.ws_bus import broadcast_bus
+from app.services.ws_tickets import ws_tickets
 
 logger = logging.getLogger(__name__)
 
@@ -166,6 +167,11 @@ def log_shared_state_limitations() -> None:
     else:
         logger.warning(SHARED_STATE_NOTICE.format(component="WebSocket notifications"))
 
+    if ws_tickets.shared:
+        logger.info("WebSocket tickets use shared Redis storage")
+    else:
+        logger.warning(SHARED_STATE_NOTICE.format(component="WebSocket tickets"))
+
     # A warning is easy to miss on a deploy log; when the operator says the
     # process-local defaults are unacceptable, refuse to serve instead.
     if settings.REQUIRE_SHARED_STATE:
@@ -174,6 +180,8 @@ def log_shared_state_limitations() -> None:
             missing.append("SLOWAPI_STORAGE_URI is memory://")
         if not broadcast_bus.shared:
             missing.append("WS_BROADCAST_REDIS_URL is unset")
+        if not ws_tickets.shared:
+            missing.append("WebSocket ticket store is process-local")
         if missing:
             raise RuntimeError(
                 "REQUIRE_SHARED_STATE is set but shared state is not configured: "
@@ -235,7 +243,7 @@ async def _notification_scheduler_loop(check_interval_seconds: int = 60) -> None
                             ),
                         )
 
-            # 3. Fuel price change early warning. Bangchak publishes tomorrow's
+            # 2. Fuel price change early warning. Bangchak publishes tomorrow's
             #    retail prices in the evening — usually between 17:00 and 18:00,
             #    but not on a fixed minute. One check at 17:xx meant a late
             #    announcement was never seen that evening, and the first message a
@@ -249,7 +257,7 @@ async def _notification_scheduler_loop(check_interval_seconds: int = 60) -> None
                         from app.services.fuel_warning_service import dispatch_fuel_warning_if_changed
                         await dispatch_fuel_warning_if_changed(db)
 
-            # 4. Evening market summary at 17:00
+            # 3. Evening market summary at 17:00
             if current_hour == 17:
                 async with SessionLocal() as db:
                     if await claim_slot(db, "market_alert", f"{day}T{current_hour:02d}"):
@@ -298,9 +306,10 @@ async def lifespan(app: FastAPI):
     except Exception as exc:
         logger.warning("VAPID key initialisation failed: %s", exc)
 
-    # Subscribe to the broadcast fan-out (a no-op unless WS_BROADCAST_REDIS_URL
-    # is set), then report which single-instance assumptions still apply.
+    # Subscribe to the broadcast fan-out and ticket store (no-ops unless
+    # WS_BROADCAST_REDIS_URL is set), then report single-instance assumptions.
     await broadcast_bus.start(ws_manager.broadcast)
+    await ws_tickets.start()
     log_shared_state_limitations()
     log_email_delivery_configuration()
 
@@ -333,6 +342,7 @@ async def lifespan(app: FastAPI):
         if notif_task is not None:
             notif_task.cancel()
             await asyncio.gather(notif_task, return_exceptions=True)
+        await ws_tickets.stop()
         await broadcast_bus.stop()
 # CORS is explicit because authenticated cookies must never be shared with
 # arbitrary preview deployments. Set CORS_ORIGINS in the production host.
@@ -391,7 +401,7 @@ async def root():
         "message": "Workspace API",
         "version": settings.APP_VERSION,
         "status": "running",
-        "docs": "/docs",
+        "docs": "/docs" if _docs_enabled else None,
     }
 
 
@@ -416,7 +426,6 @@ async def _ping_database() -> tuple[bool, float | None]:
 
     started = time.perf_counter()
     try:
-        # wait_for (not asyncio.timeout) keeps the 3.10 floor declared in the docs.
         await asyncio.wait_for(_ping(), timeout=HEALTH_DB_TIMEOUT_SECONDS)
     except Exception as exc:
         logger.warning("Health-check database ping failed: %s", _format_ping_failure(exc))

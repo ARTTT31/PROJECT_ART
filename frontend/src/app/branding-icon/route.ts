@@ -48,6 +48,7 @@ export async function GET(request: Request) {
   const rawUserId = url.searchParams.get('u');
   let userId = rawUserId && /^\d+$/.test(rawUserId) ? Number(rawUserId) : null;
   let hasPersonalLogo = Boolean(userId);
+  let resolvedFromCookie = false;
 
   if (!userId) {
     const cookieHeader = request.headers.get('cookie');
@@ -65,6 +66,7 @@ export async function GET(request: Request) {
           if (personal.workspace_logo && personal.user_id) {
             userId = personal.user_id;
             hasPersonalLogo = true;
+            resolvedFromCookie = true;
           }
         }
       } catch {
@@ -95,10 +97,19 @@ export async function GET(request: Request) {
         ? 'icon-maskable-192.png'
         : 'icon-192.png';
 
-  const headers = {
-    'Content-Type': 'image/png',
-    'Cache-Control': 'public, max-age=300, stale-while-revalidate=600',
-  };
+  // Responses resolved from the caller's cookie must never enter a shared CDN
+  // cache, or one user's personal logo can be served to another visitor.
+  const headers: Record<string, string> = resolvedFromCookie
+    ? {
+        'Content-Type': 'image/png',
+        'Cache-Control': 'private, no-store',
+        Vary: 'Cookie',
+      }
+    : {
+        'Content-Type': 'image/png',
+        'Cache-Control': 'public, max-age=300, stale-while-revalidate=600',
+        ...(rawUserId ? {} : { Vary: 'Cookie' }),
+      };
 
   if (hasLogo) {
     try {

@@ -7,10 +7,12 @@ vi.mock('@/lib/api/fetchWithAuth', () => ({
 }));
 
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
+import { writePending } from '@/lib/offline/localStore';
 
 describe('CalendarWidget', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     (fetchWithAuth as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
       if (url.includes('/planner/holidays')) {
         return Promise.resolve({
@@ -103,5 +105,28 @@ describe('CalendarWidget', () => {
     expect(screen.getByText('วันหยุดในเดือนนี้')).toBeDefined();
     expect(screen.getByText('นัดหมาย / ธุระ')).toBeDefined();
     expect(screen.getByText('วันลาพักผ่อน')).toBeDefined();
+  });
+
+  it('keeps pending offline reminders instead of overwriting with stale server data', async () => {
+    const todayIso = (() => {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+        now.getDate(),
+      ).padStart(2, '0')}`;
+    })();
+    writePending('profile/reminders', {
+      reminders: [
+        { id: 'pending-1', date: todayIso, title: 'นัดออฟไลน์ที่ยังไม่ซิงก์', kind: 'errand', done: false },
+      ],
+    });
+
+    await act(async () => {
+      render(<CalendarWidget width={2} />);
+    });
+
+    await waitFor(() => {
+      expect(fetchWithAuth).toHaveBeenCalledWith('/api/v1/planner/reminders');
+    });
+    expect(screen.getByText('นัดออฟไลน์ที่ยังไม่ซิงก์')).toBeDefined();
   });
 });

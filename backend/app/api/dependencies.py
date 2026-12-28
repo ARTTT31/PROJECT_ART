@@ -224,7 +224,7 @@ async def authenticate_websocket(websocket: WebSocket, db: AsyncSession) -> Opti
     query = getattr(websocket, "query_params", None)
     ticket = query.get("ticket") if query is not None else None
     if ticket:
-        token = ws_tickets.redeem(ticket)
+        token = await ws_tickets.redeem_async(ticket)
 
     cookie_token = websocket.cookies.get("access_token")
     if not token and cookie_token:
@@ -259,7 +259,12 @@ STEP_UP_REQUIRED_CODE = "step_up_required"
 
 def _access_session_id(request: Request) -> Optional[str]:
     """The ``sid`` of the access token this request presented, if any."""
-    payload = decode_token(request.cookies.get("access_token") or "")
+    token = (request.cookies.get("access_token") or "").removeprefix("Bearer ").strip()
+    if not token:
+        header = request.headers.get("authorization", "")
+        if header.lower().startswith("bearer "):
+            token = header[len("bearer "):].strip()
+    payload = decode_token(token) if token else None
     if payload is None or payload.get("type") != "access":
         return None
     session_id = payload.get("sid")

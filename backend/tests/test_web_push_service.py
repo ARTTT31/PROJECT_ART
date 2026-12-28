@@ -134,3 +134,34 @@ async def test_send_web_push_to_user_prunes_403_vapid_mismatch():
 
     assert user.web_push_subscription is None
     mock_db.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_send_web_push_to_user_uses_real_icon_and_respects_commit_false():
+    user = User(
+        id=996,
+        username="pushtest2",
+        email="push2@example.com",
+        web_push_subscription=json.dumps({
+            "endpoint": "https://fcm.googleapis.com/fcm/send/old-key-2",
+            "keys": {"p256dh": "d", "auth": "a"},
+        }),
+    )
+
+    mock_db = MagicMock()
+    mock_db.commit = AsyncMock()
+    fake_response = MagicMock(status_code=410)
+    exc = WebPushException("Gone", response=fake_response)
+
+    with (
+        patch("app.services.web_push_service.ensure_persistent_vapid_keys", new_callable=AsyncMock),
+        patch("app.services.web_push_service.webpush_async", side_effect=exc),
+    ):
+        assert await send_web_push_to_user(mock_db, user, "Test", "Body", commit=False) is False
+
+    assert user.web_push_subscription is None
+    mock_db.commit.assert_not_awaited()
+
+    import inspect
+    sig = inspect.signature(send_web_push_to_user)
+    assert sig.parameters["icon"].default == "/icon-192.png"

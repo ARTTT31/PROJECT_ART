@@ -116,9 +116,18 @@ function detectPriceChanges(oldMap: Record<string, number>, newPrices: OilPrice[
   return changes;
 }
 
+function bangkokDayStamp(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Bangkok',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}
+
 function buildOilPriceNotification(changes: PriceChange[]): Notification | null {
   if (changes.length === 0) return null;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = bangkokDayStamp();
 
   const ups = changes.filter((c) => c.direction === 'up');
   const downs = changes.filter((c) => c.direction === 'down');

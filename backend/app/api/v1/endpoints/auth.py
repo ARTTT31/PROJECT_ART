@@ -8,7 +8,6 @@ they are mounted together here, so the public paths are unchanged.
 
 import logging
 import secrets
-from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -44,18 +43,31 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 
-async def _notify_admins_of_request(db: AsyncSession, applicant: Any) -> None:
-    """Tell every admin who can still decide that a request is waiting."""
-    review_url = f"{settings.FRONTEND_BASE_URL}/profile?tab=admin"
-    service = email_service.get_email_service()
+async def _collect_admin_targets(db: AsyncSession) -> list[tuple[str, str]]:
+    """Snapshot active admin email addresses while the request DB session is open."""
+    targets: list[tuple[str, str]] = []
     for admin in await UserService(db).get_active_admins():
-        if not admin.email:
-            continue
-        await service.send(
-            email_service.admin_new_request_email(
-                admin.email, admin.name or "", applicant.email or "", review_url
+        if admin.email:
+            targets.append((admin.email, admin.name or ""))
+    return targets
+
+
+async def _send_admin_request_notices(
+    targets: list[tuple[str, str]],
+    applicant_email: str,
+    review_url: str,
+) -> None:
+    """Best-effort admin email notifications run in BackgroundTasks (no DB session)."""
+    service = email_service.get_email_service()
+    for admin_email, admin_name in targets:
+        try:
+            await service.send(
+                email_service.admin_new_request_email(
+                    admin_email, admin_name, applicant_email, review_url
+                )
             )
-        )
+        except Exception:
+            logger.warning("admin new-request notice could not be sent", exc_info=True)
 
 
 # Convenience rate-limit strings — pulled from config but evaluated once at import.
@@ -266,6 +278,7 @@ async def login(
 async def register(
     user_register: UserRegister,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -331,7 +344,9 @@ async def register(
             # The answer is IDENTICAL whether the address is unknown, already
             # registered or sitting in the trash — anything else turns this
             # endpoint into an account-existence oracle for the whole internet.
+            review_url = f"{settings.FRONTEND_BASE_URL}/profile?tab=admin"
             existing = await user_service.get_user_by_email(user_register.email)
+            notify_applicant_email: str | None = None
             if existing is None:
                 user = await auth_service.register(
                     user_register, role="user", is_active=False, status="pending"
@@ -343,8 +358,7 @@ async def register(
                     ip_address=client_ip,
                     user_agent=user_agent,
                 )
-                # Tell the admins something is waiting; best-effort by design.
-                await _notify_admins_of_request(db, user)
+                notify_applicant_email = user.email or ""
             elif existing.deleted_at is None and existing.status == "rejected":
                 # A refused request may be re-submitted, with a fresh password.
                 await user_service.resubmit_registration(existing, user_register)
@@ -355,7 +369,7 @@ async def register(
                     ip_address=client_ip,
                     user_agent=user_agent,
                 )
-                await _notify_admins_of_request(db, existing)
+                notify_applicant_email = existing.email or ""
             else:
                 await audit_service.log_action(
                     action="USER_REGISTER_DUPLICATE",
@@ -367,7 +381,18 @@ async def register(
                     user_agent=user_agent,
                 )
 
+            admin_targets = (
+                await _collect_admin_targets(db) if notify_applicant_email is not None else []
+            )
             await db.commit()
+            if notify_applicant_email is not None and admin_targets:
+                # Queue after commit so slow SMTP/Resend never leaks timing differences.
+                background_tasks.add_task(
+                    _send_admin_request_notices,
+                    admin_targets,
+                    notify_applicant_email,
+                    review_url,
+                )
             return ResponseModel(
                 result="success",
                 message=_REGISTRATION_PENDING_MESSAGE,
@@ -401,11 +426,13 @@ async def register(
     except HTTPException:
         raise
     except ValueError as e:
+        await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e),
         )
     except Exception:
+        await db.rollback()
         logger.exception("Unhandled error during registration")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

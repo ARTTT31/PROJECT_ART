@@ -229,7 +229,12 @@ async def verify_step_up(
             detail="การยืนยันสองขั้นตอนยังไม่เปิดใช้งาน",
         )
 
-    access_payload = decode_token(request.cookies.get("access_token") or "")
+    access_token = (request.cookies.get("access_token") or "").removeprefix("Bearer ").strip()
+    if not access_token:
+        header = request.headers.get("authorization", "")
+        if header.lower().startswith("bearer "):
+            access_token = header[len("bearer "):].strip()
+    access_payload = decode_token(access_token) if access_token else None
     session_id = (
         access_payload.get("sid")
         if access_payload and access_payload.get("type") == "access"
@@ -249,12 +254,24 @@ async def verify_step_up(
             current_user.totp_secret or "", code
         )
     elif code:
-        stored = load_recovery_hashes(current_user.totp_recovery_codes)
+        # Lock the account row so two concurrent step-up requests cannot burn
+        # the same single-use recovery code twice.
+        locked_user = (
+            await db.execute(
+                select(User)
+                .where(User.id == current_user.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+        target_user = locked_user or current_user
+        stored = load_recovery_hashes(target_user.totp_recovery_codes)
         index = match_recovery_code(code, stored)
         if index is not None:
             # Burned here, committed below: the same code cannot be replayed.
             stored.pop(index)
-            current_user.totp_recovery_codes = json.dumps(stored)
+            target_user.totp_recovery_codes = json.dumps(stored)
+            current_user.totp_recovery_codes = target_user.totp_recovery_codes
             verified = True
             used_recovery = True
 

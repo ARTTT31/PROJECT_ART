@@ -83,6 +83,8 @@ export default function HlsPlayer({
     let disposed = false;
     let hls: Hls | null = null;
     let attempt = 0;
+    let mediaRecoveryAttempts = 0;
+    const MAX_MEDIA_RECOVERIES = 2;
     let failing = false;
     let retryTimer: number | undefined;
     let frameTimer: number | undefined;
@@ -153,6 +155,7 @@ export default function HlsPlayer({
         const { default: HlsCtor } = await import('hls.js');
         if (disposed) return;
         if (!HlsCtor.isSupported()) {
+          stopFrameTimer();
           emit('error');
           callbacks.current.onStatusChange?.('offline');
           return;
@@ -204,9 +207,15 @@ export default function HlsPlayer({
             return;
           }
           if (data.type === HlsCtor.ErrorTypes.MEDIA_ERROR) {
-            hls?.recoverMediaError();
+            if (mediaRecoveryAttempts < MAX_MEDIA_RECOVERIES) {
+              mediaRecoveryAttempts += 1;
+              hls?.recoverMediaError();
+              return;
+            }
+            fail();
             return;
           }
+          stopFrameTimer();
           emit('error');
           callbacks.current.onStatusChange?.('offline');
         });

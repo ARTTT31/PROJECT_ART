@@ -17,6 +17,7 @@ import logging
 import smtplib
 from dataclasses import dataclass
 from email.message import EmailMessage as MimeMessage
+from html import escape as html_escape
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -188,18 +189,21 @@ def get_email_service() -> EmailService:
 
 
 def _wrap_html(title: str, body: str, link: str, label: str) -> str:
+    safe_title = html_escape(title, quote=True)
+    safe_link = html_escape(link, quote=True)
+    safe_label = html_escape(label, quote=True)
     return (
         '<div style="font-family:-apple-system,BlinkMacSystemFont,'
         "'Segoe UI',sans-serif;max-width:520px;margin:0 auto;padding:24px;"
         'color:#1d1d1f">'
-        f'<h2 style="font-size:20px;margin:0 0 16px">{title}</h2>'
+        f'<h2 style="font-size:20px;margin:0 0 16px">{safe_title}</h2>'
         f'<div style="font-size:15px;line-height:1.6">{body}</div>'
         '<p style="margin:24px 0">'
-        f'<a href="{link}" style="background:#0066cc;color:#fff;'
+        f'<a href="{safe_link}" style="background:#0066cc;color:#fff;'
         'padding:12px 20px;border-radius:980px;text-decoration:none;'
-        f'display:inline-block">{label}</a></p>'
+        f'display:inline-block">{safe_label}</a></p>'
         '<p style="font-size:13px;color:#6e6e73">'
-        f"ถ้าปุ่มไม่ทำงาน ให้คัดลอกลิงก์นี้: {link}</p>"
+        f"ถ้าปุ่มไม่ทำงาน ให้คัดลอกลิงก์นี้: {safe_link}</p>"
         "</div>"
     )
 
@@ -207,6 +211,7 @@ def _wrap_html(title: str, body: str, link: str, label: str) -> str:
 def verify_email_message(to: str, name: str, link: str) -> EmailMessage:
     """Link that proves the address belongs to the account."""
     greeting = f"สวัสดี {name}" if name else "สวัสดี"
+    safe_greeting = html_escape(greeting, quote=True)
     text = (
         f"{greeting}\n\n"
         "ขอบคุณที่สมัครใช้งาน Workspace "
@@ -217,7 +222,7 @@ def verify_email_message(to: str, name: str, link: str) -> EmailMessage:
     )
     html = _wrap_html(
         "ยืนยันอีเมล",
-        f"<p>{greeting}</p><p>ขอบคุณที่สมัครใช้งาน Workspace "
+        f"<p>{safe_greeting}</p><p>ขอบคุณที่สมัครใช้งาน Workspace "
         f"ลิงก์นี้จะหมดอายุใน {settings.EMAIL_VERIFY_TOKEN_MINUTES} นาที</p>",
         link,
         "ยืนยันอีเมล",
@@ -228,6 +233,7 @@ def verify_email_message(to: str, name: str, link: str) -> EmailMessage:
 def account_approved_email(to: str, name: str, login_url: str) -> EmailMessage:
     """Notice that a pending sign-up request was approved."""
     greeting = f"สวัสดี {name}" if name else "สวัสดี"
+    safe_greeting = html_escape(greeting, quote=True)
     text = (
         f"{greeting}\n\n"
         "คำขอสมัครบัญชี Workspace ของคุณได้รับการอนุมัติแล้ว "
@@ -236,7 +242,7 @@ def account_approved_email(to: str, name: str, login_url: str) -> EmailMessage:
     )
     html = _wrap_html(
         "บัญชีของคุณได้รับการอนุมัติ",
-        f"<p>{greeting}</p><p>คำขอสมัครบัญชี Workspace ของคุณได้รับการอนุมัติแล้ว</p>",
+        f"<p>{safe_greeting}</p><p>คำขอสมัครบัญชี Workspace ของคุณได้รับการอนุมัติแล้ว</p>",
         login_url,
         "เข้าสู่ระบบ",
     )
@@ -248,6 +254,7 @@ def account_approved_email(to: str, name: str, login_url: str) -> EmailMessage:
 def account_rejected_email(to: str, name: str) -> EmailMessage:
     """Notice that a pending sign-up request was refused."""
     greeting = f"สวัสดี {name}" if name else "สวัสดี"
+    safe_greeting = html_escape(greeting, quote=True)
     text = (
         f"{greeting}\n\n"
         "คำขอสมัครบัญชี Workspace ของคุณไม่ได้รับการอนุมัติในครั้งนี้\n"
@@ -255,7 +262,7 @@ def account_rejected_email(to: str, name: str) -> EmailMessage:
     )
     html = _wrap_html(
         "ผลการพิจารณาคำขอสมัครบัญชี",
-        f"<p>{greeting}</p><p>คำขอสมัครบัญชี Workspace ของคุณ"
+        f"<p>{safe_greeting}</p><p>คำขอสมัครบัญชี Workspace ของคุณ"
         "ไม่ได้รับการอนุมัติในครั้งนี้ หากคิดว่าเป็นการเข้าใจผิด "
         "กรุณาติดต่อผู้ดูแลระบบของคุณ</p>",
         f"{settings.FRONTEND_BASE_URL}/login",
@@ -272,6 +279,7 @@ def account_rejected_email(to: str, name: str) -> EmailMessage:
 def password_reset_email(to: str, name: str, link: str, minutes: int) -> EmailMessage:
     """The self-service reset link. Short-lived and single-use."""
     greeting = f"สวัสดี {name}" if name else "สวัสดี"
+    safe_greeting = html_escape(greeting, quote=True)
     text = (
         f"{greeting}\n\n"
         "เราได้รับคำขอตั้งรหัสผ่านใหม่สำหรับบัญชีนี้\n"
@@ -280,7 +288,7 @@ def password_reset_email(to: str, name: str, link: str, minutes: int) -> EmailMe
     )
     html = _wrap_html(
         "ตั้งรหัสผ่านใหม่",
-        f"<p>{greeting}</p><p>เราได้รับคำขอตั้งรหัสผ่านใหม่สำหรับบัญชีนี้ "
+        f"<p>{safe_greeting}</p><p>เราได้รับคำขอตั้งรหัสผ่านใหม่สำหรับบัญชีนี้ "
         f"ลิงก์นี้ใช้ได้ครั้งเดียวและหมดอายุใน <strong>{minutes} นาที</strong></p>"
         "<p>หากคุณไม่ได้เป็นผู้ขอ ไม่ต้องทำอะไร — รหัสผ่านเดิมยังใช้งานได้</p>",
         link,
@@ -299,6 +307,10 @@ def new_device_login_email(
 ) -> EmailMessage:
     """Tell the owner about a sign-in from a device the account has not used."""
     greeting = f"สวัสดี {name}" if name else "สวัสดี"
+    safe_greeting = html_escape(greeting, quote=True)
+    safe_device = html_escape(device, quote=True)
+    safe_ip = html_escape(ip_address, quote=True)
+    safe_when = html_escape(when, quote=True)
     text = (
         f"{greeting}\n\n"
         "มีอุปกรณ์ใหม่เข้าสู่ระบบบัญชีของคุณ\n"
@@ -308,8 +320,8 @@ def new_device_login_email(
     )
     html = _wrap_html(
         "มีอุปกรณ์ใหม่เข้าสู่ระบบ",
-        f"<p>{greeting}</p><p>มีอุปกรณ์ใหม่เข้าสู่ระบบบัญชีของคุณ</p>"
-        f"<p>อุปกรณ์: <strong>{device}</strong><br>IP: {ip_address}<br>เวลา: {when}</p>"
+        f"<p>{safe_greeting}</p><p>มีอุปกรณ์ใหม่เข้าสู่ระบบบัญชีของคุณ</p>"
+        f"<p>อุปกรณ์: <strong>{safe_device}</strong><br>IP: {safe_ip}<br>เวลา: {safe_when}</p>"
         "<p>หากไม่ใช่คุณ ให้เปลี่ยนรหัสผ่านทันทีและออกจากระบบทุกอุปกรณ์ในหน้าโปรไฟล์</p>",
         f"{settings.FRONTEND_BASE_URL}/profile",
         "เปิดหน้าโปรไฟล์",
@@ -331,6 +343,10 @@ def trusted_device_added_email(
     credential that bypasses the second factor for weeks.
     """
     greeting = f"สวัสดี {name}" if name else "สวัสดี"
+    safe_greeting = html_escape(greeting, quote=True)
+    safe_device = html_escape(device, quote=True)
+    safe_ip = html_escape(ip_address, quote=True)
+    safe_when = html_escape(when, quote=True)
     text = (
         f"{greeting}\n\n"
         f"อุปกรณ์นี้ถูกจดจำให้ข้ามการยืนยันสองขั้นตอน (2FA) เป็นเวลา {days} วัน\n"
@@ -341,10 +357,10 @@ def trusted_device_added_email(
     )
     html = _wrap_html(
         "มีอุปกรณ์ที่ถูกจดจำไว้",
-        f"<p>{greeting}</p>"
+        f"<p>{safe_greeting}</p>"
         f"<p>อุปกรณ์นี้ถูกจดจำให้ข้ามการยืนยันสองขั้นตอน (2FA) เป็นเวลา "
         f"<strong>{days} วัน</strong></p>"
-        f"<p>อุปกรณ์: <strong>{device}</strong><br>IP: {ip_address}<br>เวลา: {when}</p>"
+        f"<p>อุปกรณ์: <strong>{safe_device}</strong><br>IP: {safe_ip}<br>เวลา: {safe_when}</p>"
         "<p>หากไม่ใช่คุณ ให้เพิกถอนอุปกรณ์นั้นในหน้าโปรไฟล์ แล้วเปลี่ยนรหัสผ่านทันที</p>",
         f"{settings.FRONTEND_BASE_URL}/profile",
         "เปิดหน้าโปรไฟล์",
@@ -362,6 +378,8 @@ def admin_new_request_email(
 ) -> EmailMessage:
     """Tell an admin that somebody is waiting for a decision."""
     greeting = f"สวัสดี {name}" if name else "สวัสดี"
+    safe_greeting = html_escape(greeting, quote=True)
+    safe_applicant = html_escape(applicant_email, quote=True)
     text = (
         f"{greeting}\n\n"
         f"มีคำขอสมัครบัญชีใหม่จาก {applicant_email} รอการอนุมัติของคุณ\n"
@@ -369,8 +387,8 @@ def admin_new_request_email(
     )
     html = _wrap_html(
         "มีคำขอสมัครบัญชีใหม่",
-        f"<p>{greeting}</p><p>มีคำขอสมัครบัญชีใหม่จาก "
-        f"<strong>{applicant_email}</strong> รอการอนุมัติของคุณ</p>",
+        f"<p>{safe_greeting}</p><p>มีคำขอสมัครบัญชีใหม่จาก "
+        f"<strong>{safe_applicant}</strong> รอการอนุมัติของคุณ</p>",
         review_url,
         "ตรวจสอบคำขอ",
     )

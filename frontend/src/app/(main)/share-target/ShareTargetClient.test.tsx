@@ -64,4 +64,43 @@ describe('ShareTargetClient', () => {
     fireEvent.click(cancelButton);
     expect(mockPush).toHaveBeenCalledWith('/dashboard');
   });
+
+  it('does not overwrite quick notes when loading existing notes fails', async () => {
+    const fetchSpy = vi.spyOn(fetchWithAuthModule, 'fetchWithAuth').mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+    } as Response);
+
+    render(<ShareTargetClient initialTitle="Shared Item" />);
+    fireEvent.click(screen.getByRole('button', { name: /บันทึกลงโน้ตด่วน/i }));
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+  });
+
+  it('sends base_version from X-Profile-Version when saving', async () => {
+    const fetchSpy = vi.spyOn(fetchWithAuthModule, 'fetchWithAuth')
+      .mockResolvedValueOnce({
+        ok: true,
+        headers: new Headers({ 'X-Profile-Version': '7' }),
+        json: async () => ({ notes: [{ id: 'existing', text: 'keep', done: false }] }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        headers: new Headers({ 'X-Profile-Version': '8' }),
+        json: async () => ({ notes: [] }),
+      } as Response);
+
+    render(<ShareTargetClient initialTitle="New Item" />);
+    fireEvent.click(screen.getByRole('button', { name: /บันทึกลงโน้ตด่วน/i }));
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+    const putBody = JSON.parse((fetchSpy.mock.calls[1][1] as RequestInit).body as string);
+    expect(putBody.base_version).toBe(7);
+    expect(putBody.notes.map((n: { text: string }) => n.text)).toEqual(['New Item', 'keep']);
+  });
 });

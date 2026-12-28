@@ -8,6 +8,7 @@ import JsBarcode from 'jsbarcode';
 import { showToast } from '@/utils/sweetalert';
 import { useTheme } from '@/context/ThemeContext';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { scopedStorageKey } from '@/lib/offline/localStore';
 
 // ── Types & constants ─────────────────────────────────────────────────────────
 
@@ -18,7 +19,11 @@ const formatOptions: { value: BarcodeFormat; label: string; icon: typeof QrCode 
   { value: 'qrcode', label: 'QR Code', icon: QrCode },
 ];
 
-const STORAGE_KEY = 'artQrWidgetV2';
+const STORAGE_KEY_NAME = 'qr-widget';
+
+function qrStorageKey(): string {
+  return scopedStorageKey(STORAGE_KEY_NAME);
+}
 
 /**
  * Escape a plain-text string for safe interpolation into an HTML *text*
@@ -38,7 +43,7 @@ function escapeHtml(value: string): string {
 function readStorage<T>(key: keyof T, fallback: any, validator?: (v: any) => boolean): any {
   if (typeof window === 'undefined') return fallback;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(qrStorageKey());
     const parsed = raw ? (JSON.parse(raw) as any) : null;
     const v = parsed?.[key];
     if (validator) return validator(v) ? v : fallback;
@@ -105,11 +110,11 @@ export default function QRCodeWidget({
     };
   }, [text, format]);
 
-  // ── Persist to localStorage ──────────────────────────────────────────────────
+  // ── Persist to account-scoped localStorage ───────────────────────────────────
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ format, text, qrSize }));
+      localStorage.setItem(qrStorageKey(), JSON.stringify({ format, text, qrSize }));
     } catch {}
   }, [format, text, qrSize]);
 

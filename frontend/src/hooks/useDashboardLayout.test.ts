@@ -14,7 +14,7 @@ vi.mock('@/lib/api/fetchWithAuth', () => ({
 import { useDashboardLayout, dashboardLayoutCacheKeys } from '@/hooks/useDashboardLayout';
 import type { WidgetConfig } from '@/types';
 
-let mockUser: { dashboard_layout?: string | null } | null = null;
+let mockUser: { dashboard_layout?: string | null; profile_version?: number } | null = null;
 const mockUpdateUser = vi.fn();
 
 const DEFAULT_IDS = [
@@ -394,4 +394,39 @@ describe('useDashboardLayout — persistence', () => {
     expect(result.current.visibleWidgetIds).toEqual(['notes', 'weather', 'oilprice']);
   });
 
+  it('advances base_version from X-Profile-Version and flushes pending save on unmount', async () => {
+    mockUser = { profile_version: 3 };
+    const { fetchWithAuth } = await import('@/lib/api/fetchWithAuth');
+    vi.mocked(fetchWithAuth)
+      .mockResolvedValueOnce({
+        ok: true,
+        headers: new Headers({ 'X-Profile-Version': '4' }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        headers: new Headers({ 'X-Profile-Version': '5' }),
+      } as Response);
+
+    const { result, unmount } = await renderLayout();
+    vi.useFakeTimers();
+    try {
+      act(() => result.current.handleResize('weather', 2));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(400);
+      });
+      const firstBody = JSON.parse(String(vi.mocked(fetchWithAuth).mock.calls[0][1]?.body));
+      expect(firstBody.base_version).toBe(3);
+
+      // Queue a second save and unmount before the debounce expires
+      act(() => result.current.handleResize('weather', 3));
+      unmount();
+      await Promise.resolve();
+
+      expect(vi.mocked(fetchWithAuth)).toHaveBeenCalledTimes(2);
+      const secondBody = JSON.parse(String(vi.mocked(fetchWithAuth).mock.calls[1][1]?.body));
+      expect(secondBody.base_version).toBe(4);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

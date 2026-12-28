@@ -28,6 +28,7 @@ CADDYFILE="${CCTV_CADDYFILE_PATH:-/etc/caddy/Caddyfile}"
 
 # "https://a,https://b" -> ['https://a', 'https://b']; "*" keeps every origin.
 if [ "$ORIGINS" = "*" ]; then
+  echo "[cctv] WARNING: CCTV_ALLOWED_ORIGINS='*' allows any web origin to read HLS streams; set it to your deployed frontend origin in production." >&2
   ORIGIN_LIST="['*']"
 else
   LIST=""
@@ -82,10 +83,13 @@ hlsSegmentDuration: 1s
 EOF
 
 if [ -n "$SRC" ]; then
+  # Single-quote YAML escaping prevents quotes/backslashes in RTSP credentials
+  # from breaking out of the scalar.
+  SRC_YAML=$(printf '%s' "$SRC" | sed "s/'/''/g")
   cat >> "$CONFIG" <<EOF
 paths:
   $NAME:
-    source: "$SRC"
+    source: '$SRC_YAML'
     sourceOnDemand: $ON_DEMAND
     sourceOnDemandCloseAfter: 30s
     rtspTransport: tcp

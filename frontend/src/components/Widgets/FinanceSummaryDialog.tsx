@@ -105,7 +105,8 @@ export default function FinanceSummaryDialog({
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    const stamp = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     link.href = url;
     link.download = `finance-${period === ALL_PERIOD ? 'all' : period}-${stamp}.csv`;
     document.body.appendChild(link);

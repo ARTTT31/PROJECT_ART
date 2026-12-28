@@ -260,16 +260,15 @@ async def test_share_waits_for_acceptance_then_becomes_a_view_only_camera(
 
     # Declining removes the offer without leaving a camera behind.
     second = await client.post(
-        f"/api/v1/cameras/{created['id']}/share", json={"email": friend.email}
+        f"/api/v1/cameras/{created['id']}/share", json={"email": "third@example.com"}
     )
     assert second.status_code == 200, second.text
     second_id = second.json()["data"]["share_id"]
     async with AsyncClient(transport=ASGITransport(app=app), base_url="https://testserver.local") as client_c:
-        await _login(client_c, friend.email, TEST_USER_PASSWORD)
+        await _login(client_c, "third@example.com", TEST_USER_PASSWORD)
         assert (await client_c.delete(f"/api/v1/cameras/shares/{second_id}")).status_code == 200
         assert (await client_c.get("/api/v1/cameras/shares")).json()["data"]["shares"] == []
-        names = (await client_c.get("/api/v1/cameras")).json()["data"]["cameras"]
-        assert [cam["name"] for cam in names] == ["หน้าร้าน"]
+        assert (await client_c.get("/api/v1/cameras")).json()["data"]["cameras"] == []
 
 
 @pytest.mark.asyncio
@@ -469,13 +468,66 @@ async def test_share_camera_notifies_recipient_via_ws_and_marks_read_on_decision
     assert "target_user_id" not in json.loads(sent_recipient[0])
     assert sent_other == []
 
-    # Accepting the share marks its NotificationLog entry as read.
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="https://testserver.local"
-    ) as client_b:
-        await _login(client_b, friend.email, TEST_USER_PASSWORD)
-        accepted = await client_b.post(f"/api/v1/cameras/shares/{share_id}/accept")
-        assert accepted.status_code == 200, accepted.text
+
+@pytest.mark.asyncio
+async def test_share_camera_rejects_duplicate_active_share_and_escapes_like(
+    client, db_session, monkeypatch
+) -> None:
+    owner = await seed_account(db_session, email=TEST_USER_EMAIL)
+    friend = await seed_account(
+        db_session, email="active-friend@example.com", name="Alpha User", username="alpha_user"
+    )
+    await seed_account(
+        db_session, email="other-friend@example.com", name="AlphaXUser", username="alphaxuser"
+    )
+
+    monkeypatch.setattr(settings, "CCTV_MEDIAMTX_URL", "https://cctv.example.com")
+    monkeypatch.setattr(settings, "CCTV_CONTROL_SECRET", "top-secret-control")
+
+    async def fake_probe(rtsp_url: str, timeout: float = 8.0) -> RtspProbeResult:
+        return RtspProbeResult(reachable=True, authenticated=True, codec="H264")
+
+    async def fake_sync(stream_key: str, rtsp_url: str) -> bool:
+        return True
+
+    monkeypatch.setattr("app.api.v1.endpoints.cameras.probe_rtsp_stream", fake_probe)
+    monkeypatch.setattr("app.api.v1.endpoints.cameras.sync_mediamtx_path", fake_sync)
+
+    await _login(client, owner.email, TEST_USER_PASSWORD)
+    created = (
+        await client.post(
+            "/api/v1/cameras",
+            json={
+                "name": "Gate",
+                "preset": "custom",
+                "rtsp_url": "rtsp://58.9.110.55:49110/stream2",
+            },
+        )
+    ).json()["data"]["camera"]
+
+    # Underscore must match literally (alpha_user, not alphaxuser).
+    targets = await client.get("/api/v1/cameras/share-targets?q=alpha_")
+    assert targets.status_code == 200, targets.text
+    assert [u["username"] for u in targets.json()["data"]["users"]] == ["alpha_user"]
+
+    shared = await client.post(
+        f"/api/v1/cameras/{created['id']}/share",
+        json={"user_id": friend.id},
+    )
+    assert shared.status_code == 200, shared.text
+    share_id = shared.json()["data"]["share_id"]
+
+    await _login(client, friend.email, TEST_USER_PASSWORD)
+    accepted = await client.post(f"/api/v1/cameras/shares/{share_id}/accept")
+    assert accepted.status_code == 200, accepted.text
+
+    await _login(client, owner.email, TEST_USER_PASSWORD)
+    dup = await client.post(
+        f"/api/v1/cameras/{created['id']}/share",
+        json={"user_id": friend.id},
+    )
+    assert dup.status_code == 400, dup.text
+    assert "รับกล้องตัวนี้ไปแล้ว" in dup.json()["detail"]
 
     log_row = (
         await db_session.execute(

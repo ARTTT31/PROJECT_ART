@@ -25,7 +25,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.dependencies import get_current_user, load_profile_columns
 from app.domain.company_holidays import (
     MAX_HOLIDAYS_PER_YEAR,
+    MAX_IMAGE_PIXELS,
     MAX_PDF_BYTES,
+    MAX_PDF_IMAGES,
     MAX_TITLE_LENGTH,
     extract_pdf_images,
     extract_pdf_text,
@@ -93,12 +95,14 @@ class HolidayImportResponse(BaseModel):
 
 
 def _is_supported_image(data: bytes) -> bool:
-    """A real JPEG/PNG/WebP, checked by decoding the header, not the extension."""
+    """A real JPEG/PNG/WebP within pixel limits, checked by decoding the header."""
     try:
         from PIL import Image
 
         with Image.open(io.BytesIO(data)) as image:
-            return image.format in {"JPEG", "PNG", "WEBP"}
+            if image.format not in {"JPEG", "PNG", "WEBP"}:
+                return False
+            return image.width * image.height <= MAX_IMAGE_PIXELS
     except Exception:
         return False
 
@@ -127,8 +131,19 @@ async def _import_from_images(
         )
     merged: dict[str, dict] = {}
     warnings: list[str] = []
+    limited_images = images[:MAX_PDF_IMAGES]
+    if len(images) > MAX_PDF_IMAGES:
+        warnings.append(
+            f"เอกสารมีภาพมากกว่า {MAX_PDF_IMAGES} หน้า ระบบอ่านเฉพาะ {MAX_PDF_IMAGES} หน้าแรก"
+        )
+    semaphore = asyncio.Semaphore(2)
+
+    async def _bounded_read(image_bytes: bytes):
+        async with semaphore:
+            return await read_holiday_image(image_bytes, provider)
+
     results = await asyncio.gather(
-        *(read_holiday_image(image_bytes, provider) for image_bytes in images),
+        *(_bounded_read(image_bytes) for image_bytes in limited_images),
         return_exceptions=True,
     )
 
@@ -209,13 +224,12 @@ async def import_company_holidays(
 ):
     """Read a holiday PDF or photo into a draft list. Nothing is saved here.
 
-    Any signed-in account may import: the calendar is shared workspace data, so
-    whoever has the year's announcement can publish it. The draft is confirmed
-    through ``PUT /planner/holidays``; extraction is best-effort, so a preview
-    keeps a bad parse from silently replacing a good calendar.
+    Any signed-in account may import into its own calendar. The draft is
+    confirmed through ``PUT /planner/holidays``; extraction is best-effort, so a
+    preview keeps a bad parse from silently replacing a good calendar.
 
     A PDF is read from its text layer. A photo or screenshot has none, so it goes
-    through the account's vision-capable AI provider instead.
+    through the deployment's vision-capable AI provider instead.
     """
     name = (file.filename or "").lower()
     suffix = Path(name).suffix
@@ -240,22 +254,22 @@ async def import_company_holidays(
                 detail="ไฟล์นี้ไม่ใช่ PDF ที่ถูกต้อง",
             )
         try:
-            text = extract_pdf_text(contents)
+            text = await asyncio.to_thread(extract_pdf_text, contents)
         except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
             ) from exc
     else:
-        if not _is_supported_image(contents):
+        if not await asyncio.to_thread(_is_supported_image, contents):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="ไฟล์รูปภาพนี้ไม่ถูกต้อง (รองรับ JPG, PNG, WebP)",
+                detail="ไฟล์รูปภาพนี้ไม่ถูกต้องหรือมีขนาดใหญ่เกินไป (รองรับ JPG, PNG, WebP)",
             )
         return await _import_from_images([contents], current_user, file.filename)
 
     items, warnings = parse_holiday_candidates(text)
     if not items:
-        pdf_images = extract_pdf_images(contents)
+        pdf_images = await asyncio.to_thread(extract_pdf_images, contents)
         if pdf_images:
             return await _import_from_images(pdf_images, current_user, file.filename)
     items, year = _dominant_year(items)

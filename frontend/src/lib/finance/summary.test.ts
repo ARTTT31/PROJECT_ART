@@ -243,4 +243,20 @@ describe('toCsv', () => {
     expect(csv[2]).toContain('2026-09-01');
     expect(csv[1]).toContain('"",');
   });
+
+  it('neutralizes formula-triggering characters against CSV injection', () => {
+    const csv = toCsv([
+      {
+        id: 'x',
+        type: 'expense',
+        label: '=CMD|"/C calc"!A0',
+        amount: 10,
+        date: '2026-10-01',
+        category: '+SUM(1,2)',
+      },
+    ]).split('\r\n');
+
+    expect(csv[1]).toContain('"\'+SUM(1,2)"');
+    expect(csv[1]).toContain('"\'=CMD|""/C calc""!A0"');
+  });
 });

@@ -1,146 +1,35 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, Check, CheckCheck, ListTodo, Loader2, Plus, RotateCcw, RotateCw, Trash2 } from 'lucide-react';
+import { AlertCircle, CheckCheck, ListTodo, Loader2, Plus, RotateCcw, RotateCw } from 'lucide-react';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import {
   clearPending,
   isOffline,
-  offlineScope,
-  readCached,
   readPending,
-  writeCached,
   writePending,
 } from '@/lib/offline/localStore';
 import { useOnlineStatus } from '@/lib/offline/useOnlineStatus';
 import { readUserCookie } from '@/lib/api/userCookie';
-import { QUICK_NOTES_STORAGE_KEY, QUICK_NOTES_UPDATED_EVENT } from '@/lib/quickNotes';
 import { hapticTap, hapticSuccess } from '@/utils/haptics';
 import { useI18n } from '@/lib/i18n/I18nProvider';
-import { translateText } from '@/lib/i18n/translate';
+import {
+  MAX_NOTE_LENGTH,
+  MAX_NOTES,
+  NOTES_OFFLINE_KEY,
+  apiErrorMessage,
+  newNoteId,
+  readNotesCache,
+  requestErrorMessage,
+  resetQuickNotesCache,
+  writeNotesCache,
+  type NotesResponse,
+  type QuickNote,
+} from './quickNotes/storage';
+import { QuickNoteRow } from './quickNotes/QuickNoteRow';
 
-// Mirrors the backend caps (app/schemas/user.py) so a hopeless save is refused
-// before it leaves the browser.
-const MAX_NOTES = 50;
-const MAX_NOTE_LENGTH = 200;
-
-interface QuickNote {
-  id: string;
-  text: string;
-  done: boolean;
-}
-
-interface NotesResponse {
-  notes?: QuickNote[];
-}
-
-const NOTES_OFFLINE_KEY = QUICK_NOTES_STORAGE_KEY;
-
-// Module-level cache. Opening the dashboard remounts this widget, and refetching
-// on every mount made the card flash its spinner each time. Keeping the last
-// list here lets a remount paint instantly and then revalidate in the background.
-//
-// The cache is scoped to the signed-in account: a module-level array used to
-// survive sign-out, so a second user on the same tab could see (and, before the
-// background revalidation, even save) the previous account's notes.
-let notesCache: { userId: string; notes: QuickNote[] } | null = null;
-
-function readNotesCache(): QuickNote[] | null {
-  if (notesCache && notesCache.userId === offlineScope()) return notesCache.notes;
-  // The module cache is empty on a fresh page load; localStorage is what keeps
-  // the list readable when the page is opened without a connection.
-  const cached = readCached<NotesResponse>(NOTES_OFFLINE_KEY);
-  return cached && Array.isArray(cached.data.notes) ? cached.data.notes : null;
-}
-
-function writeNotesCache(notes: QuickNote[]) {
-  notesCache = { userId: offlineScope(), notes };
-  writeCached<NotesResponse>(NOTES_OFFLINE_KEY, { notes });
-  // The daily digest counts these notes; they must not keep
-  // showing a stale count after a tick, a clear or a delete.
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(QUICK_NOTES_UPDATED_EVENT));
-  }
-}
-
-/** Test helper: clear the cache so each case starts from a clean slate. */
-export function resetQuickNotesCache() {
-  notesCache = null;
-}
-
-function newId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-    return crypto.randomUUID();
-  }
-  return `n-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function apiErrorMessage(status: number, body: unknown, requestId: string | null): string {
-  const payload = body as { detail?: unknown; code?: unknown } | null;
-  const suffix = requestId
-    ? translateText(' · รหัสคำขอ {id}', ' · Request ID {id}', { id: requestId })
-    : '';
-
-  if (payload?.code === 'csrf_failed') {
-    return translateText(
-      'ตรวจสอบความปลอดภัยไม่สำเร็จ กรุณารีเฟรชหน้าแล้วลองอีกครั้ง{id}',
-      'Security check failed. Refresh the page and try again{id}',
-      { id: suffix },
-    );
-  }
-  if (status === 401)
-    return translateText(
-      'เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง{id}',
-      'Your session expired. Sign in again{id}',
-      { id: suffix },
-    );
-  if (status === 403)
-    return translateText(
-      'บัญชีนี้ไม่มีสิทธิ์บันทึกรายการ{id}',
-      'This account cannot save notes{id}',
-      { id: suffix },
-    );
-  if (status >= 500)
-    return translateText(
-      'เซิร์ฟเวอร์บันทึกไม่สำเร็จ (HTTP {status}){id}',
-      'The server could not save (HTTP {status}){id}',
-      { status, id: suffix },
-    );
-
-  if (Array.isArray(payload?.detail)) {
-    const messages = payload.detail
-      .map((issue) => (issue && typeof issue === 'object' ? (issue as { msg?: unknown }).msg : null))
-      .filter((message): message is string => typeof message === 'string');
-    if (messages.length)
-      return translateText('ข้อมูลไม่ถูกต้อง: {detail}{id}', 'Invalid data: {detail}{id}', {
-        detail: messages.join(' · '),
-        id: suffix,
-      });
-  }
-  if (typeof payload?.detail === 'string') return `${payload.detail}${suffix}`;
-  return translateText('บันทึกไม่สำเร็จ (HTTP {status}){id}', 'Could not save (HTTP {status}){id}', {
-    status,
-    id: suffix,
-  });
-}
-
-function requestErrorMessage(error: unknown): string {
-  if (error instanceof Error && error.message === 'Request timeout') {
-    return translateText(
-      'การเชื่อมต่อใช้เวลานานเกินไป ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง',
-      'The connection took too long. Check your internet and try again',
-    );
-  }
-  if (error instanceof TypeError)
-    return translateText(
-      'เชื่อมต่อระบบบันทึกไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง',
-      'Could not reach the save service. Check your internet and try again',
-    );
-  return error instanceof Error && error.message
-    ? error.message
-    : translateText('เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ', 'Something went wrong');
-}
+export { resetQuickNotesCache };
 
 export default function QuickNotesWidget({
   width = 1,
@@ -152,7 +41,6 @@ export default function QuickNotesWidget({
   const { tr } = useI18n();
   const [notes, setNotes] = useState<QuickNote[]>(() => readNotesCache() ?? []);
   const [draft, setDraft] = useState('');
-  // With a cached list there is nothing to wait for: render it right away.
   const [loading, setLoading] = useState(() => readNotesCache() === null);
   const [saving, setSaving] = useState(false);
   const [pendingSync, setPendingSync] = useState(() => readPending(NOTES_OFFLINE_KEY) !== null);
@@ -160,16 +48,11 @@ export default function QuickNotesWidget({
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
-  // Inline rename. A note could previously only be added or deleted, so fixing a
-  // typo meant deleting the line and retyping it.
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
 
   const draftInputRef = useRef<HTMLInputElement | null>(null);
   const editInputRef = useRef<HTMLInputElement | null>(null);
 
-  // `?action=quick-note` on the dashboard deep-links here. The page cannot know
-  // which input belongs to this widget, so it asks for focus instead of
-  // reaching into the DOM by placeholder text.
   useEffect(() => {
     const focusDraft = () => draftInputRef.current?.focus();
     window.addEventListener('workspace:focus-quick-note', focusDraft);
@@ -178,11 +61,7 @@ export default function QuickNotesWidget({
 
   const pendingRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // One-click clearing is still a delete, so it leaves a short window to take it
-  // back instead of asking for a confirmation every time.
   const [clearedAt, setClearedAt] = useState<number | null>(null);
-  // Deleting one line is as easy to misfire as clearing the list, so it gets the
-  // same undo offer — one slot, so a second delete replaces it.
   const [deletedAt, setDeletedAt] = useState<number | null>(null);
   const undoDeleteRef = useRef<{
     note: QuickNote;
@@ -198,14 +77,10 @@ export default function QuickNotesWidget({
   const latestRef = useRef<QuickNote[]>(notes);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const saveSequenceRef = useRef(0);
-  // Bumped by every local edit and every completed save. A background load
-  // that started before one of those must not replace the newer local list.
   const revisionRef = useRef(0);
 
   const load = useCallback(async () => {
     const startedAtRevision = revisionRef.current;
-    // Only the first visit (no cache yet) needs the spinner; later mounts keep
-    // the previous list on screen and refresh it silently.
     if (readNotesCache() === null) setLoading(true);
     setLoadError(null);
     if (isOffline()) {
@@ -223,11 +98,7 @@ export default function QuickNotesWidget({
         profileVersionRef.current = Number(ver);
       }
       const data = (await res.json()) as NotesResponse;
-      // The user edited (or another save completed) while this request was in
-      // flight; its response is already stale.
       if (revisionRef.current !== startedAtRevision) return;
-      // An offline edit may still be waiting to be saved; the older server copy
-      // must not replace it before the flush.
       if (readPending(NOTES_OFFLINE_KEY)) {
         setPendingSync(true);
         return;
@@ -238,8 +109,6 @@ export default function QuickNotesWidget({
       setNotes(loaded);
       setPendingSync(false);
     } catch (err) {
-      // With a cached list the widget stays usable offline; only a first load
-      // with nothing stored shows the full error card.
       if (readNotesCache() === null) {
         setLoadError(
           tr('โหลดรายการไม่สำเร็จ: {error}', 'Could not load items: {error}', {
@@ -254,18 +123,13 @@ export default function QuickNotesWidget({
 
   const persist = useCallback((next: QuickNote[]) => {
     const sequence = ++saveSequenceRef.current;
-    // Save locally first: an offline edit must survive a reload, and this
-    // snapshot is replayed once the connection is back.
     writeNotesCache(next);
     writePending(NOTES_OFFLINE_KEY, { notes: next });
     setSaving(true);
     setPendingSync(true);
 
-    // Do not abort a write that may already have reached the database. Queue
-    // snapshots in order so a slower earlier request cannot overwrite newer edits.
     const save = async () => {
       try {
-        // No request while offline: the snapshot waits for the `online` event.
         if (isOffline()) return;
         const payload: { notes: QuickNote[]; base_version?: number } = { notes: next };
         if (typeof profileVersionRef.current === 'number') {
@@ -277,8 +141,6 @@ export default function QuickNotesWidget({
           body: JSON.stringify(payload),
         });
         if (res.status === 409) {
-          // Do NOT advance profileVersionRef to the server's newer version —
-          // doing so lets the next edit blindly overwrite another device's rows.
           throw new Error(
             tr(
               'มีข้อมูลใหม่จากอุปกรณ์อื่น กรุณาโหลดหน้าใหม่',
@@ -334,8 +196,6 @@ export default function QuickNotesWidget({
     window.addEventListener('workspace:profile-version', onVersion);
     return () => {
       window.removeEventListener('workspace:profile-version', onVersion);
-      // Flush an edit made inside the debounce window when the widget unmounts;
-      // the optimistic list in the cache is not on the server until this runs.
       if (pendingRef.current) {
         clearTimeout(pendingRef.current);
         pendingRef.current = null;
@@ -347,8 +207,6 @@ export default function QuickNotesWidget({
     };
   }, [load, persist]);
 
-  // Replay an edit queued while offline (here or in a previous session) as soon
-  // as the connection is back.
   useEffect(() => {
     const flush = () => {
       if (!readPending(NOTES_OFFLINE_KEY)) return;
@@ -359,13 +217,10 @@ export default function QuickNotesWidget({
     return () => window.removeEventListener('online', flush);
   }, [persist]);
 
-  /** Apply a change locally, then save it after the user stops typing. */
   const update = useCallback(
     (next: QuickNote[]) => {
       revisionRef.current += 1;
       latestRef.current = next;
-      // Keep the cache in step with the optimistic update, so leaving and
-      // returning before the debounced save finishes shows the edited list.
       writeNotesCache(next);
       setNotes(next);
       setError(null);
@@ -390,18 +245,14 @@ export default function QuickNotesWidget({
     hapticSuccess();
     update([
       ...latestRef.current,
-      { id: newId(), text: text.slice(0, MAX_NOTE_LENGTH), done: false },
+      { id: newNoteId(), text: text.slice(0, MAX_NOTE_LENGTH), done: false },
     ]);
-    // Keep the caret in the field: adding several items in a row should never
-    // need a click back into the input.
     draftInputRef.current?.focus();
   };
 
   const toggleNote = (id: string) => {
     hapticTap();
-    update(
-      latestRef.current.map((note) => (note.id === id ? { ...note, done: !note.done } : note)),
-    );
+    update(latestRef.current.map((note) => (note.id === id ? { ...note, done: !note.done } : note)));
   };
 
   const removeNote = (id: string) => {
@@ -431,16 +282,10 @@ export default function QuickNotesWidget({
     undoDeleteRef.current = null;
     setDeletedAt(null);
 
-    // Restore at the original position: the list order is the user's, so an undo
-    // must not move the line to the bottom.
     const restored = [...latestRef.current];
     restored.splice(Math.min(entry.index, restored.length), 0, entry.note);
     update(restored);
     hapticTap();
-  };
-
-  const startEdit = (note: QuickNote) => {
-    setEditing({ id: note.id, text: note.text });
   };
 
   const commitEdit = () => {
@@ -448,7 +293,6 @@ export default function QuickNotesWidget({
     const text = editing.text.trim().slice(0, MAX_NOTE_LENGTH);
     const current = latestRef.current.find((note) => note.id === editing.id);
     setEditing(null);
-    // Empty input means "never mind", not "delete my line".
     if (text && current && text !== current.text) {
       update(latestRef.current.map((note) => (note.id === editing.id ? { ...note, text } : note)));
     }
@@ -480,7 +324,6 @@ export default function QuickNotesWidget({
     update(snapshot.notes);
   };
 
-  /** Move the caret/cursor to the end of a note when its editor opens. */
   const focusEditInput = (element: HTMLInputElement | null) => {
     editInputRef.current = element;
     if (!element) return;
@@ -585,9 +428,6 @@ export default function QuickNotesWidget({
               {tr('เลิกทำ', 'Undo')}
             </button>
           )}
-          {/* Lives in the header, not above the list: it appears the moment the
-              first item is ticked, and a row of its own used to shove every
-              entry down as you worked down the list. */}
           {clearedAt !== null ? (
             <button
               type="button"
@@ -672,95 +512,20 @@ export default function QuickNotesWidget({
           </li>
         )}
 
-        {notes.map((note) => {
-          const isEditing = editing?.id === note.id;
-          return (
-            <li
-              key={note.id}
-              className={`group flex items-center gap-2 rounded-apple-widget px-2 py-1.5 transition-colors ${
-                note.done ? 'bg-[var(--surface-subtle)]' : 'bg-[var(--surface-grouped)] hover:bg-[var(--surface-chip)]'
-              }`}
-            >
-              {/* A 20px iOS-style box with the tick drawn on: the old control was
-                  an 8px circle whose icon was invisible in practice, and its
-                  real tap target was smaller than a fingertip. */}
-              <button
-                type="button"
-                onClick={() => toggleNote(note.id)}
-                aria-pressed={note.done}
-                aria-label={
-                  note.done
-                    ? tr('ยกเลิกทำ {text}', 'Mark {text} as not done', { text: note.text })
-                    : tr('ทำเสร็จ {text}', 'Mark {text} as done', { text: note.text })
-                }
-                className="-m-1 flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
-              >
-                <span
-                  className={`flex h-[20px] w-[20px] items-center justify-center rounded-apple-md border-[1.5px] transition-all duration-200 ${
-                    note.done
-                      ? 'border-[var(--success)] bg-[var(--success)]'
-                      : 'border-[var(--ink-divider)] bg-[var(--surface)] group-hover:border-[var(--accent)] group-hover:bg-[var(--accent)]/5'
-                  }`}
-                >
-                  <Check
-                    className={`h-[13px] w-[13px] text-white transition-all duration-150 stroke-[2.75] ${
-                      note.done ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
-                    }`}
-                    aria-hidden="true"
-                  />
-                </span>
-              </button>
-
-              {isEditing ? (
-                <input
-                  ref={focusEditInput}
-                  type="text"
-                  value={editing.text}
-                  onChange={(event) => setEditing({ id: editing.id, text: event.target.value })}
-                  onBlur={commitEdit}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      commitEdit();
-                    }
-                    if (event.key === 'Escape') {
-                      event.preventDefault();
-                      setEditing(null);
-                    }
-                  }}
-                  maxLength={MAX_NOTE_LENGTH}
-                  aria-label={tr('แก้ไข {text}', 'Edit {text}', { text: note.text })}
-                  className="min-w-0 flex-1 rounded-apple-md border border-[var(--accent)]/40 bg-[var(--surface)] px-2 py-[3px] text-[13px] text-[var(--ink)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
-                />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => startEdit(note)}
-                  aria-label={tr('แก้ไข {text}', 'Edit {text}', { text: note.text })}
-                  title={tr('คลิกเพื่อแก้ไข', 'Click to edit')}
-                  className="min-w-0 flex-1 rounded-apple-md px-0.5 py-[3px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
-                >
-                  <span
-                    className={`block break-words text-[13px] leading-snug ${
-                      note.done ? 'text-[var(--ink-tertiary)] line-through' : 'text-[var(--ink)]'
-                    }`}
-                  >
-                    {note.text}
-                  </span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => removeNote(note.id)}
-                aria-label={tr('ลบ {text}', 'Delete {text}', { text: note.text })}
-                className="shrink-0 rounded-full p-1.5 text-[var(--ink-tertiary)] transition-all hover:bg-[var(--surface)] hover:text-[var(--danger)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
-              >
-                <Trash2 size={14} aria-hidden="true" />
-              </button>
-            </li>
-          );
-        })}
+        {notes.map((note) => (
+          <QuickNoteRow
+            key={note.id}
+            note={note}
+            editingText={editing?.id === note.id ? editing.text : null}
+            onToggle={toggleNote}
+            onStartEdit={(target) => setEditing({ id: target.id, text: target.text })}
+            onEditChange={(id, text) => setEditing({ id, text })}
+            onCommitEdit={commitEdit}
+            onCancelEdit={() => setEditing(null)}
+            onRemove={removeNote}
+            focusEditInput={focusEditInput}
+          />
+        ))}
       </ul>
     </section>
   );

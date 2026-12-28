@@ -21,7 +21,7 @@ export default function ShareTargetClient({
   initialText = '',
   initialUrl = '',
 }: ShareTargetClientProps) {
-  const { tr } = useI18n();
+  const { t, tr } = useI18n();
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
 
@@ -38,30 +38,62 @@ export default function ShareTargetClient({
     hapticTap();
 
     try {
-      // 1. Fetch existing notes
+      // 1. Fetch existing notes; abort if the read fails so we never overwrite
+      //    the user's existing notes with a single shared item.
       const res = await fetchWithAuth('/api/v1/profile/quick-notes');
-      let currentNotes: Array<{ id: string; text: string; done: boolean }> = [];
-      if (res.ok) {
-        const body = await res.json();
-        currentNotes = Array.isArray(body.notes) ? body.notes : [];
+      if (!res.ok) {
+        throw new Error(t('share.loadNotesFailed'));
       }
+      const rawVer = res.headers?.get?.('X-Profile-Version');
+      const baseVersion =
+        rawVer !== null && rawVer !== undefined && Number.isFinite(Number(rawVer))
+          ? Number(rawVer)
+          : undefined;
+      const body = await res.json();
+      const currentNotes: Array<{ id: string; text: string; done: boolean }> = Array.isArray(
+        body?.notes,
+      )
+        ? body.notes
+        : [];
 
       const newNote = {
-        id: `note-${Date.now()}`,
+        id:
+          typeof crypto !== 'undefined' && 'randomUUID' in crypto
+            ? crypto.randomUUID()
+            : `note-${Date.now()}`,
         text: noteText.trim().slice(0, 200),
         done: false,
       };
 
       const updated = [newNote, ...currentNotes];
 
-      // 2. Save updated notes
+      // 2. Save updated notes with optimistic concurrency guard when available
+      const payload: {
+        notes: Array<{ id: string; text: string; done: boolean }>;
+        base_version?: number;
+      } = { notes: updated };
+      if (baseVersion !== undefined) {
+        payload.base_version = baseVersion;
+      }
       const saveRes = await fetchWithAuth('/api/v1/profile/quick-notes', {
         method: 'PUT',
-        body: JSON.stringify({ notes: updated }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
 
+      if (saveRes.status === 409) {
+        showToast(t('share.conflict'), 'warning');
+        return;
+      }
       if (!saveRes.ok) {
         throw new Error(tr('บันทึกไม่สำเร็จ', 'Failed to save'));
+      }
+
+      const savedVer = saveRes.headers?.get?.('X-Profile-Version');
+      if (savedVer && Number.isFinite(Number(savedVer))) {
+        window.dispatchEvent(
+          new CustomEvent('workspace:profile-version', { detail: Number(savedVer) }),
+        );
       }
 
       writeCached('profile/quick-notes', { notes: updated });

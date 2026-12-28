@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Encrypt per-account secrets (currently the user's own AI API key).
+"""Encrypt at-rest secrets (per-account RTSP camera credentials and VAPID keys).
 
 The key is derived from ``SECRET_KEY`` instead of being stored beside the
-ciphertext, so a leaked database dump alone does not expose every account's
-provider key. Changing ``SECRET_KEY`` invalidates the stored ciphertext; the
-caller treats that as "no key configured" and falls back to the server key.
+ciphertext, so a leaked database dump alone does not expose stored secrets.
+Changing ``SECRET_KEY`` invalidates existing ciphertext; callers treat an
+unreadable value as unconfigured instead of raising a 500.
 """
 
 import base64
@@ -36,5 +36,5 @@ def decrypt_secret(token: str | None) -> str:
     except (InvalidToken, ValueError):
         # SECRET_KEY rotated (or the column holds a plaintext value from a
         # manual edit): behave like an unconfigured account instead of a 500.
-        logger.warning("Stored AI key could not be decrypted; ignoring it")
+        logger.warning("Stored secret could not be decrypted; ignoring it")
         return ""

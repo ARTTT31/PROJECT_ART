@@ -87,6 +87,51 @@ class TestStepUpGate:
         )
         assert response.status_code == 200, response.text
 
+    async def test_step_up_accepts_bearer_access_token_header(
+        self, client, db_session
+    ):
+        from conftest import seed_account
+
+        user = await seed_account(db_session, "stepup-bearer@example.com", "Password123!")
+        secret = await _enable_2fa(db_session, user)
+        await _sign_in_2fa(client, "stepup-bearer@example.com", "Password123!", secret)
+
+        access_token = client.cookies.get("access_token")
+        assert access_token
+        step = await client.post(
+            "/api/v1/auth/step-up", json={"code": code_at(secret)}
+        )
+        assert step.status_code == 200, step.text
+
+        # Move access token from cookie to Authorization header (Bearer client).
+        client.cookies.delete("access_token")
+        response = await client.post(
+            "/api/v1/profile/change-password",
+            json=_change_payload(),
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        assert response.status_code == 200, response.text
+
+    async def test_step_up_endpoint_accepts_bearer_access_token(
+        self, client, db_session
+    ):
+        from conftest import seed_account
+
+        user = await seed_account(db_session, "stepup-ep-bearer@example.com", "Password123!")
+        secret = await _enable_2fa(db_session, user)
+        await _sign_in_2fa(client, "stepup-ep-bearer@example.com", "Password123!", secret)
+
+        access_token = client.cookies.get("access_token")
+        assert access_token
+        client.cookies.delete("access_token")
+
+        step = await client.post(
+            "/api/v1/auth/step-up",
+            json={"code": code_at(secret)},
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        assert step.status_code == 200, step.text
+
     async def test_a_wrong_code_is_refused(self, client, db_session):
         from conftest import seed_account
 

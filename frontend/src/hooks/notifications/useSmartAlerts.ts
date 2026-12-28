@@ -228,7 +228,13 @@ export function useSmartAlerts({ userId, role, twoFactorEnabled }: UseSmartAlert
         const changed = oilSnapshot.changes;
 
         if (changed.length > 0) {
-          const id = `oil-change-${oilSnapshot.updateDate || now.toISOString().slice(0, 10)}`;
+          const bangkokToday = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Bangkok',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).format(now);
+          const id = `oil-change-${oilSnapshot.updateDate || bangkokToday}`;
           if (!dismissedSet.has(id)) {
             const hasUp = changed.some((c) => c.diff > 0);
             const unit = translateText('บาท', 'THB');

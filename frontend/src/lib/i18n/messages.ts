@@ -148,6 +148,8 @@ const th = {
   'widget.watchlist.desc': 'ติดตามหุ้น คริปโต หรือค่าเงินที่สนใจ พร้อมราคาล่าสุด',
   'widget.converter.name': 'แปลงสกุลเงิน',
   'widget.converter.desc': 'แปลงเงินบาทเป็นสกุลอื่นด้วยอัตราอ้างอิงรายวัน',
+  'share.loadNotesFailed': 'โหลดโน้ตเดิมไม่สำเร็จ',
+  'share.conflict': 'โน้ตถูกแก้ไขจากอุปกรณ์อื่น กรุณากดบันทึกอีกครั้ง',
 } as const;
 
 const en: Record<keyof typeof th, string> = {
@@ -289,6 +291,8 @@ const en: Record<keyof typeof th, string> = {
   'widget.watchlist.desc': 'Track stocks, crypto or currencies with the latest prices',
   'widget.converter.name': 'Currency converter',
   'widget.converter.desc': 'Convert baht to other currencies with the daily reference rate',
+  'share.loadNotesFailed': 'Failed to load existing notes',
+  'share.conflict': 'Notes changed on another device. Please try saving again',
 };
 
 export const messages = { th, en };

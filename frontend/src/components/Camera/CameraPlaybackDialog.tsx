@@ -159,7 +159,8 @@ export default function CameraPlaybackDialog({
               <ChevronLeft size={16} aria-hidden="true" />
             </button>
             <span className="text-[13px] font-semibold text-[var(--ink)]">
-              {new Date(`${day}T00:00:00`).toLocaleDateString(dateLocale, {
+              {new Date(`${day}T12:00:00+07:00`).toLocaleDateString(dateLocale, {
+                timeZone: 'Asia/Bangkok',
                 weekday: 'short',
                 day: 'numeric',
                 month: 'short',

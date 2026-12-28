@@ -103,6 +103,21 @@ export default function FocusTimerWidget({
   const activeDuration = MODES[mode].duration;
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const targetEndTimeRef = useRef<number | null>(null);
+  const timeLeftRef = useRef(timeLeft);
+  const modeRef = useRef(mode);
+  const soundEnabledRef = useRef(soundEnabled);
+
+  useEffect(() => {
+    timeLeftRef.current = timeLeft;
+  }, [timeLeft]);
+
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   // Switch mode handler
   const handleModeChange = useCallback(
@@ -115,11 +130,12 @@ export default function FocusTimerWidget({
     [],
   );
 
-  // Timer interval effect with wall-clock drift compensation
+  // Timer interval effect with wall-clock drift compensation; depends only on
+  // `isRunning` so the interval is not torn down and recreated every second.
   useEffect(() => {
     if (isRunning) {
       if (!targetEndTimeRef.current) {
-        targetEndTimeRef.current = Date.now() + timeLeft * 1000;
+        targetEndTimeRef.current = Date.now() + timeLeftRef.current * 1000;
       }
 
       const tick = () => {
@@ -130,10 +146,10 @@ export default function FocusTimerWidget({
           if (timerRef.current) clearInterval(timerRef.current);
           setIsRunning(false);
           targetEndTimeRef.current = null;
-          if (soundEnabled) {
+          if (soundEnabledRef.current) {
             playGentleChime();
           }
-          if (mode === 'focus') {
+          if (modeRef.current === 'focus') {
             setCompletedSessions((s) => s + 1);
           }
         }
@@ -158,7 +174,7 @@ export default function FocusTimerWidget({
         clearInterval(timerRef.current);
       }
     }
-  }, [isRunning, mode, soundEnabled, timeLeft]);
+  }, [isRunning]);
 
   // Reset timer handler
   const handleReset = useCallback(() => {

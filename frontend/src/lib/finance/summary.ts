@@ -344,9 +344,10 @@ function csvHeaders(): string[] {
 }
 
 function csvCell(value: string): string {
-  // Quote every field: labels and categories are free text and may contain
-  // commas, quotes or newlines that would otherwise break the columns.
-  return `"${value.replace(/"/g, '""')}"`;
+  // Prefix formula-triggering characters so Excel/Sheets cannot execute user
+  // text as a formula (CSV injection), then quote and escape inner quotes.
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
 }
 
 /**

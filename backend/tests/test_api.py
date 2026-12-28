@@ -474,6 +474,30 @@ class TestWsTicketStore:
 
         assert store.redeem(oldest) is None
 
+    async def test_redis_backed_tickets_are_single_use(self):
+        from app.services.ws_tickets import REDIS_KEY_PREFIX, WsTicketStore
+
+        class _FakeRedis:
+            def __init__(self):
+                self.data = {}
+
+            async def set(self, key, value, ex=None):
+                self.data[key] = (value, ex)
+
+            async def getdel(self, key):
+                entry = self.data.pop(key, None)
+                return entry[0] if entry is not None else None
+
+        store = WsTicketStore(ttl_seconds=30, url="redis://localhost:6379/1")
+        fake = _FakeRedis()
+        store._client = fake
+
+        ticket = await store.issue_async("jwt-token")
+        assert f"{REDIS_KEY_PREFIX}{ticket}" in fake.data
+        assert fake.data[f"{REDIS_KEY_PREFIX}{ticket}"][1] == 30
+        assert await store.redeem_async(ticket) == "jwt-token"
+        assert await store.redeem_async(ticket) is None
+
 
 class TestWebsocketTicketEndpoint:
     async def test_signed_in_user_gets_a_redeemable_ticket(self, client, logged_in_user):

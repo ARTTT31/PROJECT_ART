@@ -1,5 +1,7 @@
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
 import { NextResponse } from 'next/server';
-import { isPublicExternalHostname } from '@/utils/publicHost';
+import { isPrivateIpv4, isPrivateIpv6, isPublicExternalHostname } from '@/utils/publicHost';
 
 /**
  * Resolves a quick link's real website icon the way a browser bookmark does:
@@ -61,6 +63,23 @@ function isPublicExternalUrl(url: URL): boolean {
   );
 }
 
+/** Reject hostnames whose DNS records point at private, loopback, or metadata IPs. */
+async function resolvesToPublicIps(hostname: string): Promise<boolean> {
+  const host = hostname.trim().toLowerCase().replace(/\.$/, '');
+  const literalVersion = isIP(host);
+  if (literalVersion === 4) return !isPrivateIpv4(host);
+  if (literalVersion === 6) return !isPrivateIpv6(host);
+  try {
+    const records = await lookup(host, { all: true, verbatim: true });
+    if (!records.length) return false;
+    return records.every((record) =>
+      record.family === 4 ? !isPrivateIpv4(record.address) : !isPrivateIpv6(record.address),
+    );
+  } catch {
+    return false;
+  }
+}
+
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
@@ -80,6 +99,7 @@ async function fetchPublic(
   }
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (!isPublicExternalUrl(current)) return null;
+    if (!(await resolvesToPublicIps(current.hostname))) return null;
     let res: Response;
     try {
       res = await fetch(current, {
@@ -309,6 +329,9 @@ export async function GET(request: Request) {
       'Content-Type': icon.contentType,
       'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
       'X-Content-Type-Options': 'nosniff',
+      // Sandboxed CSP ensures an attacker-supplied SVG opened directly cannot
+      // execute scripts on this app's origin.
+      'Content-Security-Policy': "default-src 'none'; sandbox",
     },
   });
 }

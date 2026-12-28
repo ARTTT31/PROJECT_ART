@@ -315,8 +315,8 @@ async def test_event_dispatch_pushes_and_archives_without_external_channels(
 
     pushed: list[dict] = []
 
-    async def fake_push(db, user, title, body, url="/dashboard"):
-        pushed.append({"user_id": user.id, "title": title, "body": body, "url": url})
+    async def fake_push(db, user, title, body, url="/dashboard", *, commit=True):
+        pushed.append({"user_id": user.id, "title": title, "body": body, "url": url, "commit": commit})
         return True
 
     monkeypatch.setattr(dispatcher, "send_web_push_to_user", fake_push)
@@ -332,6 +332,7 @@ async def test_event_dispatch_pushes_and_archives_without_external_channels(
             "title": "สรุปภาพรวมประจำวัน",
             "body": "สรุปวันนี้",
             "url": "/dashboard",
+            "commit": False,
         }
     ]
 
@@ -357,7 +358,7 @@ async def test_event_dispatch_skips_a_topic_the_user_turned_off(
 
     pushed: list[str] = []
 
-    async def fake_push(db, user, title, body, url="/dashboard"):
+    async def fake_push(db, user, title, body, url="/dashboard", *, commit=True):
         pushed.append(title)
         return True
 

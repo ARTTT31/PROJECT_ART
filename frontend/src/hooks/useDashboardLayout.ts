@@ -178,13 +178,25 @@ export function useDashboardLayout() {
   const hasInitializedRef = useRef(false);
   const initializedUserIdRef = useRef<number | string | null>(null);
   const saveLayoutDebouncedRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingPayloadRef = useRef<string | null>(null);
+  const profileVersionRef = useRef<number | undefined>(user?.profile_version);
 
   useEffect(() => {
-    return () => {
-      if (saveLayoutDebouncedRef.current) {
-        clearTimeout(saveLayoutDebouncedRef.current);
-        saveLayoutDebouncedRef.current = null;
+    if (typeof user?.profile_version === 'number') {
+      profileVersionRef.current = user.profile_version;
+    }
+  }, [user?.profile_version]);
+
+  useEffect(() => {
+    const onVersion = (event: Event) => {
+      const next = (event as CustomEvent<number>).detail;
+      if (typeof next === 'number' && Number.isFinite(next)) {
+        profileVersionRef.current = next;
       }
+    };
+    window.addEventListener('workspace:profile-version', onVersion);
+    return () => {
+      window.removeEventListener('workspace:profile-version', onVersion);
     };
   }, []);
 
@@ -192,6 +204,64 @@ export function useDashboardLayout() {
   // the init effect below can tell "cloud was just updated by me" apart from
   // "cloud was updated on another device".
   const localLayoutRef = useRef<string | null>(null);
+
+  const sendLayout = useCallback(
+    async (payload: string) => {
+      try {
+        const body: { dashboard_layout: string; base_version?: number } = {
+          dashboard_layout: payload,
+        };
+        if (typeof profileVersionRef.current === 'number') {
+          body.base_version = profileVersionRef.current;
+        }
+        const res = await fetchWithAuth('/api/v1/profile/dashboard-layout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) {
+          console.error('Failed to sync dashboard layout to backend: HTTP', res.status);
+          return;
+        }
+        const savedVer = res.headers?.get?.('X-Profile-Version');
+        const nextVersion =
+          savedVer && Number.isFinite(Number(savedVer))
+            ? Number(savedVer)
+            : typeof profileVersionRef.current === 'number'
+              ? profileVersionRef.current + 1
+              : undefined;
+        if (nextVersion !== undefined) {
+          profileVersionRef.current = nextVersion;
+          window.dispatchEvent(
+            new CustomEvent('workspace:profile-version', { detail: nextVersion }),
+          );
+        }
+        localLayoutRef.current = payload;
+        updateUser(
+          nextVersion !== undefined
+            ? { dashboard_layout: payload, profile_version: nextVersion }
+            : { dashboard_layout: payload },
+        );
+      } catch (err) {
+        console.error('Failed to sync dashboard layout to backend:', err);
+      }
+    },
+    [updateUser],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (saveLayoutDebouncedRef.current) {
+        clearTimeout(saveLayoutDebouncedRef.current);
+        saveLayoutDebouncedRef.current = null;
+        if (pendingPayloadRef.current) {
+          const payload = pendingPayloadRef.current;
+          pendingPayloadRef.current = null;
+          void sendLayout(payload);
+        }
+      }
+    };
+  }, [sendLayout]);
 
   // Track the layout state in a ref so drag/resize handlers mutate the CURRENT
   // layout even when React has not re-rendered between rapid interactions.
@@ -226,32 +296,14 @@ export function useDashboardLayout() {
 
       // 2. Debounced backend sync
       if (saveLayoutDebouncedRef.current) clearTimeout(saveLayoutDebouncedRef.current);
-      const baseVersion = user?.profile_version;
-      saveLayoutDebouncedRef.current = setTimeout(async () => {
-        try {
-          const body: { dashboard_layout: string; base_version?: number } = {
-            dashboard_layout: payload,
-          };
-          if (typeof baseVersion === 'number') {
-            body.base_version = baseVersion;
-          }
-          const res = await fetchWithAuth('/api/v1/profile/dashboard-layout', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-          });
-          if (!res.ok) {
-            console.error('Failed to sync dashboard layout to backend: HTTP', res.status);
-            return;
-          }
-          localLayoutRef.current = payload;
-          updateUser({ dashboard_layout: payload });
-        } catch (err) {
-          console.error('Failed to sync dashboard layout to backend:', err);
-        }
+      pendingPayloadRef.current = payload;
+      saveLayoutDebouncedRef.current = setTimeout(() => {
+        saveLayoutDebouncedRef.current = null;
+        pendingPayloadRef.current = null;
+        void sendLayout(payload);
       }, 400);
     },
-    [updateUser, applyLayout, user?.profile_version],
+    [applyLayout, sendLayout],
   );
 
   // Initialize layout from user profile (cloud) or local storage

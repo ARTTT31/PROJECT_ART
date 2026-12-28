@@ -310,7 +310,9 @@ async def dispatch_event_notifications(
                 )
 
             try:
-                await send_web_push_to_user(db, user, title, user_message, url)
+                await send_web_push_to_user(
+                    db, user, title, user_message, url, commit=False
+                )
             except Exception as exc:
                 logger.warning(
                     "Web push for %s failed for user %s: %s",

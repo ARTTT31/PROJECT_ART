@@ -128,3 +128,29 @@ def test_approval_templates():
     assert "อนุมัติ" in approved.subject
     assert "ไม่ได้รับการอนุมัติ" in rejected.text
     assert "applicant@example.com" in admin.text
+
+
+def test_email_templates_escape_html_in_user_fields():
+    from app.services.email_service import new_device_login_email, trusted_device_added_email
+
+    evil_name = '<script>alert(1)</script><a href="https://evil.example">phish</a>'
+    verify = verify_email_message("u@example.com", evil_name, "https://app.example.com/v?a=1&b=2")
+    assert verify.html is not None
+    assert "<script>" not in verify.html
+    assert "&lt;script&gt;" in verify.html
+    assert "a=1&amp;b=2" in verify.html
+
+    device = new_device_login_email("u@example.com", "U", "<b>BadDevice</b>", "1.2.3.4", "now")
+    assert device.html is not None
+    assert "<b>BadDevice</b>" not in device.html
+    assert "&lt;b&gt;BadDevice&lt;/b&gt;" in device.html
+
+    trusted = trusted_device_added_email("u@example.com", "U", "<img src=x>", "1.2.3.4", 30, "now")
+    assert trusted.html is not None
+    assert "<img src=x>" not in trusted.html
+
+    admin = admin_new_request_email(
+        "admin@example.com", "Admin", "<a href=x>bad@example.com</a>", "https://app.example.com"
+    )
+    assert admin.html is not None
+    assert "<a href=x>" not in admin.html

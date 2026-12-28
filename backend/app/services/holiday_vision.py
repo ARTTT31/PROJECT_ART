@@ -13,11 +13,11 @@ draft the user reviews before saving.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import io
 import json
 import logging
-import re
 from datetime import date
 from typing import Any
 
@@ -27,7 +27,11 @@ from app.services.ai_provider import (
     AIProvider,
     _post_json,
 )
-from app.domain.company_holidays import MAX_HOLIDAYS_PER_YEAR, MAX_TITLE_LENGTH
+from app.domain.company_holidays import (
+    MAX_HOLIDAYS_PER_YEAR,
+    MAX_IMAGE_PIXELS,
+    MAX_TITLE_LENGTH,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -45,14 +49,14 @@ _IMAGE_PROMPT = (
     "- ถ้าไม่พบวันหยุดเลย ให้ตอบ []"
 )
 
-_JSON_ARRAY_RE = re.compile(r"\[.*\]", re.S)
-
 
 def _prepare_image(data: bytes) -> bytes:
     """Downscale and re-encode to JPEG so the upload stays small."""
     from PIL import Image
 
     with Image.open(io.BytesIO(data)) as image:
+        if image.width * image.height > MAX_IMAGE_PIXELS:
+            raise ValueError("รูปภาพมีความละเอียดสูงเกินไป")
         rgb = image.convert("RGB")
         rgb.thumbnail((MAX_IMAGE_EDGE, MAX_IMAGE_EDGE))
         buffer = io.BytesIO()
@@ -60,17 +64,29 @@ def _prepare_image(data: bytes) -> bytes:
     return buffer.getvalue()
 
 
+def _extract_json_array(text: str) -> list[Any] | None:
+    """Decode the first valid JSON array in ``text`` without trailing brackets breaking it."""
+    decoder = json.JSONDecoder()
+    pos = 0
+    while True:
+        start = text.find("[", pos)
+        if start == -1:
+            return None
+        try:
+            value, _end = decoder.raw_decode(text, start)
+        except ValueError:
+            pos = start + 1
+            continue
+        if isinstance(value, list):
+            return value
+        pos = start + 1
+
+
 def parse_vision_holidays(text: str) -> tuple[list[dict[str, Any]], list[str]]:
     """Turn the model's JSON answer into validated calendar rows."""
     warnings: list[str] = []
-    match = _JSON_ARRAY_RE.search(text or "")
-    if not match:
-        return [], ["AI ตอบกลับในรูปแบบที่อ่านไม่ได้"]
-    try:
-        payload = json.loads(match.group(0))
-    except ValueError:
-        return [], ["AI ตอบกลับในรูปแบบที่อ่านไม่ได้"]
-    if not isinstance(payload, list):
+    payload = _extract_json_array(text or "")
+    if payload is None:
         return [], ["AI ตอบกลับในรูปแบบที่อ่านไม่ได้"]
 
     found: dict[str, dict[str, Any]] = {}
@@ -178,7 +194,9 @@ async def read_holiday_image(
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Read the dates out of an announcement photo; raises ``ValueError`` on failure."""
     try:
-        prepared = _prepare_image(data)
+        prepared = await asyncio.to_thread(_prepare_image, data)
+    except ValueError as exc:
+        raise exc
     except Exception as exc:  # unreadable or truncated image file
         raise ValueError("เปิดไฟล์รูปภาพนี้ไม่ได้") from exc
 

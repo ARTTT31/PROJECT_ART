@@ -160,6 +160,7 @@ const LEGACY_ACCOUNT_KEYS = [
   'artWorkspaceCameraConfig',
   'artNotificationReadV2',
   'artNotificationDismissedV2',
+  'artQrWidgetV2',
 ];
 
 /** Delete every offline mirror, queued write and legacy account key. */
