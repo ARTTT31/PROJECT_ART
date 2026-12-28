@@ -5,6 +5,7 @@ Sharing routes live in ``cameras_shares.py`` and shared helpers in
 playback endpoints and mounts the share sub-router so public paths stay intact.
 """
 
+import asyncio
 import logging
 import secrets
 from datetime import datetime
@@ -35,8 +36,10 @@ from app.schemas.camera import (
     CameraUpdateRequest,
 )
 from app.services.cctv_service import (
+    build_loopback_rtsp_url,
     build_playback_url,
     delete_mediamtx_path,
+    invalidate_mediamtx_cache,
     list_playback_segments,
     mask_rtsp_host,
     mediamtx_configured,
@@ -270,10 +273,17 @@ async def update_camera(
 
     ready = False
     if connection_changed and new_rtsp_url is not None:
+        invalidate_mediamtx_cache(camera.stream_key)
         ready = await sync_mediamtx_path(camera.stream_key, new_rtsp_url)
-        for copy in shared_copies:
-            if copy.status == "active":
-                await sync_mediamtx_path(copy.stream_key, new_rtsp_url)
+        active_copies = [copy for copy in shared_copies if copy.status == "active"]
+        if active_copies:
+            loopback_url = build_loopback_rtsp_url(camera.stream_key)
+            for copy in active_copies:
+                invalidate_mediamtx_cache(copy.stream_key)
+            await asyncio.gather(
+                *(sync_mediamtx_path(copy.stream_key, loopback_url) for copy in active_copies),
+                return_exceptions=True,
+            )
 
     data: dict[str, object] = {"camera": _to_response(camera, mediamtx_ready=ready)}
     if probe_result is not None:
@@ -319,7 +329,13 @@ async def activate_camera(
             detail="ไม่สามารถถอดรหัสการเชื่อมต่อกล้องได้ กรุณาลบแล้วเพิ่มใหม่",
         )
 
-    ready = await sync_mediamtx_path(camera.stream_key, rtsp_url)
+    source_url = rtsp_url
+    if camera.shared_from_id is not None:
+        owner = await db.get(UserCamera, camera.shared_from_id)
+        if owner is not None and owner.status == "active":
+            source_url = build_loopback_rtsp_url(owner.stream_key)
+
+    ready = await sync_mediamtx_path(camera.stream_key, source_url)
     return {
         "data": {
             "camera": _to_response(camera, mediamtx_ready=ready),
@@ -362,8 +378,13 @@ async def delete_camera(
     # A failed removal used to be silent, which left MediaMTX still pulling a
     # camera the account no longer owns. It cannot block the delete, but it has
     # to be visible in the log.
-    for key in [stream_key, *shared_keys]:
-        if not await delete_mediamtx_path(key):
+    keys = [stream_key, *shared_keys]
+    results = await asyncio.gather(
+        *(delete_mediamtx_path(key) for key in keys),
+        return_exceptions=True,
+    )
+    for key, removed in zip(keys, results):
+        if removed is not True:
             logger.warning(
                 "MediaMTX path %s was left behind after deleting camera %s",
                 key,

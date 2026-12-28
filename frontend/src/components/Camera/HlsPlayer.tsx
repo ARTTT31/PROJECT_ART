@@ -25,7 +25,20 @@ interface HlsPlayerProps {
   onLevels?: (count: number) => void;
 }
 
-const RETRY_DELAYS_MS = [3_000, 6_000, 12_000] as const;
+const RETRY_DELAYS_MS = [800, 2_000, 5_000, 10_000] as const;
+
+let hlsModulePromise: Promise<typeof import('hls.js')> | null = null;
+
+/** Start downloading the hls.js chunk early so playback does not wait on it. */
+export function preloadHlsJs(): Promise<typeof import('hls.js')> {
+  if (!hlsModulePromise) {
+    hlsModulePromise = import('hls.js').catch((err) => {
+      hlsModulePromise = null;
+      throw err;
+    });
+  }
+  return hlsModulePromise;
+}
 
 /**
  * How long a stream may go without a first frame before the tile calls it
@@ -152,7 +165,7 @@ export default function HlsPlayer({
       }
 
       try {
-        const { default: HlsCtor } = await import('hls.js');
+        const { default: HlsCtor } = await preloadHlsJs();
         if (disposed) return;
         if (!HlsCtor.isSupported()) {
           stopFrameTimer();
@@ -178,7 +191,7 @@ export default function HlsPlayer({
           maxBufferLength: compact ? 6 : 10,
           manifestLoadingTimeOut: 30_000,
           manifestLoadingMaxRetry: 2,
-          manifestLoadingRetryDelay: 2_000,
+          manifestLoadingRetryDelay: 1_000,
           levelLoadingTimeOut: 20_000,
           fragLoadingTimeOut: 20_000,
         });

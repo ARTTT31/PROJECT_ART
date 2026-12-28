@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Film, Loader2, Play, TriangleAlert } from 'lucide-react';
 import {
   Dialog,
@@ -85,11 +85,31 @@ export default function CameraPlaybackDialog({
   // The edge answers 502 while it is asleep or restarting; without this the
   // dialog was a dead end and the only way to try again was to close it.
   const [reloadKey, setReloadKey] = useState(0);
+  const cacheRef = useRef<Map<string, { segments: PlaybackSegment[]; dayStream: string }>>(new Map());
+  const lastReloadKeyRef = useRef(0);
 
   const day = dayStamp(dayOffset);
 
   useEffect(() => {
     if (!open || !cameraId) return;
+    const cacheKey = `${cameraId}:${day}`;
+    const isRetry = reloadKey !== lastReloadKeyRef.current;
+    lastReloadKeyRef.current = reloadKey;
+    if (isRetry) {
+      cacheRef.current.delete(cacheKey);
+    }
+
+    const cached = cacheRef.current.get(cacheKey);
+    if (cached) {
+      setLoading(false);
+      setError('');
+      setSegments(cached.segments);
+      setDayStream(cached.dayStream);
+      setPlaying(null);
+      setVideoError(false);
+      return;
+    }
+
     let cancelled = false;
     setLoading(true);
     setError('');
@@ -109,10 +129,13 @@ export default function CameraPlaybackDialog({
           setError(apiMessage(body, tr('อ่านภาพย้อนหลังไม่สำเร็จ', 'Could not load recordings')));
           return;
         }
-        const list = body?.data?.segments;
-        if (Array.isArray(list)) setSegments(list as PlaybackSegment[]);
-        const stream = body?.data?.stream_url;
-        if (typeof stream === 'string') setDayStream(stream);
+        const list = Array.isArray(body?.data?.segments)
+          ? (body.data.segments as PlaybackSegment[])
+          : [];
+        const stream = typeof body?.data?.stream_url === 'string' ? body.data.stream_url : '';
+        cacheRef.current.set(cacheKey, { segments: list, dayStream: stream });
+        setSegments(list);
+        setDayStream(stream);
       } catch {
         if (!cancelled) {
           setError(tr('เชื่อมต่อเซิร์ฟเวอร์กล้องไม่ได้', 'Could not reach the camera server'));
@@ -187,7 +210,7 @@ export default function CameraPlaybackDialog({
                 controls
                 autoPlay
                 playsInline
-                preload="auto"
+                preload="metadata"
                 aria-label={tr('ภาพย้อนหลัง', 'Recorded video')}
                 onError={() => setVideoError(true)}
                 className="aspect-video w-full bg-black"

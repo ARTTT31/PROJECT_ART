@@ -14,8 +14,29 @@ import {
 } from '@/lib/camera/helpers';
 import { sanitizeCameraStreams } from '@/utils/cameraUrl';
 import { showToast } from '@/utils/sweetalert';
-import type { HlsPlayerState } from '@/components/Camera/HlsPlayer';
+import { preloadHlsJs, type HlsPlayerState } from '@/components/Camera/HlsPlayer';
 import type { CameraStreamConfig } from '@/types';
+
+function preconnectStreamOrigins(list: CameraStreamConfig[]): void {
+  if (typeof document === 'undefined') return;
+  const seen = new Set<string>();
+  for (const cam of list) {
+    if (!cam.url || cam.streamType !== 'hls') continue;
+    try {
+      const origin = new URL(cam.url).origin;
+      if (seen.has(origin)) continue;
+      seen.add(origin);
+      if (document.head.querySelector(`link[rel="preconnect"][href="${origin}"]`)) continue;
+      const link = document.createElement('link');
+      link.rel = 'preconnect';
+      link.href = origin;
+      link.crossOrigin = 'anonymous';
+      document.head.appendChild(link);
+    } catch {
+      // Invalid URL: skip preconnect hint.
+    }
+  }
+}
 
 function parseStoredStreams(raw: string): CameraStreamConfig[] {
   try {
@@ -110,6 +131,14 @@ export function useCameraStreams(): UseCameraStreamsReturn {
       return;
     }
     setIsClient(true);
+    // Warm the hls.js chunk in parallel with GET /api/v1/cameras on browsers
+    // that do not play HLS natively.
+    if (
+      typeof document !== 'undefined' &&
+      document.createElement('video').canPlayType('application/vnd.apple.mpegurl') === ''
+    ) {
+      void preloadHlsJs();
+    }
     let loaded: CameraStreamConfig[] = createDefaultStreams();
 
     if (user?.camera_config) {
@@ -142,6 +171,7 @@ export function useCameraStreams(): UseCameraStreamsReturn {
       if (cancelled) return;
 
       const combined = applyCameraOrder([...managed, ...loaded], readCameraOrder());
+      preconnectStreamOrigins(combined);
       setStreams(combined);
       if (combined.length > 0) {
         setActiveCameraId((prev) => (combined.some((c) => c.id === prev) ? prev : combined[0].id));

@@ -72,6 +72,12 @@ export default function CameraTile({
   const [failed, setFailed] = useState(false);
   const [hlsState, setHlsState] = useState<HlsPlayerState>('idle');
 
+  // Top-level Refresh bumps `refreshKey` without calling each tile's button,
+  // so clear any previous failure whenever a fresh attempt is requested.
+  useEffect(() => {
+    setFailed(false);
+  }, [refreshKey]);
+
   // A snapshot camera refreshes on its own clock; the tile owns it so a wall of
   // four cameras does not need four timers in the page component.
   useEffect(() => {
@@ -254,7 +260,7 @@ export default function CameraTile({
               onRemove();
             }}
             className="pointer-events-auto rounded-full bg-black/40 p-1 text-white/80 transition-colors hover:bg-black/70 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
-            aria-label={tr('เอาถกล้องออกจากช่องนี้', 'Remove this camera from the wall')}
+            aria-label={tr('เอากล้องออกจากช่องนี้', 'Remove this camera from the wall')}
           >
             <X size={12} aria-hidden="true" />
           </button>

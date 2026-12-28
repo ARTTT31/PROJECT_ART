@@ -113,11 +113,28 @@ export default function CameraPage() {
 
   if (!isClient) {
     return (
-      <>
-        <div className="flex min-h-[400px] items-center justify-center">
-          <div className="h-10 w-10 animate-spin rounded-full border-[3px] border-[var(--surface-grouped)] border-t-[var(--accent)]" />
-        </div>
-      </>
+      <div
+        className="flex flex-col gap-5"
+        role="status"
+        aria-label={tr('กำลังโหลดหน้ากล้องวงจรปิด', 'Loading the CCTV page')}
+        aria-busy="true"
+      >
+        <section className="w-full">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <div className="h-8 w-44 animate-pulse rounded-full bg-[var(--surface-grouped)]" />
+            <div className="h-8 w-36 animate-pulse rounded-full bg-[var(--surface-grouped)]" />
+          </div>
+          <div className="grid grid-cols-1 gap-2">
+            <div className="flex aspect-video w-full items-center justify-center rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]">
+              <Loader2
+                size={22}
+                className="animate-spin text-[var(--ink-tertiary)]"
+                aria-hidden="true"
+              />
+            </div>
+          </div>
+        </section>
+      </div>
     );
   }
 

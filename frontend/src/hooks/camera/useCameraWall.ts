@@ -195,7 +195,7 @@ export function useCameraWall({
       }
       if (wallIds.length >= viewCount) {
         showToast(
-          tr('ช่องเต็มแล้ว — กด ✕ ที่ช่องก่อนเพื่อเอาถกล้องออก', 'The wall is full — remove a tile first'),
+          tr('ช่องเต็มแล้ว — กด ✕ ที่ช่องก่อนเพื่อเอากล้องออก', 'The wall is full — remove a tile first'),
           'info',
         );
         return;
@@ -330,47 +330,51 @@ export function useCameraWall({
     { length: viewCount },
     (_, index) => wallCameras[index] ?? null,
   );
-  const pickerItems: CameraPickerItem[] = streams.map((cam) => {
-    const onWall = wallIds.includes(cam.id);
-    const paused = pausedIds.includes(cam.id);
-    const hlsState = cam.streamType === 'hls' ? hlsStates[cam.id] : undefined;
-    // Only a camera on the wall has a player, so only it can report a state.
-    // Everything else reads "not shown": falling back to the stored
-    // `status: 'online'` painted every off-wall camera green.
-    const loading =
-      onWall && (hlsState === 'idle' || hlsState === 'waking' || hlsState === 'connecting');
-    const live =
-      onWall && !paused
-        ? cam.streamType === 'hls'
-          ? hlsState === 'playing'
-          : cam.status === 'online'
-        : false;
-    return {
-      id: cam.id,
-      name: cam.name,
-      location: cam.location,
-      onWall,
-      selected: activeCamera?.id === cam.id,
-      statusText: !onWall
-        ? tr('ไม่แสดงอยู่', 'Not shown')
-        : paused
-          ? tr('หยุดชั่วคราว', 'Paused')
-          : loading
-            ? tr('กำลังโหลด', 'Loading')
-            : live
-              ? tr('ออนไลน์', 'Online')
-              : tr('ออฟไลน์', 'Offline'),
-      canShare: Boolean(cam.managedId) && !cam.sharedBy,
-      sharedBy: cam.sharedBy,
-      dotClass: !onWall || paused
-        ? 'bg-[var(--ink-faint)]'
-        : loading
-          ? 'bg-[var(--warning)]'
-          : live
-            ? 'bg-[var(--success)]'
-            : 'bg-[var(--danger)]',
-    };
-  });
+  const pickerItems: CameraPickerItem[] = useMemo(
+    () =>
+      streams.map((cam) => {
+        const onWall = wallIds.includes(cam.id);
+        const paused = pausedIds.includes(cam.id);
+        const hlsState = cam.streamType === 'hls' ? hlsStates[cam.id] : undefined;
+        // Only a camera on the wall has a player, so only it can report a state.
+        // Everything else reads "not shown": falling back to the stored
+        // `status: 'online'` painted every off-wall camera green.
+        const loading =
+          onWall && (hlsState === 'idle' || hlsState === 'waking' || hlsState === 'connecting');
+        const live =
+          onWall && !paused
+            ? cam.streamType === 'hls'
+              ? hlsState === 'playing'
+              : cam.status === 'online'
+            : false;
+        return {
+          id: cam.id,
+          name: cam.name,
+          location: cam.location,
+          onWall,
+          selected: activeCamera?.id === cam.id,
+          statusText: !onWall
+            ? tr('ไม่แสดงอยู่', 'Not shown')
+            : paused
+              ? tr('หยุดชั่วคราว', 'Paused')
+              : loading
+                ? tr('กำลังโหลด', 'Loading')
+                : live
+                  ? tr('ออนไลน์', 'Online')
+                  : tr('ออฟไลน์', 'Offline'),
+          canShare: Boolean(cam.managedId) && !cam.sharedBy,
+          sharedBy: cam.sharedBy,
+          dotClass: !onWall || paused
+            ? 'bg-[var(--ink-faint)]'
+            : loading
+              ? 'bg-[var(--warning)]'
+              : live
+                ? 'bg-[var(--success)]'
+                : 'bg-[var(--danger)]',
+        };
+      }),
+    [streams, wallIds, pausedIds, hlsStates, activeCamera?.id, tr],
+  );
   // A MediaMTX camera usually publishes a single rendition, so there is no
   // higher level to switch to — the toggle would be a button that does nothing.
   const singleRendition = isSingleRenditionWall(

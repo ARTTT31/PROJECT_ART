@@ -35,7 +35,10 @@ vi.mock('@/components/ui/PageHeader', () => ({
   usePageHeading: () => ({ current: null }),
 }));
 
-vi.mock('@/components/Camera/HlsPlayer', () => ({ default: () => null }));
+vi.mock('@/components/Camera/HlsPlayer', () => ({
+  default: () => null,
+  preloadHlsJs: vi.fn(() => Promise.resolve({ default: {} })),
+}));
 vi.mock('@/components/Camera/CameraTile', () => ({
   default: ({ onEdit }: { onEdit?: () => void }) =>
     onEdit ? (

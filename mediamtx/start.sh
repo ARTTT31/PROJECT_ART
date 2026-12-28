@@ -76,9 +76,10 @@ moq: no
 hls: yes
 hlsAddress: 127.0.0.1:8888
 hlsAllowOrigins: $ORIGIN_LIST
-hlsVariant: mpegts
+hlsVariant: lowLatency
 hlsSegmentCount: 7
 hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
 
 EOF
 

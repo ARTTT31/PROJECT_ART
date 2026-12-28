@@ -172,7 +172,16 @@ async def accept_camera_share(
 
     # Provision after the row is usable: a MediaMTX hiccup leaves an active
     # camera the page can wake later instead of a share that never accepts.
-    ready = await _cameras_module().sync_mediamtx_path(share.stream_key, rtsp_url)
+    # Reuse the owner's local RTSP stream so MediaMTX does not pull the same
+    # physical camera multiple times.
+    source_url = rtsp_url
+    if share.shared_from_id is not None:
+        owner = await db.get(UserCamera, share.shared_from_id)
+        if owner is not None and owner.status == "active":
+            from app.services.cctv_service import build_loopback_rtsp_url
+
+            source_url = build_loopback_rtsp_url(owner.stream_key)
+    ready = await _cameras_module().sync_mediamtx_path(share.stream_key, source_url)
     return {
         "message": f"รับกล้อง \"{share.name}\" เรียบร้อย",
         "data": {"camera": _to_response(share, mediamtx_ready=ready)},

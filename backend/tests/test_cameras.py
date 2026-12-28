@@ -687,7 +687,7 @@ async def test_update_camera_ip_preserves_credentials_and_resyncs_mediamtx(
 
     expected_url = "rtsp://ART%40IOT31:secret%40pass@58.9.110.56:49111/stream1"
     assert ("cam_owner1", expected_url) in synced_calls
-    assert ("cam_shared1", expected_url) in synced_calls
+    assert ("cam_shared1", "rtsp://127.0.0.1:8554/cam_owner1") in synced_calls
 
     await db_session.refresh(camera)
     await db_session.refresh(shared_copy)

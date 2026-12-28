@@ -7,6 +7,7 @@ import base64
 import hashlib
 import logging
 import re
+import time
 from dataclasses import dataclass
 from urllib.parse import quote, unquote, urlencode, urlsplit, urlunsplit
 
@@ -15,6 +16,11 @@ import httpx
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
+_DEFAULT_ASYNC_CLIENT = httpx.AsyncClient
+_shared_client: httpx.AsyncClient | None = None
+_SYNC_CACHE: dict[str, tuple[str, float]] = {}
+_SYNC_CACHE_TTL_SECONDS = 300.0
 
 _H265_RE = re.compile(r"\b(?:H265|HEVC)\b", re.IGNORECASE)
 _H264_RE = re.compile(r"\bH264\b", re.IGNORECASE)
@@ -257,6 +263,32 @@ def build_hls_url(stream_key: str) -> str:
     return f"{base}/{stream_key}/index.m3u8" if base else ""
 
 
+def build_loopback_rtsp_url(owner_stream_key: str) -> str:
+    """Internal MediaMTX loopback URL so shared copies reuse one RTSP pull."""
+    return f"rtsp://127.0.0.1:8554/{owner_stream_key}"
+
+
+def invalidate_mediamtx_cache(stream_key: str | None = None) -> None:
+    """Drop cached MediaMTX sync state for one key or all keys."""
+    if stream_key is None:
+        _SYNC_CACHE.clear()
+    else:
+        _SYNC_CACHE.pop(stream_key, None)
+
+
+def _get_shared_client() -> httpx.AsyncClient | None:
+    """Return a warm pooled client unless ``httpx.AsyncClient`` was patched in tests."""
+    global _shared_client
+    if httpx.AsyncClient is not _DEFAULT_ASYNC_CLIENT:
+        return None
+    if _shared_client is None or _shared_client.is_closed:
+        _shared_client = httpx.AsyncClient(
+            timeout=15.0,
+            limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+        )
+    return _shared_client
+
+
 def _control_auth_headers() -> list[dict[str, str]]:
     """Authorization headers to try against the MediaMTX control API, in order.
 
@@ -301,6 +333,10 @@ async def sync_mediamtx_path(stream_key: str, rtsp_url: str) -> bool:
     """Register or update ``stream_key`` on MediaMTX over /_control/v3."""
     if not mediamtx_configured():
         return False
+    now = time.monotonic()
+    cached = _SYNC_CACHE.get(stream_key)
+    if cached is not None and cached[0] == rtsp_url and (now - cached[1]) < _SYNC_CACHE_TTL_SECONDS:
+        return True
     base = settings.CCTV_MEDIAMTX_URL.strip().rstrip("/")
     # Recording is what makes the wall replayable, and MediaMTX defaults every
     # path to `record: no`. The static path in mediamtx/start.sh turned it on for
@@ -322,7 +358,8 @@ async def sync_mediamtx_path(stream_key: str, rtsp_url: str) -> bool:
         "recordSegmentDuration": "10m",
         "recordDeleteAfter": "168h",
     }
-    async with httpx.AsyncClient(timeout=15.0) as client:
+
+    async def _do_sync(client: httpx.AsyncClient) -> bool:
         res = await _control_call(
             client,
             "POST",
@@ -337,6 +374,7 @@ async def sync_mediamtx_path(stream_key: str, rtsp_url: str) -> bool:
                 json=payload,
             )
         if res is not None and res.is_success:
+            _SYNC_CACHE[stream_key] = (rtsp_url, time.monotonic())
             return True
         if res is not None:
             logger.warning(
@@ -346,6 +384,12 @@ async def sync_mediamtx_path(stream_key: str, rtsp_url: str) -> bool:
                 res.text[:200],
             )
         return False
+
+    shared = _get_shared_client()
+    if shared is not None:
+        return await _do_sync(shared)
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        return await _do_sync(client)
 
 
 def build_playback_url(stream_key: str, start: str, duration: float) -> str:
@@ -388,8 +432,12 @@ async def list_playback_segments(
     if not base:
         return None
     query = urlencode({"path": stream_key, "start": start, "end": end})
-    async with httpx.AsyncClient(timeout=15.0) as client:
-        res = await _control_call(client, "GET", f"{base}/_playback/list?{query}")
+    shared = _get_shared_client()
+    if shared is not None:
+        res = await _control_call(shared, "GET", f"{base}/_playback/list?{query}")
+    else:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            res = await _control_call(client, "GET", f"{base}/_playback/list?{query}")
     if res is None or not res.is_success:
         logger.warning(
             "MediaMTX playback list failed for %s: %s",
@@ -437,11 +485,18 @@ async def delete_mediamtx_path(stream_key: str) -> bool:
     """
     if not mediamtx_configured():
         return False
+    invalidate_mediamtx_cache(stream_key)
     base = settings.CCTV_MEDIAMTX_URL.strip().rstrip("/")
-    async with httpx.AsyncClient(timeout=10.0) as client:
+    shared = _get_shared_client()
+    if shared is not None:
         res = await _control_call(
-            client, "DELETE", f"{base}/_control/v3/config/paths/delete/{stream_key}"
+            shared, "DELETE", f"{base}/_control/v3/config/paths/delete/{stream_key}"
         )
+    else:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            res = await _control_call(
+                client, "DELETE", f"{base}/_control/v3/config/paths/delete/{stream_key}"
+            )
     if res is None or not res.is_success:
         logger.warning(
             "MediaMTX delete failed for %s: %s",

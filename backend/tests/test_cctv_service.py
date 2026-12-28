@@ -63,9 +63,11 @@ class FakeClient:
 
 @pytest.fixture
 def mediamtx(monkeypatch):
+    cctv_service.invalidate_mediamtx_cache()
     monkeypatch.setattr(settings, "CCTV_MEDIAMTX_URL", "https://cctv.example.com/")
     monkeypatch.setattr(settings, "CCTV_CONTROL_SECRET", " control-secret ")
-    return "https://cctv.example.com"
+    yield "https://cctv.example.com"
+    cctv_service.invalidate_mediamtx_cache()
 
 
 def _client(monkeypatch, responses, error=None) -> FakeClient:
@@ -178,6 +180,21 @@ async def test_delete_is_a_noop_without_configuration(monkeypatch) -> None:
     fake = _client(monkeypatch, [])
     await delete_mediamtx_path("cam_a")
     assert fake.calls == []
+
+
+@pytest.mark.asyncio
+async def test_sync_caches_recent_path_and_invalidates_on_delete(monkeypatch, mediamtx) -> None:
+    fake = _client(monkeypatch, [FakeResponse(201), FakeResponse(204), FakeResponse(201)])
+
+    assert await sync_mediamtx_path("cam_cache", "rtsp://203.0.113.5:554/stream2") is True
+    # Repeat with same key + URL hits cache instead of re-posting to MediaMTX.
+    assert await sync_mediamtx_path("cam_cache", "rtsp://203.0.113.5:554/stream2") is True
+    assert len(fake.calls) == 1
+
+    # Delete invalidates the cache so the next sync hits MediaMTX again.
+    await delete_mediamtx_path("cam_cache")
+    assert await sync_mediamtx_path("cam_cache", "rtsp://203.0.113.5:554/stream2") is True
+    assert [call[0] for call in fake.calls] == ["POST", "DELETE", "POST"]
 
 
 def test_rtsp_response_parsing() -> None:
