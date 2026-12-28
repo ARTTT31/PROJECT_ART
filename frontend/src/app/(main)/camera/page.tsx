@@ -190,7 +190,7 @@ export default function CameraPage() {
             </section>
           </div>
         ) : streams.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] px-6 py-16 text-center">
+          <div className="liquid-glass-surface flex flex-col items-center justify-center rounded-[22px] px-6 py-16 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-apple-lg bg-[var(--surface-grouped)] text-[var(--ink-muted)]">
               <Camera size={26} aria-hidden="true" />
             </div>
@@ -223,7 +223,7 @@ export default function CameraPage() {
 
             {/* Camera List Sidebar */}
             <div className="w-full">
-              <div className="rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-5">
+              <div className="liquid-glass-surface rounded-[22px] p-4 sm:p-5">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--ink)]">
                     <div className="flex h-8 w-8 items-center justify-center rounded-apple-md bg-[var(--surface-grouped)]">

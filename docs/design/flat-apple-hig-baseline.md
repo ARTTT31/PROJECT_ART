@@ -27,10 +27,14 @@
 git checkout f2af33f -- \
   DESIGN.md \
   frontend/src/app/globals.css \
+  frontend/src/components/Layout/DashboardLayout.tsx \
   frontend/src/components/Layout/Header.tsx \
   frontend/src/components/Layout/Sidebar.tsx \
+  frontend/src/components/Layout/CommandPalette.tsx \
+  frontend/src/components/Layout/notifications/NotificationPanel.tsx \
   frontend/src/components/ui/Dialog.tsx \
   frontend/src/components/ui/SegmentedControl.tsx \
   frontend/src/components/Toast/ToastProvider.tsx \
-  frontend/src/components/Camera/CameraWall.tsx
+  frontend/src/components/Camera/CameraWall.tsx \
+  "frontend/src/app/(main)/camera/page.tsx"
 ```

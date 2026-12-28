@@ -136,7 +136,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           {/* Main Content wrapper */}
           <div
             className={`relative z-10 min-h-[100dvh] flex flex-col transition-[padding] duration-300 ease-out ${
-              sidebarCollapsed ? 'lg:pl-0' : 'lg:pl-64'
+              sidebarCollapsed ? 'lg:pl-0' : 'lg:pl-[17rem]'
             }`}
           >
             {/* Header */}

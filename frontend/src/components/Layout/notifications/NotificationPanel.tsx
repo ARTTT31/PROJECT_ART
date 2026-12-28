@@ -31,9 +31,9 @@ export default function NotificationPanel({
   const { tr } = useI18n();
 
   return (
-    <div className="absolute right-0 z-50 mt-2.5 w-[min(calc(100vw-2rem),26rem)] overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--glass-95)] backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.14)] animate-in fade-in zoom-in-95 duration-150">
+    <div className="absolute right-0 z-50 mt-2.5 w-[min(calc(100vw-2rem),26rem)] overflow-hidden rounded-[24px] liquid-glass-floating animate-in fade-in zoom-in-95 duration-150">
       {/* Panel Header */}
-      <div className="flex items-start justify-between gap-4 border-b border-[var(--hairline)] px-5 py-4 bg-[var(--glass-40)]">
+      <div className="flex items-start justify-between gap-4 border-b border-[var(--hairline)] px-5 py-4 bg-transparent">
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[16px] font-bold text-[var(--ink)]">

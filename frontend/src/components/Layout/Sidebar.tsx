@@ -248,13 +248,13 @@ export default function Sidebar({
       role={isOpen ? 'dialog' : undefined}
       aria-modal={isOpen ? true : undefined}
       aria-label={t('nav.section.main')}
-      className={`fixed left-0 top-0 z-40 h-screen w-[80vw] max-w-64 liquid-glass-floating rounded-none border-y-0 border-l-0 text-[var(--ink)] transition-transform duration-300 ease-out ${
-        isOpen ? 'translate-x-0' : '-translate-x-full'
-      } ${isCollapsed ? 'lg:-translate-x-full' : 'lg:translate-x-0'}`}
+      className={`fixed left-2.5 top-2.5 bottom-2.5 z-40 h-[calc(100dvh-1.25rem)] w-[80vw] max-w-64 overflow-hidden rounded-[24px] liquid-glass-floating text-[var(--ink)] transition-transform duration-300 ease-out ${
+        isOpen ? 'translate-x-0' : '-translate-x-[calc(100%+1rem)]'
+      } ${isCollapsed ? 'lg:-translate-x-[calc(100%+1rem)]' : 'lg:translate-x-0'}`}
     >
       <div className="flex h-full flex-col">
         {/* Brand Header */}
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--hairline)] bg-[var(--glass-40)]">
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--hairline)] bg-transparent">
           <Image
             src={brandLogoUrl || '/workspace-mark.svg'}
             alt={companyName}

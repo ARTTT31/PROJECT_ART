@@ -533,23 +533,23 @@ export default function CommandPalette() {
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-4 py-2 text-[11px] text-[var(--ink-muted)]">
+        <div className="flex items-center justify-between gap-3 border-t border-[var(--hairline)] bg-transparent px-4 py-2 text-[11px] text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-2">
             <span className="inline-flex items-center gap-1">
-              <kbd className="rounded-apple-xs border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px]">
+              <kbd className="liquid-glass-pill rounded-apple-xs px-1.5 py-0.5 font-mono text-[11px]">
                 ↑↓
               </kbd>
               <span>{tr('เลือก', 'Navigate')}</span>
             </span>
             <span className="inline-flex items-center gap-1">
-              <kbd className="rounded-apple-xs border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px]">
+              <kbd className="liquid-glass-pill rounded-apple-xs px-1.5 py-0.5 font-mono text-[11px]">
                 Enter
               </kbd>
               <span>{tr('เปิด', 'Open')}</span>
             </span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <kbd className="rounded-apple-xs border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px]">
+            <kbd className="liquid-glass-pill rounded-apple-xs px-1.5 py-0.5 font-mono text-[11px]">
               Esc
             </kbd>
             <span>{tr('ปิด', 'Close')}</span>
