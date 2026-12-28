@@ -351,7 +351,7 @@ export default function AuditPage() {
 
   return (
     <div className="space-y-5">
-      <section className="rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-6">
+      <section className="liquid-glass-surface rounded-[22px] p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-apple-widget bg-[var(--accent-soft)] text-[var(--accent-text)]">
@@ -452,7 +452,7 @@ export default function AuditPage() {
                 }
               }}
               disabled={items.length === 0 || exporting}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-4 py-2 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] disabled:opacity-40"
+              className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold text-[var(--ink)] transition-all hover:text-[var(--accent-text)] active:scale-[0.95] disabled:opacity-40"
               title={tr('ส่งออกทุกรายการที่ตรงกับตัวกรอง', 'Export every item matching the filters')}
             >
               <Download size={14} aria-hidden="true" /> {tr('ส่งออก CSV', 'Export CSV')}
@@ -460,7 +460,7 @@ export default function AuditPage() {
             <button
               type="button"
               onClick={() => void load()}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-4 py-2 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)]"
+              className="liquid-glass-pill inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold text-[var(--ink)] transition-all hover:text-[var(--accent-text)] active:scale-[0.95]"
             >
               <RotateCw size={14} aria-hidden="true" /> {tr('รีเฟรช', 'Refresh')}
             </button>
@@ -484,7 +484,7 @@ export default function AuditPage() {
               }}
               placeholder={tr('ค้นหารายละเอียด ชื่อ หรืออีเมล', 'Search details, name or email')}
               aria-label={tr('ค้นหาบันทึกกิจกรรม', 'Search the activity log')}
-              className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] py-2 pl-9 pr-3 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+              className="liquid-glass-well w-full rounded-full py-2 pl-9 pr-3 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[color-mix(in_srgb,var(--accent)_55%,transparent)] focus:bg-[var(--surface)] focus:outline-hidden focus:shadow-[0_0_0_4px_var(--accent-ring)]"
             />
           </div>
           <Select
@@ -519,7 +519,7 @@ export default function AuditPage() {
         </div>
       </section>
 
-      <section className="rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-5">
+      <section className="ios-grouped-list p-4 sm:p-5">
         {anchorNotice && (
           <div
             role="status"

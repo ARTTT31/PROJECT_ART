@@ -78,6 +78,10 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
   }, [pathname, t, tr]);
 
   const currentTitle = headerMeta.title || pageTitle.title || 'Workspace';
+  // True iOS Large Title collapse: when the current page registers its own <h1>
+  // via usePageHeading/PageHeader, keep the compact bar title subtle until the
+  // large title scrolls underneath the bar (or the user scrolls past top).
+  const showCompactTitle = pageTitle.title === null || pageTitle.collapsed || scrolled;
 
   return (
     <header
@@ -104,7 +108,11 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
           <div className="min-w-0">
             <p
               aria-hidden="true"
-              className="truncate text-[15px] sm:text-[16px] font-bold tracking-tight text-[var(--ink)] leading-tight"
+              className={`truncate text-[15px] sm:text-[16px] font-bold tracking-tight text-[var(--ink)] leading-tight transition-[opacity,transform] duration-200 ${
+                showCompactTitle
+                  ? 'translate-y-0 opacity-100'
+                  : 'translate-y-0.5 opacity-0 sm:translate-y-0 sm:opacity-100'
+              }`}
             >
               {currentTitle}
             </p>

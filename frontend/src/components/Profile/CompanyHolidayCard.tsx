@@ -204,7 +204,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
     .sort((a, b) => a.year - b.year);
 
   return (
-    <section className="overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]">
+    <section className="ios-grouped-list">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--hairline-soft)] px-5 py-4 sm:px-6">
         <div className="flex min-w-0 items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-apple-widget bg-[var(--accent-soft)] text-[var(--accent-text)]">
@@ -223,7 +223,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
           </div>
         </div>
 
-        <div className="flex items-center gap-1 rounded-full bg-[var(--surface-grouped)] p-1">
+        <div className="liquid-glass-well flex items-center gap-1 rounded-full p-1">
           <button
             type="button"
             onClick={() => setYear((value) => value - 1)}

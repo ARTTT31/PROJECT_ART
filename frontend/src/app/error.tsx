@@ -28,7 +28,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
       role="alert"
       aria-live="assertive"
     >
-      <div className="w-full max-w-lg overflow-hidden rounded-[var(--art-radius-xl)] border border-white/30 bg-[var(--glass-80)] backdrop-blur-[24px] shadow-glass-xl">
+      <div className="liquid-glass-floating w-full max-w-lg overflow-hidden rounded-[26px]">
         {/* Header */}
         <div className="flex items-center gap-3 border-b border-[var(--hairline)] bg-[var(--danger-soft)] px-6 py-5">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-apple-widget bg-[color-mix(in_srgb,var(--danger)_18%,transparent)] text-[var(--danger-ink)]">

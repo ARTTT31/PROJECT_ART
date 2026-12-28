@@ -7,14 +7,15 @@ Workspace uses an **Apple Liquid Glass (iOS 26)** direction built on top of Appl
 > **Revert note:** The previous flat Apple HIG baseline (commit `f2af33f`) is recorded in [`docs/design/flat-apple-hig-baseline.md`](docs/design/flat-apple-hig-baseline.md).
 
 ### Liquid Glass Classes (`globals.css`)
-- `.liquid-glass-floating` — floating chrome (Header capsule, Sidebar, MobileTabBar, Dialog, CommandPalette, Toast, OfflineBanner, PwaInstallPrompt, AuthTransitionOverlay) with legible frosted translucency, `backdrop-filter: blur(26px) saturate(190%)`, chromatic specular rim (`::before`), and ambient elevation shadow.
-- `.liquid-glass-popover` — floating dropdown menus & panels (`NotificationPanel` portaled to `body`, `Select`, `DateRangePicker`, `FilterDropdown`, `CitySelector`) using high-opacity frosted tint (`92%` mixed with `--surface`) so text stays crisp even over dark video or busy buttons.
-- `.liquid-glass-pill` — compact pills, header toolbar controls, segmented & tab active thumbs, clock chip, and keyboard badges.
-- `.liquid-glass-well` — recessed translucent input wells (e.g. CommandPalette search input).
+- `.liquid-glass-floating` — floating chrome (Header capsule, Sidebar, MobileTabBar, Dialog, CommandPalette, Toast, OfflineBanner, PwaInstallPrompt, AuthTransitionOverlay, `error.tsx`, `ErrorBoundary`) with legible frosted translucency, `backdrop-filter: blur(26px) saturate(190%)`, chromatic specular rim (`::before`), and ambient elevation shadow.
+- `.liquid-glass-popover` — floating dropdown menus & panels (`NotificationPanel` portaled to `body`, `FilterDropdown` portaled to `body`, `Select`, `DatePicker`, `DateRangePicker`, `CitySelector`) using high-opacity frosted tint (`92%` mixed with `--surface`) so text stays crisp even over dark video or busy buttons.
+- `.liquid-glass-pill` — compact pills, header toolbar controls, segmented & tab active thumbs, `WidgetSizeToggle` active chip, clock chip, camera toolbar pills, and keyboard badges.
+- `.liquid-glass-well` — recessed translucent input wells (`CommandPalette`, `UserListToolbar`, `audit` search, `InsetField`), segmented tracks (`profile` tabs, `ExternalNotificationCard`, `CompanyHolidayCard` year switcher, `WidgetSizeToggle`).
 - `.liquid-glass-refract` — progressive Chromium SVG edge-refraction hook (`#liquid-glass-refract` in `DashboardLayout.tsx`), applied to `Header` and `MobileTabBar`.
-- `.liquid-glass-surface` — subtle translucent surface for secondary panels/cards.
+- `.liquid-glass-surface` — subtle translucent surface for hero banners and secondary panels (`dashboard` hero, `ProfileHero`, `camera` list/empty state, `UserListToolbar`, `audit` header) with transparent outer border so `::before` draws one clean rim.
 - `.liquid-scroll-edge-top` / `.liquid-scroll-edge-bottom` — subtle viewport fade strips so content eases smoothly beneath floating bars.
-- `.ios-grouped-list` / `.ios-grouped-row` / `.ios-squircle-icon` — iOS inset grouped settings row primitives (used in `ThemeCard` ambient toggle).
+- `.ios-grouped-list` / `.ios-grouped-row` / `.ios-squircle-icon` — iOS inset grouped settings primitives used across `profile` (`MainMenuCard`, `QuickLinksCard`, `SectionCard`, `ThemeCard`, `ExternalNotificationCard`, `CompanyHolidayCard`), `admin`, `audit`, `notifications`, and loading skeletons.
+- **iOS Navigation & Gestures:** `Header` collapses its compact mobile title until `pageTitle.collapsed` or scrolled (true iOS Large Title pattern), unread rows in `/notifications` support swipe-right-to-mark-read with `hapticTap()`, and `globals.css` enables progressive `@view-transition { navigation: auto; }` under `prefers-reduced-motion: no-preference`.
 - Always keep `@media (prefers-reduced-transparency: reduce)` falling back to solid `--surface` and hiding pseudo-element rims, scroll-edge fades, and ambient tint.
 
 ## Color

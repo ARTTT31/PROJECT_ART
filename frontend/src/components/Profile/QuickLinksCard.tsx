@@ -87,14 +87,14 @@ export function QuickLinksCard({
           </button>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="ios-grouped-list">
           {links.map((link, index) => {
             const linkMeta = describeQuickLink(link.url);
             const external = isExternalUrl(link.url);
             return (
               <div
                 key={link.id}
-                className="group flex items-center gap-3 rounded-apple-lg bg-[var(--surface)] p-2.5 sm:p-3 ring-1 ring-[var(--hairline)] transition-all hover:bg-[var(--surface-subtle)]"
+                className="ios-grouped-row group"
               >
                 {/* Clickable link area (replaces dedicated open icon button) */}
                 <a
@@ -105,13 +105,13 @@ export function QuickLinksCard({
                   className="flex min-w-0 flex-1 items-center gap-3 rounded-apple-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                 >
                   <div
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-apple-widget ring-1 ring-[var(--hairline)] transition-transform duration-150 group-hover:scale-105"
+                    className="ios-squircle-icon ring-1 ring-[var(--hairline)] transition-transform duration-150 group-hover:scale-105"
                     style={{ backgroundColor: `${link.color || 'var(--accent)'}15` }}
                   >
                     <QuickLinkIcon
                       icon={link.icon}
                       url={link.url}
-                      size={17}
+                      size={16}
                       color={link.color || 'var(--accent)'}
                     />
                   </div>

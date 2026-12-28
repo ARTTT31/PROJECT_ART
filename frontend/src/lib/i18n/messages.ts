@@ -173,6 +173,7 @@ const th = {
   'theme.ambient.toggle': 'เปิดแสงสีพื้นหลัง',
   'camera.empty.title': 'ยังไม่มีกล้องในบัญชีนี้',
   'camera.empty.add': 'เพิ่มกล้องตัวแรก',
+  'notifications.device.aria': 'การแจ้งเตือนบนอุปกรณ์นี้',
 } as const;
 
 const en: Record<keyof typeof th, string> = {
@@ -339,6 +340,7 @@ const en: Record<keyof typeof th, string> = {
   'theme.ambient.toggle': 'Toggle ambient glass backdrop',
   'camera.empty.title': 'No cameras yet',
   'camera.empty.add': 'Add your first camera',
+  'notifications.device.aria': 'Notifications on this device',
 };
 
 export const messages = { th, en };

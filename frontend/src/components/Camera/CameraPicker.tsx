@@ -201,7 +201,7 @@ function SortableCameraCard({
           onPointerDown={(event) => event.stopPropagation()}
           className="flex shrink-0 flex-col items-end justify-between gap-1.5"
         >
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-2 py-0.5 text-[11px] font-semibold leading-none text-[var(--ink-secondary)]">
+          <span className="liquid-glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold leading-none text-[var(--ink-secondary)]">
             <span
               className={`h-1.5 w-1.5 shrink-0 rounded-full ${item.dotClass}`}
               aria-hidden="true"

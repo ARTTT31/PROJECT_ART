@@ -23,20 +23,77 @@
 | `frontend/src/components/Camera/CameraWall.tsx` | Prev/Next buttons `bg-black/55 text-white ring-1 ring-white/15 backdrop-blur-sm` |
 
 ## 3. วิธี Revert กลับแบบเร็ว
+
+Repo นี้มี git tag **`baseline/flat-apple-hig`** ชี้ไปที่ commit `f2af33f` (สถานะก่อนเปลี่ยนเป็น Liquid Glass ทั้งหมด)
+
 ```bash
+# 1) คืนไฟล์ที่ถูกแก้ไขกลับไปที่ baseline (flat Apple HIG)
 git checkout f2af33f -- \
   DESIGN.md \
+  design-system/workspace/MASTER.md \
+  frontend/src/app/error.tsx \
   frontend/src/app/globals.css \
-  frontend/src/styles/auth.css \
+  frontend/src/app/layout.tsx \
   frontend/src/app/login/page.tsx \
+  frontend/src/app/register/page.tsx \
+  frontend/src/app/register/page.test.tsx \
+  "frontend/src/app/(main)/admin/loading.tsx" \
+  "frontend/src/app/(main)/admin/page.tsx" \
+  "frontend/src/app/(main)/audit/loading.tsx" \
+  "frontend/src/app/(main)/audit/page.tsx" \
+  "frontend/src/app/(main)/camera/page.tsx" \
+  "frontend/src/app/(main)/dashboard/page.tsx" \
+  "frontend/src/app/(main)/notifications/loading.tsx" \
+  "frontend/src/app/(main)/notifications/page.tsx" \
+  "frontend/src/app/(main)/profile/loading.tsx" \
+  "frontend/src/app/(main)/profile/page.tsx" \
+  "frontend/src/app/(main)/profile/page.test.tsx" \
+  frontend/src/components/ErrorBoundary.tsx \
+  frontend/src/components/Admin/ActiveSessionsCard.tsx \
+  frontend/src/components/Admin/FilterDropdown.tsx \
+  frontend/src/components/Admin/PageAccessCard.tsx \
+  frontend/src/components/Admin/UserListToolbar.tsx \
+  frontend/src/components/Admin/UserManagement.tsx \
+  frontend/src/components/Admin/UserManagementSkeleton.tsx \
+  frontend/src/components/Admin/UserTable.tsx \
+  frontend/src/components/Auth/AuthPageShell.tsx \
+  frontend/src/components/Auth/AuthTransitionOverlay.tsx \
+  frontend/src/components/Camera/CameraPicker.tsx \
+  frontend/src/components/Camera/CameraTile.tsx \
+  frontend/src/components/Camera/CameraWall.tsx \
+  frontend/src/components/Layout/CommandPalette.tsx \
   frontend/src/components/Layout/DashboardLayout.tsx \
   frontend/src/components/Layout/Header.tsx \
+  frontend/src/components/Layout/NotificationBell.tsx \
+  frontend/src/components/Layout/OfflineBanner.tsx \
   frontend/src/components/Layout/Sidebar.tsx \
-  frontend/src/components/Layout/CommandPalette.tsx \
   frontend/src/components/Layout/notifications/NotificationPanel.tsx \
+  frontend/src/components/Layout/notifications/notificationMeta.tsx \
+  frontend/src/components/PWA/PwaInstallPrompt.tsx \
+  frontend/src/components/Profile/CompanyHolidayCard.tsx \
+  frontend/src/components/Profile/ExternalNotificationCard.tsx \
+  frontend/src/components/Profile/MainMenuCard.tsx \
+  frontend/src/components/Profile/ProfileHero.tsx \
+  frontend/src/components/Profile/QuickLinksCard.tsx \
+  frontend/src/components/Profile/SectionCard.tsx \
+  frontend/src/components/Profile/ThemeCard.tsx \
+  frontend/src/components/Toast/ToastProvider.tsx \
+  frontend/src/components/Widgets/WidgetSizeToggle.tsx \
+  frontend/src/components/Widgets/weather/CitySelector.tsx \
+  frontend/src/components/ui/DatePicker.tsx \
+  frontend/src/components/ui/DateRangePicker.tsx \
   frontend/src/components/ui/Dialog.tsx \
   frontend/src/components/ui/SegmentedControl.tsx \
-  frontend/src/components/Toast/ToastProvider.tsx \
-  frontend/src/components/Camera/CameraWall.tsx \
-  "frontend/src/app/(main)/camera/page.tsx"
+  frontend/src/components/ui/Select.tsx \
+  frontend/src/components/ui/Switch.tsx \
+  frontend/src/context/ThemeContext.tsx \
+  frontend/src/lib/i18n/messages.ts \
+  frontend/src/styles/auth.css
+
+# 2) ลบไฟล์ใหม่ที่เพิ่มเข้ามาเฉพาะ Liquid Glass (ถ้าต้องการย้อนกลับทั้งหมด)
+rm -f \
+  frontend/src/components/Auth/AuthThemeToggle.tsx \
+  frontend/src/components/Layout/MobileTabBar.tsx
 ```
+
+> หมายเหตุ: สามารถใช้ `git diff baseline/flat-apple-hig..HEAD --stat` เพื่อตรวจรายการไฟล์ที่เปลี่ยนทั้งหมดจาก baseline ได้ตลอดเวลา

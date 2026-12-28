@@ -3795,3 +3795,45 @@ playback, and backend security/data integrity:
   `check_skills_lock.mjs`) all exit 0. **Still pending:** regenerate Linux/cp314 lockfiles via
   GitHub Actions **Lockfile** workflow, MediaMTX edge auth + persistent disk, DB TLS `verify-full`
   review, Playwright E2E/axe, and deployed-only checks.
+
+## iOS 26 Liquid Glass UI Rollout & Audit Fixes (December 28, 2026)
+
+- **Flat Apple HIG baseline preserved:** the pre-glass state remains at commit `f2af33f` (tagged
+  `baseline/flat-apple-hig`) and documented with the full revert command in
+  [`docs/design/flat-apple-hig-baseline.md`](../design/flat-apple-hig-baseline.md).
+- **Floating chrome, glass legibility & safe-area (`4f84fcb`..`1878de5`):**
+  - Added frosted Liquid Glass utilities (`.liquid-glass-floating`, `.liquid-glass-surface`,
+    `.liquid-glass-popover`, `.liquid-glass-pill`, `.liquid-glass-well`, `.liquid-glass-refract`,
+    `.liquid-scroll-edge-top/bottom`) and `.ios-grouped-list` / `.ios-grouped-row` /
+    `.ios-squircle-icon` primitives in `frontend/src/app/globals.css`, with solid
+    `prefers-reduced-transparency: reduce` fallbacks.
+  - Raised frosted opacity and removed the cursor spotlight (`useGlassSpotlight`) after live
+    inspection showed text bleeding through `NotificationPanel` inside `Header`'s
+    `backdrop-filter` stacking context.
+  - Added `viewportFit: 'cover'`, mobile bottom-sheet swipe-to-close on `Dialog`, floating
+    `MobileTabBar` with spring sliding thumb, opt-in Ambient Glass toggle (`data-ambient="true"`)
+    in `ThemeContext` / `ThemeCard` / `AuthThemeToggle`, glossy stretching `Switch`, and 6px
+    overlay scrollbars.
+  - Upgraded `dashboard`, `profile`, `camera`, `admin`, `login`, `register`, `forgot-password`,
+    SweetAlert, `PwaInstallPrompt`, `OfflineBanner`, `AuthTransitionOverlay`, and popovers.
+- **Audit bug fixes (`e9b06c7`):**
+  - Fixed duplicate mobile view switcher on `/dashboard` (wrapped `SegmentedControl` in
+    `hidden sm:block`), added `left-0` on `SegmentedControl` sliding thumb, fixed `Sidebar` active
+    WIP badge / `ExternalLink` contrast, removed duplicate `<h1>` in `Header`, fixed auth
+    `.login-clock-date` hydration mismatch, portaled `FilterDropdown` out of `UserListToolbar`'s
+    `backdrop-filter`, clamped `NotificationPanel` width/position/height with `ResizeObserver`,
+    shifted mobile `Toast` above `MobileTabBar`, dropped `PwaInstallPrompt`/`OfflineBanner` below
+    mobile `Sidebar` (`z-40`), swapped `PageAccessCard` switch to `Switch`, `DatePicker` to
+    `.liquid-glass-popover`, `CameraWall` fullscreen to `h-dvh`, and brought `check:i18n` green via
+    `frontend/src/lib/i18n/messages.ts`.
+- **Remaining iOS polish (this commit):**
+  - Upgraded `/notifications` (`.ios-grouped-list`, `Switch` for Web Push, swipe-right-to-mark-read
+    with haptics), `/audit` (`.liquid-glass-surface`, `.ios-grouped-list`, `.liquid-glass-well`,
+    `.liquid-glass-pill`), `/profile` (`QuickLinksCard`, `ExternalNotificationCard` sliding
+    channel pill, `CompanyHolidayCard`), `WidgetSizeToggle`, `error.tsx`, `ErrorBoundary.tsx`,
+    `CameraPicker`, `Header` mobile iOS Large Title collapse (`pageTitle.collapsed`), and
+    progressive `@view-transition { navigation: auto; }` in `globals.css`.
+- **Verified (2026-12-28, Windows, Node 26.12.1):** frontend `npm run check:i18n` green (155 files
+  checked), `tsc --noEmit` clean, `eslint .` clean, `vitest run` **557 passed / 84 files**.
+  `next build` and `check:bundle` were run prior to the final polish pass (not re-run after this
+  commit); Playwright smoke/axe skipped locally (browser binary not installed).

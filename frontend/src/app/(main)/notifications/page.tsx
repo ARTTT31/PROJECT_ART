@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -21,6 +21,8 @@ import { showDeleteConfirm } from '@/utils/sweetalert';
 import { useWebPush } from '@/hooks/useWebPush';
 import { PageHeader } from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import Switch from '@/components/ui/Switch';
+import { hapticTap } from '@/utils/haptics';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { translateText } from '@/lib/i18n/translate';
 import {
@@ -151,7 +153,7 @@ function fromServer(items: ServerNotification[]): {
  * so an alert that arrived yesterday survives a reload or a new device.
  */
 export default function NotificationsPage() {
-  const { tr, locale } = useI18n();
+  const { t, tr, locale } = useI18n();
   const [entries, setEntries] = useState<StoredNotification[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
@@ -322,10 +324,10 @@ export default function NotificationsPage() {
       {push.isSupported && (
         <section
           aria-label={tr('การแจ้งเตือนบนอุปกรณ์นี้', 'Notifications on this device')}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3"
+          className="ios-grouped-list flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
         >
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md bg-[var(--accent-soft)] text-[var(--accent-text)]">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="ios-squircle-icon bg-[var(--accent-soft)] text-[var(--accent-text)]">
               <Smartphone size={15} aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -350,13 +352,13 @@ export default function NotificationsPage() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {push.isSubscribed && (
               <button
                 type="button"
                 onClick={() => void push.sendTestNotification()}
                 disabled={push.isTesting}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] active:scale-[0.96] disabled:opacity-50"
+                className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold text-[var(--ink)] transition-all hover:text-[var(--accent-text)] active:scale-[0.96] disabled:opacity-50"
               >
                 {push.isTesting ? (
                   <Loader2 size={12} className="animate-spin" aria-hidden="true" />
@@ -366,36 +368,25 @@ export default function NotificationsPage() {
                 {tr('ทดสอบ', 'Test')}
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => void (push.isSubscribed ? push.unsubscribe() : push.subscribe())}
+            <Switch
+              checked={push.isSubscribed}
               disabled={push.isLoading || push.permission === 'denied'}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-colors active:scale-[0.96] disabled:opacity-50 ${
-                push.isSubscribed
-                  ? 'bg-[var(--surface-grouped)] text-[var(--ink-secondary)] hover:bg-[var(--surface-chip)]'
-                  : 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]'
-              }`}
-            >
-              {push.isLoading ? (
-                <Loader2 size={12} className="animate-spin" aria-hidden="true" />
-              ) : (
-                <Smartphone size={12} aria-hidden="true" />
-              )}
-              {push.isSubscribed ? tr('ปิด', 'Turn off') : tr('เปิด', 'Turn on')}
-            </button>
+              onChange={() => void (push.isSubscribed ? push.unsubscribe() : push.subscribe())}
+              label={t('notifications.device.aria')}
+            />
           </div>
         </section>
       )}
 
       {loading && entries.length === 0 ? (
         <div
-          className="flex min-h-[220px] items-center justify-center rounded-apple-lg border border-dashed border-[var(--hairline)] bg-[var(--surface)]"
+          className="ios-grouped-list flex min-h-[220px] items-center justify-center border-dashed"
           role="status"
         >
           <Loader2 size={22} className="animate-spin text-[var(--ink-tertiary)]" aria-hidden="true" />
         </div>
       ) : visible.length === 0 ? (
-        <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-apple-lg border border-dashed border-[var(--hairline)] bg-[var(--surface)] px-6 text-center">
+        <div className="ios-grouped-list flex min-h-[220px] flex-col items-center justify-center gap-2 border-dashed px-6 text-center">
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-grouped)] text-[var(--ink-faint)]">
             <Bell size={20} aria-hidden="true" />
           </span>
@@ -430,8 +421,8 @@ export default function NotificationsPage() {
             </div>
 
             {/* Inset grouped list: rows share one surface and one hairline
-                divider, the way an iOS Settings list is built. */}
-            <ul className="overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] divide-y divide-[var(--hairline)]">
+                divider, matching iOS Settings & Notification Center. */}
+            <ul className="ios-grouped-list divide-y divide-[var(--hairline)]">
               {group.items.map((entry) => {
                 const level = levelOf(entry.level);
                 const type = typeOf(entry.type);
@@ -441,12 +432,16 @@ export default function NotificationsPage() {
                 const isToday = group.key === 'today';
 
                 return (
-                  <li key={entry.id}>
+                  <SwipeableNotificationRow
+                    key={entry.id}
+                    isUnread={isUnread}
+                    onMarkRead={() => markRead(entry.id)}
+                  >
                     <button
                       type="button"
                       onClick={() => markRead(entry.id)}
-                      className={`flex w-full items-start gap-3 rounded-none px-4 py-3.5 text-left transition-colors duration-150 hover:bg-[var(--surface-subtle)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
-                        isUnread ? 'bg-[var(--accent-soft-weak)]' : ''
+                      className={`relative z-10 flex w-full items-start gap-3 rounded-none px-4 py-3.5 text-left transition-colors duration-150 hover:bg-[var(--surface-subtle)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
+                        isUnread ? 'bg-[color-mix(in_srgb,var(--accent)_6%,var(--surface))]' : 'bg-[var(--surface)]'
                       }`}
                     >
                       {isUnread && <span className="sr-only">{tr('ยังไม่ได้อ่าน', 'Unread')}</span>}
@@ -497,7 +492,7 @@ export default function NotificationsPage() {
                         }`}
                       />
                     </button>
-                  </li>
+                  </SwipeableNotificationRow>
                 );
               })}
             </ul>
@@ -505,5 +500,86 @@ export default function NotificationsPage() {
         ))
       )}
     </div>
+  );
+}
+
+/**
+ * iOS-style swipe-right gesture on unread rows to mark as read with haptic
+ * feedback while preserving normal tap and keyboard activation.
+ */
+function SwipeableNotificationRow({
+  isUnread,
+  onMarkRead,
+  children,
+}: {
+  isUnread: boolean;
+  onMarkRead: () => void;
+  children: React.ReactNode;
+}) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const startXRef = useRef<number | null>(null);
+  const startYRef = useRef<number | null>(null);
+  const offsetRef = useRef(0);
+  const crossedRef = useRef(false);
+
+  const onTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (!isUnread) return;
+    startXRef.current = event.touches[0]?.clientX ?? null;
+    startYRef.current = event.touches[0]?.clientY ?? null;
+    offsetRef.current = 0;
+    crossedRef.current = false;
+  };
+
+  const onTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (!isUnread || startXRef.current === null || startYRef.current === null || !rowRef.current) {
+      return;
+    }
+    const dx = (event.touches[0]?.clientX ?? 0) - startXRef.current;
+    const dy = Math.abs((event.touches[0]?.clientY ?? 0) - startYRef.current);
+    if (dy > 20 && offsetRef.current < 10) return;
+    const next = Math.min(84, Math.max(0, dx));
+    offsetRef.current = next;
+    rowRef.current.style.transition = 'none';
+    rowRef.current.style.transform = `translateX(${next}px)`;
+    if (next >= 60 && !crossedRef.current) {
+      crossedRef.current = true;
+      hapticTap();
+    } else if (next < 60 && crossedRef.current) {
+      crossedRef.current = false;
+    }
+  };
+
+  const onTouchEnd = () => {
+    if (!rowRef.current) return;
+    const committed = offsetRef.current >= 60;
+    rowRef.current.style.transition = 'transform 200ms cubic-bezier(0.34, 1.4, 0.64, 1)';
+    rowRef.current.style.transform = '';
+    startXRef.current = null;
+    startYRef.current = null;
+    offsetRef.current = 0;
+    crossedRef.current = false;
+    if (committed) onMarkRead();
+  };
+
+  return (
+    <li className={`relative overflow-hidden ${isUnread ? 'bg-[var(--accent)]' : 'bg-[var(--surface)]'}`}>
+      {isUnread && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 flex w-20 items-center justify-center text-white"
+        >
+          <CheckCheck size={18} />
+        </div>
+      )}
+      <div
+        ref={rowRef}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        className="relative"
+      >
+        {children}
+      </div>
+    </li>
   );
 }

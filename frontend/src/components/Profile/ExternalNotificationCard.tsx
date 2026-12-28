@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { SiTelegram } from '@icons-pack/react-simple-icons';
 import { BellRing, Check, Globe, Loader2, Send } from 'lucide-react';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
@@ -8,6 +9,7 @@ import { apiMessage } from '@/lib/api/apiMessage';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { showError, showSuccess } from '@/utils/sweetalert';
 import Switch from '@/components/ui/Switch';
+import { hapticTap } from '@/utils/haptics';
 import { InsetField, SectionCard } from './SectionCard';
 
 // Fixed provider colour: the one place a literal hex is correct, because it is
@@ -261,12 +263,13 @@ export default function ExternalNotificationCard() {
       <form onSubmit={handleSave} className="space-y-4">
         {/* Channel Segmented Switcher */}
         <div
-          className="grid grid-cols-2 gap-1 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface-grouped)] p-1"
+          className="liquid-glass-well grid grid-cols-2 gap-1 rounded-full p-1"
           role="tablist"
           aria-label={tr('ช่องทางการแจ้งเตือน', 'Notification channel')}
           onKeyDown={(event) => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
             event.preventDefault();
+            hapticTap();
             const next = activeChannel === 'telegram' ? 'webhook' : 'telegram';
             setActiveChannel(next);
             document.getElementById(`notify-channel-tab-${next}`)?.focus();
@@ -279,17 +282,28 @@ export default function ExternalNotificationCard() {
             aria-selected={activeChannel === 'telegram'}
             aria-controls="notify-channel-panel-telegram"
             tabIndex={activeChannel === 'telegram' ? 0 : -1}
-            onClick={() => setActiveChannel('telegram')}
-            className={`inline-flex items-center justify-center gap-2 rounded-apple-md px-3 py-2 text-[12.5px] font-semibold transition-all duration-150 active:scale-[0.98] ${
+            onClick={() => {
+              if (activeChannel !== 'telegram') hapticTap();
+              setActiveChannel('telegram');
+            }}
+            className={`relative inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-[12.5px] font-semibold transition-colors duration-150 active:scale-[0.98] ${
               activeChannel === 'telegram'
-                ? 'bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--hairline)]'
-                : 'text-[var(--ink-muted)] hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]'
+                ? 'text-[var(--ink)]'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
             }`}
           >
-            <SiTelegram className="h-4 w-4 shrink-0" style={{ color: TELEGRAM_BRAND }} aria-hidden="true" />
-            <span>Telegram</span>
+            {activeChannel === 'telegram' && (
+              <motion.span
+                layoutId="notify-channel-active-pill"
+                aria-hidden="true"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="liquid-glass-pill pointer-events-none absolute inset-0 rounded-full"
+              />
+            )}
+            <SiTelegram className="relative z-10 h-4 w-4 shrink-0" style={{ color: TELEGRAM_BRAND }} aria-hidden="true" />
+            <span className="relative z-10">Telegram</span>
             {isTelegramConnected && (
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)]" aria-hidden="true" />
+              <span className="relative z-10 h-1.5 w-1.5 rounded-full bg-[var(--success)]" aria-hidden="true" />
             )}
           </button>
 
@@ -300,17 +314,28 @@ export default function ExternalNotificationCard() {
             aria-selected={activeChannel === 'webhook'}
             aria-controls="notify-channel-panel-webhook"
             tabIndex={activeChannel === 'webhook' ? 0 : -1}
-            onClick={() => setActiveChannel('webhook')}
-            className={`inline-flex items-center justify-center gap-2 rounded-apple-md px-3 py-2 text-[12.5px] font-semibold transition-all duration-150 active:scale-[0.98] ${
+            onClick={() => {
+              if (activeChannel !== 'webhook') hapticTap();
+              setActiveChannel('webhook');
+            }}
+            className={`relative inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-[12.5px] font-semibold transition-colors duration-150 active:scale-[0.98] ${
               activeChannel === 'webhook'
-                ? 'bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--hairline)]'
-                : 'text-[var(--ink-muted)] hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]'
+                ? 'text-[var(--ink)]'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
             }`}
           >
-            <Globe className="h-4 w-4 shrink-0 text-[var(--info-ink)]" aria-hidden="true" />
-            <span>Webhook</span>
+            {activeChannel === 'webhook' && (
+              <motion.span
+                layoutId="notify-channel-active-pill"
+                aria-hidden="true"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="liquid-glass-pill pointer-events-none absolute inset-0 rounded-full"
+              />
+            )}
+            <Globe className="relative z-10 h-4 w-4 shrink-0 text-[var(--info-ink)]" aria-hidden="true" />
+            <span className="relative z-10">Webhook</span>
             {isWebhookConnected && (
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)]" aria-hidden="true" />
+              <span className="relative z-10 h-1.5 w-1.5 rounded-full bg-[var(--success)]" aria-hidden="true" />
             )}
           </button>
         </div>
@@ -433,7 +458,7 @@ export default function ExternalNotificationCard() {
           <h3 className="px-1 text-[12px] font-semibold text-[var(--ink-secondary)]">
             {tr('รายการที่ต้องการส่งต่อ', 'Events to forward')}
           </h3>
-          <div className="divide-y divide-[var(--hairline-soft)] overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]">
+          <div className="ios-grouped-list divide-y divide-[var(--hairline-soft)]">
             {SUBSCRIPTION_ITEMS.map((item) => (
               <div key={item.key} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                 <div className="min-w-0 flex-1">

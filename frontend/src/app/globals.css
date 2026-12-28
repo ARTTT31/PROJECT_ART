@@ -1100,6 +1100,12 @@ time {
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
 /* ═══════════════════════════════════════════════════════
    SMOOTH ANIMATIONS - iOS Fluid Motion
    ═══════════════════════════════════════════════════════ */

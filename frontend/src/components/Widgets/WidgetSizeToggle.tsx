@@ -2,6 +2,7 @@
 
 import clsx from 'clsx';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { hapticTap } from '@/utils/haptics';
 
 interface WidgetSizeToggleProps {
   value: number;
@@ -32,7 +33,7 @@ export default function WidgetSizeToggle({
   return (
     <div
       className={clsx(
-        'inline-flex items-center gap-0.5 rounded-full bg-[var(--surface-chip)] p-0.5',
+        'liquid-glass-well inline-flex items-center gap-0.5 rounded-full p-0.5',
         className,
       )}
       role="group"
@@ -49,7 +50,10 @@ export default function WidgetSizeToggle({
           <button
             key={size}
             type="button"
-            onClick={() => onChange(size)}
+            onClick={() => {
+              if (!isActive) hapticTap();
+              onChange(size);
+            }}
             aria-pressed={isActive}
             aria-label={tr(`ปรับเป็น ${description}`, `Set size to ${description}`)}
             title={description}
@@ -60,7 +64,7 @@ export default function WidgetSizeToggle({
               'small-control h-6 min-w-[26px] rounded-full px-2 text-[11px] font-bold transition-all duration-150 active:scale-[0.95]',
               'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
               isActive
-                ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
+                ? 'liquid-glass-pill text-[var(--ink)]'
                 : 'bg-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]',
             )}
           >
