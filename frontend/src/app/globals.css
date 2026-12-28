@@ -228,10 +228,6 @@
     radial-gradient(64% 54% at 12% 10%, color-mix(in srgb, var(--accent) 26%, transparent) 0%, transparent 66%),
     radial-gradient(54% 48% at 88% 12%, color-mix(in srgb, #6366f1 22%, transparent) 0%, transparent 68%),
     radial-gradient(58% 50% at 70% 88%, color-mix(in srgb, #06b6d4 20%, transparent) 0%, transparent 72%);
-  --liquid-orb-1: color-mix(in srgb, var(--accent) 42%, #38bdf8);
-  --liquid-orb-2: #818cf8;
-  --liquid-orb-3: #2dd4bf;
-  --liquid-grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
 
   --danger: #ff3b30;
   --danger-ink: #b42318;
@@ -368,9 +364,6 @@
     radial-gradient(60% 50% at 14% 8%, color-mix(in srgb, var(--accent) 28%, transparent) 0%, transparent 66%),
     radial-gradient(48% 44% at 88% 12%, color-mix(in srgb, #6366f1 24%, transparent) 0%, transparent 68%),
     radial-gradient(52% 48% at 72% 90%, color-mix(in srgb, #06b6d4 20%, transparent) 0%, transparent 70%);
-  --liquid-orb-1: color-mix(in srgb, var(--accent) 60%, #1d4ed8);
-  --liquid-orb-2: #4f46e5;
-  --liquid-orb-3: #0d9488;
 
   --danger: #ff453a;
   --danger-ink: #ff8a80;
@@ -427,82 +420,9 @@
    (fixed, sticky, absolute, rounded-*, etc.) always win.
    Falls back to solid surfaces when reduced transparency is requested.
    ═══════════════════════════════════════════════════════ */
-@keyframes liquid-orb-drift-a {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(6vw, 4vh, 0) scale(1.08);
-  }
-}
-
-@keyframes liquid-orb-drift-b {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-5vw, -5vh, 0) scale(1.12);
-  }
-}
-
 @layer components {
   .art-app-shell {
     background-color: var(--surface-grouped);
-  }
-
-  .liquid-mesh-orbs {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-
-  .liquid-orb {
-    position: absolute;
-    border-radius: 9999px;
-    filter: blur(84px);
-    opacity: 0.38;
-    will-change: transform;
-  }
-
-  :root[data-theme='dark'] .liquid-orb {
-    opacity: 0.32;
-  }
-
-  .liquid-orb-1 {
-    top: -12vh;
-    left: -8vw;
-    width: 46vw;
-    height: 46vw;
-    max-width: 560px;
-    max-height: 560px;
-    background: var(--liquid-orb-1);
-    animation: liquid-orb-drift-a 22s ease-in-out infinite;
-  }
-
-  .liquid-orb-2 {
-    top: 8vh;
-    right: -10vw;
-    width: 42vw;
-    height: 42vw;
-    max-width: 520px;
-    max-height: 520px;
-    background: var(--liquid-orb-2);
-    animation: liquid-orb-drift-b 26s ease-in-out infinite;
-  }
-
-  .liquid-orb-3 {
-    bottom: -14vh;
-    left: 28vw;
-    width: 44vw;
-    height: 44vw;
-    max-width: 540px;
-    max-height: 540px;
-    background: var(--liquid-orb-3);
-    animation: liquid-orb-drift-a 30s ease-in-out infinite reverse;
   }
 
   .liquid-glass-floating {
@@ -694,12 +614,6 @@
 
 time {
   font-variant-numeric: tabular-nums;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .liquid-orb {
-    animation: none !important;
-  }
 }
 
 @media (prefers-reduced-transparency: reduce) {

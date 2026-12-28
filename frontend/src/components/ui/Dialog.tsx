@@ -54,11 +54,48 @@ function DialogContent({
   ref,
   ...props
 }: React.ComponentPropsWithRef<typeof DialogPrimitive.Content>) {
+  const closeRef = React.useRef<HTMLButtonElement>(null);
+  const sheetRef = React.useRef<HTMLDivElement | null>(null);
+  const dragStartY = React.useRef<number | null>(null);
+  const dragOffsetY = React.useRef(0);
+
+  const setRefs = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      sheetRef.current = node;
+      if (typeof ref === 'function') ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
+
+  const onGrabStart = (event: React.TouchEvent<HTMLSpanElement>) => {
+    dragStartY.current = event.touches[0]?.clientY ?? null;
+    dragOffsetY.current = 0;
+  };
+
+  const onGrabMove = (event: React.TouchEvent<HTMLSpanElement>) => {
+    if (dragStartY.current === null || !sheetRef.current) return;
+    const delta = Math.max(0, (event.touches[0]?.clientY ?? 0) - dragStartY.current);
+    dragOffsetY.current = delta;
+    sheetRef.current.style.transform = `translateY(${delta}px)`;
+    sheetRef.current.style.transition = 'none';
+  };
+
+  const onGrabEnd = () => {
+    if (!sheetRef.current) return;
+    const shouldClose = dragOffsetY.current > 90;
+    sheetRef.current.style.transition = '';
+    sheetRef.current.style.transform = '';
+    dragStartY.current = null;
+    dragOffsetY.current = 0;
+    if (shouldClose) closeRef.current?.click();
+  };
+
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
-        ref={ref}
+        ref={setRefs}
         className={cn(
           // Positioning: iOS bottom sheet on mobile, centered modal on sm+
           'fixed inset-x-0 bottom-0 z-[1001] sm:inset-x-auto sm:bottom-auto sm:left-[50%] sm:top-[50%]',
@@ -85,13 +122,19 @@ function DialogContent({
         )}
         {...props}
       >
-        {/* iOS Sheet Grabber (mobile only) */}
+        {/* iOS Sheet Grabber with swipe-down to close (mobile only) */}
         <span
           aria-hidden="true"
-          className="mx-auto mt-2.5 block h-1 w-9 rounded-full bg-[var(--ink-divider)] sm:hidden"
-        />
+          onTouchStart={onGrabStart}
+          onTouchMove={onGrabMove}
+          onTouchEnd={onGrabEnd}
+          className="mx-auto flex h-6 w-20 cursor-grab items-center justify-center touch-none sm:hidden"
+        >
+          <span className="block h-1 w-9 rounded-full bg-[var(--ink-divider)]" />
+        </span>
         {children}
         <DialogPrimitive.Close
+          ref={closeRef}
           className={cn(
             // Positioning
             'absolute right-4 top-4',

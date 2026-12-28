@@ -31,6 +31,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
   useEffect(() => {
     router.prefetch('/dashboard');
+    router.prefetch('/camera');
+    router.prefetch('/notifications');
     router.prefetch('/profile');
   }, [router]);
 

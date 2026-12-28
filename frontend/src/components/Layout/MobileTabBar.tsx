@@ -40,6 +40,11 @@ export default function MobileTabBar() {
             key={href}
             href={href}
             aria-current={active ? 'page' : undefined}
+            onClick={() => {
+              if (!active && typeof navigator !== 'undefined') {
+                navigator.vibrate?.(8);
+              }
+            }}
             className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-3 py-2 text-[11px] font-semibold transition-[color,transform,background-color] duration-200 ease-[cubic-bezier(0.34,1.4,0.64,1)] active:scale-[0.94] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
               active
                 ? 'liquid-glass-pill text-[var(--accent-text)]'

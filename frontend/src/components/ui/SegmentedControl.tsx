@@ -113,7 +113,12 @@ export function SegmentedControl<T extends string>({
             role="radio"
             aria-checked={selected}
             tabIndex={selected ? 0 : -1}
-            onClick={() => onChange(option.value)}
+            onClick={() => {
+              if (option.value !== value && typeof navigator !== 'undefined') {
+                navigator.vibrate?.(8);
+              }
+              onChange(option.value);
+            }}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={[
               'relative z-10 inline-flex items-center justify-center gap-1 rounded-full px-2 py-1.5 text-apple-footnote font-semibold sm:gap-1.5 sm:px-3.5',
