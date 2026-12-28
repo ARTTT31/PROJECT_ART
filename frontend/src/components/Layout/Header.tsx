@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useEffect, useState, useSyncExternalStore } from 'react';
+import { memo, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Clock, Menu, Search } from 'lucide-react';
@@ -26,6 +26,21 @@ interface HeaderProps {
 export default function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
   const pathname = usePathname();
   const { t, tr } = useI18n();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const handlePointerMove = useCallback((event: React.PointerEvent<HTMLElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty('--glass-mx', `${event.clientX - rect.left}px`);
+    event.currentTarget.style.setProperty('--glass-my', `${event.clientY - rect.top}px`);
+  }, []);
+
   const pageTitle = useSyncExternalStore(
     subscribePageTitle,
     getPageTitleSnapshot,
@@ -66,7 +81,12 @@ export default function Header({ user, onMenuClick, sidebarCollapsed = false }: 
   const currentTitle = headerMeta.title || pageTitle.title || 'Workspace';
 
   return (
-    <header className="sticky top-2.5 z-20 mx-3 mt-2.5 rounded-[24px] liquid-glass-floating transition-all lg:mx-6">
+    <header
+      onPointerMove={handlePointerMove}
+      className={`sticky top-2.5 z-20 mx-3 mt-2.5 rounded-[24px] liquid-glass-floating transition-[box-shadow,background-color] duration-200 lg:mx-6 ${
+        scrolled ? 'header-scrolled' : ''
+      }`}
+    >
       <div className="flex items-center justify-between px-4 py-2.5 lg:px-5">
         {/* Left Side: Sidebar Toggle & Page Title/Breadcrumb */}
         <div className="flex items-center gap-3 sm:gap-4">

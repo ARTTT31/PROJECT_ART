@@ -163,6 +163,35 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
           <CommandPalette />
           <PwaInstallPrompt />
+
+          {/* Shared hidden SVG refraction filter for Chromium Liquid Glass */}
+          <svg
+            width="0"
+            height="0"
+            className="pointer-events-none fixed opacity-0"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <defs>
+              <filter id="liquid-glass-refract" x="-10%" y="-10%" width="120%" height="120%">
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency="0.012 0.012"
+                  numOctaves="2"
+                  seed="7"
+                  result="noise"
+                />
+                <feGaussianBlur in="noise" stdDeviation="1.5" result="softNoise" />
+                <feDisplacementMap
+                  in="SourceGraphic"
+                  in2="softNoise"
+                  scale="6"
+                  xChannelSelector="R"
+                  yChannelSelector="G"
+                />
+              </filter>
+            </defs>
+          </svg>
         </div>
       </AuthGuard>
 

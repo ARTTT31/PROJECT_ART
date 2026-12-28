@@ -422,28 +422,97 @@
 }
 
 .liquid-glass-floating {
+  position: relative;
   background-color: var(--liquid-glass-floating-bg);
-  background-image: var(--liquid-glass-sheen);
-  -webkit-backdrop-filter: blur(26px) saturate(185%);
-  backdrop-filter: blur(26px) saturate(185%);
+  background-image:
+    radial-gradient(
+      240px circle at var(--glass-mx, 50%) var(--glass-my, -40%),
+      rgba(255, 255, 255, 0.22),
+      transparent 70%
+    ),
+    var(--liquid-glass-sheen);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
   border: 1px solid var(--liquid-glass-border);
   box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow);
 }
 
+/* Specular rim: bright top-left & bottom-right corners like curved glass */
+.liquid-glass-floating::before,
+.liquid-glass-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.14) 36%,
+    rgba(255, 255, 255, 0.04) 62%,
+    rgba(255, 255, 255, 0.44) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.9;
+}
+
+:root[data-theme='dark'] .liquid-glass-floating::before,
+:root[data-theme='dark'] .liquid-glass-surface::before {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.08) 38%,
+    rgba(255, 255, 255, 0.02) 64%,
+    rgba(255, 255, 255, 0.22) 100%
+  );
+}
+
+.liquid-glass-floating.header-scrolled {
+  background-color: color-mix(in srgb, var(--liquid-glass-floating-bg) 88%, var(--surface));
+  box-shadow:
+    var(--liquid-glass-specular),
+    0 18px 48px rgba(15, 23, 42, 0.14),
+    0 3px 10px rgba(15, 23, 42, 0.06);
+}
+
+:root[data-theme='dark'] .liquid-glass-floating.header-scrolled {
+  box-shadow:
+    var(--liquid-glass-specular),
+    0 20px 52px rgba(0, 0, 0, 0.54),
+    0 4px 12px rgba(0, 0, 0, 0.32);
+}
+
 .liquid-glass-surface {
+  position: relative;
   background: var(--liquid-glass-bg);
-  -webkit-backdrop-filter: blur(20px) saturate(175%);
-  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
   border: 1px solid var(--liquid-glass-border);
   box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow-sm);
 }
 
 .liquid-glass-pill {
   background: var(--liquid-glass-pill-bg);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  backdrop-filter: blur(18px) saturate(185%);
   border: 1px solid var(--liquid-glass-border);
   box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow-sm);
+}
+
+/* Optional Chromium SVG edge-refraction hook */
+@supports (backdrop-filter: url(#liquid-glass-refract)) {
+  .liquid-glass-refract {
+    -webkit-backdrop-filter: blur(20px) saturate(185%) url(#liquid-glass-refract);
+    backdrop-filter: blur(20px) saturate(185%) url(#liquid-glass-refract);
+  }
 }
 
 .liquid-glass-control-dark {
@@ -469,6 +538,10 @@
     backdrop-filter: none;
     border-color: var(--hairline);
     box-shadow: var(--shadow-glass-sm);
+  }
+  .liquid-glass-floating::before,
+  .liquid-glass-surface::before {
+    display: none;
   }
   .liquid-glass-control-dark {
     background: rgba(0, 0, 0, 0.78);

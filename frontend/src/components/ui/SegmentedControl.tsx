@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface SegmentedOption<T extends string> {
   value: T;
@@ -20,11 +20,8 @@ interface SegmentedControlProps<T extends string> {
 }
 
 /**
- * Apple segmented control: a single track with one raised thumb.
- *
- * Replaces the hand-rolled variations that used aria-pressed toggles in some
- * places and radio cards in others. Arrow keys move the selection, which is what
- * a native control does.
+ * Apple Liquid Glass segmented control with a sliding spring-animated thumb.
+ * Arrow keys move the selection, matching native radio-group behavior.
  */
 export function SegmentedControl<T extends string>({
   options,
@@ -34,7 +31,28 @@ export function SegmentedControl<T extends string>({
   fullWidth = false,
   className,
 }: SegmentedControlProps<T>) {
+  const groupRef = useRef<HTMLDivElement>(null);
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
+
+  const selectedIndex = Math.max(
+    0,
+    options.findIndex((option) => option.value === value),
+  );
+
+  useEffect(() => {
+    const updateThumb = () => {
+      const btn = buttonRefs.current[selectedIndex];
+      const group = groupRef.current;
+      if (!btn || !group) return;
+      setThumb({ left: btn.offsetLeft, width: btn.offsetWidth });
+    };
+    updateThumb();
+    if (typeof ResizeObserver === 'undefined' || !groupRef.current) return;
+    const observer = new ResizeObserver(updateThumb);
+    observer.observe(groupRef.current);
+    return () => observer.disconnect();
+  }, [selectedIndex, options.length]);
 
   const selectAt = (index: number) => {
     const option = options[index];
@@ -62,16 +80,27 @@ export function SegmentedControl<T extends string>({
 
   return (
     <div
+      ref={groupRef}
       role="radiogroup"
       aria-label={label}
       className={[
-        'items-center gap-0.5 rounded-full bg-[var(--surface-chip)]/75 p-0.5 backdrop-blur-md ring-1 ring-[var(--hairline)]',
+        'relative items-center gap-0.5 rounded-full bg-[var(--surface-chip)]/65 p-0.5 backdrop-blur-md ring-1 ring-[var(--hairline)]',
         fullWidth ? 'flex w-full' : 'inline-flex',
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
+      {thumb && thumb.width > 0 && (
+        <span
+          aria-hidden="true"
+          className="liquid-glass-pill pointer-events-none absolute bottom-0.5 top-0.5 rounded-full transition-[transform,width] duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
+          style={{
+            width: thumb.width,
+            transform: `translateX(${thumb.left}px)`,
+          }}
+        />
+      )}
       {options.map((option, index) => {
         const selected = option.value === value;
         return (
@@ -87,12 +116,12 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={[
-              'inline-flex items-center justify-center gap-1 rounded-full px-2 py-1.5 text-apple-footnote font-semibold sm:gap-1.5 sm:px-3.5',
-              'transition-[color,background-color,box-shadow,transform] duration-apple-1 ease-apple active:scale-[0.97]',
+              'relative z-10 inline-flex items-center justify-center gap-1 rounded-full px-2 py-1.5 text-apple-footnote font-semibold sm:gap-1.5 sm:px-3.5',
+              'transition-[color,transform] duration-apple-1 ease-apple active:scale-[0.97]',
               'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
               fullWidth ? 'min-w-0 flex-1' : '',
               selected
-                ? 'liquid-glass-pill text-[var(--ink)]'
+                ? 'text-[var(--ink)]'
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink)]',
             ]
               .filter(Boolean)
