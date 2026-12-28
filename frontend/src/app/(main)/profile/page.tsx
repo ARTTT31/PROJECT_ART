@@ -21,6 +21,7 @@ import { usePageHeading } from '@/components/ui/PageHeader';
 import { useEnabledPages, isPageEnabled } from '@/hooks/useEnabledPages';
 import { useAuth } from '@/hooks/useAuth';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { hapticTap } from '@/utils/haptics';
 import type { MessageKey } from '@/lib/i18n/messages';
 
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
@@ -188,6 +189,7 @@ export default function ProfilePage() {
   };
 
   const handleTabChange = (tab: TabKey) => {
+    if (tab !== activeTab) hapticTap();
     setActiveTab(tab);
     writeTabToUrl(tab);
   };
@@ -450,7 +452,7 @@ export default function ProfilePage() {
         aria-label={tr('แท็บตั้งค่าโปรไฟล์', 'Profile settings tabs')}
         role="tablist"
         onKeyDown={handleTabKeyDown}
-        className="grid grid-cols-2 gap-1 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface-grouped)] p-1 sm:grid-cols-5"
+        className="liquid-glass-well grid grid-cols-2 gap-1 rounded-[20px] p-1 sm:grid-cols-5 sm:rounded-full"
       >
         {visibleTabs.map(({ key, icon: Icon, label }, idx) => {
           const active = activeTab === key;
@@ -468,18 +470,26 @@ export default function ProfilePage() {
               aria-controls={`profile-panel-${key}`}
               tabIndex={active ? 0 : -1}
               onClick={() => handleTabChange(key)}
-              className={`inline-flex h-10 items-center justify-center gap-2 rounded-apple-md px-3 text-[13px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${spanLastOnMobile} ${
+              className={`relative inline-flex h-10 items-center justify-center gap-2 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${spanLastOnMobile} ${
                 active
-                  ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs ring-1 ring-[var(--hairline)]'
+                  ? 'text-[var(--ink)]'
                   : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
               }`}
             >
+              {active && (
+                <motion.span
+                  layoutId="profile-active-tab-pill"
+                  aria-hidden="true"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="liquid-glass-pill pointer-events-none absolute inset-0 rounded-full"
+                />
+              )}
               <Icon
                 size={15}
                 aria-hidden="true"
-                className={active ? 'text-[var(--accent-text)]' : undefined}
+                className={`relative z-10 ${active ? 'text-[var(--accent-text)]' : ''}`}
               />
-              <span className="truncate">{t(label)}</span>
+              <span className="relative z-10 truncate">{t(label)}</span>
             </button>
           );
         })}

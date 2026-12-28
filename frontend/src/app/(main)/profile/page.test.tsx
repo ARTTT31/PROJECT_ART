@@ -10,6 +10,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('framer-motion', () => ({
   motion: {
     div: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+    span: ({ className }: { className?: string }) => <span className={className} />,
   },
 }));
 

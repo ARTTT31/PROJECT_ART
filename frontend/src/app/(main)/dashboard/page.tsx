@@ -10,6 +10,9 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import PullToRefresh from '@/components/Layout/PullToRefresh';
 import { getGreetingPair, type GreetingPair } from '@/utils/greeting';
 import { usePageHeading } from '@/components/ui/PageHeader';
+import SegmentedControl from '@/components/ui/SegmentedControl';
+import { useGlassSpotlight } from '@/hooks/useGlassSpotlight';
+import { hapticTap } from '@/utils/haptics';
 import GettingStartedCard from '@/components/Onboarding/GettingStartedCard';
 import WidgetManagerDialog from '@/components/Dashboard/WidgetManagerDialog';
 
@@ -205,9 +208,10 @@ function SortableWidget({
     // `all` used to animate width/height too, which made the card look like it
     // shifted whenever anything inside it changed size.
     transition: transition || (isDragging ? 'none' : 'transform 0.3s ease'),
-    opacity: isDragging ? 0.8 : 1,
+    opacity: isDragging ? 0.9 : 1,
     zIndex: isDragging ? 50 : 1,
-    scale: isDragging ? '0.98' : '1', // Add visual scale down on drag start
+    scale: isDragging ? '1.015' : '1', // Subtle iOS lift when dragging
+    filter: isDragging ? 'drop-shadow(0 18px 36px rgba(15, 23, 42, 0.16))' : undefined,
   };
 
   return (
@@ -236,7 +240,7 @@ function SortableWidget({
             title={tr('ลากเพื่อจัดลำดับ', 'Drag to reorder')}
             className="pointer-events-auto flex cursor-grab touch-none items-center justify-center rounded-full p-2 text-[var(--ink-tertiary)] opacity-0 transition-opacity duration-150 hover:opacity-100 active:cursor-grabbing group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent-border)] [@media(hover:none)]:opacity-60"
           >
-            <span className="flex h-[14px] w-10 items-center justify-center gap-[3px] rounded-full bg-[var(--surface-chip)] shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition-colors hover:bg-[var(--surface-chip-2)] hover:text-[var(--ink-muted)]">
+            <span className="liquid-glass-pill flex h-[14px] w-10 items-center justify-center gap-[3px] rounded-full transition-colors hover:text-[var(--ink)]">
               <span className="h-[3px] w-[3px] rounded-full bg-current" />
               <span className="h-[3px] w-[3px] rounded-full bg-current" />
               <span className="h-[3px] w-[3px] rounded-full bg-current" />
@@ -422,6 +426,7 @@ export default function DashboardPage() {
 
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [greeting, setGreeting] = useState<GreetingPair>(getGreetingPair);
+  const { onPointerMove } = useGlassSpotlight<HTMLElement>();
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -487,8 +492,9 @@ export default function DashboardPage() {
     <PullToRefresh>
       {/* ── Apple HIG Hero Welcome Banner ───────────────────────────────── */}
       <section
+        onPointerMove={onPointerMove}
         aria-label={tr('การทักทายและสถานะประจำวัน', 'Greeting and daily overview')}
-        className="relative mb-6 overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-7"
+        className="liquid-glass-surface relative mb-6 overflow-hidden rounded-[22px] p-6 sm:p-7"
       >
         {/* Stacked on phones: side by side, the widget button squeezed the
             greeting into a narrow column and Thai broke mid-phrase
@@ -529,7 +535,7 @@ export default function DashboardPage() {
             type="button"
             onClick={() => setShowConfigModal(true)}
             data-testid="manage-widgets-button"
-            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[var(--surface-grouped)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] ring-1 ring-[var(--hairline)] transition-colors duration-150 hover:bg-[var(--surface-chip)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 active:scale-[0.95]"
+            className="liquid-glass-pill inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] transition-all duration-150 hover:text-[var(--accent-text)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 active:scale-[0.95]"
             aria-label={tr('จัดการวิดเจ็ต', 'Manage widgets')}
           >
             <SlidersHorizontal
@@ -544,21 +550,22 @@ export default function DashboardPage() {
             header used to stack three bands (title, action, filters) and read
             as two cards in one. */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          {/* Two columns on a phone, one pill row from `sm`. Four Thai labels
-              need ~330px, more than a 375px screen leaves, so a single row
-              either broke the words mid-label or clipped the last chip; a 2x2
-              block keeps every label whole and tappable. */}
-          <div className="grid w-full grid-cols-2 gap-1 rounded-apple-lg bg-[var(--surface-grouped)] p-1 ring-1 ring-[var(--hairline)] sm:inline-flex sm:w-auto sm:items-center sm:rounded-full">
+          {/* 2×2 glass grid on narrow phones so Thai labels never wrap mid-word;
+              sliding glass SegmentedControl on sm+ */}
+          <div className="liquid-glass-well grid w-full grid-cols-2 gap-1 rounded-[18px] p-1 sm:hidden">
             {DASHBOARD_VIEWS.map((v) => {
               const active = currentView === v.id;
               return (
                 <button
                   key={v.id}
                   type="button"
-                  onClick={() => setCurrentView(v.id)}
+                  onClick={() => {
+                    if (!active) hapticTap();
+                    setCurrentView(v.id);
+                  }}
                   className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-semibold transition-all duration-150 active:scale-[0.95] ${
                     active
-                      ? 'bg-[var(--surface)] text-[var(--accent-text)] shadow-xs ring-1 ring-[var(--hairline)]'
+                      ? 'liquid-glass-pill text-[var(--accent-text)]'
                       : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                   }`}
                 >
@@ -567,6 +574,16 @@ export default function DashboardPage() {
               );
             })}
           </div>
+          <SegmentedControl
+            label={tr('มุมมองแดชบอร์ด', 'Dashboard view')}
+            value={currentView}
+            onChange={setCurrentView}
+            options={DASHBOARD_VIEWS.map((v) => ({
+              value: v.id,
+              label: tr(v.label, v.labelEn),
+            }))}
+            className="hidden sm:inline-flex"
+          />
           <span className="text-[12px] font-medium text-[var(--ink-muted)]">
             {tr('แสดง {count} วิดเจ็ต', 'Showing {count} widgets', { count: visibleWidgets.length })}
           </span>

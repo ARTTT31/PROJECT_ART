@@ -121,7 +121,7 @@ export default function CameraTile({
 
   return (
     <div
-      className={`group relative h-full w-full overflow-hidden bg-black ${compact ? 'rounded-apple-md' : ''}`}
+      className={`group relative h-full w-full overflow-hidden bg-black ${compact ? 'rounded-apple-lg' : ''}`}
       onClick={onFocus}
     >
       {/* Clicking the picture focuses it. The keyboard entry point is a real
@@ -157,7 +157,7 @@ export default function CameraTile({
                 setFailed(false);
                 onRefresh();
               }}
-              className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white hover:bg-white/25"
+              className="liquid-glass-control-dark rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-black/65 active:scale-[0.95]"
             >
               {tr('ลองใหม่', 'Retry')}
             </button>
@@ -248,7 +248,7 @@ export default function CameraTile({
           </p>
         )}
         {badge && (
-          <span className="flex shrink-0 items-center rounded-full bg-white/20 px-1.5 py-[1px] text-[11px] font-bold text-white/80">
+          <span className="liquid-glass-control-dark flex shrink-0 items-center rounded-full px-2 py-[2px] text-[11px] font-bold text-white/95">
             {badge}
           </span>
         )}
@@ -259,7 +259,7 @@ export default function CameraTile({
               event.stopPropagation();
               onRemove();
             }}
-            className="pointer-events-auto rounded-full bg-black/40 p-1 text-white/80 transition-colors hover:bg-black/70 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+            className="liquid-glass-control-dark pointer-events-auto rounded-full p-1 text-white/90 transition-colors hover:bg-black/70 hover:text-white active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
             aria-label={tr('เอากล้องออกจากช่องนี้', 'Remove this camera from the wall')}
           >
             <X size={12} aria-hidden="true" />
@@ -280,7 +280,7 @@ export default function CameraTile({
                     event.stopPropagation();
                     onEdit();
                   }}
-                  className="pointer-events-auto rounded-full bg-white/15 p-1 text-white hover:bg-white/25"
+                  className="liquid-glass-control-dark pointer-events-auto rounded-full p-1.5 text-white transition-colors hover:bg-black/65 active:scale-[0.95]"
                   aria-label={tr('แก้ไขข้อมูลกล้องนี้', 'Edit this camera')}
                 >
                   <Pencil size={12} aria-hidden="true" />
@@ -289,7 +289,7 @@ export default function CameraTile({
             </div>
             <p className="truncate text-[11.5px] text-white/70">{camera.location}</p>
           </div>
-          <div className="pointer-events-auto flex items-center gap-1.5">
+          <div className="liquid-glass-control-dark pointer-events-auto flex items-center gap-0.5 rounded-full p-1">
             {camera.streamType === 'hls' && onTogglePlay && (
               <button
                 type="button"
@@ -297,7 +297,7 @@ export default function CameraTile({
                   event.stopPropagation();
                   onTogglePlay();
                 }}
-                className="rounded-full bg-white/15 p-2 text-white transition-colors hover:bg-white/25 active:scale-[0.95]"
+                className="rounded-full p-2 text-white transition-colors hover:bg-white/15 active:scale-[0.95]"
                 aria-label={
                   playing
                     ? tr('หยุดสตรีมเพื่อประหยัดแบนด์วิดท์', 'Pause the stream')
@@ -319,7 +319,7 @@ export default function CameraTile({
                   setFailed(false);
                   onRefresh();
                 }}
-                className="rounded-full bg-white/15 p-2 text-white transition-colors hover:bg-white/25 active:scale-[0.95]"
+                className="rounded-full p-2 text-white transition-colors hover:bg-white/15 active:scale-[0.95]"
                 aria-label={tr('รีเฟรชกล้องนี้', 'Refresh this camera')}
               >
                 <RefreshCw size={15} aria-hidden="true" />
@@ -332,7 +332,7 @@ export default function CameraTile({
                   event.stopPropagation();
                   onFullscreen();
                 }}
-                className="rounded-full bg-white/15 p-2 text-white transition-colors hover:bg-white/25 active:scale-[0.95]"
+                className="rounded-full p-2 text-white transition-colors hover:bg-white/15 active:scale-[0.95]"
                 aria-label={
                   isFullscreen ? tr('ย่อหน้าจอ', 'Exit full screen') : tr('ขยายเต็มจอ', 'Full screen')
                 }

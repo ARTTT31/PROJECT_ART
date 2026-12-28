@@ -80,7 +80,7 @@ export default function UserListToolbar({
   }));
 
   return (
-    <div className="relative z-20 flex flex-col gap-3 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-4 lg:flex-row lg:items-center lg:justify-between">
+    <div className="liquid-glass-surface relative z-20 flex flex-col gap-3 rounded-[22px] p-4 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative flex-1">
           {isFetching ? (
@@ -106,7 +106,7 @@ export default function UserListToolbar({
               minHeight: '42px',
               height: '42px',
             }}
-            className="w-full rounded-full border border-[var(--hairline)] bg-[var(--surface-grouped)] pr-4 text-[13px] font-medium text-[var(--ink)] outline-hidden transition-all placeholder:text-[var(--ink-tertiary)] focus:bg-[var(--surface)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-ring)]"
+            className="liquid-glass-well w-full rounded-full pr-4 text-[13px] font-medium text-[var(--ink)] outline-hidden transition-all placeholder:text-[var(--ink-faint)] focus:bg-[var(--surface)] focus:border-[color-mix(in_srgb,var(--accent)_55%,transparent)] focus:shadow-[0_0_0_4px_var(--accent-ring)]"
           />
         </label>
         <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center">
@@ -145,7 +145,7 @@ export default function UserListToolbar({
           onClick={handleExport}
           disabled={users.length === 0}
           style={{ minHeight: '42px', height: '42px' }}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--surface-grouped)] px-4 text-[13px] font-bold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip)] active:scale-95 disabled:opacity-40 lg:w-auto lg:px-5"
+          className="liquid-glass-pill inline-flex w-full items-center justify-center gap-2 rounded-full px-4 text-[13px] font-bold text-[var(--ink)] transition-all hover:text-[var(--accent-text)] active:scale-95 disabled:opacity-40 lg:w-auto lg:px-5"
           title={tr('ส่งออกรายชื่อตามตัวกรองที่เห็นอยู่', 'Export currently filtered users')}
         >
           <Download size={14} aria-hidden="true" />

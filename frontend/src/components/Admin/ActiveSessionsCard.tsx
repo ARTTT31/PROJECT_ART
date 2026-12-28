@@ -325,7 +325,7 @@ export default function ActiveSessionsCard({
   return (
     <section
       aria-labelledby="active-sessions-heading"
-      className="overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]"
+      className="ios-grouped-list"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-4 py-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">

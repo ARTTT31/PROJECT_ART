@@ -30,7 +30,7 @@ export function SectionCard({
   children,
 }: SectionCardProps) {
   return (
-    <section className="flex h-full flex-col overflow-hidden rounded-apple-lg bg-[var(--surface)] border border-[var(--hairline)] transition-all duration-200">
+    <section className="ios-grouped-list flex h-full flex-col transition-all duration-200">
       {/* A narrow screen stacks the action under the copy: side by side, an
           English title plus a status pill left the subtitle ~100px wide. */}
       <div className="flex flex-col gap-2 border-b border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6">
@@ -123,10 +123,10 @@ export function InsetField({
           autoComplete={autoComplete}
           readOnly={readOnly}
           className={[
-            'w-full rounded-apple-widget py-3 text-[16px] sm:text-[14px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] transition-all duration-150',
+            'w-full rounded-apple-widget py-3 text-[16px] sm:text-[14px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-faint)] transition-all duration-150',
             readOnly
               ? 'bg-[var(--surface-grouped-2)] cursor-default select-text'
-              : 'bg-[var(--surface-grouped)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent)] focus:shadow-xs',
+              : 'liquid-glass-well focus:border-[color-mix(in_srgb,var(--accent)_55%,transparent)] focus:bg-[var(--surface)] focus:outline-hidden focus:shadow-[0_0_0_4px_var(--accent-ring)]',
             trailing ? '!pr-12' : '!pr-4',
           ].join(' ')}
           style={{ paddingLeft: '2.75rem' }}

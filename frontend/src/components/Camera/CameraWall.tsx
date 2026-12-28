@@ -102,10 +102,10 @@ export default function CameraWall({
                     )
             }
             className={[
-              'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+              'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-all active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40',
               sharp && viewCount > 1 && !singleRendition
-                ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-ring)]'
-                : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)] hover:text-[var(--ink)]',
+                ? 'liquid-glass-pill bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                : 'liquid-glass-pill text-[var(--ink-muted)] hover:text-[var(--ink)]',
             ].join(' ')}
           >
             <Sparkles size={12} aria-hidden="true" />
@@ -117,7 +117,7 @@ export default function CameraWall({
             type="button"
             onClick={handleRefresh}
             disabled={refreshing}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] disabled:opacity-50"
+            className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold text-[var(--ink-muted)] transition-all hover:text-[var(--ink)] active:scale-[0.95] disabled:opacity-50"
           >
             <RefreshCw
               size={12}
@@ -130,7 +130,7 @@ export default function CameraWall({
           <button
             type="button"
             onClick={onOpenAdd}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--accent-text)] ring-1 ring-[var(--accent-border)] transition-all duration-150 hover:bg-[var(--accent-soft)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95]"
+            className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-[var(--accent-text)] transition-all duration-150 hover:text-[var(--accent)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95]"
             aria-label={tr('เพิ่มกล้องใหม่', 'Add a camera')}
           >
             <Plus size={13} aria-hidden="true" />

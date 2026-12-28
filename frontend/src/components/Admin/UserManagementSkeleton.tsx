@@ -12,7 +12,7 @@ export default function UserManagementSkeleton() {
             <div className="h-10 w-28 rounded-full bg-[var(--accent-soft)]" />
           </div>
         </div>
-        <div className="overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]">
+        <div className="ios-grouped-list">
           <div className="h-12 border-b border-[var(--hairline-soft)] bg-[var(--surface-subtle)]" />
           <div className="divide-y divide-[var(--hairline-soft)] p-4 space-y-4">
             {[1, 2, 3, 4, 5].map((idx) => (
