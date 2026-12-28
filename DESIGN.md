@@ -7,8 +7,8 @@ Workspace uses an **Apple Liquid Glass (iOS 26)** direction built on top of Appl
 > **Revert note:** The previous flat Apple HIG baseline (commit `f2af33f`) is recorded in [`docs/design/flat-apple-hig-baseline.md`](docs/design/flat-apple-hig-baseline.md).
 
 ### Liquid Glass Classes (`globals.css`)
-- `.liquid-glass-floating` — floating chrome (Header capsule, Sidebar, MobileTabBar, Dialog, CommandPalette, Toast, NotificationPanel, OfflineBanner, PwaInstallPrompt, AuthTransitionOverlay) with translucent tint, `backdrop-filter: blur(26px) saturate(210%)`, chromatic specular rim (`::before`), optional cursor spotlight (`useGlassSpotlight` → `--glass-mx`/`--glass-my`), and ambient elevation shadow.
-- `.liquid-glass-popover` — floating dropdown menus & pickers (`Select`, `DateRangePicker`, `FilterDropdown`, `CitySelector`) without a scrolling `::before` pseudo-element.
+- `.liquid-glass-floating` — floating chrome (Header capsule, Sidebar, MobileTabBar, Dialog, CommandPalette, Toast, OfflineBanner, PwaInstallPrompt, AuthTransitionOverlay) with legible frosted translucency, `backdrop-filter: blur(26px) saturate(190%)`, chromatic specular rim (`::before`), and ambient elevation shadow.
+- `.liquid-glass-popover` — floating dropdown menus & panels (`NotificationPanel` portaled to `body`, `Select`, `DateRangePicker`, `FilterDropdown`, `CitySelector`) using high-opacity frosted tint (`92%` mixed with `--surface`) so text stays crisp even over dark video or busy buttons.
 - `.liquid-glass-pill` — compact pills, header toolbar controls, segmented & tab active thumbs, clock chip, and keyboard badges.
 - `.liquid-glass-well` — recessed translucent input wells (e.g. CommandPalette search input).
 - `.liquid-glass-refract` — progressive Chromium SVG edge-refraction hook (`#liquid-glass-refract` in `DashboardLayout.tsx`), applied to `Header` and `MobileTabBar`.

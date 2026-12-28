@@ -22,7 +22,6 @@ import TurnstileWidget from '@/components/Auth/TurnstileWidget';
 import ApprovalPending from '@/components/Auth/ApprovalPending';
 import AuthTransitionOverlay from '@/components/Auth/AuthTransitionOverlay';
 import AuthThemeToggle from '@/components/Auth/AuthThemeToggle';
-import { useGlassSpotlight } from '@/hooks/useGlassSpotlight';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { getApiBaseUrl } from '@/lib/api/apiBase';
@@ -57,7 +56,6 @@ export default function RegisterPage() {
   const { tr } = useI18n();
   const toast = useToast();
   const router = useRouter();
-  const { onPointerMove } = useGlassSpotlight<HTMLElement>();
 
   const [registrationMode, setRegistrationMode] = useState<RegistrationMode | null>(null);
   const [isCheckingMode, setIsCheckingMode] = useState(true);
@@ -224,7 +222,6 @@ export default function RegisterPage() {
       <AuthThemeToggle />
       <section
         aria-label={tr('สมัครสมาชิก {name}', 'Sign up for {name}', { name: companyName })}
-        onPointerMove={onPointerMove}
         className="login-shell"
       >
         <div className="login-panel">

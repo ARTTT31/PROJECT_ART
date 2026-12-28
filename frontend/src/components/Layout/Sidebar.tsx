@@ -40,7 +40,6 @@ import {
   DEFAULT_WORKSPACE_TAGLINE_TH,
 } from '@/lib/branding/defaults';
 import { useI18n } from '@/lib/i18n/I18nProvider';
-import { useGlassSpotlight } from '@/hooks/useGlassSpotlight';
 import { MENU_LABEL_KEYS } from '@/lib/i18n/messages';
 
 interface SidebarProps {
@@ -78,7 +77,6 @@ export default function Sidebar({
   const { companyName, companyTagline, brandLogoUrl } = useBranding();
   const { updateUser } = useAuth();
   const { t, tr } = useI18n();
-  const { onPointerMove } = useGlassSpotlight<HTMLElement>();
   // The untouched default tagline is product copy, not a name the workspace
   // chose, so English has to see it in English.
   const tagline =
@@ -247,7 +245,6 @@ export default function Sidebar({
   return (
     <aside
       id="app-sidebar"
-      onPointerMove={onPointerMove}
       role={isOpen ? 'dialog' : undefined}
       aria-modal={isOpen ? true : undefined}
       aria-label={t('nav.section.main')}

@@ -11,7 +11,6 @@ import PullToRefresh from '@/components/Layout/PullToRefresh';
 import { getGreetingPair, type GreetingPair } from '@/utils/greeting';
 import { usePageHeading } from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import { useGlassSpotlight } from '@/hooks/useGlassSpotlight';
 import { hapticTap } from '@/utils/haptics';
 import GettingStartedCard from '@/components/Onboarding/GettingStartedCard';
 import WidgetManagerDialog from '@/components/Dashboard/WidgetManagerDialog';
@@ -426,7 +425,6 @@ export default function DashboardPage() {
 
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [greeting, setGreeting] = useState<GreetingPair>(getGreetingPair);
-  const { onPointerMove } = useGlassSpotlight<HTMLElement>();
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -492,7 +490,6 @@ export default function DashboardPage() {
     <PullToRefresh>
       {/* ── Apple HIG Hero Welcome Banner ───────────────────────────────── */}
       <section
-        onPointerMove={onPointerMove}
         aria-label={tr('การทักทายและสถานะประจำวัน', 'Greeting and daily overview')}
         className="liquid-glass-surface relative mb-6 overflow-hidden rounded-[22px] p-6 sm:p-7"
       >

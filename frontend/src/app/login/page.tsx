@@ -24,7 +24,6 @@ import LoginSecondFactorDialog from '@/components/Auth/LoginSecondFactorDialog';
 import ApprovalPending from '@/components/Auth/ApprovalPending';
 import AuthTransitionOverlay from '@/components/Auth/AuthTransitionOverlay';
 import AuthThemeToggle from '@/components/Auth/AuthThemeToggle';
-import { useGlassSpotlight } from '@/hooks/useGlassSpotlight';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { parseUserAgent } from '@/utils/userAgent';
@@ -126,11 +125,10 @@ function LoginFrame({
   tagline: string;
   children: React.ReactNode;
 }) {
-  const { onPointerMove } = useGlassSpotlight<HTMLElement>();
   return (
     <main className="login-page">
       <AuthThemeToggle />
-      <section aria-label={tagline} onPointerMove={onPointerMove} className="login-shell">
+      <section aria-label={tagline} className="login-shell">
         <div className="login-panel">
           <LoginHeader now={now} tagline={tagline} />
           {children}
@@ -145,7 +143,6 @@ function LoginContent() {
   const { tr } = useI18n();
   const toast = useToast();
   const router = useRouter();
-  const { onPointerMove } = useGlassSpotlight<HTMLElement>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
@@ -710,7 +707,7 @@ function LoginContent() {
   return (
     <main className="login-page">
       <AuthThemeToggle />
-      <section aria-label={tr('เข้าสู่ระบบ', 'Sign in')} onPointerMove={onPointerMove} className="login-shell">
+      <section aria-label={tr('เข้าสู่ระบบ', 'Sign in')} className="login-shell">
         <div className="login-panel">
           <LoginHeader now={now} tagline={tr('เข้าสู่ระบบเพื่อใช้งานแดชบอร์ดของคุณ', 'Sign in to your dashboard')} />
 

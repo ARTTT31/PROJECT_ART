@@ -4,7 +4,6 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { X, CheckCircle, AlertTriangle, AlertCircle, Info } from 'lucide-react';
 import { onRateLimited } from '@/lib/api/rateLimit';
 import { translateText } from '@/lib/i18n/translate';
-import { useGlassSpotlight } from '@/hooks/useGlassSpotlight';
 
 /* ── Types ────────────────────────────────────────────── */
 
@@ -169,11 +168,9 @@ function ToastContainer({ toasts, onRemove }: { toasts: Toast[]; onRemove: (id: 
 
 function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) => void }) {
   const config = typeConfig[toast.type];
-  const { onPointerMove } = useGlassSpotlight<HTMLDivElement>();
 
   return (
     <div
-      onPointerMove={onPointerMove}
       className="pointer-events-auto flex w-[min(90vw,400px)] items-center gap-3 rounded-[22px] liquid-glass-floating p-3.5 animate-slide-in-top"
       role={toast.type === 'error' ? 'alert' : 'status'}
       aria-live={toast.type === 'error' ? 'assertive' : 'polite'}

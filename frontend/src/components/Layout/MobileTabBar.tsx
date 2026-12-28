@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Bell, Camera, Home, User } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
-import { useGlassSpotlight } from '@/hooks/useGlassSpotlight';
 import { hapticTap } from '@/utils/haptics';
 
 interface TabItem {
@@ -29,7 +28,6 @@ const TABS: readonly TabItem[] = [
 export default function MobileTabBar() {
   const pathname = usePathname();
   const { tr } = useI18n();
-  const { onPointerMove } = useGlassSpotlight<HTMLElement>();
   const navRef = useRef<HTMLElement>(null);
   const itemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
@@ -58,7 +56,6 @@ export default function MobileTabBar() {
   return (
     <nav
       ref={navRef}
-      onPointerMove={onPointerMove}
       aria-label={tr('แถบนำทางหลักบนมือถือ', 'Mobile primary navigation')}
       className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center justify-around rounded-full liquid-glass-floating liquid-glass-refract p-1.5 lg:hidden"
     >

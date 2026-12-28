@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { Bell, CheckCheck, Trash2 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
-import { useGlassSpotlight } from '@/hooks/useGlassSpotlight';
 import type { Notification } from '@/lib/notifications/store';
 import NotificationItem from './NotificationItem';
 
@@ -30,13 +29,9 @@ export default function NotificationPanel({
   onClose,
 }: NotificationPanelProps) {
   const { tr } = useI18n();
-  const { onPointerMove } = useGlassSpotlight<HTMLDivElement>();
 
   return (
-    <div
-      onPointerMove={onPointerMove}
-      className="absolute right-0 z-50 mt-2.5 w-[min(calc(100vw-2rem),26rem)] overflow-hidden rounded-[24px] liquid-glass-floating animate-in fade-in zoom-in-95 duration-150"
-    >
+    <div className="w-[min(calc(100vw-1.5rem),26rem)] overflow-hidden rounded-[24px] liquid-glass-popover animate-in fade-in zoom-in-95 duration-150">
       {/* Panel Header */}
       <div className="flex items-start justify-between gap-4 border-b border-[var(--hairline)] px-5 py-4 bg-transparent">
         <div>

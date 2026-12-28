@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Bell } from 'lucide-react';
 
 import {
@@ -30,7 +31,9 @@ export default function NotificationBell() {
   const { user } = useAuth();
   const { tr } = useI18n();
   const [open, setOpen] = useState(false);
+  const [anchorRect, setAnchorRect] = useState<{ top: number; right: number } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const { readIds, markRead, markAllRead, addServerReadIds } = useNotificationReadState();
   const { notifications, clearAllNotifications, dismiss } = useNotificationFeed(
@@ -56,16 +59,44 @@ export default function NotificationBell() {
     }
   }, [unreadCount]);
 
-  // Close panel on outside click
+  // Measure bell position whenever panel opens or window resizes/scrolls so the
+  // portaled panel escapes Header's backdrop-filter stacking context and actually blurs.
   useEffect(() => {
     if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
+    const updatePosition = () => {
+      const rect = panelRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setAnchorRect({
+        top: rect.bottom + 10,
+        right: Math.max(12, window.innerWidth - rect.right),
+      });
     };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, { passive: true });
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition);
+    };
+  }, [open]);
+
+  // Close panel on outside click or Escape
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (panelRef.current?.contains(target) || dropdownRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [open]);
 
   return (
@@ -91,18 +122,28 @@ export default function NotificationBell() {
         </span>
       )}
 
-      {open && (
-        <NotificationPanel
-          notifications={notifications}
-          readIds={readIds}
-          unreadCount={unreadCount}
-          onMarkAllRead={() => markAllRead(notifications)}
-          onClearAll={clearAllNotifications}
-          onDismiss={dismiss}
-          onMarkRead={markRead}
-          onClose={() => setOpen(false)}
-        />
-      )}
+      {open &&
+        anchorRect &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={dropdownRef}
+            style={{ position: 'fixed', top: anchorRect.top, right: anchorRect.right }}
+            className="z-[70]"
+          >
+            <NotificationPanel
+              notifications={notifications}
+              readIds={readIds}
+              unreadCount={unreadCount}
+              onMarkAllRead={() => markAllRead(notifications)}
+              onClearAll={clearAllNotifications}
+              onDismiss={dismiss}
+              onMarkRead={markRead}
+              onClose={() => setOpen(false)}
+            />
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

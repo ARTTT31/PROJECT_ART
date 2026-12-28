@@ -10,7 +10,6 @@ import { openCommandPalette } from './CommandPalette';
 import { PwaHeaderButton } from '@/components/PWA/PwaInstallPrompt';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { usePreferences } from '@/hooks/usePreferences';
-import { useGlassSpotlight } from '@/hooks/useGlassSpotlight';
 import { formatClock } from '@/utils/dateFormat';
 import {
   getPageTitleServerSnapshot,
@@ -28,7 +27,6 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
   const pathname = usePathname();
   const { t, tr } = useI18n();
   const [scrolled, setScrolled] = useState(false);
-  const { onPointerMove } = useGlassSpotlight<HTMLElement>();
 
   useEffect(() => {
     const onScroll = () => {
@@ -83,7 +81,6 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
 
   return (
     <header
-      onPointerMove={onPointerMove}
       className={`sticky top-[max(0.625rem,env(safe-area-inset-top))] z-20 mx-3 mt-[max(0.625rem,env(safe-area-inset-top))] rounded-[24px] liquid-glass-floating liquid-glass-refract transition-[box-shadow,background-color,border-radius] duration-200 lg:mx-6 ${
         scrolled ? 'header-scrolled rounded-full' : ''
       }`}

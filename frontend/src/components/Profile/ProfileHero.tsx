@@ -3,7 +3,6 @@
 import type { ChangeEvent, RefObject } from 'react';
 import { AtSign, Camera, Loader2, Mail, ShieldAlert, User } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
-import { useGlassSpotlight } from '@/hooks/useGlassSpotlight';
 
 export default function ProfileHero({
   name,
@@ -29,10 +28,8 @@ export default function ProfileHero({
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const { tr } = useI18n();
-  const { onPointerMove } = useGlassSpotlight<HTMLElement>();
   return (
     <section
-      onPointerMove={onPointerMove}
       className="liquid-glass-surface overflow-hidden rounded-[22px] p-5 sm:p-7 transition-colors"
     >
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">

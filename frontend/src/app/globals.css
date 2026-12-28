@@ -202,14 +202,14 @@
   --glass-10: rgba(255, 255, 255, 0.1);
 
   /* ── iOS 26 Liquid Glass Tokens ────────────────────────────────────────── */
-  --liquid-glass-bg: rgba(255, 255, 255, 0.46);
-  --liquid-glass-floating-bg: rgba(255, 255, 255, 0.50);
-  --liquid-glass-pill-bg: rgba(255, 255, 255, 0.58);
-  --liquid-glass-well-bg: rgba(255, 255, 255, 0.40);
+  --liquid-glass-bg: rgba(255, 255, 255, 0.78);
+  --liquid-glass-floating-bg: rgba(255, 255, 255, 0.88);
+  --liquid-glass-pill-bg: rgba(255, 255, 255, 0.86);
+  --liquid-glass-well-bg: rgba(255, 255, 255, 0.72);
   --liquid-glass-sheen: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.52) 0%,
-    rgba(255, 255, 255, 0.12) 40%,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.08) 42%,
     transparent 65%
   );
   --liquid-glass-border: rgba(255, 255, 255, 0.78);
@@ -338,10 +338,10 @@
   --glass-20: rgba(28, 28, 30, 0.2);
   --glass-10: rgba(28, 28, 30, 0.1);
 
-  --liquid-glass-bg: rgba(26, 26, 32, 0.44);
-  --liquid-glass-floating-bg: rgba(28, 28, 36, 0.48);
-  --liquid-glass-pill-bg: rgba(46, 46, 56, 0.58);
-  --liquid-glass-well-bg: rgba(16, 16, 22, 0.46);
+  --liquid-glass-bg: rgba(28, 28, 34, 0.82);
+  --liquid-glass-floating-bg: rgba(28, 28, 36, 0.90);
+  --liquid-glass-pill-bg: rgba(46, 46, 56, 0.86);
+  --liquid-glass-well-bg: rgba(18, 18, 24, 0.78);
   --liquid-glass-sheen: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.18) 0%,
@@ -436,15 +436,9 @@
   .liquid-glass-floating {
     position: relative;
     background-color: var(--liquid-glass-floating-bg);
-    background-image:
-      radial-gradient(
-        260px circle at var(--glass-mx, 50%) var(--glass-my, -40%),
-        rgba(255, 255, 255, 0.28),
-        transparent 70%
-      ),
-      var(--liquid-glass-sheen);
-    -webkit-backdrop-filter: blur(26px) saturate(210%) brightness(1.05);
-    backdrop-filter: blur(26px) saturate(210%) brightness(1.05);
+    background-image: var(--liquid-glass-sheen);
+    -webkit-backdrop-filter: blur(26px) saturate(190%) brightness(1.03);
+    backdrop-filter: blur(26px) saturate(190%) brightness(1.03);
     border: 1px solid transparent;
     box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow);
   }
@@ -498,11 +492,11 @@
   }
 
   .liquid-glass-popover {
-    background-color: color-mix(in srgb, var(--liquid-glass-floating-bg) 84%, var(--surface));
+    background-color: color-mix(in srgb, var(--surface) 92%, transparent);
     background-image: var(--liquid-glass-sheen);
-    -webkit-backdrop-filter: blur(26px) saturate(210%) brightness(1.05);
-    backdrop-filter: blur(26px) saturate(210%) brightness(1.05);
-    border: 1px solid transparent;
+    -webkit-backdrop-filter: blur(28px) saturate(190%) brightness(1.03);
+    backdrop-filter: blur(28px) saturate(190%) brightness(1.03);
+    border: 1px solid var(--hairline-strong);
     box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow);
   }
 

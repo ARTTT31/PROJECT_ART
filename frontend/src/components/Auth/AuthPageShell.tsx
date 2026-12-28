@@ -5,7 +5,6 @@ import Image from 'next/image';
 import { Clock } from 'lucide-react';
 import { useBranding } from '@/context/BrandingContext';
 import { useI18n } from '@/lib/i18n/I18nProvider';
-import { useGlassSpotlight } from '@/hooks/useGlassSpotlight';
 import AuthThemeToggle from '@/components/Auth/AuthThemeToggle';
 import { brandingVersion } from '@/lib/branding/serverBranding';
 
@@ -54,7 +53,6 @@ export default function AuthPageShell({
   // a high-density screen.
   const { companyName, brandLogoUrl } = useBranding();
   const { locale, tr } = useI18n();
-  const { onPointerMove } = useGlassSpotlight<HTMLElement>();
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -71,7 +69,7 @@ export default function AuthPageShell({
   return (
     <main className="login-page">
       <AuthThemeToggle />
-      <section aria-label={tagline} onPointerMove={onPointerMove} className="login-shell">
+      <section aria-label={tagline} className="login-shell">
         <div className="login-panel">
           <header className="login-brand">
             <Image
