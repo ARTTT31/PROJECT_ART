@@ -31,7 +31,12 @@ export default function NotificationBell() {
   const { user } = useAuth();
   const { tr } = useI18n();
   const [open, setOpen] = useState(false);
-  const [anchorRect, setAnchorRect] = useState<{ top: number; right: number } | null>(null);
+  const [anchorRect, setAnchorRect] = useState<{
+    top: number;
+    right: number;
+    width: number;
+    maxHeight: number;
+  } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -59,24 +64,35 @@ export default function NotificationBell() {
     }
   }, [unreadCount]);
 
-  // Measure bell position whenever panel opens or window resizes/scrolls so the
-  // portaled panel escapes Header's backdrop-filter stacking context and actually blurs.
+  // Measure bell position whenever panel opens, header shrinks/grows, or window resizes/scrolls
+  // so the portaled panel escapes Header's backdrop-filter and stays clamped inside the viewport.
   useEffect(() => {
     if (!open) return;
     const updatePosition = () => {
       const rect = panelRef.current?.getBoundingClientRect();
       if (!rect) return;
-      setAnchorRect({
-        top: rect.bottom + 10,
-        right: Math.max(12, window.innerWidth - rect.right),
-      });
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const margin = 12;
+      const width = Math.min(vw - margin * 2, 416);
+      const rawRight = vw - rect.right;
+      const maxRight = Math.max(margin, vw - width - margin);
+      const right = Math.min(Math.max(margin, rawRight), maxRight);
+      const top = rect.bottom + 10;
+      const maxHeight = Math.max(200, vh - top - margin);
+      setAnchorRect({ top, right, width, maxHeight });
     };
     updatePosition();
     window.addEventListener('resize', updatePosition);
     window.addEventListener('scroll', updatePosition, { passive: true });
+    const header = panelRef.current?.closest('header');
+    const observer =
+      header && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updatePosition) : null;
+    if (header && observer) observer.observe(header);
     return () => {
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', updatePosition);
+      observer?.disconnect();
     };
   }, [open]);
 
@@ -128,13 +144,19 @@ export default function NotificationBell() {
         createPortal(
           <div
             ref={dropdownRef}
-            style={{ position: 'fixed', top: anchorRect.top, right: anchorRect.right }}
+            style={{
+              position: 'fixed',
+              top: anchorRect.top,
+              right: anchorRect.right,
+              width: anchorRect.width,
+            }}
             className="z-[70]"
           >
             <NotificationPanel
               notifications={notifications}
               readIds={readIds}
               unreadCount={unreadCount}
+              maxHeight={anchorRect.maxHeight}
               onMarkAllRead={() => markAllRead(notifications)}
               onClearAll={clearAllNotifications}
               onDismiss={dismiss}

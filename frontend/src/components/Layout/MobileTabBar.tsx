@@ -5,20 +5,20 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Bell, Camera, Home, User } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import type { MessageKey } from '@/lib/i18n/messages';
 import { hapticTap } from '@/utils/haptics';
 
 interface TabItem {
   href: string;
-  labelTh: string;
-  labelEn: string;
+  labelKey: MessageKey;
   icon: typeof Home;
 }
 
 const TABS: readonly TabItem[] = [
-  { href: '/dashboard', labelTh: 'หน้าแรก', labelEn: 'Home', icon: Home },
-  { href: '/camera', labelTh: 'กล้อง', labelEn: 'Camera', icon: Camera },
-  { href: '/notifications', labelTh: 'แจ้งเตือน', labelEn: 'Alerts', icon: Bell },
-  { href: '/profile', labelTh: 'โปรไฟล์', labelEn: 'Profile', icon: User },
+  { href: '/dashboard', labelKey: 'tab.home', icon: Home },
+  { href: '/camera', labelKey: 'tab.camera', icon: Camera },
+  { href: '/notifications', labelKey: 'tab.alerts', icon: Bell },
+  { href: '/profile', labelKey: 'tab.profile', icon: User },
 ];
 
 /**
@@ -27,7 +27,7 @@ const TABS: readonly TabItem[] = [
  */
 export default function MobileTabBar() {
   const pathname = usePathname();
-  const { tr } = useI18n();
+  const { t } = useI18n();
   const navRef = useRef<HTMLElement>(null);
   const itemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
@@ -56,7 +56,7 @@ export default function MobileTabBar() {
   return (
     <nav
       ref={navRef}
-      aria-label={tr('แถบนำทางหลักบนมือถือ', 'Mobile primary navigation')}
+      aria-label={t('tab.aria')}
       className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center justify-around rounded-full liquid-glass-floating liquid-glass-refract p-1.5 lg:hidden"
     >
       {thumb && thumb.width > 0 && (
@@ -69,7 +69,7 @@ export default function MobileTabBar() {
           }}
         />
       )}
-      {TABS.map(({ href, labelTh, labelEn, icon: Icon }, index) => {
+      {TABS.map(({ href, labelKey, icon: Icon }, index) => {
         const active = index === activeIndex;
         return (
           <Link
@@ -89,7 +89,7 @@ export default function MobileTabBar() {
             }`}
           >
             <Icon size={18} aria-hidden="true" />
-            <span className="truncate">{tr(labelTh, labelEn)}</span>
+            <span className="truncate">{t(labelKey)}</span>
           </Link>
         );
       })}

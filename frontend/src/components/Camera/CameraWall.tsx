@@ -144,7 +144,7 @@ export default function CameraWall({
         ref={videoContainerRef}
         className={
           isFullscreen
-            ? 'grid h-screen w-screen grid-cols-1 bg-black'
+            ? 'grid h-dvh w-screen grid-cols-1 bg-black'
             : `grid gap-2 ${viewCount === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`
         }
       >

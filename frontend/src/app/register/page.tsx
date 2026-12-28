@@ -53,7 +53,7 @@ type RegistrationMode = 'closed' | 'approval' | 'open';
 export default function RegisterPage() {
   const { status } = useAuth();
   const { companyName, brandLogoUrl } = useBranding();
-  const { tr } = useI18n();
+  const { t, tr } = useI18n();
   const toast = useToast();
   const router = useRouter();
 
@@ -237,9 +237,7 @@ export default function RegisterPage() {
               className="login-mark"
             />
             <h1 className="login-title">{companyName}</h1>
-            <p className="login-tagline">
-              {tr('สร้างบัญชีใหม่เพื่อเริ่มใช้งานแดชบอร์ด', 'Create an account to start using the dashboard')}
-            </p>
+            <p className="login-tagline">{t('auth.register.tagline')}</p>
             <p className="login-clock">
               <Clock size={15} aria-hidden="true" className="login-clock-icon" />
               <time
@@ -252,7 +250,7 @@ export default function RegisterPage() {
               <span aria-hidden="true" className="login-clock-sep">
                 •
               </span>
-              <span className="login-clock-date">{formatDate(now)}</span>
+              <span suppressHydrationWarning className="login-clock-date">{formatDate(now)}</span>
             </p>
           </header>
 
@@ -342,7 +340,7 @@ export default function RegisterPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     onKeyDown={handleCapsLock}
                     onKeyUp={handleCapsLock}
-                    placeholder={tr('อย่างน้อย 8 ตัวอักษร', 'At least 8 characters')}
+                    placeholder={t('auth.password.minPlaceholder')}
                     required
                     minLength={8}
                     autoComplete="new-password"
@@ -352,11 +350,7 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={
-                      showPassword
-                        ? tr('ปิดการแสดงผลช่องรหัส', 'Conceal password characters')
-                        : tr('เปิดดูข้อความที่กรอก', 'Reveal typed password')
-                    }
+                    aria-label={t(showPassword ? 'auth.password.conceal' : 'auth.password.reveal')}
                     className="login-eye"
                     disabled={isSubmitting}
                   >
@@ -374,7 +368,7 @@ export default function RegisterPage() {
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder={tr('กรอกรหัสผ่านอีกครั้ง', 'Re-enter password')}
+                    placeholder={t('auth.password.confirmPlaceholder')}
                     required
                     minLength={8}
                     autoComplete="new-password"
@@ -383,11 +377,9 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    aria-label={
-                      showConfirmPassword
-                        ? tr('ปิดการแสดงผลช่องยืนยัน', 'Conceal confirmation characters')
-                        : tr('เปิดดูข้อความช่องยืนยัน', 'Reveal typed confirmation')
-                    }
+                    aria-label={t(
+                      showConfirmPassword ? 'auth.password.confirmConceal' : 'auth.password.confirmReveal',
+                    )}
                     className="login-eye"
                     disabled={isSubmitting}
                   >

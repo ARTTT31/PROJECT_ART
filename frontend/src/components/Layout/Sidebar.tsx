@@ -326,7 +326,7 @@ export default function Sidebar({
                             <span
                               className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                                 isActive
-                                  ? 'bg-[var(--glass-20)] text-white'
+                                  ? 'bg-[var(--warning-soft)] text-[var(--warning-ink)]'
                                   : 'bg-[var(--warning-soft)] text-[var(--warning)]'
                               }`}
                             >
@@ -338,7 +338,7 @@ export default function Sidebar({
                             <ExternalLink
                               size={12}
                               aria-hidden="true"
-                              className={isActive ? 'text-white/70' : 'text-[var(--ink-tertiary)]'}
+                              className={isActive ? 'text-[var(--accent-text)]' : 'text-[var(--ink-tertiary)]'}
                             />
                           )}
                         </ItemComponent>

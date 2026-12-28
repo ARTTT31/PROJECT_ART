@@ -571,16 +571,17 @@ export default function DashboardPage() {
               );
             })}
           </div>
-          <SegmentedControl
-            label={tr('มุมมองแดชบอร์ด', 'Dashboard view')}
-            value={currentView}
-            onChange={setCurrentView}
-            options={DASHBOARD_VIEWS.map((v) => ({
-              value: v.id,
-              label: tr(v.label, v.labelEn),
-            }))}
-            className="hidden sm:inline-flex"
-          />
+          <div className="hidden sm:block">
+            <SegmentedControl
+              label={t('dashboard.view.aria')}
+              value={currentView}
+              onChange={setCurrentView}
+              options={DASHBOARD_VIEWS.map((v) => ({
+                value: v.id,
+                label: tr(v.label, v.labelEn),
+              }))}
+            />
+          </div>
           <span className="text-[12px] font-medium text-[var(--ink-muted)]">
             {tr('แสดง {count} วิดเจ็ต', 'Showing {count} widgets', { count: visibleWidgets.length })}
           </span>

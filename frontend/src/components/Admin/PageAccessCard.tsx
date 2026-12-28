@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Check, Eye, EyeOff, Loader2, Lock, PanelsTopLeft, Users } from 'lucide-react';
+import Switch from '@/components/ui/Switch';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { MENU_LABEL_KEYS } from '@/lib/i18n/messages';
@@ -263,27 +264,14 @@ export default function PageAccessCard() {
                       <Lock size={11} aria-hidden="true" /> {tr('จำเป็น', 'Required')}
                     </span>
                   ) : (
-                    // `small-control` opts out of the global button min-height rule
-                    // in globals.css, which would stretch the track into a circle.
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={page.enabled}
-                      onClick={() => toggle(page.id)}
-                      aria-label={tr(
+                    <Switch
+                      checked={page.enabled}
+                      onChange={() => toggle(page.id)}
+                      label={tr(
                         `${page.enabled ? 'ปิด' : 'เปิด'}หน้า ${page.label}`,
                         `${page.enabled ? 'Disable' : 'Enable'} ${labelFor(page)}`,
                       )}
-                      className={`small-control relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 ${
-                        page.enabled ? 'bg-[var(--success)]' : 'bg-[var(--surface-chip-2)]'
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.25)] transition-transform duration-200 ease-in-out"
-                        style={{ transform: page.enabled ? 'translateX(22px)' : 'translateX(2px)' }}
-                      />
-                    </button>
+                    />
                   )}
                 </div>
               </div>

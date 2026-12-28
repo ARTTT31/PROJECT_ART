@@ -316,20 +316,17 @@ export function ThemeCard() {
               </span>
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-semibold text-[var(--ink)]">
-                  {tr('แสงสีพื้นหลัง (Ambient Glass)', 'Ambient glass backdrop')}
+                  {t('theme.ambient.title')}
                 </p>
                 <p className="truncate text-[11px] text-[var(--ink-muted)]">
-                  {tr(
-                    'เติมโทนสีอ่อนตามธีมหลังพื้นจอเพื่อให้กระจกใสเล่นแสงชัดขึ้น',
-                    'Adds a soft accent tint behind surfaces so Liquid Glass catches more depth',
-                  )}
+                  {t('theme.ambient.desc')}
                 </p>
               </div>
             </div>
             <Switch
               checked={ambient}
               onChange={setAmbient}
-              label={tr('เปิดแสงสีพื้นหลัง', 'Toggle ambient glass backdrop')}
+              label={t('theme.ambient.toggle')}
             />
           </div>
         </div>

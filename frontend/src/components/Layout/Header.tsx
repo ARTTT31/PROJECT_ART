@@ -102,9 +102,12 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
           </button>
 
           <div className="min-w-0">
-            <h1 className="truncate text-[15px] sm:text-[16px] font-bold tracking-tight text-[var(--ink)] leading-tight">
+            <p
+              aria-hidden="true"
+              className="truncate text-[15px] sm:text-[16px] font-bold tracking-tight text-[var(--ink)] leading-tight"
+            >
               {currentTitle}
-            </h1>
+            </p>
             <div
               className={`overflow-hidden transition-[max-height,opacity,margin] duration-200 ${
                 scrolled ? 'mt-0 max-h-0 opacity-0' : 'mt-0.5 max-h-6 opacity-100'

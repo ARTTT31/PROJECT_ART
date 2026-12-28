@@ -133,7 +133,7 @@ export function PwaInstallPrompt() {
         aria-label={tr('แนะนำการติดตั้งแอป', 'Install app suggestion')}
         // Offset above the floating MobileTabBar on small viewports so the two
         // glass bars never overlap; sit near the bottom edge on desktop.
-        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-3 right-3 z-40 mx-auto max-w-md transform transition-all duration-300 animate-in fade-in slide-in-from-bottom-5 lg:bottom-[max(1rem,env(safe-area-inset-bottom))]"
+        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-3 right-3 z-20 mx-auto max-w-md transform transition-all duration-300 animate-in fade-in slide-in-from-bottom-5 lg:bottom-[max(1rem,env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center justify-between gap-3 rounded-[22px] liquid-glass-floating p-3.5">
           <div className="flex items-center gap-3 min-w-0">

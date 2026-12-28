@@ -52,7 +52,7 @@ export default function AuthPageShell({
   // logo is requested at the largest icon size so the 72px mark stays sharp on
   // a high-density screen.
   const { companyName, brandLogoUrl } = useBranding();
-  const { locale, tr } = useI18n();
+  const { locale, t } = useI18n();
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -91,12 +91,12 @@ export default function AuthPageShell({
                 className="login-clock-time"
                 dateTime={now.toISOString()}
               >
-                {tr('{time} น.', '{time}', { time: timeFormatters[locale].format(now) })}
+                {t('auth.timeWithUnit', { time: timeFormatters[locale].format(now) })}
               </time>
               <span aria-hidden="true" className="login-clock-sep">
                 •
               </span>
-              <span className="login-clock-date">{dateFormatters[locale].format(now)}</span>
+              <span suppressHydrationWarning className="login-clock-date">{dateFormatters[locale].format(now)}</span>
             </p>
           </header>
           {children}

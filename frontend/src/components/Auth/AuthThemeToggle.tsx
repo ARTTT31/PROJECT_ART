@@ -11,13 +11,13 @@ import { hapticTap } from '@/utils/haptics';
  */
 export default function AuthThemeToggle() {
   const { resolvedMode, ambient, setMode, setAmbient } = useTheme();
-  const { tr } = useI18n();
+  const { t } = useI18n();
   const isDark = resolvedMode === 'dark';
 
   return (
     <div
       role="group"
-      aria-label={tr('ตั้งค่าการแสดงผล', 'Display settings')}
+      aria-label={t('auth.theme.settings')}
       className="auth-theme-toggle liquid-glass-pill"
     >
       <button
@@ -26,8 +26,8 @@ export default function AuthThemeToggle() {
           hapticTap();
           setMode(isDark ? 'light' : 'dark');
         }}
-        aria-label={isDark ? tr('เปลี่ยนเป็นโหมดสว่าง', 'Switch to light mode') : tr('เปลี่ยนเป็นโหมดมืด', 'Switch to dark mode')}
-        title={isDark ? tr('โหมดสว่าง', 'Light mode') : tr('โหมดมืด', 'Dark mode')}
+        aria-label={t(isDark ? 'auth.theme.toLight' : 'auth.theme.toDark')}
+        title={t(isDark ? 'auth.theme.light' : 'auth.theme.dark')}
         className="auth-theme-btn"
       >
         {isDark ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
@@ -40,8 +40,8 @@ export default function AuthThemeToggle() {
           setAmbient(!ambient);
         }}
         aria-pressed={ambient}
-        aria-label={tr('เปิด/ปิดแสงสีพื้นหลัง (Ambient Glass)', 'Toggle ambient glass backdrop')}
-        title={tr('แสงสีพื้นหลัง (Ambient Glass)', 'Ambient glass backdrop')}
+        aria-label={t('auth.theme.ambientToggle')}
+        title={t('auth.theme.ambientTitle')}
         className={`auth-theme-btn ${ambient ? 'auth-theme-btn--active' : ''}`}
       >
         <Sparkles size={15} aria-hidden="true" />

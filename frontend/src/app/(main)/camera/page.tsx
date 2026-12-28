@@ -19,7 +19,7 @@ import { useI18n } from '@/lib/i18n/I18nProvider';
 
 export default function CameraPage() {
   const { user } = useAuth();
-  const { tr } = useI18n();
+  const { t, tr } = useI18n();
 
   const cameraData = useCameraStreams();
   const form = useCameraForm({
@@ -195,7 +195,7 @@ export default function CameraPage() {
               <Camera size={26} aria-hidden="true" />
             </div>
             <h2 className="mt-4 text-base font-bold text-[var(--ink)]">
-              {tr('ยังไม่มีกล้องในบัญชีนี้', 'No cameras yet')}
+              {t('camera.empty.title')}
             </h2>
             <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--ink-muted)]">
               {tr(
@@ -209,7 +209,7 @@ export default function CameraPage() {
               className="mt-5 inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-[13px] font-semibold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 active:scale-[0.95]"
             >
               <Plus size={15} aria-hidden="true" />
-              {tr('เพิ่มกล้องตัวแรก', 'Add your first camera')}
+              {t('camera.empty.add')}
             </button>
           </div>
         ) : (

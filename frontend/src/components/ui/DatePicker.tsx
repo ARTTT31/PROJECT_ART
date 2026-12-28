@@ -285,7 +285,7 @@ export default function DatePicker({
               maxHeight: placement.maxHeight,
               zIndex: 90,
             }}
-            className="overflow-y-auto rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-3.5 shadow-[0_18px_48px_rgba(0,0,0,0.16)]"
+            className="overflow-y-auto rounded-apple-lg liquid-glass-popover p-3.5"
           >
             <div className="mb-2.5 flex items-center justify-between gap-1">
               <button

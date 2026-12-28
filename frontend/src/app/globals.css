@@ -531,7 +531,7 @@
     background: var(--liquid-glass-bg);
     -webkit-backdrop-filter: blur(22px) saturate(200%) brightness(1.04);
     backdrop-filter: blur(22px) saturate(200%) brightness(1.04);
-    border: 1px solid var(--liquid-glass-border);
+    border: 1px solid transparent;
     box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow-sm);
   }
 

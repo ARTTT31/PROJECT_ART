@@ -95,7 +95,7 @@ export function SegmentedControl<T extends string>({
       {thumb && thumb.width > 0 && (
         <span
           aria-hidden="true"
-          className="liquid-glass-pill pointer-events-none absolute bottom-0.5 top-0.5 rounded-full transition-[transform,width] duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
+          className="liquid-glass-pill pointer-events-none absolute bottom-0.5 left-0 top-0.5 rounded-full transition-[transform,width] duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
           style={{
             width: thumb.width,
             transform: `translateX(${thumb.left}px)`,

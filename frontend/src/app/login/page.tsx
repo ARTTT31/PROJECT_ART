@@ -106,7 +106,7 @@ function LoginHeader({ now, tagline }: { now: Date; tagline: string }) {
         <span aria-hidden="true" className="login-clock-sep">
           •
         </span>
-        <span className="login-clock-date">{formatDate(now, locale)}</span>
+        <span suppressHydrationWarning className="login-clock-date">{formatDate(now, locale)}</span>
       </p>
     </header>
   );
@@ -140,7 +140,7 @@ function LoginFrame({
 
 function LoginContent() {
   const { login, status } = useAuth();
-  const { tr } = useI18n();
+  const { t, tr } = useI18n();
   const toast = useToast();
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -647,7 +647,7 @@ function LoginContent() {
                 type="password"
                 value={signupPassword}
                 onChange={(event) => setSignupPassword(event.target.value)}
-                placeholder={tr('อย่างน้อย 8 ตัวอักษร', 'At least 8 characters')}
+                placeholder={t('auth.password.minPlaceholder')}
                 required
                 minLength={8}
                 autoComplete="new-password"
@@ -749,7 +749,7 @@ function LoginContent() {
                   onChange={(event) => setPassword(event.target.value)}
                   onKeyDown={handleCapsLock}
                   onKeyUp={handleCapsLock}
-                  placeholder={tr('กรอกรหัสผ่าน', 'Enter password')}
+                  placeholder={t('auth.password.placeholder')}
                   required
                   minLength={6}
                   autoComplete="current-password"
@@ -760,11 +760,7 @@ function LoginContent() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={
-                    showPassword
-                      ? tr('ปิดการแสดงผลช่องรหัส', 'Conceal password characters')
-                      : tr('เปิดดูข้อความที่กรอก', 'Reveal typed password')
-                  }
+                  aria-label={t(showPassword ? 'auth.password.conceal' : 'auth.password.reveal')}
                   className="login-eye"
                   disabled={isSubmitting}
                 >
