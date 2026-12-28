@@ -450,8 +450,6 @@
 @layer components {
   .art-app-shell {
     background-color: var(--surface-grouped);
-    background-image: var(--liquid-grain), var(--liquid-ambient-backdrop);
-    background-attachment: fixed;
   }
 
   .liquid-mesh-orbs {
@@ -622,6 +620,80 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.36),
       0 8px 24px rgba(0, 0, 0, 0.30);
   }
+
+  /* ── iOS Inset Grouped Lists & Squircle Primitives ────────────────────── */
+  .ios-grouped-list {
+    overflow: hidden;
+    border-radius: 22px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+  }
+
+  .ios-grouped-row {
+    position: relative;
+    display: flex;
+    min-height: 52px;
+    width: 100%;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    transition:
+      background-color var(--dur-1) var(--ease-apple),
+      transform var(--dur-1) var(--ease-apple-spring);
+  }
+
+  .ios-grouped-row + .ios-grouped-row::before {
+    content: '';
+    position: absolute;
+    left: 56px;
+    right: 0;
+    top: 0;
+    height: 1px;
+    background: var(--hairline);
+  }
+
+  .ios-grouped-row:active {
+    transform: scale(0.99);
+    background-color: var(--surface-grouped);
+  }
+
+  .ios-squircle-icon {
+    display: inline-flex;
+    height: 28px;
+    width: 28px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+  }
+
+  .ios-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle iOS-like overlay scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: var(--hairline-strong);
+}
+
+time {
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -631,12 +703,6 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .art-app-shell {
-    background-image: none;
-  }
-  .liquid-mesh-orbs {
-    display: none;
-  }
   .liquid-glass-floating,
   .liquid-glass-surface,
   .liquid-glass-pill,

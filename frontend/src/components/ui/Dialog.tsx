@@ -60,14 +60,14 @@ function DialogContent({
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          // Positioning
-          'fixed left-[50%] top-[50%] z-[1001]',
-          'translate-x-[-50%] translate-y-[-50%]',
+          // Positioning: iOS bottom sheet on mobile, centered modal on sm+
+          'fixed inset-x-0 bottom-0 z-[1001] sm:inset-x-auto sm:bottom-auto sm:left-[50%] sm:top-[50%]',
+          'sm:translate-x-[-50%] sm:translate-y-[-50%]',
           // Sizing
-          'w-[calc(100vw-2rem)] max-w-lg',
-          'max-h-[calc(100dvh-2rem)]',
-          // iOS 26 Liquid Glass: 24px squircle radius, translucent tint, specular rim
-          'liquid-glass-floating rounded-[24px]',
+          'w-full max-w-none sm:w-[calc(100vw-2rem)] sm:max-w-lg',
+          'max-h-[92dvh] sm:max-h-[calc(100dvh-2rem)]',
+          // iOS 26 Liquid Glass: bottom-sheet radius on mobile, squircle on desktop
+          'liquid-glass-floating rounded-t-[28px] rounded-b-none pb-[env(safe-area-inset-bottom)] sm:rounded-[24px] sm:pb-0',
           // Overflow handling
           'overflow-hidden',
           // Focus styles
@@ -75,15 +75,21 @@ function DialogContent({
           // Animations
           'data-[state=open]:animate-in data-[state=closed]:animate-out',
           'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-          'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
-          'data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%]',
-          'data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]',
+          'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
+          'sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95',
+          'sm:data-[state=closed]:slide-out-to-left-1/2 sm:data-[state=closed]:slide-out-to-top-[48%]',
+          'sm:data-[state=open]:slide-in-from-left-1/2 sm:data-[state=open]:slide-in-from-top-[48%]',
           // Duration
           'duration-200',
           className,
         )}
         {...props}
       >
+        {/* iOS Sheet Grabber (mobile only) */}
+        <span
+          aria-hidden="true"
+          className="mx-auto mt-2.5 block h-1 w-9 rounded-full bg-[var(--ink-divider)] sm:hidden"
+        />
         {children}
         <DialogPrimitive.Close
           className={cn(

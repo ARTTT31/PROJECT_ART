@@ -440,35 +440,37 @@ export default function CommandPalette() {
           event.preventDefault();
           inputRef.current?.focus();
         }}
-        className="top-[12vh] max-w-xl translate-y-0 rounded-apple-lg"
+        className="sm:top-[12vh] sm:max-w-xl sm:translate-y-0 rounded-t-[28px] sm:rounded-[24px]"
       >
         <DialogTitleSR>{t('palette.title')}</DialogTitleSR>
-        <div className="flex h-16 items-center gap-2.5 border-b border-[var(--hairline)] pl-4 pr-14">
-          <Search size={16} className="shrink-0 text-[var(--ink-tertiary)]" aria-hidden="true" />
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowDown') {
-                event.preventDefault();
-                setActive((value) => (value + 1) % Math.max(flatResults.length, 1));
-              } else if (event.key === 'ArrowUp') {
-                event.preventDefault();
-                setActive(
-                  (value) =>
-                    (value - 1 + Math.max(flatResults.length, 1)) %
-                    Math.max(flatResults.length, 1),
-                );
-              } else if (event.key === 'Enter') {
-                event.preventDefault();
-                run(flatResults[active]);
-              }
-            }}
-            placeholder={t('palette.placeholder')}
-            aria-label={t('nav.search.label')}
-            className="w-full border-0 bg-transparent text-[14px] font-medium text-[var(--ink)] shadow-none outline-hidden placeholder:text-[var(--ink-tertiary)] focus:outline-none focus:ring-0"
-          />
+        <div className="flex h-16 items-center gap-2.5 border-b border-[var(--hairline)] px-4 pr-14">
+          <div className="liquid-glass-well flex h-10 flex-1 items-center gap-2 rounded-full px-3.5">
+            <Search size={15} className="shrink-0 text-[var(--ink-tertiary)]" aria-hidden="true" />
+            <input
+              ref={inputRef}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown') {
+                  event.preventDefault();
+                  setActive((value) => (value + 1) % Math.max(flatResults.length, 1));
+                } else if (event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  setActive(
+                    (value) =>
+                      (value - 1 + Math.max(flatResults.length, 1)) %
+                      Math.max(flatResults.length, 1),
+                  );
+                } else if (event.key === 'Enter') {
+                  event.preventDefault();
+                  run(flatResults[active]);
+                }
+              }}
+              placeholder={t('palette.placeholder')}
+              aria-label={t('nav.search.label')}
+              className="w-full border-0 bg-transparent text-[14px] font-medium text-[var(--ink)] shadow-none outline-hidden placeholder:text-[var(--ink-tertiary)] focus:outline-none focus:ring-0"
+            />
+          </div>
           {loadingUsers && (
             <Loader2 size={14} className="animate-spin text-[var(--ink-tertiary)]" aria-hidden="true" />
           )}

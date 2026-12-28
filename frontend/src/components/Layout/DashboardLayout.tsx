@@ -113,13 +113,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     <>
       <AuthGuard>
         <div className="art-app-shell relative overflow-x-hidden bg-[var(--surface-grouped)] min-h-[100dvh] text-[var(--ink)]">
-          {/* Drifting ambient color orbs behind Liquid Glass chrome */}
-          <div className="liquid-mesh-orbs" aria-hidden="true">
-            <span className="liquid-orb liquid-orb-1" />
-            <span className="liquid-orb liquid-orb-2" />
-            <span className="liquid-orb liquid-orb-3" />
-          </div>
-
           {/* Mobile Sidebar Backdrop Overlay — sits at z-30 to blur background behind the z-40 drawer */}
           {sidebarOpen && (
             <button

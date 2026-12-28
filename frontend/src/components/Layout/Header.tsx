@@ -83,7 +83,7 @@ export default function Header({ user, onMenuClick, sidebarCollapsed = false }: 
   return (
     <header
       onPointerMove={handlePointerMove}
-      className={`sticky top-2.5 z-20 mx-3 mt-2.5 rounded-[24px] liquid-glass-floating transition-[box-shadow,background-color] duration-200 lg:mx-6 ${
+      className={`sticky top-[max(0.625rem,env(safe-area-inset-top))] z-20 mx-3 mt-[max(0.625rem,env(safe-area-inset-top))] rounded-[24px] liquid-glass-floating transition-[box-shadow,background-color] duration-200 lg:mx-6 ${
         scrolled ? 'header-scrolled' : ''
       }`}
     >
