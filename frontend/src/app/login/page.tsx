@@ -791,12 +791,9 @@ function LoginContent() {
                 </span>
                 <span className="login-remember-text">{tr('จดจำฉันไว้', 'Remember me')}</span>
               </label>
-            </div>
-
-            <div className="login-hint" style={{ textAlign: 'right', marginTop: -4 }}>
               <Link
                 href="/forgot-password"
-                className="font-semibold text-[var(--accent)] hover:underline"
+                className="text-[12.5px] font-semibold text-[var(--accent)] hover:underline whitespace-nowrap"
               >
                 {tr('ลืมรหัสผ่าน?', 'Forgot password?')}
               </Link>
@@ -849,7 +846,7 @@ function LoginContent() {
               </p>
               <Link
                 href="/register"
-                className="inline-flex items-center justify-center gap-1.5 w-full py-2.5 px-4 rounded-apple-widget border border-[var(--accent-border)] bg-[var(--accent-soft-weak)] text-[var(--accent-text)] font-bold text-[13px] hover:bg-[var(--accent-soft)] hover:border-[var(--accent-border)] transition-all active:scale-[0.98]"
+                className="inline-flex items-center justify-center gap-1.5 w-full min-h-[46px] py-2.5 px-4 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft-weak)] text-[var(--accent-text)] font-bold text-[13.5px] hover:bg-[var(--accent-soft)] hover:border-[var(--accent-border)] transition-all active:scale-[0.98]"
               >
                 <span>{tr('สมัครสมาชิก', 'Sign up')}</span>
                 <ArrowRight size={15} aria-hidden="true" />

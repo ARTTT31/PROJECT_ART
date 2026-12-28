@@ -28,6 +28,7 @@ git checkout f2af33f -- \
   DESIGN.md \
   frontend/src/app/globals.css \
   frontend/src/styles/auth.css \
+  frontend/src/app/login/page.tsx \
   frontend/src/components/Layout/DashboardLayout.tsx \
   frontend/src/components/Layout/Header.tsx \
   frontend/src/components/Layout/Sidebar.tsx \
