@@ -2,7 +2,7 @@ export default function ProfileLoading() {
   return (
     <div className="space-y-5 pb-12" aria-label="กำลังโหลดหน้าโปรไฟล์" aria-busy="true">
       {/* Hero identity card */}
-      <div className="flex animate-pulse items-center gap-4 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6">
+      <div className="ios-grouped-list flex animate-pulse items-center gap-4 p-5 sm:p-6">
         <div className="h-16 w-16 shrink-0 rounded-apple-lg bg-[var(--surface-chip)]" />
         <div className="space-y-2">
           <div className="h-5 w-40 rounded-full bg-[var(--surface-chip)]" />
@@ -21,7 +21,7 @@ export default function ProfileLoading() {
       <div className="h-9 w-56 animate-pulse rounded-full border border-[var(--hairline)] bg-[var(--surface-grouped)] p-1" />
 
       {/* Active card */}
-      <div className="animate-pulse space-y-4 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6">
+      <div className="ios-grouped-list animate-pulse space-y-4 p-5 sm:p-6">
         <div className="h-5 w-36 rounded-full bg-[var(--surface-chip)]" />
         <div className="space-y-3">
           <div className="h-12 rounded-apple-widget bg-[var(--surface-grouped)]" />

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { hapticTap } from '@/utils/haptics';
 
 export interface SegmentedOption<T extends string> {
   value: T;
@@ -114,9 +115,7 @@ export function SegmentedControl<T extends string>({
             aria-checked={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => {
-              if (option.value !== value && typeof navigator !== 'undefined') {
-                navigator.vibrate?.(8);
-              }
+              if (option.value !== value) hapticTap();
               onChange(option.value);
             }}
             onKeyDown={(event) => handleKeyDown(event, index)}

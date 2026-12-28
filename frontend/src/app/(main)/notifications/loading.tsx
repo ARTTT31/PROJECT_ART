@@ -13,11 +13,11 @@ export default function NotificationsLoading() {
         <div className="h-9 w-28 rounded-full bg-[var(--surface-chip)]" />
       </div>
 
-      <div className="animate-pulse space-y-3">
+      <div className="ios-grouped-list animate-pulse divide-y divide-[var(--hairline)]">
         {[0, 1, 2, 3, 4].map((row) => (
           <div
             key={row}
-            className="flex gap-3 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-4"
+            className="flex gap-3 p-4"
           >
             <div className="h-9 w-9 shrink-0 rounded-apple-md bg-[var(--surface-chip)]" />
             <div className="flex-1 space-y-2">

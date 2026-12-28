@@ -2,7 +2,7 @@ export default function AdminLoading() {
   return (
     <div className="space-y-5" aria-label="กำลังโหลดหน้าจัดการระบบ" aria-busy="true">
       {/* Overview card (matches 2-column stat layout) */}
-      <div className="animate-pulse overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]">
+      <div className="ios-grouped-list animate-pulse">
         <div className="flex items-center gap-2.5 border-b border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-4 py-3 sm:px-5">
           <div className="h-8 w-8 rounded-apple-md bg-[var(--surface-chip)]" />
           <div className="space-y-1.5">
@@ -25,7 +25,7 @@ export default function AdminLoading() {
       </div>
 
       {/* Active sessions card */}
-      <div className="animate-pulse overflow-hidden rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]">
+      <div className="ios-grouped-list animate-pulse">
         <div className="flex items-center justify-between gap-2.5 border-b border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-4 py-3 sm:px-5">
           <div className="flex items-center gap-2.5">
             <div className="h-8 w-8 rounded-apple-md bg-[var(--surface-chip)]" />

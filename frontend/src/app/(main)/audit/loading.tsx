@@ -16,11 +16,11 @@ export default function AuditLoading() {
         <div className="h-10 w-36 rounded-apple-widget bg-[var(--surface-chip-2)]" />
       </div>
 
-      <div className="animate-pulse space-y-2">
+      <div className="ios-grouped-list animate-pulse divide-y divide-[var(--hairline)]">
         {[0, 1, 2, 3, 4, 5].map((row) => (
           <div
             key={row}
-            className="flex flex-col gap-2 rounded-apple-widget bg-[var(--surface-subtle)] p-3.5 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="space-y-2">
               <div className="flex items-center gap-2">
