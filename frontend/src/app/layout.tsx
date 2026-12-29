@@ -112,7 +112,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * writes the same attributes. Keep the key and the attribute names in sync with
  * context/ThemeContext.tsx (THEME_STORAGE_KEY).
  */
-const themeInitScript = `(function(){try{var s=JSON.parse(localStorage.getItem('art_theme_settings')||'{}');var m=s.mode==='light'||s.mode==='dark'?s.mode:'system';var a=typeof s.accent==='string'?s.accent:'blue';var amb=s.ambient==='off'||s.ambient==='subtle'||s.ambient==='vivid'?s.ambient:(s.ambient===false?'off':'subtle');var d=m==='dark'||(m==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.accent=a;if(amb==='off'){delete r.dataset.ambient;}else{r.dataset.ambient=amb;}r.style.colorScheme=d?'dark':'light';}catch(e){document.documentElement.dataset.ambient='subtle';}})();`;
+const themeInitScript = `(function(){try{var s=JSON.parse(localStorage.getItem('art_theme_settings')||'{}');var m=s.mode==='light'||s.mode==='dark'?s.mode:'system';var a=typeof s.accent==='string'?s.accent:'blue';var amb=s.ambient==='off'||s.ambient==='subtle'||s.ambient==='vivid'?s.ambient:(s.ambient===false?'off':'subtle');var d=m==='dark'||(m==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.accent=a;if(amb==='off'){delete r.dataset.ambient;}else{r.dataset.ambient=amb;}r.dataset.cardSurface=s.cardSurface==='glass'?'glass':'solid';r.style.colorScheme=d?'dark':'light';}catch(e){document.documentElement.dataset.ambient='subtle';}})();`;
 
 /**
  * The session the browser already holds, read on the server from the readable

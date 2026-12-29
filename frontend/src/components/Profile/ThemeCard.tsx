@@ -8,6 +8,7 @@ import {
   THEME_MODES,
   useTheme,
   type AmbientMode,
+  type CardSurfaceMode,
   type ThemeMode,
 } from '@/context/ThemeContext';
 import { showToast } from '@/utils/sweetalert';
@@ -116,7 +117,18 @@ function ModePreview({ mode, accentColor }: { mode: ThemeMode; accentColor: stri
  */
 export function ThemeCard() {
   const { t, tr } = useI18n();
-  const { mode, accent, ambient, resolvedMode, setMode, setAccent, setAmbient, resetTheme } = useTheme();
+  const {
+    mode,
+    accent,
+    ambient,
+    cardSurface,
+    resolvedMode,
+    setMode,
+    setAccent,
+    setAmbient,
+    setCardSurface,
+    resetTheme,
+  } = useTheme();
 
   const handleReset = () => {
     resetTheme();
@@ -333,6 +345,34 @@ export function ThemeCard() {
                 { value: 'off', label: t('theme.ambient.off') },
                 { value: 'subtle', label: t('theme.ambient.subtle') },
                 { value: 'vivid', label: t('theme.ambient.vivid') },
+              ]}
+            />
+          </div>
+        </div>
+
+        {/* ── Widget card surface: solid (default) or Liquid Glass ── */}
+        <div className="ios-grouped-list">
+          <div className="ios-grouped-row flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="ios-squircle-icon bg-[var(--accent-soft)] text-[var(--accent-text)]">
+                <Sparkles size={16} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-semibold text-[var(--ink)]">
+                  {t('theme.card.title')}
+                </p>
+                <p className="truncate text-[11px] text-[var(--ink-muted)]">
+                  {t('theme.card.desc')}
+                </p>
+              </div>
+            </div>
+            <SegmentedControl<CardSurfaceMode>
+              label={t('theme.card.toggle')}
+              value={cardSurface}
+              onChange={setCardSurface}
+              options={[
+                { value: 'solid', label: t('theme.card.solid') },
+                { value: 'glass', label: t('theme.card.glass') },
               ]}
             />
           </div>

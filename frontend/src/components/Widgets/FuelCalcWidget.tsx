@@ -157,25 +157,29 @@ export default function FuelCalcWidget({
   const syncHistoryToServer = useCallback(
     async (nextEntries: FuelHistoryEntry[], retried = false) => {
       try {
-        const body: { entries: FuelHistoryEntry[]; base_version?: number } = {
-          entries: nextEntries,
+        const post = () => {
+          const body: { entries: FuelHistoryEntry[]; base_version?: number } = {
+            entries: nextEntries,
+          };
+          if (typeof profileVersionRef.current === 'number') {
+            body.base_version = profileVersionRef.current;
+          }
+          return fetchWithAuth('/api/v1/profile/fuel-history', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
         };
-        if (typeof profileVersionRef.current === 'number') {
-          body.base_version = profileVersionRef.current;
-        }
-        const res = await fetchWithAuth('/api/v1/profile/fuel-history', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
+        let res = await post();
         if (res.status === 409 && !retried) {
           const fresh = await fetchWithAuth('/api/v1/profile/fuel-history');
           const freshVer = fresh.headers?.get?.('X-Profile-Version');
           if (freshVer && Number.isFinite(Number(freshVer))) {
             profileVersionRef.current = Number(freshVer);
           }
-          await syncHistoryToServer(nextEntries, true);
-          return;
+          // Retry once with the fresh version instead of calling the callback
+          // recursively (the react-hooks rule rejects a self reference here).
+          res = await post();
         }
         if (!res.ok) return;
         try {

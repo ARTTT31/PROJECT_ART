@@ -60,7 +60,31 @@ function buildConvexRimMap(size = 128, rimRatio = 0.2): string | null {
   }
 }
 
-const SHEEN_SELECTOR = '.liquid-glass-floating, .liquid-glass-surface, .login-shell';
+const SHEEN_SELECTOR = '.liquid-glass-floating, .liquid-glass-surface, .liquid-glass-popover, .login-shell';
+
+/**
+ * Chromium is the only engine that renders an SVG filter reference inside
+ * `backdrop-filter`. WebKit and Gecko parse the value (so `CSS.supports`
+ * reports true) but drop the filter when painting, so those engines are
+ * excluded explicitly and the static bezel in globals.css is used instead.
+ */
+function supportsSvgBackdropFilter(): boolean {
+  if (
+    typeof navigator === 'undefined' ||
+    typeof CSS === 'undefined' ||
+    typeof CSS.supports !== 'function'
+  ) {
+    return false;
+  }
+  const ua = navigator.userAgent;
+  const isWebKit = /AppleWebKit\//.test(ua) && !/Chrome\/|Chromium\/|Edg\/|OPR\//.test(ua);
+  const isFirefox = /Firefox\//.test(ua);
+  if (isWebKit || isFirefox) return false;
+  return (
+    CSS.supports('backdrop-filter', 'url(#liquid-glass-refract)') ||
+    CSS.supports('-webkit-backdrop-filter', 'url(#liquid-glass-refract)')
+  );
+}
 
 /**
  * Shared runtime layer for iOS 26 Liquid Glass:
@@ -79,12 +103,20 @@ export default function LiquidGlassEffects() {
     )?.matches;
     if (reducedTransparency) return;
 
+    const root = document.documentElement;
+    if (!supportsSvgBackdropFilter()) {
+      root.dataset.glassFallback = 'static';
+      return () => {
+        delete root.dataset.glassFallback;
+      };
+    }
+
     const url = buildConvexRimMap();
     if (!url) return;
     setMapUrl(url);
-    document.documentElement.dataset.liquidRefract = 'ready';
+    root.dataset.liquidRefract = 'ready';
     return () => {
-      delete document.documentElement.dataset.liquidRefract;
+      delete root.dataset.liquidRefract;
     };
   }, []);
 
@@ -140,6 +172,36 @@ export default function LiquidGlassEffects() {
       window.removeEventListener('blur', clearActive);
       if (rafId) window.cancelAnimationFrame(rafId);
       clearActive();
+    };
+  }, []);
+
+  // Touch screens have no hover pointer: scroll progress moves the sheen so
+  // the glass still catches light instead of sitting flat (see the
+  // `(pointer: coarse)` block in globals.css).
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const coarsePointer = window.matchMedia?.('(pointer: coarse)')?.matches;
+    if (reducedMotion || !coarsePointer) return;
+
+    let rafId = 0;
+    const apply = () => {
+      rafId = 0;
+      const root = document.documentElement;
+      const max = Math.max(1, root.scrollHeight - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, window.scrollY / max));
+      root.style.setProperty('--scroll-sheen-y', `${(8 + progress * 74).toFixed(1)}%`);
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(apply);
+    };
+
+    apply();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      document.documentElement.style.removeProperty('--scroll-sheen-y');
     };
   }, []);
 

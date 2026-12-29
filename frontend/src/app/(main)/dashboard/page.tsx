@@ -686,7 +686,10 @@ export default function DashboardPage() {
               (the market widget with its chart), stretching the short cards far
               past their content. `items-stretch` still keeps the cards inside a
               single row equal height. */}
-          <div className="grid grid-cols-1 items-stretch gap-4 sm:gap-5 lg:grid-cols-12">
+          <div
+            data-widget-grid=""
+            className="grid grid-cols-1 items-stretch gap-4 sm:gap-5 lg:grid-cols-12"
+          >
             {visibleWidgets.map((widget, index) => (
               <SortableWidget
                 key={widget.id}
