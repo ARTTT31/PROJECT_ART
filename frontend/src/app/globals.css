@@ -486,18 +486,20 @@
       var(--liquid-glass-sheen);
     -webkit-backdrop-filter: blur(26px) saturate(195%) brightness(1.04);
     backdrop-filter: blur(26px) saturate(195%) brightness(1.04);
-    border: 1px solid transparent;
+    border: 0;
     box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow);
   }
 
-  /* Chromatic specular rim: bright top-left & bottom-right like curved glass */
+  /* Chromatic specular rim: bright top-left & bottom-right like curved glass.
+     Parent uses `border: 0` so padding-box === border-box and `::before` aligns
+     flush with the outer edge (even inside `overflow: hidden`). */
   .liquid-glass-floating::before,
   .liquid-glass-surface::before {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    padding: 1.1px;
+    padding: 1px;
     pointer-events: none;
     background: var(--liquid-glass-rim-gradient);
     -webkit-mask:
@@ -584,7 +586,7 @@
     );
     -webkit-backdrop-filter: blur(22px) saturate(200%) brightness(1.04);
     backdrop-filter: blur(22px) saturate(200%) brightness(1.04);
-    border: 1px solid transparent;
+    border: 0;
     box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow-sm);
   }
 
@@ -642,20 +644,6 @@
     :root[data-liquid-refract='ready'] .liquid-glass-refract {
       -webkit-backdrop-filter: url(#liquid-glass-refract) blur(14px) saturate(205%) brightness(1.04);
       backdrop-filter: url(#liquid-glass-refract) blur(14px) saturate(205%) brightness(1.04);
-    }
-  }
-
-  /* Progressive continuous squircle corners where supported */
-  @supports (corner-shape: squircle) {
-    .liquid-glass-floating,
-    .liquid-glass-surface,
-    .liquid-glass-popover,
-    .liquid-glass-pill,
-    .ios-grouped-list,
-    .ios-squircle-icon,
-    .art-swal-popup,
-    .login-shell {
-      corner-shape: squircle;
     }
   }
 
@@ -775,7 +763,7 @@ time {
     background-image: none !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
-    border-color: var(--hairline) !important;
+    border: 1px solid var(--hairline) !important;
     box-shadow: var(--shadow-glass-sm) !important;
   }
   :root[data-ambient='subtle'] body,
@@ -1540,7 +1528,7 @@ time {
   position: relative !important;
   width: min(28rem, calc(100vw - 2rem)) !important;
   border-radius: 26px !important;
-  border: 1px solid transparent !important;
+  border: 0 !important;
   background-color: color-mix(in srgb, var(--liquid-glass-floating-bg) 82%, var(--surface)) !important;
   background-image:
     radial-gradient(120% 70% at 50% -12%, var(--accent-soft-weak), transparent 62%),
@@ -1561,7 +1549,7 @@ time {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1.1px;
+  padding: 1px;
   pointer-events: none;
   background: var(--liquid-glass-rim-gradient);
   -webkit-mask:
