@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, type ReactElement } from 'react';
+import { useState, useEffect, useRef, type ReactElement } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -222,6 +222,44 @@ export default function Sidebar({
     return canAccessPage(user, item.id) && enabled;
   });
 
+  // Mobile drawer swipe-left-to-dismiss gesture & sliding active pill
+  const asideRef = useRef<HTMLElement>(null);
+  const navListRef = useRef<HTMLUListElement>(null);
+  const activeItemRef = useRef<HTMLAnchorElement | null>(null);
+  const swipeRef = useRef<{ startX: number; deltaX: number; active: boolean }>({
+    startX: 0,
+    deltaX: 0,
+    active: false,
+  });
+  const [activePill, setActivePill] = useState<{ top: number; height: number } | null>(null);
+
+  const handleTouchStart = (event: React.TouchEvent<HTMLElement>) => {
+    if (!isOpen || window.innerWidth >= 1024) return;
+    swipeRef.current = {
+      startX: event.touches[0]?.clientX ?? 0,
+      deltaX: 0,
+      active: true,
+    };
+  };
+
+  const handleTouchMove = (event: React.TouchEvent<HTMLElement>) => {
+    if (!swipeRef.current.active || !asideRef.current) return;
+    const delta = Math.min(0, (event.touches[0]?.clientX ?? 0) - swipeRef.current.startX);
+    swipeRef.current.deltaX = delta;
+    asideRef.current.style.transition = 'none';
+    asideRef.current.style.transform = `translateX(${delta}px)`;
+  };
+
+  const handleTouchEnd = () => {
+    if (!swipeRef.current.active || !asideRef.current) return;
+    const shouldClose = swipeRef.current.deltaX < -65;
+    asideRef.current.style.transition = '';
+    asideRef.current.style.transform = '';
+    swipeRef.current.active = false;
+    swipeRef.current.deltaX = 0;
+    if (shouldClose) onClose();
+  };
+
   const mainMenuItemsSection: MenuSection = {
     title: t('nav.section.main'),
     items: enabledMainItems.map((item) => {
@@ -242,13 +280,35 @@ export default function Sidebar({
     ...(quickLinkSection ? [quickLinkSection] : []),
   ];
 
+  // Track active main-menu item for smooth spring sliding pill indicator
+  useEffect(() => {
+    const updateActivePill = () => {
+      const list = navListRef.current;
+      const activeEl = activeItemRef.current;
+      if (!list || !activeEl) {
+        setActivePill(null);
+        return;
+      }
+      setActivePill({ top: activeEl.offsetTop, height: activeEl.offsetHeight });
+    };
+    updateActivePill();
+    if (typeof ResizeObserver === 'undefined' || !navListRef.current) return;
+    const observer = new ResizeObserver(updateActivePill);
+    observer.observe(navListRef.current);
+    return () => observer.disconnect();
+  }, [pathname, enabledMainItems.length]);
+
   return (
     <aside
+      ref={asideRef}
       id="app-sidebar"
       role={isOpen ? 'dialog' : undefined}
       aria-modal={isOpen ? true : undefined}
       aria-label={t('nav.section.main')}
-      className={`fixed left-2.5 top-2.5 bottom-2.5 z-40 h-[calc(100dvh-1.25rem)] w-[80vw] max-w-64 overflow-hidden rounded-[24px] liquid-glass-floating text-[var(--ink)] transition-transform duration-300 ease-out ${
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      className={`fixed left-2.5 top-2.5 bottom-2.5 z-40 h-[calc(100dvh-1.25rem)] w-[80vw] max-w-64 overflow-hidden rounded-[24px] liquid-glass-floating liquid-glass-refract text-[var(--ink)] transition-transform duration-300 ease-[cubic-bezier(0.32,1.12,0.48,1)] ${
         isOpen ? 'translate-x-0' : '-translate-x-[calc(100%+1rem)]'
       } ${isCollapsed ? 'lg:-translate-x-[calc(100%+1rem)]' : 'lg:translate-x-0'}`}
     >
@@ -287,25 +347,44 @@ export default function Sidebar({
         {/* Navigation Menu */}
         <nav className="flex-1 overflow-y-auto p-3.5 pt-4">
           <div className="space-y-6">
-            {menuSections.map((section) => (
+            {menuSections.map((section, sectionIdx) => (
               <div key={section.title}>
                 <div className="mb-1.5 px-3 text-[11px] font-semibold tracking-wide text-[var(--ink-tertiary)]">
                   {section.title}
                 </div>
-                <ul className="space-y-1">
+                <ul ref={sectionIdx === 0 ? navListRef : undefined} className="relative space-y-1">
+                  {sectionIdx === 0 && activePill && activePill.height > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="liquid-glass-pill pointer-events-none absolute inset-x-0 top-0 rounded-full transition-[transform,height] duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
+                      style={{
+                        height: activePill.height,
+                        transform: `translateY(${activePill.top}px)`,
+                      }}
+                    />
+                  )}
                   {section.items.map((item) => {
                     const isActive = !item.external && pathname === item.href;
                     const ItemComponent = item.external ? 'a' : Link;
 
                     return (
-                      <li key={item.name} className="flex items-center gap-1">
+                      <li key={item.name} className="relative z-10 flex items-center gap-1">
                         <ItemComponent
+                          ref={
+                            sectionIdx === 0 && isActive
+                              ? (node: HTMLAnchorElement | null) => {
+                                  activeItemRef.current = node;
+                                }
+                              : undefined
+                          }
                           href={item.href}
                           target={item.external ? '_blank' : undefined}
                           rel={item.external ? 'noopener noreferrer' : undefined}
                           className={`group flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 rounded-full px-3 py-2 text-[14px] font-semibold transition-all duration-150 ease-[cubic-bezier(0.34,1.4,0.64,1)] active:scale-[0.95] ${
                             isActive
-                              ? 'liquid-glass-pill text-[var(--accent-text)]'
+                              ? sectionIdx === 0
+                                ? 'text-[var(--accent-text)]'
+                                : 'liquid-glass-pill text-[var(--accent-text)]'
                               : 'text-[var(--ink)] hover:bg-[var(--surface-chip)]/60 hover:text-[var(--ink)]'
                           }`}
                           onClick={() => !item.external && onClose()}

@@ -69,7 +69,7 @@ export default function AuthPageShell({
   return (
     <main className="login-page">
       <AuthThemeToggle />
-      <section aria-label={tagline} className="login-shell">
+      <section aria-label={tagline} className="login-shell liquid-glass-floating liquid-glass-refract">
         <div className="login-panel">
           <header className="login-brand">
             <Image

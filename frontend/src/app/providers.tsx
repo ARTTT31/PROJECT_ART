@@ -8,6 +8,7 @@ import { ThemeProvider } from '@/context/ThemeContext';
 import { BrandingFavicon } from '@/components/Branding/BrandingFavicon';
 import { I18nProvider } from '@/lib/i18n/I18nProvider';
 import OfflineBanner from '@/components/Layout/OfflineBanner';
+import LiquidGlassEffects from '@/components/Layout/LiquidGlassEffects';
 import ErrorBoundary from '@/components/ErrorBoundary';
 
 export function Providers({
@@ -27,6 +28,7 @@ export function Providers({
         <BrandingProvider initialBranding={initialBranding}>
           <I18nProvider>
             <BrandingFavicon />
+            <LiquidGlassEffects />
             <OfflineBanner />
             <AuthProvider initialUser={initialUser}>
               <ToastProvider>{children}</ToastProvider>

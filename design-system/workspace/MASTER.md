@@ -29,7 +29,7 @@ This document defines the strict rules for **Workspace**. All components, pages,
 ### 2. Apple System Colors
 - **Interactive Blue:** `#0066cc` (Apple Action Blue — Web CTA). Focus/hover `#0071e3`; on dark surfaces use `#2997ff`.
 - **Content cards** stay flat with hairline borders (no card shadow, no hover lift). **Floating chrome** (Header, Sidebar, MobileTabBar, Dialog, SweetAlert, popovers, banners, toasts) uses Liquid Glass (`liquid-glass-floating`, `liquid-glass-popover`, `liquid-glass-pill`) with specular rim highlights and solid `--surface` fallbacks under `prefers-reduced-transparency: reduce`.
-- **Ambient backdrop** is opt-in via `data-ambient="true"` in `ThemeCard` (default off).
+- **Ambient backdrop** supports `off`, `subtle` (default), and `vivid` via `data-ambient` in `ThemeCard` and the auth page cycle toggle.
 - **Semantic Tints:**
   - Green: `#34c759`
   - Orange: `#ff9500`

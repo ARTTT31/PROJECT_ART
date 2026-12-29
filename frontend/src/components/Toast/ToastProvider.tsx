@@ -171,7 +171,7 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
 
   return (
     <div
-      className="pointer-events-auto flex w-[min(90vw,400px)] items-center gap-3 rounded-[22px] liquid-glass-floating p-3.5 animate-slide-in-top"
+      className="pointer-events-auto flex w-[min(90vw,400px)] items-center gap-3 rounded-[22px] liquid-glass-floating liquid-glass-refract p-3.5 animate-slide-in-top"
       role={toast.type === 'error' ? 'alert' : 'status'}
       aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
     >

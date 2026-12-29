@@ -128,7 +128,7 @@ function LoginFrame({
   return (
     <main className="login-page">
       <AuthThemeToggle />
-      <section aria-label={tagline} className="login-shell">
+      <section aria-label={tagline} className="login-shell liquid-glass-floating liquid-glass-refract">
         <div className="login-panel">
           <LoginHeader now={now} tagline={tagline} />
           {children}
@@ -707,7 +707,7 @@ function LoginContent() {
   return (
     <main className="login-page">
       <AuthThemeToggle />
-      <section aria-label={tr('เข้าสู่ระบบ', 'Sign in')} className="login-shell">
+      <section aria-label={tr('เข้าสู่ระบบ', 'Sign in')} className="login-shell liquid-glass-floating liquid-glass-refract">
         <div className="login-panel">
           <LoginHeader now={now} tagline={tr('เข้าสู่ระบบเพื่อใช้งานแดชบอร์ดของคุณ', 'Sign in to your dashboard')} />
 

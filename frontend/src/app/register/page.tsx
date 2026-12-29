@@ -222,7 +222,7 @@ export default function RegisterPage() {
       <AuthThemeToggle />
       <section
         aria-label={tr('สมัครสมาชิก {name}', 'Sign up for {name}', { name: companyName })}
-        className="login-shell"
+        className="login-shell liquid-glass-floating liquid-glass-refract"
       >
         <div className="login-panel">
           {/* Header */}

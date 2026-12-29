@@ -104,20 +104,20 @@ function DialogContent({
           'w-full max-w-none sm:w-[calc(100vw-2rem)] sm:max-w-lg',
           'max-h-[92dvh] sm:max-h-[calc(100dvh-2rem)]',
           // iOS 26 Liquid Glass: bottom-sheet radius on mobile, squircle on desktop
-          'liquid-glass-floating rounded-t-[28px] rounded-b-none pb-[env(safe-area-inset-bottom)] sm:rounded-[24px] sm:pb-0',
+          'liquid-glass-floating liquid-glass-refract rounded-t-[28px] rounded-b-none pb-[env(safe-area-inset-bottom)] sm:rounded-[24px] sm:pb-0',
           // Overflow handling
           'overflow-hidden',
           // Focus styles
           'focus:outline-hidden focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2',
-          // Animations
+          // Animations with iOS spring curve
           'data-[state=open]:animate-in data-[state=closed]:animate-out',
           'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
           'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
           'sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95',
           'sm:data-[state=closed]:slide-out-to-left-1/2 sm:data-[state=closed]:slide-out-to-top-[48%]',
           'sm:data-[state=open]:slide-in-from-left-1/2 sm:data-[state=open]:slide-in-from-top-[48%]',
-          // Duration
-          'duration-200',
+          // Duration & spring curve
+          'duration-300 ease-[cubic-bezier(0.32,1.18,0.48,1)]',
           className,
         )}
         {...props}

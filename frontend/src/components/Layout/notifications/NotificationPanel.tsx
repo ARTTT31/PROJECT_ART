@@ -35,7 +35,7 @@ export default function NotificationPanel({
   return (
     <div
       style={maxHeight ? { maxHeight } : undefined}
-      className="flex w-full flex-col overflow-hidden rounded-[24px] liquid-glass-popover animate-in fade-in zoom-in-95 duration-150"
+      className="flex w-full flex-col overflow-hidden rounded-[24px] liquid-glass-popover liquid-glass-refract animate-in fade-in zoom-in-95 duration-150"
     >
       {/* Panel Header */}
       <div className="flex items-start justify-between gap-4 border-b border-[var(--hairline)] px-5 py-4 bg-transparent">

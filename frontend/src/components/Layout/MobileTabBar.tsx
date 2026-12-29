@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Bell, Camera, Home, User } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import type { MessageKey } from '@/lib/i18n/messages';
@@ -22,47 +22,181 @@ const TABS: readonly TabItem[] = [
 ];
 
 /**
- * iOS 26 floating Liquid Glass tab bar for mobile viewports with a sliding
- * spring indicator pill. Hidden on desktop (`lg:hidden`) where Sidebar lives.
+ * iOS 26 floating Liquid Glass tab bar for mobile viewports:
+ * - Spring-animated sliding lens pill
+ * - Drag-to-scrub lens physics across tabs with haptic ticks
+ * - Smoothly minimizes on scroll down and expands on scroll up
  */
 export default function MobileTabBar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { t } = useI18n();
   const navRef = useRef<HTMLElement>(null);
   const itemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
+  const [compact, setCompact] = useState(false);
+  const [scrubbing, setScrubbing] = useState(false);
+  const [scrubIndex, setScrubIndex] = useState<number | null>(null);
+
+  const dragRef = useRef<{
+    active: boolean;
+    moved: boolean;
+    startX: number;
+    hoverIndex: number;
+    pointerId: number;
+  }>({ active: false, moved: false, startX: 0, hoverIndex: -1, pointerId: -1 });
+  const suppressClickRef = useRef(false);
 
   const activeIndex = TABS.findIndex(
     ({ href }) => pathname === href || (href !== '/dashboard' && pathname.startsWith(href)),
   );
+  const displayedIndex = scrubIndex ?? activeIndex;
+
+  const measureIndex = useCallback((index: number) => {
+    if (index < 0) return null;
+    const el = itemRefs.current[index];
+    if (!el) return null;
+    return { left: el.offsetLeft, width: el.offsetWidth };
+  }, []);
 
   useEffect(() => {
     const updateThumb = () => {
-      if (activeIndex < 0) {
-        setThumb(null);
-        return;
-      }
-      const el = itemRefs.current[activeIndex];
-      if (!el) return;
-      setThumb({ left: el.offsetLeft, width: el.offsetWidth });
+      if (dragRef.current.moved) return;
+      setThumb(measureIndex(activeIndex));
     };
     updateThumb();
     if (typeof ResizeObserver === 'undefined' || !navRef.current) return;
     const observer = new ResizeObserver(updateThumb);
     observer.observe(navRef.current);
     return () => observer.disconnect();
-  }, [activeIndex]);
+  }, [activeIndex, compact, measureIndex]);
+
+  // Minimize tab bar on scroll down, expand on scroll up (iOS 26 behavior)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastY;
+      if (y < 48) {
+        setCompact(false);
+      } else if (delta > 10 && y > 80) {
+        setCompact(true);
+      } else if (delta < -8) {
+        setCompact(false);
+      }
+      lastY = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const findIndexAtX = (clientX: number) => {
+    let closest = activeIndex >= 0 ? activeIndex : 0;
+    let bestDist = Infinity;
+    itemRefs.current.forEach((el, idx) => {
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const center = rect.left + rect.width / 2;
+      const dist = Math.abs(clientX - center);
+      if (dist < bestDist) {
+        bestDist = dist;
+        closest = idx;
+      }
+    });
+    return closest;
+  };
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    dragRef.current = {
+      active: true,
+      moved: false,
+      startX: event.clientX,
+      hoverIndex: activeIndex >= 0 ? activeIndex : 0,
+      pointerId: event.pointerId,
+    };
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLElement>) => {
+    const drag = dragRef.current;
+    if (!drag.active || !navRef.current) return;
+
+    if (!drag.moved && Math.abs(event.clientX - drag.startX) < 6) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      setScrubbing(true);
+      navRef.current.setPointerCapture?.(event.pointerId);
+    }
+
+    const navRect = navRef.current.getBoundingClientRect();
+    const fallbackWidth = Math.max(56, (navRect.width - 12) / TABS.length);
+    const pillWidth = thumb?.width ?? fallbackWidth;
+    const minLeft = 6;
+    const maxLeft = Math.max(minLeft, navRect.width - pillWidth - 6);
+    const nextLeft = Math.min(maxLeft, Math.max(minLeft, event.clientX - navRect.left - pillWidth / 2));
+
+    setThumb({ left: nextLeft, width: pillWidth });
+
+    const hovered = findIndexAtX(event.clientX);
+    if (hovered !== drag.hoverIndex) {
+      drag.hoverIndex = hovered;
+      setScrubIndex(hovered);
+      hapticTap();
+    }
+  };
+
+  const finishScrub = (event: React.PointerEvent<HTMLElement>, commit: boolean) => {
+    const drag = dragRef.current;
+    if (!drag.active) return;
+    const didMove = drag.moved;
+    const targetIndex = drag.hoverIndex;
+    drag.active = false;
+    drag.moved = false;
+
+    if (didMove) {
+      navRef.current?.releasePointerCapture?.(event.pointerId);
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 80);
+      setScrubbing(false);
+      setScrubIndex(null);
+
+      if (commit && targetIndex >= 0) {
+        const target = TABS[targetIndex];
+        setThumb(measureIndex(targetIndex));
+        if (target && targetIndex !== activeIndex) {
+          router.push(target.href);
+        }
+      } else {
+        setThumb(measureIndex(activeIndex));
+      }
+    }
+  };
 
   return (
     <nav
       ref={navRef}
       aria-label={t('tab.aria')}
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center justify-around rounded-full liquid-glass-floating liquid-glass-refract p-1.5 lg:hidden"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={(event) => finishScrub(event, true)}
+      onPointerCancel={(event) => finishScrub(event, false)}
+      className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex touch-pan-y select-none items-center justify-around rounded-full liquid-glass-floating liquid-glass-refract transition-[max-width,padding,transform] duration-300 ease-[cubic-bezier(0.32,1.18,0.48,1)] lg:hidden ${
+        compact ? 'max-w-[17rem] p-1' : 'max-w-md p-1.5'
+      }`}
     >
       {thumb && thumb.width > 0 && (
         <span
           aria-hidden="true"
-          className="liquid-glass-pill pointer-events-none absolute bottom-1.5 top-1.5 left-0 rounded-full transition-[transform,width] duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
+          className={`pointer-events-none absolute left-0 rounded-full transition-[transform,width,scale,box-shadow,background-color] ${
+            compact ? 'bottom-1 top-1' : 'bottom-1.5 top-1.5'
+          } ${
+            scrubbing
+              ? 'liquid-glass-lens-active scale-[1.12] duration-75'
+              : 'liquid-glass-pill scale-100 duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)]'
+          }`}
           style={{
             width: thumb.width,
             transform: `translateX(${thumb.left}px)`,
@@ -71,6 +205,7 @@ export default function MobileTabBar() {
       )}
       {TABS.map(({ href, labelKey, icon: Icon }, index) => {
         const active = index === activeIndex;
+        const highlighted = index === displayedIndex;
         return (
           <Link
             key={href}
@@ -78,18 +213,37 @@ export default function MobileTabBar() {
               itemRefs.current[index] = node;
             }}
             href={href}
+            draggable={false}
             aria-current={active ? 'page' : undefined}
-            onClick={() => {
+            onClick={(event) => {
+              if (suppressClickRef.current) {
+                event.preventDefault();
+                return;
+              }
               if (!active) hapticTap();
             }}
-            className={`relative z-10 flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-3 py-2 text-[11px] font-semibold transition-[color,transform] duration-200 ease-[cubic-bezier(0.34,1.4,0.64,1)] active:scale-[0.94] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-              active
+            className={`relative z-10 flex flex-1 flex-col items-center justify-center rounded-full text-[11px] font-semibold transition-[color,padding,gap,transform] duration-200 ease-[cubic-bezier(0.34,1.4,0.64,1)] active:scale-[0.94] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+              compact ? 'gap-0 px-2 py-2.5' : 'gap-0.5 px-3 py-2'
+            } ${
+              highlighted
                 ? 'text-[var(--accent-text)]'
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
             }`}
           >
-            <Icon size={18} aria-hidden="true" />
-            <span className="truncate">{t(labelKey)}</span>
+            <Icon
+              size={compact ? 19 : 18}
+              aria-hidden="true"
+              className={`transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+                highlighted ? 'scale-110' : 'scale-100'
+              }`}
+            />
+            <span
+              className={`truncate transition-[max-height,opacity,margin] duration-200 ${
+                compact ? 'max-h-0 opacity-0' : 'max-h-4 opacity-100'
+              }`}
+            >
+              {t(labelKey)}
+            </span>
           </Link>
         );
       })}

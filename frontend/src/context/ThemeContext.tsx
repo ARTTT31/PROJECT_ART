@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
+export type AmbientMode = 'off' | 'subtle' | 'vivid';
 export type AccentId =
   | 'blue'
   | 'teal'
@@ -55,20 +56,20 @@ export const THEME_STORAGE_KEY = 'art_theme_settings';
 interface ThemeSettings {
   mode: ThemeMode;
   accent: AccentId;
-  ambient: boolean;
+  ambient: AmbientMode;
 }
 
-const DEFAULT_SETTINGS: ThemeSettings = { mode: 'system', accent: 'blue', ambient: false };
+const DEFAULT_SETTINGS: ThemeSettings = { mode: 'system', accent: 'blue', ambient: 'subtle' };
 
 interface ThemeContextValue {
   mode: ThemeMode;
   accent: AccentId;
-  ambient: boolean;
+  ambient: AmbientMode;
   /** What is actually painted right now ('system' resolved through the OS). */
   resolvedMode: ResolvedTheme;
   setMode: (mode: ThemeMode) => void;
   setAccent: (accent: AccentId) => void;
-  setAmbient: (ambient: boolean) => void;
+  setAmbient: (ambient: AmbientMode) => void;
   resetTheme: () => void;
 }
 
@@ -85,6 +86,13 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 function isMode(value: unknown): value is ThemeMode {
   return value === 'system' || value === 'light' || value === 'dark';
+}
+
+function parseAmbient(value: unknown): AmbientMode {
+  if (value === 'off' || value === 'subtle' || value === 'vivid') return value;
+  if (value === true) return 'subtle';
+  if (value === false) return 'off';
+  return DEFAULT_SETTINGS.ambient;
 }
 
 function isAccent(value: unknown): value is AccentId {
@@ -105,7 +113,7 @@ function readStoredSettings(): ThemeSettings {
     return {
       mode: isMode(stored.mode) ? stored.mode : DEFAULT_SETTINGS.mode,
       accent: isAccent(stored.accent) ? stored.accent : DEFAULT_SETTINGS.accent,
-      ambient: stored.ambient === true,
+      ambient: parseAmbient(stored.ambient),
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -145,10 +153,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     root.dataset.theme = resolvedMode;
     root.dataset.accent = settings.accent;
-    if (settings.ambient) {
-      root.dataset.ambient = 'true';
-    } else {
+    if (settings.ambient === 'off') {
       delete root.dataset.ambient;
+    } else {
+      root.dataset.ambient = settings.ambient;
     }
     root.style.colorScheme = resolvedMode;
 
@@ -181,7 +189,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     [persist, settings],
   );
   const setAmbient = useCallback(
-    (ambient: boolean) => persist({ ...settings, ambient }),
+    (ambient: AmbientMode) => persist({ ...settings, ambient }),
     [persist, settings],
   );
   const resetTheme = useCallback(() => persist(DEFAULT_SETTINGS), [persist]);

@@ -84,103 +84,101 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
   const showCompactTitle = pageTitle.title === null || pageTitle.collapsed || scrolled;
 
   return (
-    <header
-      className={`sticky top-[max(0.625rem,env(safe-area-inset-top))] z-20 mx-3 mt-[max(0.625rem,env(safe-area-inset-top))] rounded-[24px] liquid-glass-floating liquid-glass-refract transition-[box-shadow,background-color,border-radius] duration-200 lg:mx-6 ${
-        scrolled ? 'header-scrolled rounded-full' : ''
-      }`}
-    >
+    <header className="pointer-events-none sticky top-[max(0.625rem,env(safe-area-inset-top))] z-20 mx-3 mt-[max(0.625rem,env(safe-area-inset-top))] flex items-center justify-between gap-2.5 lg:mx-6">
+      {/* Left detached glass island: Sidebar toggle + Title/Breadcrumb */}
       <div
-        className={`flex items-center justify-between px-4 transition-[padding] duration-200 lg:px-5 ${
-          scrolled ? 'py-2' : 'py-2.5'
+        className={`pointer-events-auto flex min-w-0 max-w-full items-center gap-2.5 rounded-[24px] liquid-glass-floating liquid-glass-refract transition-[box-shadow,background-color,border-radius,padding] duration-200 sm:gap-3 ${
+          scrolled ? 'header-scrolled rounded-full px-2 py-1.5 pr-4' : 'px-2.5 py-2 pr-4'
         }`}
       >
-        {/* Left Side: Sidebar Toggle & Page Title/Breadcrumb */}
-        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-          <button
-            onClick={onMenuClick}
-            className="liquid-glass-pill flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--ink)] transition-all duration-150 hover:text-[var(--accent-text)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-            aria-label={t(sidebarCollapsed ? 'nav.menuToggle.open' : 'nav.menuToggle.close')}
-            aria-pressed={!sidebarCollapsed}
-          >
-            <Menu size={18} aria-hidden="true" />
-          </button>
+        <button
+          onClick={onMenuClick}
+          className="liquid-glass-pill flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--ink)] transition-all duration-150 hover:text-[var(--accent-text)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          aria-label={t(sidebarCollapsed ? 'nav.menuToggle.open' : 'nav.menuToggle.close')}
+          aria-pressed={!sidebarCollapsed}
+        >
+          <Menu size={18} aria-hidden="true" />
+        </button>
 
-          <div className="min-w-0">
-            <p
-              aria-hidden="true"
-              className={`truncate text-[15px] sm:text-[16px] font-bold tracking-tight text-[var(--ink)] leading-tight transition-[opacity,transform] duration-200 ${
-                showCompactTitle
-                  ? 'translate-y-0 opacity-100'
-                  : 'translate-y-0.5 opacity-0 sm:translate-y-0 sm:opacity-100'
-              }`}
+        <div className="min-w-0">
+          <p
+            aria-hidden="true"
+            className={`truncate text-[15px] sm:text-[16px] font-bold tracking-tight text-[var(--ink)] leading-tight transition-[opacity,transform] duration-200 ${
+              showCompactTitle
+                ? 'translate-y-0 opacity-100'
+                : 'translate-y-0.5 opacity-0 sm:translate-y-0 sm:opacity-100'
+            }`}
+          >
+            {currentTitle}
+          </p>
+          <div
+            className={`overflow-hidden transition-[max-height,opacity,margin] duration-200 ${
+              scrolled ? 'mt-0 max-h-0 opacity-0' : 'mt-0.5 max-h-6 opacity-100'
+            }`}
+          >
+            <nav
+              aria-label="breadcrumb"
+              className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-[12px] font-medium text-[var(--ink-tertiary)]"
             >
-              {currentTitle}
-            </p>
-            <div
-              className={`overflow-hidden transition-[max-height,opacity,margin] duration-200 ${
-                scrolled ? 'mt-0 max-h-0 opacity-0' : 'mt-0.5 max-h-6 opacity-100'
-              }`}
-            >
-              <nav
-                aria-label="breadcrumb"
-                className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-[12px] font-medium text-[var(--ink-tertiary)]"
-              >
-                {headerMeta.crumbs.map((c, idx) => {
-                  const isLast = idx === headerMeta.crumbs.length - 1;
-                  return (
-                    <span key={`${c.label}-${idx}`} className="flex items-center gap-1.5">
-                      {c.href ? (
-                        <Link href={c.href} className="transition-colors hover:text-[var(--ink)]">
-                          {c.label}
-                        </Link>
-                      ) : (
-                        <span className={isLast ? 'text-[var(--ink-secondary)]' : ''}>{c.label}</span>
-                      )}
-                      {!isLast && (
-                        <span aria-hidden="true" className="text-[var(--ink-faint)]">
-                          /
-                        </span>
-                      )}
-                    </span>
-                  );
-                })}
-              </nav>
-            </div>
+              {headerMeta.crumbs.map((c, idx) => {
+                const isLast = idx === headerMeta.crumbs.length - 1;
+                return (
+                  <span key={`${c.label}-${idx}`} className="flex items-center gap-1.5">
+                    {c.href ? (
+                      <Link href={c.href} className="transition-colors hover:text-[var(--ink)]">
+                        {c.label}
+                      </Link>
+                    ) : (
+                      <span className={isLast ? 'text-[var(--ink-secondary)]' : ''}>{c.label}</span>
+                    )}
+                    {!isLast && (
+                      <span aria-hidden="true" className="text-[var(--ink-faint)]">
+                        /
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </nav>
           </div>
         </div>
+      </div>
 
-        {/* Right Side: Clock, Notification Bell & User Profile Pill */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <PwaHeaderButton />
-          <div className="hidden min-h-[36px] items-center gap-2 rounded-full liquid-glass-pill px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] md:flex">
-            <ClockTime />
-          </div>
-
-          {/* The palette is keyboard-first, but a feature nobody can see is a
-              feature nobody uses; this is its visible entry point. */}
-          <button
-            type="button"
-            onClick={openCommandPalette}
-            title={t('nav.search.title')}
-            className="liquid-glass-pill flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[var(--ink-secondary)] transition-all hover:text-[var(--ink)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] xl:pr-2"
-          >
-            <Search size={16} aria-hidden="true" />
-            <span className="sr-only xl:hidden">{t('nav.search.aria')}</span>
-            <span className="hidden text-[12px] font-semibold xl:inline">
-              {t('nav.search.label')}
-            </span>
-            {/* The shortcut is Ctrl+K here — the app targets Windows users, so
-                the macOS command glyph read as a mystery symbol. */}
-            <kbd
-              aria-hidden="true"
-              className="hidden rounded-apple-xs border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-sans text-[11px] font-bold text-[var(--ink-tertiary)] xl:inline"
-            >
-              Ctrl K
-            </kbd>
-          </button>
-
-          <NotificationBell />
+      {/* Right detached glass island: Install, Clock, Search & Notification Bell */}
+      <div
+        className={`pointer-events-auto flex shrink-0 items-center gap-1.5 rounded-full liquid-glass-floating liquid-glass-refract transition-[box-shadow,background-color,padding] duration-200 sm:gap-2 ${
+          scrolled ? 'header-scrolled p-1.5' : 'p-2'
+        }`}
+      >
+        <PwaHeaderButton />
+        <div className="hidden min-h-[36px] items-center gap-2 rounded-full liquid-glass-pill px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] md:flex">
+          <ClockTime />
         </div>
+
+        {/* The palette is keyboard-first, but a feature nobody can see is a
+            feature nobody uses; this is its visible entry point. */}
+        <button
+          type="button"
+          onClick={openCommandPalette}
+          title={t('nav.search.title')}
+          className="liquid-glass-pill flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[var(--ink-secondary)] transition-all hover:text-[var(--ink)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] xl:pr-2"
+        >
+          <Search size={16} aria-hidden="true" />
+          <span className="sr-only xl:hidden">{t('nav.search.aria')}</span>
+          <span className="hidden text-[12px] font-semibold xl:inline">
+            {t('nav.search.label')}
+          </span>
+          {/* The shortcut is Ctrl+K here — the app targets Windows users, so
+              the macOS command glyph read as a mystery symbol. */}
+          <kbd
+            aria-hidden="true"
+            className="hidden rounded-apple-xs border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-sans text-[11px] font-bold text-[var(--ink-tertiary)] xl:inline"
+          >
+            Ctrl K
+          </kbd>
+        </button>
+
+        <NotificationBell />
       </div>
     </header>
   );

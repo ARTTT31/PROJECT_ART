@@ -37,12 +37,13 @@ export default function AuthThemeToggle() {
         type="button"
         onClick={() => {
           hapticTap();
-          setAmbient(!ambient);
+          const next = ambient === 'off' ? 'subtle' : ambient === 'subtle' ? 'vivid' : 'off';
+          setAmbient(next);
         }}
-        aria-pressed={ambient}
+        aria-pressed={ambient !== 'off'}
         aria-label={t('auth.theme.ambientToggle')}
-        title={t('auth.theme.ambientTitle')}
-        className={`auth-theme-btn ${ambient ? 'auth-theme-btn--active' : ''}`}
+        title={`${t('auth.theme.ambientTitle')}: ${t(`theme.ambient.${ambient}`)}`}
+        className={`auth-theme-btn ${ambient !== 'off' ? 'auth-theme-btn--active' : ''}`}
       >
         <Sparkles size={15} aria-hidden="true" />
       </button>

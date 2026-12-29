@@ -147,7 +147,7 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
             aria-live="polite"
             className="flex h-11 items-center justify-center"
           >
-            <div className="flex items-center gap-2.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink-secondary)]">
+            <div className="liquid-glass-pill flex items-center gap-2.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink-secondary)]">
               <span className="relative flex h-5 w-5 items-center justify-center">
                 {didRefresh ? (
                   <Check size={14} className="text-[var(--success)]" aria-hidden="true" />

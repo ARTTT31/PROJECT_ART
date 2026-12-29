@@ -152,14 +152,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               sidebarCollapsed ? 'lg:pl-0' : 'lg:pl-[17rem]'
             }`}
           >
-            {/* Progressive scroll-edge fades behind floating Header and MobileTabBar */}
+            {/* Progressive scroll-edge blurs behind floating Header and MobileTabBar */}
             <div
               aria-hidden="true"
-              className="liquid-scroll-edge-top pointer-events-none fixed inset-x-0 top-0 z-10 h-14 lg:h-16"
+              className="liquid-scroll-edge-top pointer-events-none fixed inset-x-0 top-0 z-10 h-16 lg:h-[4.75rem]"
             />
             <div
               aria-hidden="true"
-              className="liquid-scroll-edge-bottom pointer-events-none fixed inset-x-0 bottom-0 z-20 h-20 lg:hidden"
+              className="liquid-scroll-edge-bottom pointer-events-none fixed inset-x-0 bottom-0 z-20 h-24 lg:hidden"
             />
 
             {/* Header */}
@@ -170,8 +170,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             />
 
             {/* Page Content */}
-            {/* Page Content: Fluid responsive width that adapts cleanly across mobile, laptop, and desktop monitors */}
-            <main className="min-h-[calc(100dvh-52px)] w-full flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:px-8 xl:px-10 lg:pb-20">
+            {/* Page Content: wrapped in .art-shell-stage so open modals apply subtle iOS depth push-back */}
+            <main className="art-shell-stage min-h-[calc(100dvh-52px)] w-full flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:px-8 xl:px-10 lg:pb-20">
               <div key={pathname} className="page-enter h-full">
                 {children}
               </div>
@@ -181,35 +181,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           <MobileTabBar />
           <CommandPalette />
           <PwaInstallPrompt />
-
-          {/* Shared hidden SVG refraction filter for Chromium Liquid Glass */}
-          <svg
-            width="0"
-            height="0"
-            className="pointer-events-none fixed opacity-0"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <defs>
-              <filter id="liquid-glass-refract" x="-10%" y="-10%" width="120%" height="120%">
-                <feTurbulence
-                  type="fractalNoise"
-                  baseFrequency="0.012 0.012"
-                  numOctaves="2"
-                  seed="7"
-                  result="noise"
-                />
-                <feGaussianBlur in="noise" stdDeviation="1.5" result="softNoise" />
-                <feDisplacementMap
-                  in="SourceGraphic"
-                  in2="softNoise"
-                  scale="6"
-                  xChannelSelector="R"
-                  yChannelSelector="G"
-                />
-              </filter>
-            </defs>
-          </svg>
         </div>
       </AuthGuard>
 

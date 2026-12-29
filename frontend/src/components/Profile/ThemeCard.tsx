@@ -2,11 +2,12 @@
 
 import { Check, Monitor, Moon, Palette, RotateCcw, Sparkles, Sun } from 'lucide-react';
 import { SectionCard } from './SectionCard';
-import { Switch } from '@/components/ui/Switch';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import {
   THEME_ACCENTS,
   THEME_MODES,
   useTheme,
+  type AmbientMode,
   type ThemeMode,
 } from '@/context/ThemeContext';
 import { showToast } from '@/utils/sweetalert';
@@ -307,9 +308,9 @@ export function ThemeCard() {
             })}
           </div>
         </div>
-        {/* ── Liquid Glass Ambient Backdrop (opt-in) ── */}
+        {/* ── Liquid Glass Ambient Backdrop (off / subtle / vivid) ── */}
         <div className="ios-grouped-list">
-          <div className="ios-grouped-row justify-between">
+          <div className="ios-grouped-row flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               <span className="ios-squircle-icon bg-[var(--accent-soft)] text-[var(--accent-text)]">
                 <Sparkles size={16} aria-hidden="true" />
@@ -323,10 +324,15 @@ export function ThemeCard() {
                 </p>
               </div>
             </div>
-            <Switch
-              checked={ambient}
-              onChange={setAmbient}
+            <SegmentedControl<AmbientMode>
               label={t('theme.ambient.toggle')}
+              value={ambient}
+              onChange={setAmbient}
+              options={[
+                { value: 'off', label: t('theme.ambient.off') },
+                { value: 'subtle', label: t('theme.ambient.subtle') },
+                { value: 'vivid', label: t('theme.ambient.vivid') },
+              ]}
             />
           </div>
         </div>
