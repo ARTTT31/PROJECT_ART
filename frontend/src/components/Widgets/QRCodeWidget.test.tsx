@@ -21,8 +21,8 @@ describe('QRCodeWidget', () => {
     render(<QRCodeWidget />);
 
     expect(screen.getByRole('heading', { name: 'สร้างบาร์โค้ด Code 128' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Code 128 (Barcode)' })).toHaveAttribute(
-      'aria-pressed',
+    expect(screen.getByRole('radio', { name: 'Code 128 (Barcode)' })).toHaveAttribute(
+      'aria-checked',
       'true',
     );
   });
@@ -30,11 +30,11 @@ describe('QRCodeWidget', () => {
   it('switches to QR Code', () => {
     render(<QRCodeWidget />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'QR Code' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'QR Code' }));
 
     expect(screen.getByRole('heading', { name: 'สร้าง QR Code' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'QR Code' })).toHaveAttribute(
-      'aria-pressed',
+    expect(screen.getByRole('radio', { name: 'QR Code' })).toHaveAttribute(
+      'aria-checked',
       'true',
     );
   });

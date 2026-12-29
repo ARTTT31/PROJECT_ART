@@ -3,6 +3,7 @@
 import type { FormEvent } from 'react';
 import { Check, Loader2, UserMinus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { SearchField } from '@/components/ui/SearchField';
 import {
   Dialog,
   DialogBody,
@@ -67,7 +68,7 @@ export default function CameraShareDialog({
   onCancel,
   onSubmit,
 }: CameraShareDialogProps) {
-  const { tr } = useI18n();
+  const { t, tr } = useI18n();
 
   return (
     <Dialog
@@ -94,21 +95,20 @@ export default function CameraShareDialog({
                 htmlFor="share-camera-user"
                 className="mb-1.5 block text-[12px] font-semibold text-[var(--ink-secondary)]"
               >
-                {tr('ค้นหาผู้ใช้', 'Find a user')}
+                {t('camera.share.findUser')}
               </label>
-              <input
+              <SearchField
                 id="share-camera-user"
-                type="text"
                 value={query}
-                onChange={(event) => onQueryChange(event.target.value)}
+                onChange={onQueryChange}
+                loading={isSearching}
                 placeholder={tr('ชื่อหรือ username', 'Name or username')}
-                autoComplete="off"
-                className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+                ariaLabel={t('camera.share.findUser')}
               />
             </div>
 
             {target ? (
-              <div className="flex items-center justify-between gap-2 rounded-apple-widget border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2">
+              <div className="flex items-center justify-between gap-2 rounded-apple-widget bg-[var(--accent-soft)] px-3.5 py-2.5 ring-1 ring-[var(--accent-border)]">
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] font-bold text-[var(--ink)]">
                     {target.name}
@@ -122,13 +122,13 @@ export default function CameraShareDialog({
                 <button
                   type="button"
                   onClick={onClearTarget}
-                  className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold text-[var(--accent-text)] hover:bg-[var(--surface-chip)]"
+                  className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold text-[var(--accent-text)] transition-colors hover:bg-[var(--surface-chip)] active:scale-[0.95]"
                 >
                   {tr('เปลี่ยน', 'Change')}
                 </button>
               </div>
             ) : (
-              <div className="max-h-48 overflow-y-auto rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)]">
+              <div className="ios-grouped-list max-h-48 overflow-y-auto">
                 {isSearching ? (
                   <div className="flex items-center justify-center py-4">
                     <Loader2
@@ -145,13 +145,13 @@ export default function CameraShareDialog({
                     )}
                   </p>
                 ) : (
-                  <ul className="divide-y divide-[var(--hairline)]">
+                  <ul className="divide-y divide-[var(--hairline-soft)]">
                     {options.map((user) => (
                       <li key={user.id}>
                         <button
                           type="button"
                           onClick={() => onSelect(user)}
-                          className="flex w-full items-center justify-between gap-2 rounded-none px-3 py-2 text-left transition-colors hover:bg-[var(--surface-grouped)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
+                          className="flex w-full items-center justify-between gap-2 rounded-none px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--surface-grouped)] active:bg-[var(--surface-chip)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
                         >
                           <span className="min-w-0">
                             <span className="block truncate text-[13px] font-semibold text-[var(--ink)]">
@@ -186,7 +186,7 @@ export default function CameraShareDialog({
                 <p className="text-[12px] font-semibold text-[var(--ink-secondary)]">
                   {tr('ผู้ที่แชร์อยู่แล้ว', 'Shared with')}
                 </p>
-                <ul className="divide-y divide-[var(--hairline)] rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)]">
+                <ul className="ios-grouped-list divide-y divide-[var(--hairline-soft)]">
                   {recipients.map((recipient) => {
                     const isRevoking = revokingShareId === recipient.share_id;
                     const isPending = recipient.status === 'pending';

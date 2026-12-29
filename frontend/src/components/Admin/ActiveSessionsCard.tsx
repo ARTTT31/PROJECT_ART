@@ -9,9 +9,9 @@ import {
   Monitor,
   MonitorSmartphone,
   RefreshCw,
-  Search,
   Smartphone,
 } from 'lucide-react';
+import { SearchField } from '@/components/ui/SearchField';
 import Select from '@/components/ui/Select';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { apiMessage } from '@/lib/api/apiMessage';
@@ -370,21 +370,14 @@ export default function ActiveSessionsCard({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-b border-[var(--hairline-soft)] px-4 py-2.5 sm:px-5">
-        <label className="relative min-w-[180px] flex-1">
-          <span className="sr-only">{tr('ค้นหาอุปกรณ์หรือผู้ใช้', 'Search devices or users')}</span>
-          <Search
-            size={13}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-tertiary)]"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={tr('ค้นหาชื่อ อีเมล หรืออุปกรณ์', 'Search name, email, or device')}
-            className="h-8 w-full rounded-full border border-[var(--hairline)] bg-[var(--surface-grouped)] pl-8 pr-3 text-[12px] font-medium text-[var(--ink)] outline-hidden transition-all placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:ring-2 focus:ring-[var(--accent-ring)]"
-          />
-        </label>
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          size="sm"
+          placeholder={tr('ค้นหาชื่อ อีเมล หรืออุปกรณ์', 'Search name, email, or device')}
+          ariaLabel={tr('ค้นหาอุปกรณ์หรือผู้ใช้', 'Search devices or users')}
+          className="min-w-[180px] flex-1"
+        />
 
         <Select
           id="session-role-filter"

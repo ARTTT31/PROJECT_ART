@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownCircle, ArrowUpCircle, BarChart3, Download, Search, Wallet } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, BarChart3, Download, Wallet } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { SearchField } from '@/components/ui/SearchField';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import Select from '@/components/ui/Select';
 import {
   Dialog,
@@ -220,26 +223,31 @@ export default function FinanceSummaryDialog({
                     onChange={(event) => setBudgetDraft(event.target.value)}
                     placeholder={tr('เช่น 15000', 'e.g. 15000')}
                     aria-label={tr('งบรายจ่ายต่อเดือน', 'Monthly budget')}
-                    className="w-[104px] rounded-apple-md border border-[var(--hairline-strong)] bg-[var(--surface)] px-2 py-1 text-[12px] tabular-nums text-[var(--ink)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+                    className="liquid-glass-well h-8 min-h-[32px] w-[108px] rounded-full px-3 text-[16px] sm:text-[12px] tabular-nums text-[var(--ink)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="sm"
+                    pill
                     onClick={saveBudget}
-                    className="rounded-full bg-[var(--accent)] px-3 py-1 text-[12px] font-bold text-white transition-colors hover:bg-[var(--accent-hover)]"
+                    className="font-bold"
                   >
                     {tr('บันทึกงบ', 'Save budget')}
-                  </button>
+                  </Button>
                   {budget !== null && (
-                    <button
+                    <Button
                       type="button"
+                      variant="secondary"
+                      size="sm"
+                      pill
                       onClick={() => {
                         setBudgetDraft('');
                         onBudgetChange?.(null);
                       }}
-                      className="rounded-full bg-[var(--surface-grouped)] px-2.5 py-1 text-[12px] font-semibold text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)]"
                     >
                       {tr('ล้าง', 'Clear')}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -372,46 +380,24 @@ export default function FinanceSummaryDialog({
 
           {/* Search + type filter for the day-by-day list. */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-0 flex-1">
-              <Search
-                size={13}
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-tertiary)]"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={tr('ค้นหารายการหรือหมวดหมู่', 'Search title or category')}
-                aria-label={tr('ค้นหารายการ', 'Search entries')}
-                className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] py-1.5 pl-8 pr-3 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
-              />
-            </div>
-            <div
-              className="inline-flex rounded-full bg-[var(--surface-chip)] p-0.5"
-              role="group"
-              aria-label={tr('กรองประเภทรายการ', 'Filter entry type')}
-            >
-              {(
-                [
-                  ['all', tr('ทั้งหมด', 'All')],
-                  ['income', tr('รายรับ', 'Income')],
-                  ['expense', tr('รายจ่าย', 'Expense')],
-                ] as const
-              ).map(([value, text]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setTypeFilter(value)}
-                  aria-pressed={typeFilter === value}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                    typeFilter === value ? 'bg-[var(--surface)] text-[var(--ink)]' : 'text-[var(--ink-muted)]'
-                  }`}
-                >
-                  {text}
-                </button>
-              ))}
-            </div>
+            <SearchField
+              value={search}
+              onChange={setSearch}
+              size="sm"
+              placeholder={tr('ค้นหารายการหรือหมวดหมู่', 'Search title or category')}
+              ariaLabel={tr('ค้นหารายการ', 'Search entries')}
+              className="min-w-[180px] flex-1"
+            />
+            <SegmentedControl
+              label={tr('กรองประเภทรายการ', 'Filter entry type')}
+              value={typeFilter}
+              onChange={setTypeFilter}
+              options={[
+                { value: 'all', label: tr('ทั้งหมด', 'All') },
+                { value: 'income', label: tr('รายรับ', 'Income') },
+                { value: 'expense', label: tr('รายจ่าย', 'Expense') },
+              ]}
+            />
           </div>
 
           {/* Day-by-day list for the selected period. */}

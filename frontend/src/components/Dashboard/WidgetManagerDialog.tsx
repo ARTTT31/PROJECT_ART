@@ -11,14 +11,12 @@ import {
   Fuel,
   QrCode,
   RotateCcw,
-  Search,
   Sparkles,
   Star,
   StickyNote,
   Timer,
   TrendingUp,
   Wallet,
-  X,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -31,6 +29,7 @@ import {
   DialogTitle,
 } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
+import { SearchField } from '@/components/ui/SearchField';
 import { ROLE_PRESETS } from '@/hooks/useDashboardLayout';
 import type { WidgetConfig } from '@/types';
 import { showConfirm } from '@/utils/sweetalert';
@@ -146,34 +145,15 @@ export function WidgetManagerDialog({
             16px strip under the header. The sticky bar below carries that
             padding itself. */}
         <DialogBody className="space-y-4 pt-0">
-          {/* Sticky search + count: the list scrolls under them, so finding a
-              widget never means scanning the whole set. */}
-          <div className="sticky top-0 z-10 -mx-6 space-y-1.5 border-b border-[var(--hairline)] bg-[var(--surface)] px-6 pb-2 pt-4">
-            <div className="relative">
-              <Search
-                size={15}
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-tertiary)]"
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={tr('ค้นหาวิดเจ็ต เช่น น้ำมัน, ปฏิทิน, SET', 'Search widgets e.g. oil, calendar, SET')}
-                aria-label={tr('ค้นหาวิดเจ็ต', 'Search widgets')}
-                className="h-10 w-full rounded-apple-md border border-[var(--hairline)] bg-[var(--surface-grouped)] pl-9 pr-9 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] [&::-webkit-search-cancel-button]:hidden"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  aria-label={tr('ล้างคำค้นหา', 'Clear search')}
-                  className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95] after:absolute after:-inset-1"
-                >
-                  <X size={14} aria-hidden="true" />
-                </button>
-              )}
-            </div>
+          {/* Sticky search + count: translucent frosted bar so scrolled cards
+              softly blur behind it like an iOS sheet header. */}
+          <div className="sticky top-0 z-10 -mx-6 space-y-1.5 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_80%,transparent)] px-6 pb-2.5 pt-4 backdrop-blur-xl">
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              placeholder={tr('ค้นหาวิดเจ็ต เช่น น้ำมัน, ปฏิทิน, SET', 'Search widgets e.g. oil, calendar, SET')}
+              ariaLabel={tr('ค้นหาวิดเจ็ต', 'Search widgets')}
+            />
             <p className="px-1 text-[11px] text-[var(--ink-tertiary)]">
               {tr('เปิดใช้งาน {enabled} จาก {total} วิดเจ็ต', 'Enabled {enabled} of {total} widgets', {
                 enabled: visibleWidgetIds.length,

@@ -34,7 +34,7 @@ export default function StreamUrlField({ streamType, value, onChange }: StreamUr
               ? 'http://192.168.1.50:8080/video.mjpg'
               : 'https://mediamtx.onrender.com/front-door/index.m3u8'
         }
-        className="mt-1 block w-full rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-grouped)] px-3 py-2 font-mono text-xs text-[var(--ink)] transition-colors focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+        className="liquid-glass-well mt-1 block w-full rounded-apple-widget px-3 py-2 font-mono text-[16px] sm:text-xs text-[var(--ink)] transition-colors focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
       />
       {streamType === 'hls' && (
         <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">

@@ -1,6 +1,7 @@
 'use client';
 
-import { Check, RefreshCw } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import {
   Dialog,
   DialogBody,
@@ -143,27 +144,30 @@ export default function CameraFormDialog({ form }: CameraFormDialogProps) {
           </DialogBody>
 
           <DialogFooter>
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
+              pill
               onClick={() => setIsDialogOpen(false)}
-              className="rounded-full px-4 py-2 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--surface-chip)]"
+              className="px-4 py-2 font-semibold"
             >
               {tr('ยกเลิก', 'Cancel')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
+              variant="primary"
+              size="sm"
+              pill
+              loading={isSaving}
               disabled={isSaving}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="px-5 py-2 font-semibold"
             >
-              {isSaving ? (
-                <RefreshCw size={13} className="animate-spin" />
-              ) : (
-                <Check size={14} />
-              )}
+              {!isSaving && <Check size={14} aria-hidden="true" />}
               {editingCameraId
                 ? tr('บันทึกการแก้ไข', 'Save changes')
                 : tr('เพิ่มกล้อง', 'Add camera')}
-            </button>
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

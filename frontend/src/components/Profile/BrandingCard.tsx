@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Building2, Camera, Check, Loader2, RotateCcw, Save, Upload } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { SectionCard } from './SectionCard';
 import { useBranding } from '@/context/BrandingContext';
 import { BRAND_PRESETS, type BrandPreset } from '@/lib/brandingPresets';
@@ -319,7 +320,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                 placeholder={tr(copy.namePlaceholder, copy.namePlaceholderEn)}
                 disabled={isSavingBranding}
                 required
-                className="w-full rounded-apple-md border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)]"
+                className="liquid-glass-well w-full rounded-apple-widget px-3.5 py-2.5 text-[16px] sm:text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)]"
               />
             </div>
 
@@ -337,7 +338,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                 onChange={(e) => setFormCompanyTagline(e.target.value)}
                 placeholder={tr('เช่น ทำงานให้ง่ายขึ้นทุกวัน', 'e.g. Work simpler every day')}
                 disabled={isSavingBranding}
-                className="w-full rounded-apple-md border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)]"
+                className="liquid-glass-well w-full rounded-apple-widget px-3.5 py-2.5 text-[16px] sm:text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:bg-[var(--surface-chip)] disabled:text-[var(--ink-muted)]"
               />
             </div>
           </div>
@@ -380,23 +381,18 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
             </span>
           </div>
 
-          <button
+          <Button
             type="submit"
+            variant="primary"
+            size="sm"
+            pill
+            loading={isSavingBranding}
             disabled={isSavingBranding}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-5 py-2 text-[13px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] active:scale-[0.96] disabled:opacity-50 sm:w-auto"
+            className="w-full px-5 py-2 font-bold sm:w-auto"
           >
-            {isSavingBranding ? (
-              <>
-                <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-                <span>{tr('กำลังบันทึก...', 'Saving...')}</span>
-              </>
-            ) : (
-              <>
-                <Save size={14} aria-hidden="true" />
-                <span>{tr(copy.saveLabel, copy.saveLabelEn)}</span>
-              </>
-            )}
-          </button>
+            {!isSavingBranding && <Save size={14} aria-hidden="true" />}
+            <span>{isSavingBranding ? tr('กำลังบันทึก...', 'Saving...') : tr(copy.saveLabel, copy.saveLabelEn)}</span>
+          </Button>
         </div>
 
         {/* ── Compact Preset Strip (no heavy tiles) ── */}

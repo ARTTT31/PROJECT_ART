@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { hapticTap } from '@/utils/haptics';
 
 export interface SelectOption {
   value: string;
@@ -129,6 +130,7 @@ export default function Select({
   }, [open]);
 
   const commit = (option: SelectOption) => {
+    hapticTap();
     onChange(option.value);
     close();
   };
@@ -222,7 +224,7 @@ export default function Select({
         className={`inline-flex min-w-0 items-center justify-between gap-1.5 border border-[var(--hairline)] bg-[var(--surface)] text-left font-medium text-[var(--ink)] transition-colors duration-150 hover:border-[var(--hairline-strong)] focus-visible:border-[var(--accent-border)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:opacity-50 ${triggerSize} ${className}`}
       >
         <span className={`truncate ${selected ? '' : 'text-[var(--ink-tertiary)]'}`}>
-          {selected?.label ?? placeholder}
+          {selected?.label ?? resolvedPlaceholder}
         </span>
         <ChevronDown
           size={size === 'sm' ? 12 : 15}
@@ -250,7 +252,7 @@ export default function Select({
               bottom: placement.bottom,
               maxHeight: MENU_MAX_HEIGHT,
             }}
-            className="z-[70] overflow-y-auto overscroll-contain rounded-apple-lg liquid-glass-popover p-1 outline-hidden"
+            className="z-[70] overflow-y-auto overscroll-contain rounded-apple-lg liquid-glass-popover p-1 outline-hidden animate-in fade-in zoom-in-95 duration-150"
           >
             {groups.map(([group, groupOptions]) => (
               <div key={group || 'default'} role="group" aria-label={group || undefined}>

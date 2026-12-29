@@ -16,10 +16,10 @@ import {
   Monitor,
   MonitorSmartphone,
   RotateCw,
-  Search,
   ShieldAlert,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { SearchField } from '@/components/ui/SearchField';
 import Select from '@/components/ui/Select';
 import DateRangePicker from '@/components/ui/DateRangePicker';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
@@ -503,26 +503,18 @@ export default function AuditPage() {
           </div>
         </div>
 
-        <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
-          <div className="relative flex-1">
-            <Search
-              size={15}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-tertiary)]"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                // A new term starts a new result set, never page 4 of it.
-                setPage(1);
-              }}
-              placeholder={tr('ค้นหารายละเอียด ชื่อ หรืออีเมล', 'Search details, name or email')}
-              aria-label={tr('ค้นหาบันทึกกิจกรรม', 'Search the activity log')}
-              className="liquid-glass-well w-full rounded-full py-2 pl-9 pr-3 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[color-mix(in_srgb,var(--accent)_55%,transparent)] focus:bg-[var(--surface)] focus:outline-hidden focus:shadow-[0_0_0_4px_var(--accent-ring)]"
-            />
-          </div>
+        <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <SearchField
+            value={search}
+            onChange={(next) => {
+              setSearch(next);
+              // A new term starts a new result set, never page 4 of it.
+              setPage(1);
+            }}
+            placeholder={tr('ค้นหารายละเอียด ชื่อ หรืออีเมล', 'Search details, name or email')}
+            ariaLabel={tr('ค้นหาบันทึกกิจกรรม', 'Search the activity log')}
+            className="flex-1"
+          />
           <Select
             value={action}
             onChange={(value) => {
@@ -531,6 +523,7 @@ export default function AuditPage() {
             }}
             ariaLabel="กรองตามประเภทกิจกรรม"
             size="md"
+            pill
             options={[
               { value: '', label: 'ทุกประเภทกิจกรรม' },
               ...ACTION_OPTIONS.map((key) => ({
@@ -538,7 +531,7 @@ export default function AuditPage() {
                 label: tr(ACTION_LABELS[key].th, ACTION_LABELS[key].en),
               })),
             ]}
-            className="w-full sm:w-60"
+            className="h-[42px] w-full sm:w-56"
           />
 
           <DateRangePicker
@@ -552,6 +545,24 @@ export default function AuditPage() {
             ariaLabel="กรองตามช่วงวันที่"
             className="w-full sm:w-64"
           />
+
+          {(search || action || dateFrom || dateTo) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setAction('');
+                setDateFrom('');
+                setDateTo('');
+                setPage(1);
+              }}
+              aria-label={t('common.clearFilters')}
+              className="inline-flex h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3.5 text-[12.5px] font-semibold text-[var(--ink-secondary)] transition-all hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95]"
+            >
+              <FilterX size={14} aria-hidden="true" />
+              <span>{t('common.clear')}</span>
+            </button>
+          )}
         </div>
       </section>
 

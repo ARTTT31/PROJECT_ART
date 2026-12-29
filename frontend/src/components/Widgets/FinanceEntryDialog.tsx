@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import DatePicker from '@/components/ui/DatePicker';
 import {
   Dialog,
@@ -11,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/Dialog';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import {
   FINANCE_CATEGORIES,
   type EntryType,
@@ -19,6 +22,7 @@ import {
   parseAmountInput,
 } from '@/lib/finance/summary';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { hapticTap } from '@/utils/haptics';
 
 export interface FinanceEntryValues {
   type: EntryType;
@@ -46,7 +50,7 @@ export default function FinanceEntryDialog({
   entry: FinanceEntry | null;
   onSubmit: (values: FinanceEntryValues) => void;
 }) {
-  const { tr } = useI18n();
+  const { t, tr } = useI18n();
   const [type, setType] = useState<EntryType>('expense');
   const [label, setLabel] = useState('');
   const [amount, setAmount] = useState('');
@@ -106,113 +110,136 @@ export default function FinanceEntryDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <DialogBody className="space-y-3">
-          <div
-            className="inline-flex rounded-full bg-[var(--surface-chip)] p-0.5"
-            role="group"
-            aria-label={tr('ประเภทรายการ', 'Entry type')}
-          >
-            {(['expense', 'income'] as EntryType[]).map((option) => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => setType(option)}
-                aria-pressed={type === option}
-                className={`rounded-full px-3 py-1 text-[12px] font-bold transition-colors ${
-                  type === option ? 'bg-[var(--surface)] text-[var(--ink)]' : 'text-[var(--ink-muted)]'
-                }`}
-              >
-                {option === 'expense' ? tr('รายจ่าย', 'Expense') : tr('รายรับ', 'Income')}
-              </button>
-            ))}
-          </div>
-
-          <label className="block">
-            <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">
-              {tr('รายการ', 'Title')}
-            </span>
-            <input
-              type="text"
-              value={label}
-              onChange={(event) => setLabel(event.target.value)}
-              placeholder={tr('เช่น ค่ากาแฟ', 'e.g. Coffee')}
-              maxLength={MAX_FINANCE_LABEL}
-              className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
+          <DialogBody className="space-y-3.5">
+            <SegmentedControl
+              label={tr('ประเภทรายการ', 'Entry type')}
+              fullWidth
+              value={type}
+              onChange={setType}
+              options={[
+                { value: 'expense', label: tr('รายจ่าย', 'Expense') },
+                { value: 'income', label: tr('รายรับ', 'Income') },
+              ]}
             />
-          </label>
 
-          <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">
-                {tr('จำนวนเงิน', 'Amount')}
+              <span className="mb-1 ml-1 block text-[12px] font-semibold text-[var(--ink-secondary)]">
+                {tr('รายการ', 'Title')}
               </span>
               <input
                 type="text"
-                inputMode="decimal"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[13px] tabular-nums text-[var(--ink)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+                value={label}
+                onChange={(event) => setLabel(event.target.value)}
+                placeholder={tr('เช่น ค่ากาแฟ', 'e.g. Coffee')}
+                maxLength={MAX_FINANCE_LABEL}
+                className="liquid-glass-well w-full rounded-apple-widget px-3.5 py-2.5 text-[16px] sm:text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
               />
             </label>
-            <div>
-              <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">
-                {tr('วันที่', 'Date')}
-              </span>
-              <DatePicker
-                value={date}
-                onChange={setDate}
-                ariaLabel={tr('วันที่', 'Date')}
-                className="w-full"
-              />
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="block">
+                <span className="mb-1 ml-1 block text-[12px] font-semibold text-[var(--ink-secondary)]">
+                  {tr('จำนวนเงิน', 'Amount')}
+                </span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                  className="liquid-glass-well w-full rounded-apple-widget px-3.5 py-2.5 text-[16px] sm:text-[13px] tabular-nums text-[var(--ink)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+                />
+              </label>
+              <div>
+                <span className="mb-1 ml-1 block text-[12px] font-semibold text-[var(--ink-secondary)]">
+                  {tr('วันที่', 'Date')}
+                </span>
+                <DatePicker
+                  value={date}
+                  onChange={setDate}
+                  ariaLabel={tr('วันที่', 'Date')}
+                  className="w-full"
+                />
+              </div>
             </div>
-          </div>
 
-          <label className="block">
-            <span className="mb-1 block text-[12px] font-semibold text-[var(--ink-muted)]">
-              {tr('หมวดหมู่', 'Category')}
-            </span>
-            <input
-              type="text"
-              list="finance-categories-edit"
-              value={category}
-              onChange={(event) => setCategory(event.target.value)}
-              placeholder={tr('เช่น อาหาร', 'e.g. Food')}
-              maxLength={40}
-              className="w-full rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
-            />
-            <datalist id="finance-categories-edit">
-              {FINANCE_CATEGORIES.map((option) => (
-                <option key={option} value={option} />
-              ))}
-            </datalist>
-          </label>
+            <div className="space-y-2">
+              <label className="block">
+                <span className="mb-1 ml-1 block text-[12px] font-semibold text-[var(--ink-secondary)]">
+                  {tr('หมวดหมู่', 'Category')}
+                </span>
+                <input
+                  type="text"
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                  placeholder={tr('เช่น อาหาร', 'e.g. Food')}
+                  maxLength={40}
+                  className="liquid-glass-well w-full rounded-apple-widget px-3.5 py-2.5 text-[16px] sm:text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+                />
+              </label>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('finance.quickCategories')}>
+                {FINANCE_CATEGORIES.map((option) => {
+                  const selected = category.trim() === option;
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        hapticTap();
+                        setCategory(selected ? '' : option);
+                      }}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-all active:scale-[0.94] ${
+                        selected
+                          ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-border)]'
+                          : 'bg-[var(--surface-grouped)] text-[var(--ink-secondary)] hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      {selected && <Check size={11} aria-hidden="true" />}
+                      {option}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-          {error && (
-            <p
-              role="alert"
-              className="rounded-apple-md bg-[var(--danger-soft)] px-3 py-1.5 text-[12px] text-[var(--danger-ink)]"
+            {error && (
+              <p
+                role="alert"
+                className="rounded-apple-md bg-[var(--danger-soft)] px-3 py-1.5 text-[12px] text-[var(--danger-ink)]"
+              >
+                {error}
+              </p>
+            )}
+          </DialogBody>
+
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              size="sm"
+              pill
+              onClick={() => onOpenChange(false)}
+              className="px-5 py-2 font-semibold text-[var(--ink-secondary)]"
             >
-              {error}
-            </p>
-          )}
-        </DialogBody>
-
-        <DialogFooter>
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="rounded-full bg-[var(--surface-grouped)] px-5 py-2 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)]"
-          >
-            {tr('ยกเลิก', 'Cancel')}
-          </button>
-          <button
-            type="button"
-            onClick={submit}
-            className="rounded-full bg-[var(--accent)] px-5 py-2 text-[13px] font-bold text-white transition-colors hover:bg-[var(--accent-hover)] active:scale-[0.97]"
-          >
-            {tr('บันทึกการแก้ไข', 'Save changes')}
-          </button>
-        </DialogFooter>
+              {tr('ยกเลิก', 'Cancel')}
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              pill
+              className="px-5 py-2 font-bold"
+            >
+              <Check size={14} aria-hidden="true" />
+              {tr('บันทึกการแก้ไข', 'Save changes')}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

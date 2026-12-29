@@ -8,8 +8,9 @@ import { showConfirm, showToast } from '@/utils/sweetalert';
 // `tr` is stable across renders on purpose: the real provider's translate
 // function is, and a new identity each render would make the page refetch
 // forever in these tests instead of settling on one response.
-const { replace, tr } = vi.hoisted(() => ({
+const { replace, t, tr } = vi.hoisted(() => ({
   replace: vi.fn(),
+  t: (key: string) => key,
   tr: (th: string, _en: string, vars?: Record<string, unknown>) =>
     vars
       ? th.replace(/\{(\w+)\}/g, (match, key) => (key in vars ? String(vars[key]) : match))
@@ -29,7 +30,7 @@ vi.mock('@/hooks/useAuth', () => ({
   }),
 }));
 
-vi.mock('@/lib/i18n/I18nProvider', () => ({ useI18n: () => ({ tr }) }));
+vi.mock('@/lib/i18n/I18nProvider', () => ({ useI18n: () => ({ t, tr }) }));
 
 vi.mock('@/lib/api/fetchWithAuth', () => ({ fetchWithAuth: vi.fn() }));
 vi.mock('@/utils/sweetalert', () => ({ showConfirm: vi.fn(), showToast: vi.fn() }));

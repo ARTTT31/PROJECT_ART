@@ -136,7 +136,7 @@ export default function ShareTargetClient({
               rows={4}
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
-              className="w-full rounded-apple-md border border-[var(--hairline)] bg-[var(--surface-grouped)] p-3 text-[13px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-hidden"
+              className="liquid-glass-well w-full rounded-apple-widget p-3.5 text-[16px] sm:text-[13.5px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
               placeholder={tr('พิมพ์ข้อความที่ต้องการบันทึก...', 'Type the text you want to save...')}
             />
           </div>

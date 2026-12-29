@@ -432,7 +432,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
                     `ชื่อวันหยุดรายการที่ ${index + 1}`,
                     `Holiday name of row ${index + 1}`,
                   )}
-                  className="w-full rounded-apple-md border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1.5 text-[12.5px] text-[var(--ink)] outline-hidden placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)]"
+                  className="liquid-glass-well w-full rounded-apple-md px-2.5 py-1.5 text-[16px] sm:text-[12.5px] text-[var(--ink)] outline-hidden placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)]"
                 />
                 <button
                   type="button"

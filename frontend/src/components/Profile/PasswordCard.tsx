@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Eye, EyeOff, Info, KeyRound, Lock, Save } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { hapticTap } from '@/utils/haptics';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { apiMessage } from '@/lib/api/apiMessage';
 import { isStepUpRequired } from '@/lib/api/stepUp';
@@ -156,7 +158,10 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
           trailing={
             <button
               type="button"
-              onClick={() => setShowOldPassword(!showOldPassword)}
+              onClick={() => {
+                hapticTap();
+                setShowOldPassword(!showOldPassword);
+              }}
               className="p-1.5 text-[var(--ink-faint)] hover:text-[var(--ink-secondary)] transition-colors"
               aria-label={
                 showOldPassword ? tr('ซ่อนรหัสผ่าน', 'Hide password') : tr('แสดงรหัสผ่าน', 'Show password')
@@ -182,7 +187,10 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
           trailing={
             <button
               type="button"
-              onClick={() => setShowNewPassword(!showNewPassword)}
+              onClick={() => {
+                hapticTap();
+                setShowNewPassword(!showNewPassword);
+              }}
               className="p-1.5 text-[var(--ink-faint)] hover:text-[var(--ink-secondary)] transition-colors"
               aria-label={
                 showNewPassword ? tr('ซ่อนรหัสผ่าน', 'Hide password') : tr('แสดงรหัสผ่าน', 'Show password')
@@ -256,7 +264,10 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
           trailing={
             <button
               type="button"
-              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              onClick={() => {
+                hapticTap();
+                setShowConfirmPassword(!showConfirmPassword);
+              }}
               className="p-1.5 text-[var(--ink-faint)] hover:text-[var(--ink-secondary)] transition-colors"
               aria-label={
                 showConfirmPassword
@@ -294,18 +305,18 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
         )}
 
         <div className="flex justify-end pt-2">
-          <button
+          <Button
             type="submit"
+            variant="primary"
+            size="md"
+            pill
+            loading={isChangingPassword}
             disabled={isChangingPassword}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-2.5 text-[13px] font-bold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] disabled:opacity-50 active:scale-[0.96] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className="w-full px-6 font-bold sm:w-auto"
           >
-            {isChangingPassword ? (
-              <div className="h-3.5 w-3.5 animate-spin rounded-full border-[2px] border-white/30 border-t-white" />
-            ) : (
-              <Save size={14} aria-hidden="true" />
-            )}
+            {!isChangingPassword && <Save size={14} aria-hidden="true" />}
             {isChangingPassword ? tr('กำลังบันทึก…', 'Saving…') : tr('อัปเดตรหัสผ่านใหม่', 'Update password')}
-          </button>
+          </Button>
         </div>
       </form>
     </SectionCard>

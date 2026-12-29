@@ -1,6 +1,8 @@
 'use client';
 
 import { Briefcase, Check, Palmtree, Plus, Star, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { usePreferences } from '@/hooks/usePreferences';
 import { formatLongDate } from '@/utils/dateFormat';
@@ -36,7 +38,7 @@ export function CalendarDayInspector({
   onToggleDone: (id: string) => void;
   onDeleteReminder: (id: string) => void;
 }) {
-  const { tr } = useI18n();
+  const { t, tr } = useI18n();
   const preferences = usePreferences();
   const parsedDate = (() => {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(selectedDate);
@@ -64,51 +66,46 @@ export function CalendarDayInspector({
       {isAddingReminder && (
         <form
           onSubmit={onAddReminder}
-          className="flex flex-col gap-2 rounded-apple-md bg-[var(--surface)] p-2.5 border border-[var(--hairline)]"
+          className="flex flex-col gap-2.5 rounded-apple-md bg-[var(--surface)] p-3 ring-1 ring-[var(--hairline)]"
         >
           <input
             type="text"
             value={newReminderTitle}
             onChange={(e) => onTitleChange(e.target.value)}
             placeholder={tr('พิมพ์ชื่อธุระหรือนัดหมาย...', 'Enter reminder title...')}
-            className="w-full rounded-apple-md border border-[var(--hairline)] bg-[var(--surface-grouped)] px-2.5 py-1 text-xs text-[var(--ink)] focus:outline-hidden focus:ring-1 focus:ring-[var(--accent)]"
+            className="liquid-glass-well w-full rounded-apple-md px-3 py-2 text-[16px] sm:text-[12.5px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
             autoFocus
           />
-          <div className="flex items-center justify-between gap-1">
-            <div className="flex items-center gap-1">
-              {(['errand', 'leave', 'other'] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => onKindChange(k)}
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-medium transition-all ${
-                    newReminderKind === k
-                      ? 'bg-[var(--accent)] text-white'
-                      : 'bg-[var(--surface-chip)] text-[var(--ink-secondary)]'
-                  }`}
-                >
-                  {k === 'errand'
-                    ? tr('ธุระ', 'Errand')
-                    : k === 'leave'
-                      ? tr('ลาหยุด', 'Leave')
-                      : tr('อื่น ๆ', 'Other')}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SegmentedControl
+              label={t('common.category')}
+              value={newReminderKind}
+              onChange={onKindChange}
+              options={[
+                { value: 'errand', label: tr('ธุระ', 'Errand') },
+                { value: 'leave', label: tr('ลาหยุด', 'Leave') },
+                { value: 'other', label: tr('อื่น ๆ', 'Other') },
+              ]}
+            />
+            <div className="ml-auto flex items-center gap-1.5">
+              <Button
+                variant="ghost"
+                size="sm"
+                pill
                 onClick={() => onToggleAdding(false)}
-                className="rounded-full px-2 py-0.5 text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                className="text-[var(--ink-muted)]"
               >
                 {tr('ยกเลิก', 'Cancel')}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
-                className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                variant="primary"
+                size="sm"
+                pill
+                disabled={!newReminderTitle.trim()}
               >
                 {tr('บันทึก', 'Save')}
-              </button>
+              </Button>
             </div>
           </div>
         </form>

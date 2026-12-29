@@ -6,10 +6,10 @@ import {
   ArrowRight,
   Clock,
   KeyRound,
-  Loader2,
   ShieldCheck,
   Smartphone,
 } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import {
   Dialog,
   DialogBody,
@@ -19,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/Dialog';
+import Switch from '@/components/ui/Switch';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 
 /** Digits in an authenticator code, and cells in the segmented field. */
@@ -79,7 +80,7 @@ export default function LoginSecondFactorDialog({
   onTrustDeviceChange,
   onComplete,
 }: LoginSecondFactorDialogProps) {
-  const { tr } = useI18n();
+  const { t, tr } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
 
@@ -140,18 +141,9 @@ export default function LoginSecondFactorDialog({
           <DialogBody className="space-y-4 px-6 pb-1 pt-3">
             {/* Trust Device — placed above the OTP box because the 6th digit
                 auto-submits immediately. */}
-            <label
-              htmlFor="login-trust-device"
-              className={`group flex cursor-pointer items-center gap-3 rounded-apple-lg px-3 py-2.5 transition-colors select-none ${trustDevice ? 'bg-[var(--accent-soft-weak)]' : 'bg-[var(--surface-grouped)] hover:bg-[var(--surface-grouped-2)]'}`}
+            <div
+              className={`flex items-center gap-3 rounded-apple-lg px-3.5 py-2.5 transition-colors select-none ${trustDevice ? 'bg-[var(--accent-soft-weak)] ring-1 ring-[var(--accent-border)]' : 'bg-[var(--surface-grouped)]'}`}
             >
-              <input
-                id="login-trust-device"
-                type="checkbox"
-                checked={trustDevice}
-                onChange={(event) => onTrustDeviceChange(event.target.checked)}
-                disabled={isSubmitting}
-                className="peer sr-only"
-              />
               <span
                 aria-hidden="true"
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-apple-md transition-colors ${trustDevice ? 'bg-[var(--accent)] text-white' : 'bg-[var(--surface)] text-[var(--ink-secondary)] ring-1 ring-[var(--hairline)]'}`}
@@ -160,22 +152,20 @@ export default function LoginSecondFactorDialog({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[12.5px] font-semibold leading-snug text-[var(--ink)]">
-                  {tr('จดจำอุปกรณ์นี้ 30 วัน', 'Trust this device for 30 days')}
+                  {t('auth.trustDevice30')}
                 </span>
                 <span className="mt-0.5 block text-[11px] leading-snug text-[var(--ink-tertiary)]">
                   {tr('ข้ามการยืนยัน 2FA ในเบราว์เซอร์นี้', 'Skip 2FA in this browser')}
                 </span>
               </span>
-              <span
-                aria-hidden="true"
-                className={`relative inline-flex h-[27px] w-[46px] shrink-0 items-center rounded-full transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--accent)] peer-focus-visible:ring-offset-2 ${trustDevice ? 'bg-[var(--success)]' : 'bg-[var(--surface-chip)]'}`}
-              >
-                <span
-                  className="inline-block h-[23px] w-[23px] rounded-full bg-white shadow-xs transition-transform duration-200 ease-out"
-                  style={{ transform: trustDevice ? 'translateX(21px)' : 'translateX(2px)' }}
-                />
-              </span>
-            </label>
+              <Switch
+                id="login-trust-device"
+                checked={trustDevice}
+                disabled={isSubmitting}
+                label={t('auth.trustDevice30')}
+                onChange={onTrustDeviceChange}
+              />
+            </div>
 
             {isRecoveryMode ? (
               <>
@@ -329,31 +319,35 @@ export default function LoginSecondFactorDialog({
           </DialogBody>
 
           <DialogFooter className="flex flex-col gap-1.5 border-t-0 px-6 pb-6 pt-1">
-            <button
+            <Button
               type="submit"
+              variant="primary"
+              size="md"
+              pill
+              loading={isSubmitting}
               disabled={isSubmitting || cooldown > 0 || code.trim().length < 6}
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] text-[14px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] active:scale-[0.98] disabled:opacity-40"
+              className="h-11 w-full font-bold"
             >
               {isSubmitting ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                  <span>{tr('กำลังตรวจสอบ…', 'Verifying…')}</span>
-                </>
+                <span>{tr('กำลังตรวจสอบ…', 'Verifying…')}</span>
               ) : (
                 <>
                   <span>{tr('ยืนยันและเข้าสู่ระบบ', 'Verify and sign in')}</span>
                   <ArrowRight size={16} aria-hidden="true" />
                 </>
               )}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
+              size="md"
+              pill
               onClick={onCancel}
               disabled={isSubmitting}
-              className="h-10 w-full rounded-full text-[13px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.98] disabled:opacity-40"
+              className="h-10 w-full text-[13px] font-medium text-[var(--ink-secondary)]"
             >
               {tr('ยกเลิก', 'Cancel')}
-            </button>
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

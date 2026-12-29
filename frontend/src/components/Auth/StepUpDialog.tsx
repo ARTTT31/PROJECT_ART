@@ -117,7 +117,7 @@ export function StepUpDialog({
               placeholder={tr('123456 หรือ ABCDE-12345', '123456 or ABCDE-12345')}
               disabled={busy}
               aria-invalid={Boolean(error)}
-              className="w-full rounded-apple-widget bg-[var(--surface-grouped)] px-4 py-3 text-center text-[18px] font-bold tracking-[0.15em] text-[var(--ink)] placeholder:text-[15px] placeholder:font-medium placeholder:tracking-normal placeholder:text-[var(--ink-tertiary)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-60"
+              className="liquid-glass-well w-full rounded-apple-widget px-4 py-3 text-center font-mono text-[18px] font-bold tracking-[0.15em] text-[var(--ink)] placeholder:font-sans placeholder:text-[15px] placeholder:font-medium placeholder:tracking-normal placeholder:text-[var(--ink-tertiary)] focus:bg-[var(--surface)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-60"
             />
 
             {error && (

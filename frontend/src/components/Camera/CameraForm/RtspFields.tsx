@@ -1,6 +1,7 @@
 'use client';
 
-import { AlertTriangle, RefreshCw, Wifi } from 'lucide-react';
+import { AlertTriangle, Wifi } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import Select from '@/components/ui/Select';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import type { ProbeResult, RtspPreset } from '@/lib/camera/helpers';
@@ -103,7 +104,7 @@ export default function RtspFields({
             value={url}
             onChange={(e) => onUrlChange(e.target.value)}
             placeholder="rtsp://user:pass@ddns-host:49110/stream2"
-            className="mt-1 block w-full rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--ink)]"
+            className="liquid-glass-well mt-1 block w-full rounded-apple-widget px-3 py-2 font-mono text-[16px] sm:text-xs text-[var(--ink)]"
           />
         </div>
       ) : (
@@ -120,7 +121,7 @@ export default function RtspFields({
                 value={host}
                 onChange={(e) => onHostChange(e.target.value)}
                 placeholder="tthanyapong.trueddns.com"
-                className="mt-1 block w-full rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--ink)]"
+                className="liquid-glass-well mt-1 block w-full rounded-apple-widget px-3 py-2 font-mono text-[16px] sm:text-xs text-[var(--ink)]"
               />
             </div>
             <div>
@@ -135,7 +136,7 @@ export default function RtspFields({
                 value={port}
                 onChange={(e) => onPortChange(Number(e.target.value))}
                 placeholder="49110"
-                className="mt-1 block w-full rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--ink)]"
+                className="liquid-glass-well mt-1 block w-full rounded-apple-widget px-3 py-2 font-mono text-[16px] sm:text-xs text-[var(--ink)]"
               />
             </div>
           </div>
@@ -166,7 +167,7 @@ export default function RtspFields({
                     ? tr('เว้นว่างเพื่อใช้ค่าเดิม', 'Leave blank to keep current')
                     : 'ART@IOT31'
                 }
-                className="mt-1 block w-full rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink)]"
+                className="liquid-glass-well mt-1 block w-full rounded-apple-widget px-3 py-2 text-[16px] sm:text-xs text-[var(--ink)]"
               />
             </div>
             <div>
@@ -188,7 +189,7 @@ export default function RtspFields({
                     ? tr('เว้นว่างเพื่อใช้ค่าเดิม', 'Leave blank to keep current')
                     : '••••••••'
                 }
-                className="mt-1 block w-full rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink)]"
+                className="liquid-glass-well mt-1 block w-full rounded-apple-widget px-3 py-2 text-[16px] sm:text-xs text-[var(--ink)]"
               />
             </div>
           </div>
@@ -206,7 +207,7 @@ export default function RtspFields({
               value={rtspPath}
               onChange={(e) => onRtspPathChange(e.target.value)}
               placeholder="/stream2"
-              className="mt-1 block w-full rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--ink)]"
+              className="liquid-glass-well mt-1 block w-full rounded-apple-widget px-3 py-2 font-mono text-[16px] sm:text-xs text-[var(--ink)]"
             />
             <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">
               {tr(
@@ -219,19 +220,19 @@ export default function RtspFields({
       )}
 
       <div className="flex items-center justify-between gap-2 pt-1">
-        <button
+        <Button
           type="button"
-          onClick={onProbe}
+          variant="secondary"
+          size="sm"
+          pill
+          loading={isProbing}
           disabled={isProbing}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] ring-1 ring-[var(--hairline)] transition-colors hover:bg-[var(--surface-chip)] disabled:opacity-50"
+          onClick={onProbe}
+          className="font-semibold"
         >
-          {isProbing ? (
-            <RefreshCw size={12} className="animate-spin" aria-hidden="true" />
-          ) : (
-            <Wifi size={12} aria-hidden="true" />
-          )}
+          {!isProbing && <Wifi size={12} aria-hidden="true" />}
           {tr('ทดสอบการเชื่อมต่อ', 'Test connection')}
-        </button>
+        </Button>
         {probeState?.codec && (
           <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--ink-secondary)] ring-1 ring-[var(--hairline)]">
             {probeState.codec}

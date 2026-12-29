@@ -181,6 +181,21 @@ const th = {
   'audit.2fa.body': 'บัญชีผู้ดูแลระบบต้องเปิดการยืนยันสองขั้นตอน (2FA) ก่อนเข้าดูบันทึกกิจกรรม — เปิดได้ที่โปรไฟล์ → ตั้งค่าความปลอดภัย',
   'audit.2fa.cta': 'ไปที่โปรไฟล์เพื่อเปิด 2FA',
   'notes.reloadLatest': 'โหลดล่าสุด',
+  'common.cancel': 'ยกเลิก',
+  'common.clear': 'ล้าง',
+  'common.clearSearch': 'ล้างคำค้นหา',
+  'common.clearFilters': 'ล้างตัวกรอง',
+  'common.category': 'ประเภท',
+  'auth.trustDevice30': 'จดจำอุปกรณ์นี้ 30 วัน',
+  'camera.share.findUser': 'ค้นหาผู้ใช้',
+  'quickLink.iconCategory': 'หมวดหมู่ไอคอน',
+  'quickLink.searchIcons': 'ค้นหาไอคอน',
+  'quickLink.searchIconsPlaceholder': 'ค้นหาไอคอน...',
+  'finance.quickCategories': 'เลือกหมวดหมู่ด่วน',
+  'weather.selectCity': 'เลือกจังหวัด',
+  'weather.searchCity': 'ค้นหาจังหวัด',
+  'weather.searchCityPlaceholder': 'ค้นหาจังหวัด...',
+  'weather.cityNotFound': 'ไม่พบจังหวัดที่ค้นหา',
 } as const;
 
 const en: Record<keyof typeof th, string> = {
@@ -355,6 +370,21 @@ const en: Record<keyof typeof th, string> = {
   'audit.2fa.body': 'Admin accounts must enable two-factor authentication (2FA) before viewing the activity log — enable it in Profile → Security',
   'audit.2fa.cta': 'Go to profile to enable 2FA',
   'notes.reloadLatest': 'Reload latest',
+  'common.cancel': 'Cancel',
+  'common.clear': 'Clear',
+  'common.clearSearch': 'Clear search',
+  'common.clearFilters': 'Clear filters',
+  'common.category': 'Category',
+  'auth.trustDevice30': 'Trust this device for 30 days',
+  'camera.share.findUser': 'Find a user',
+  'quickLink.iconCategory': 'Icon category',
+  'quickLink.searchIcons': 'Search icons',
+  'quickLink.searchIconsPlaceholder': 'Search icons...',
+  'finance.quickCategories': 'Quick categories',
+  'weather.selectCity': 'Select city',
+  'weather.searchCity': 'Search city',
+  'weather.searchCityPlaceholder': 'Search city...',
+  'weather.cityNotFound': 'No matching city',
 };
 
 export const messages = { th, en };

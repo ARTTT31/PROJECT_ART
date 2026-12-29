@@ -10,13 +10,14 @@ import {
   HardDriveDownload,
   Loader2,
   Palette,
-  Search,
   StickyNote,
   Timer,
   TrendingUp,
   User,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitleSR } from '@/components/ui/Dialog';
+import { SearchField } from '@/components/ui/SearchField';
+import { hapticTap } from '@/utils/haptics';
 import { useAuth } from '@/hooks/useAuth';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { readCached } from '@/lib/offline/localStore';
@@ -434,6 +435,7 @@ export default function CommandPalette() {
           dismissal, scroll lock and focus restore that this palette used to
           reimplement by hand. */}
       <DialogContent
+        hideCloseButton
         aria-label={t('palette.title')}
         aria-describedby={undefined}
         onOpenAutoFocus={(event) => {
@@ -443,37 +445,42 @@ export default function CommandPalette() {
         className="sm:top-[12vh] sm:max-w-xl sm:translate-y-0 rounded-t-[28px] sm:rounded-[24px]"
       >
         <DialogTitleSR>{t('palette.title')}</DialogTitleSR>
-        <div className="flex h-16 items-center gap-2.5 border-b border-[var(--hairline)] px-4 pr-14">
-          <div className="liquid-glass-well flex h-10 flex-1 items-center gap-2 rounded-full px-3.5">
-            <Search size={15} className="shrink-0 text-[var(--ink-tertiary)]" aria-hidden="true" />
-            <input
-              ref={inputRef}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'ArrowDown') {
-                  event.preventDefault();
-                  setActive((value) => (value + 1) % Math.max(flatResults.length, 1));
-                } else if (event.key === 'ArrowUp') {
-                  event.preventDefault();
-                  setActive(
-                    (value) =>
-                      (value - 1 + Math.max(flatResults.length, 1)) %
-                      Math.max(flatResults.length, 1),
-                  );
-                } else if (event.key === 'Enter') {
-                  event.preventDefault();
-                  run(flatResults[active]);
-                }
-              }}
-              placeholder={t('palette.placeholder')}
-              aria-label={t('nav.search.label')}
-              className="w-full border-0 bg-transparent text-[14px] font-medium text-[var(--ink)] shadow-none outline-hidden placeholder:text-[var(--ink-tertiary)] focus:outline-none focus:ring-0"
-            />
-          </div>
-          {loadingUsers && (
-            <Loader2 size={14} className="animate-spin text-[var(--ink-tertiary)]" aria-hidden="true" />
-          )}
+        <div className="flex h-16 items-center gap-2.5 border-b border-[var(--hairline)] px-4">
+          <SearchField
+            ref={inputRef}
+            value={query}
+            onChange={setQuery}
+            loading={loadingUsers}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                setActive((value) => (value + 1) % Math.max(flatResults.length, 1));
+              } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                setActive(
+                  (value) =>
+                    (value - 1 + Math.max(flatResults.length, 1)) %
+                    Math.max(flatResults.length, 1),
+                );
+              } else if (event.key === 'Enter') {
+                event.preventDefault();
+                run(flatResults[active]);
+              }
+            }}
+            placeholder={t('palette.placeholder')}
+            ariaLabel={t('nav.search.label')}
+            className="flex-1"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              hapticTap();
+              close();
+            }}
+            className="shrink-0 rounded-full px-2.5 py-1.5 text-[14px] font-medium text-[var(--accent-text)] transition-all hover:bg-[var(--accent-soft-weak)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          >
+            {t('common.cancel')}
+          </button>
         </div>
 
         <div className="max-h-[54vh] space-y-3 overflow-y-auto p-2.5">

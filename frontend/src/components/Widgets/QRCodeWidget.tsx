@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Barcode, Copy, Download, Printer, QrCode, Check, AlertCircle } from 'lucide-react';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import { QRCodeCanvas } from 'qrcode.react';
 import JsBarcode from 'jsbarcode';
@@ -388,34 +389,21 @@ export default function QRCodeWidget({
         </div>
 
         {/* ── Format toggle pills ─────────────────────────────────────── */}
-        <div
-          className="mt-4 flex gap-1 rounded-full bg-[var(--surface-chip)] p-0.5"
-          role="group"
-          aria-label={tr('เลือกรูปแบบโค้ด', 'Select code format')}
-        >
-          {formatOptions.map(({ value: val, label, icon: Icon }) => {
-            const isActive = format === val;
-            return (
-              <button
-                key={val}
-                type="button"
-                onClick={() => {
-                  setFormat(val);
-                  setError(null);
-                }}
-                aria-pressed={isActive}
-                className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition-all duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95] ${
-                  isActive
-                    ? 'bg-[var(--surface)] text-[var(--ink)]'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                }`}
-              >
-                <Icon size={14} aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedControl
+          label={tr('เลือกรูปแบบโค้ด', 'Select code format')}
+          fullWidth
+          className="mt-4"
+          value={format}
+          onChange={(val) => {
+            setFormat(val);
+            setError(null);
+          }}
+          options={formatOptions.map(({ value: val, label, icon: Icon }) => ({
+            value: val,
+            label,
+            icon: <Icon size={14} aria-hidden="true" />,
+          }))}
+        />
 
         {/* ── Text input ───────────────────────────────────────────────── */}
         <div className="mt-3">
@@ -437,7 +425,7 @@ export default function QRCodeWidget({
                     'Enter code e.g. ART-10023, 12345678 (ASCII/digits)...',
                   )
             }
-            className="w-full rounded-apple-widget bg-[var(--surface-grouped-2)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] transition-all duration-150 focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent)]"
+            className="liquid-glass-well w-full rounded-apple-widget px-3.5 py-2.5 text-[16px] sm:text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] transition-all duration-150 focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent)]"
             aria-label={tr('ข้อความสำหรับสร้างโค้ด', 'Text to encode')}
           />
         </div>

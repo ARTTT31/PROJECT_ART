@@ -1,6 +1,7 @@
 'use client';
 
-import { Download, Loader2, Search, UserPlus } from 'lucide-react';
+import { Download, RotateCcw, UserPlus } from 'lucide-react';
+import { SearchField } from '@/components/ui/SearchField';
 import { datedFilename, downloadCsv, toCsv } from '@/lib/csv';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { showConfirm } from '@/utils/sweetalert';
@@ -82,33 +83,14 @@ export default function UserListToolbar({
   return (
     <div className="liquid-glass-surface relative z-20 flex flex-col gap-3 rounded-[22px] p-4 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-        <label className="relative flex-1">
-          {isFetching ? (
-            <Loader2
-              size={15}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 animate-spin text-[var(--accent-text)]"
-            />
-          ) : (
-            <Search
-              size={15}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink-tertiary)]"
-            />
-          )}
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-            placeholder={tr('ค้นหาชื่อ อีเมล หรือชื่อผู้ใช้', 'Search name, email, or username')}
-            aria-label={tr('ค้นหาผู้ใช้', 'Search users')}
-            style={{
-              paddingLeft: '2.75rem',
-              borderRadius: '9999px',
-              minHeight: '42px',
-              height: '42px',
-            }}
-            className="liquid-glass-well w-full rounded-full pr-4 text-[13px] font-medium text-[var(--ink)] outline-hidden transition-all placeholder:text-[var(--ink-faint)] focus:bg-[var(--surface)] focus:border-[color-mix(in_srgb,var(--accent)_55%,transparent)] focus:shadow-[0_0_0_4px_var(--accent-ring)]"
-          />
-        </label>
+        <SearchField
+          value={query}
+          onChange={onQueryChange}
+          loading={isFetching}
+          placeholder={tr('ค้นหาชื่อ อีเมล หรือชื่อผู้ใช้', 'Search name, email, or username')}
+          ariaLabel={tr('ค้นหาผู้ใช้', 'Search users')}
+          className="flex-1"
+        />
         <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center">
           <FilterDropdown
             ariaLabel={tr('กรองตามสิทธิ์', 'Filter by role')}
@@ -129,10 +111,11 @@ export default function UserListToolbar({
           <button
             type="button"
             onClick={onClearFilters}
-            className="sr-only"
             aria-label={tr('ล้างตัวกรอง', 'Clear filters')}
+            className="inline-flex h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3.5 text-[12.5px] font-semibold text-[var(--ink-secondary)] transition-all hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95]"
           >
-            {tr('ล้างตัวกรอง', 'Clear filters')}
+            <RotateCcw size={13} aria-hidden="true" />
+            <span>{tr('ล้างตัวกรอง', 'Reset')}</span>
           </button>
         )}
       </div>

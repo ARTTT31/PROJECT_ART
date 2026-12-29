@@ -5,7 +5,9 @@ import { Briefcase, CalendarPlus, Check, Palmtree, Plus, Trash2 } from 'lucide-r
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { readCached, readPending, writeCached, writePending, clearPending } from '@/lib/offline/localStore';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { Button } from '@/components/ui/Button';
 import DatePicker from '@/components/ui/DatePicker';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 
 export type ReminderKind = 'errand' | 'leave' | 'other';
 
@@ -214,16 +216,19 @@ export default function PersonalReminders() {
       </div>
 
       {open && (
-        <div className="mt-2.5 space-y-2">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void add();
+          }}
+          className="mt-2.5 space-y-2"
+        >
           <input
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') void add();
-            }}
             placeholder={tr('เช่น ไปธนาคาร, ลาพักร้อน', 'e.g. Bank errand, Annual leave')}
             aria-label={tr('ชื่อรายการที่ต้องเตือน', 'Reminder title')}
-            className="w-full rounded-apple-md border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1.5 text-[12px] text-[var(--ink)] outline-hidden focus:border-[var(--accent)]"
+            className="liquid-glass-well w-full rounded-apple-widget px-3 py-2 text-[16px] sm:text-[12.5px] text-[var(--ink)] outline-hidden placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)]"
           />
           <div className="flex flex-wrap items-center gap-2">
             <DatePicker
@@ -233,33 +238,29 @@ export default function PersonalReminders() {
               size="sm"
               className="w-[144px]"
             />
-            <div className="inline-flex rounded-full bg-[var(--surface-chip)] p-0.5" role="group" aria-label={tr('ประเภท', 'Category')}>
-              {(Object.keys(KIND_META) as ReminderKind[]).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setKind(value)}
-                  aria-pressed={kind === value}
-                  className={`small-control rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                    kind === value
-                      ? 'bg-[var(--surface)] text-[var(--ink)]'
-                      : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  {tr(KIND_META[value].label, KIND_META[value].labelEn)}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => void add()}
+            <SegmentedControl
+              label={tr('ประเภท', 'Category')}
+              value={kind}
+              onChange={setKind}
+              options={(Object.keys(KIND_META) as ReminderKind[]).map((value) => ({
+                value,
+                label: tr(KIND_META[value].label, KIND_META[value].labelEn),
+              }))}
+            />
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              pill
+              loading={saving}
               disabled={!title.trim() || saving}
-              className="ml-auto inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[11px] font-bold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-soft-hover)] disabled:opacity-50"
+              className="ml-auto font-bold"
             >
-              <Check size={12} aria-hidden="true" /> {tr('บันทึก', 'Save')}
-            </button>
+              {!saving && <Check size={12} aria-hidden="true" />}
+              {tr('บันทึก', 'Save')}
+            </Button>
           </div>
-        </div>
+        </form>
       )}
 
       {loading && upcoming.length === 0 ? (

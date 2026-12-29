@@ -51,9 +51,12 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 function DialogContent({
   className,
   children,
+  hideCloseButton = false,
   ref,
   ...props
-}: React.ComponentPropsWithRef<typeof DialogPrimitive.Content>) {
+}: React.ComponentPropsWithRef<typeof DialogPrimitive.Content> & {
+  hideCloseButton?: boolean;
+}) {
   const closeRef = React.useRef<HTMLButtonElement>(null);
   const sheetRef = React.useRef<HTMLDivElement | null>(null);
   const dragStartY = React.useRef<number | null>(null);
@@ -136,6 +139,8 @@ function DialogContent({
         <DialogPrimitive.Close
           ref={closeRef}
           className={cn(
+            // Keep mounted as a ref target for swipe-down dismissal when hidden visually.
+            hideCloseButton && 'sr-only',
             // Positioning
             'absolute right-4 top-4',
             // Sizing

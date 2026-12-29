@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Bookmark, Check, ChevronDown, Link2, Palette } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import {
   Dialog,
   DialogBody,
@@ -10,6 +11,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/Dialog';
+import { SearchField } from '@/components/ui/SearchField';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import { InsetField } from './SectionCard';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { showToast } from '@/utils/sweetalert';
@@ -59,13 +62,14 @@ export function QuickLinkDialog({
   existingLinks = [],
   onSubmit,
 }: QuickLinkDialogProps) {
-  const { tr } = useI18n();
+  const { t, tr } = useI18n();
   const [label, setLabel] = useState('');
   const [url, setUrl] = useState('');
   const [icon, setIcon] = useState<QuickLinkIconKey>('favicon');
   const [color, setColor] = useState<string>(DEFAULT_QUICK_LINK_COLOR);
   const [isSaving, setIsSaving] = useState(false);
   const [iconTab, setIconTab] = useState<'all' | 'general' | 'brand'>('all');
+  const [iconQuery, setIconQuery] = useState('');
   const [iconManuallyPicked, setIconManuallyPicked] = useState(false);
   const [showIcons, setShowIcons] = useState(false);
 
@@ -80,6 +84,7 @@ export function QuickLinkDialog({
     setIcon(isAutoQuickLinkIcon(initialIcon) ? 'favicon' : initialIcon);
     setIconManuallyPicked(Boolean(link) && !isAutoQuickLinkIcon(initialIcon));
     setColor(link?.color || DEFAULT_QUICK_LINK_COLOR);
+    setIconQuery('');
     setShowIcons(false);
   }, [open, link]);
 
@@ -96,9 +101,13 @@ export function QuickLinkDialog({
     : tr('จากเว็บไซต์', 'Website icon');
 
   const filteredOptions = useMemo(() => {
-    if (iconTab === 'all') return QUICK_LINK_ICON_OPTIONS;
-    return QUICK_LINK_ICON_OPTIONS.filter((option) => option.category === iconTab);
-  }, [iconTab]);
+    const q = iconQuery.trim().toLowerCase();
+    return QUICK_LINK_ICON_OPTIONS.filter((option) => {
+      if (iconTab !== 'all' && option.category !== iconTab) return false;
+      if (!q) return true;
+      return `${option.label} ${option.labelEn ?? ''} ${option.key}`.toLowerCase().includes(q);
+    });
+  }, [iconTab, iconQuery]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -212,33 +221,28 @@ export function QuickLinkDialog({
 
             {showIcons && (
               <div className="space-y-3 rounded-apple-lg bg-[var(--surface-grouped)] p-3 ring-1 ring-[var(--hairline)]">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-[12px] font-semibold text-[var(--ink-secondary)]">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <SegmentedControl
+                    label={t('quickLink.iconCategory')}
+                    value={iconTab}
+                    onChange={setIconTab}
+                    options={[
+                      { value: 'all', label: tr('ทั้งหมด', 'All') },
+                      { value: 'general', label: tr('ทั่วไป', 'General') },
+                      { value: 'brand', label: tr('แบรนด์', 'Brands') },
+                    ]}
+                  />
+                  <span className="truncate text-[11.5px] font-semibold text-[var(--ink-secondary)]">
                     {previewIconLabel}
                   </span>
-                  <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-[var(--surface)] p-0.5 ring-1 ring-[var(--hairline)]">
-                    {(
-                      [
-                        ['all', tr('ทั้งหมด', 'All')],
-                        ['general', tr('ทั่วไป', 'General')],
-                        ['brand', tr('แบรนด์', 'Brands')],
-                      ] as const
-                    ).map(([tab, text]) => (
-                      <button
-                        key={tab}
-                        type="button"
-                        onClick={() => setIconTab(tab)}
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-all active:scale-[0.95] ${
-                          iconTab === tab
-                            ? 'bg-[var(--accent)] text-white'
-                            : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                        }`}
-                      >
-                        {text}
-                      </button>
-                    ))}
-                  </div>
                 </div>
+                <SearchField
+                  value={iconQuery}
+                  onChange={setIconQuery}
+                  size="sm"
+                  placeholder={t('quickLink.searchIconsPlaceholder')}
+                  ariaLabel={t('quickLink.searchIcons')}
+                />
 
                 <div className="max-h-36 overflow-y-auto rounded-apple-md bg-[var(--surface)] p-2">
                   <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
@@ -327,22 +331,29 @@ export function QuickLinkDialog({
 
           </DialogBody>
 
-          <DialogFooter className="flex-col gap-2 sm:flex-row">
-            <button
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+            <Button
               type="button"
+              variant="secondary"
+              size="md"
+              pill
               onClick={() => onOpenChange(false)}
-              className="w-full rounded-full bg-[var(--surface-grouped)] px-5 py-2.5 text-[13px] font-bold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip-2)] active:scale-[0.95] sm:w-auto"
+              className="w-full px-5 font-semibold sm:w-auto"
             >
               {tr('ยกเลิก', 'Cancel')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
+              variant="primary"
+              size="md"
+              pill
+              loading={isSaving}
               disabled={isSaving}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-2.5 text-[13px] font-bold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] active:scale-[0.95] disabled:opacity-60 sm:w-auto"
+              className="w-full px-6 font-bold sm:w-auto"
             >
-              <Check size={14} aria-hidden="true" />
+              {!isSaving && <Check size={14} aria-hidden="true" />}
               {link ? tr('บันทึก', 'Save') : tr('เพิ่มลิงก์', 'Add link')}
-            </button>
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

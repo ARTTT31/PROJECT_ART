@@ -183,11 +183,11 @@ describe('LoginPage', () => {
     expect(totpInput.getAttribute('inputmode')).toBe('numeric');
 
     // Trust device is opt-in: unticked until the user asks for it.
-    const trustCheckbox = screen.getByLabelText(/จดจำอุปกรณ์นี้ 30 วัน/i) as HTMLInputElement;
-    expect(trustCheckbox).toBeDefined();
-    expect(trustCheckbox.checked).toBe(false);
-    fireEvent.click(trustCheckbox);
-    expect(trustCheckbox.checked).toBe(true);
+    const trustSwitch = screen.getByRole('switch', { name: /จดจำอุปกรณ์นี้ 30 วัน/i });
+    expect(trustSwitch).toBeDefined();
+    expect(trustSwitch.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(trustSwitch);
+    expect(trustSwitch.getAttribute('aria-checked')).toBe('true');
 
     // Switch to recovery code mode
     const recoveryBtn = screen.getByRole('button', { name: /ทำโทรศัพท์หาย\? ใช้รหัสกู้คืน/i });
@@ -303,9 +303,9 @@ describe('LoginPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'เข้าสู่ระบบ' }));
     const totpInput = (await screen.findByLabelText('รหัสยืนยัน 6 หลัก')) as HTMLInputElement;
 
-    const trustCheckbox = screen.getByLabelText(/จดจำอุปกรณ์นี้ 30 วัน/i) as HTMLInputElement;
-    fireEvent.click(trustCheckbox);
-    expect(trustCheckbox.checked).toBe(true);
+    const trustSwitch = screen.getByRole('switch', { name: /จดจำอุปกรณ์นี้ 30 วัน/i });
+    fireEvent.click(trustSwitch);
+    expect(trustSwitch.getAttribute('aria-checked')).toBe('true');
 
     // Six digits is the whole code — no click on the submit button.
     fireEvent.change(totpInput, { target: { value: '123456' } });
@@ -317,8 +317,8 @@ describe('LoginPage', () => {
     // exactly as the user left it.
     expect(await screen.findByText('ยืนยันตัวตน 2 ขั้นตอน')).toBeDefined();
     expect(
-      (screen.getByLabelText(/จดจำอุปกรณ์นี้ 30 วัน/i) as HTMLInputElement).checked,
-    ).toBe(true);
+      screen.getByRole('switch', { name: /จดจำอุปกรณ์นี้ 30 วัน/i }).getAttribute('aria-checked'),
+    ).toBe('true');
     expect(screen.getByText(/ลองใหม่ได้ในอีก/)).toBeDefined();
   });
 

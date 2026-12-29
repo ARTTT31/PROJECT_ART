@@ -682,40 +682,16 @@ export default function UserManagement() {
 
   return (
     <div className="space-y-4">
-      {editingUser ? (
-        <UserEditPanel
-          user={editingUser}
-          currentUserId={currentUser?.id}
-          role={editRole}
-          onRoleChange={setEditRole}
-          isActive={editIsActive}
-          onIsActiveChange={setEditIsActive}
-          isSaving={isSaving}
-          resettingTwoFactorId={resettingTwoFactorId}
-          onSave={handleSave}
-          onCancel={closeEdit}
-          onResetTwoFactor={handleResetTwoFactor}
+      {statusFilter !== 'pending' && pendingInView.length > 0 && (
+        <PendingRequestsBanner
+          count={pendingInView.length}
+          bulkApproving={bulkApproving}
+          onBulkApprove={handleBulkApprove}
+          onFilterPending={() => setStatusFilter('pending')}
         />
-      ) : isCreating ? (
-        <UserCreatePanel
-          form={createForm}
-          onFormChange={(patch) => setCreateForm((prev) => ({ ...prev, ...patch }))}
-          isSaving={isCreatingSaving}
-          onSave={handleCreate}
-          onCancel={() => setIsCreating(false)}
-        />
-      ) : (
-        <>
-          {statusFilter !== 'pending' && pendingInView.length > 0 && (
-            <PendingRequestsBanner
-              count={pendingInView.length}
-              bulkApproving={bulkApproving}
-              onBulkApprove={handleBulkApprove}
-              onFilterPending={() => setStatusFilter('pending')}
-            />
-          )}
+      )}
 
-          <UserListToolbar
+      <UserListToolbar
             query={query}
             onQueryChange={setQuery}
             isFetching={isFetching}
@@ -788,7 +764,30 @@ export default function UserManagement() {
               )}
             </div>
           )}
-        </>
+
+      {editingUser && (
+        <UserEditPanel
+          user={editingUser}
+          currentUserId={currentUser?.id}
+          role={editRole}
+          onRoleChange={setEditRole}
+          isActive={editIsActive}
+          onIsActiveChange={setEditIsActive}
+          isSaving={isSaving}
+          resettingTwoFactorId={resettingTwoFactorId}
+          onSave={handleSave}
+          onCancel={closeEdit}
+          onResetTwoFactor={handleResetTwoFactor}
+        />
+      )}
+      {isCreating && (
+        <UserCreatePanel
+          form={createForm}
+          onFormChange={(patch) => setCreateForm((prev) => ({ ...prev, ...patch }))}
+          isSaving={isCreatingSaving}
+          onSave={handleCreate}
+          onCancel={() => setIsCreating(false)}
+        />
       )}
     </div>
   );

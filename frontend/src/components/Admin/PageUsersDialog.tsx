@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Search, UserRoundCheck } from 'lucide-react';
+import { Check, UserRoundCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { SearchField } from '@/components/ui/SearchField';
 import {
   Dialog,
   DialogBody,
@@ -136,20 +137,12 @@ export default function PageUsersDialog({
         </DialogHeader>
 
         <DialogBody className="space-y-3">
-          <div className="relative">
-            <Search
-              size={15}
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-tertiary)]"
-            />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={tr('ค้นหาชื่อหรืออีเมล', 'Search name or email')}
-              aria-label={tr('ค้นหาผู้ใช้', 'Search users')}
-              className="w-full rounded-apple-md bg-[var(--surface-grouped)] py-2.5 pl-9 pr-3 text-[13px] text-[var(--ink)] outline-hidden ring-1 ring-[var(--hairline)] placeholder:text-[var(--ink-tertiary)] focus:bg-[var(--surface)] focus:ring-2 focus:ring-[var(--accent)]"
-            />
-          </div>
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            placeholder={tr('ค้นหาชื่อหรืออีเมล', 'Search name or email')}
+            ariaLabel={tr('ค้นหาผู้ใช้', 'Search users')}
+          />
 
           <div className="flex items-center justify-between text-[12px] text-[var(--ink-muted)]">
             <span>

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { SiTelegram } from '@icons-pack/react-simple-icons';
 import { BellRing, Check, Globe, Loader2, Send } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { apiMessage } from '@/lib/api/apiMessage';
 import { useI18n } from '@/lib/i18n/I18nProvider';
@@ -364,21 +365,21 @@ export default function ExternalNotificationCard() {
                   </p>
                 </div>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
+                pill
+                loading={testingChannel === 'telegram'}
                 disabled={
                   testingChannel === 'telegram' || !config.telegram_bot_token || !config.telegram_chat_id
                 }
                 onClick={() => handleTestNotification('telegram')}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--ink)] transition-all hover:bg-[var(--surface-grouped)] active:scale-[0.95] disabled:opacity-40"
+                className="shrink-0 font-semibold"
               >
-                {testingChannel === 'telegram' ? (
-                  <Loader2 size={12} className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <Send size={12} aria-hidden="true" />
-                )}
+                {testingChannel !== 'telegram' && <Send size={12} aria-hidden="true" />}
                 <span>{tr('ทดสอบส่ง', 'Send test')}</span>
-              </button>
+              </Button>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -426,19 +427,19 @@ export default function ExternalNotificationCard() {
                   </p>
                 </div>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
+                pill
+                loading={testingChannel === 'webhook'}
                 disabled={testingChannel === 'webhook' || !config.webhook_url}
                 onClick={() => handleTestNotification('webhook')}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--ink)] transition-all hover:bg-[var(--surface-grouped)] active:scale-[0.95] disabled:opacity-40"
+                className="shrink-0 font-semibold"
               >
-                {testingChannel === 'webhook' ? (
-                  <Loader2 size={12} className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <Send size={12} aria-hidden="true" />
-                )}
+                {testingChannel !== 'webhook' && <Send size={12} aria-hidden="true" />}
                 <span>{tr('ทดสอบส่ง', 'Send test')}</span>
-              </button>
+              </Button>
             </div>
 
             <InsetField
@@ -494,18 +495,18 @@ export default function ExternalNotificationCard() {
               'Connection credentials are kept private to your account',
             )}
           </p>
-          <button
+          <Button
             type="submit"
+            variant="primary"
+            size="sm"
+            pill
+            loading={isSaving}
             disabled={isSaving}
-            className="inline-flex items-center justify-center gap-1.5 self-end rounded-full bg-[var(--accent)] px-4 py-2 text-[12.5px] font-semibold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] active:scale-[0.95] disabled:opacity-50 sm:self-auto"
+            className="self-end px-4 py-2 font-semibold sm:self-auto"
           >
-            {isSaving ? (
-              <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-            ) : (
-              <Check size={14} aria-hidden="true" />
-            )}
+            {!isSaving && <Check size={14} aria-hidden="true" />}
             <span>{isSaving ? tr('กำลังบันทึก…', 'Saving…') : tr('บันทึกการตั้งค่า', 'Save settings')}</span>
-          </button>
+          </Button>
         </div>
       </form>
     </SectionCard>

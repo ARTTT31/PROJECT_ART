@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { translateText } from '@/lib/i18n/translate';
+import { hapticTap } from '@/utils/haptics';
 
 /**
  * Date-range picker drawn with the app's own tokens.
@@ -227,6 +228,7 @@ export default function DateRangePicker({
   }, [open, close]);
 
   const pick = (iso: string) => {
+    hapticTap();
     // First click sets the start, second click closes the range. A second click
     // before the start keeps the range ordered instead of producing a negative
     // span the API would reject.
@@ -243,6 +245,7 @@ export default function DateRangePicker({
   };
 
   const applyPreset = (days: number) => {
+    hapticTap();
     const today = new Date();
     onChange({
       from: toIso(addDays(today, -(days - 1))),
@@ -265,46 +268,47 @@ export default function DateRangePicker({
 
   return (
     <>
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-label={ariaLabel}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        onClick={() => (open ? close(false) : openPanel())}
-        className={`inline-flex items-center gap-2 rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-left text-[13px] text-[var(--ink)] transition-colors hover:bg-[var(--surface-grouped)] focus-visible:border-[var(--accent)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] active:scale-[0.98] ${className}`}
-      >
-        <Calendar size={15} className="shrink-0 text-[var(--ink-tertiary)]" aria-hidden="true" />
-        <span className={`flex-1 truncate tabular-nums ${from || to ? '' : 'text-[var(--ink-tertiary)]'}`}>
-          {triggerLabel}
-        </span>
-        {(from || to) && (
-          <span
-            role="button"
-            tabIndex={0}
-            aria-label={tr('ล้างช่วงวันที่', 'Clear date range')}
-            onClick={(event) => {
-              event.stopPropagation();
-              onChange({ from: '', to: '' });
-            }}
-            onKeyDown={(event) => {
-              if (event.key !== 'Enter' && event.key !== ' ') return;
-              event.preventDefault();
-              event.stopPropagation();
-              onChange({ from: '', to: '' });
-            }}
-            className="shrink-0 rounded-full p-0.5 text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]"
-          >
-            <X size={13} aria-hidden="true" />
+      <div className={`relative inline-flex items-center ${className}`}>
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-label={ariaLabel}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
+          onClick={() => {
+            hapticTap();
+            if (open) close(false);
+            else openPanel();
+          }}
+          className={`liquid-glass-well inline-flex h-[42px] w-full items-center gap-2 rounded-full pl-3.5 text-left text-[13px] font-medium text-[var(--ink)] transition-all hover:bg-[var(--surface-grouped)] focus-visible:border-[var(--accent)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] active:scale-[0.98] ${
+            from || to ? 'pr-14' : 'pr-3.5'
+          }`}
+        >
+          <Calendar size={15} className="shrink-0 text-[var(--ink-tertiary)]" aria-hidden="true" />
+          <span className={`flex-1 truncate tabular-nums ${from || to ? '' : 'text-[var(--ink-tertiary)]'}`}>
+            {triggerLabel}
           </span>
+          <ChevronDown
+            size={13}
+            aria-hidden="true"
+            className={`shrink-0 text-[var(--ink-tertiary)] transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+        {(from || to) && (
+          <button
+            type="button"
+            aria-label={tr('ล้างช่วงวันที่', 'Clear date range')}
+            onClick={() => {
+              hapticTap();
+              onChange({ from: '', to: '' });
+            }}
+            className="absolute right-8 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--surface-chip)] text-[var(--ink-tertiary)] transition-all hover:bg-[var(--surface-chip-2)] hover:text-[var(--ink)] active:scale-[0.9]"
+          >
+            <X size={11} aria-hidden="true" />
+          </button>
         )}
-        <ChevronDown
-          size={13}
-          aria-hidden="true"
-          className={`shrink-0 text-[var(--ink-tertiary)] transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
-        />
-      </button>
+      </div>
 
       {open &&
         placement &&
@@ -323,7 +327,7 @@ export default function DateRangePicker({
               bottom: placement.bottom,
               maxHeight: placement.maxHeight,
             }}
-            className="z-[70] overflow-y-auto overscroll-contain rounded-apple-lg liquid-glass-popover p-3"
+            className="z-[70] overflow-y-auto overscroll-contain rounded-apple-lg liquid-glass-popover p-3 animate-in fade-in zoom-in-95 duration-150"
           >
             <div className="mb-3 flex items-center justify-between gap-1">
               <button
@@ -380,7 +384,7 @@ export default function DateRangePicker({
                     aria-label={`${cell.date.getDate()} ${monthsFull[cell.date.getMonth()]} ${locale === 'en' ? cell.date.getFullYear() : cell.date.getFullYear() + 543}`}
                     aria-pressed={isStart || isEnd}
                     onClick={() => pick(cell.iso)}
-                    className={`relative flex h-8 items-center justify-center rounded-apple-md text-[13px] tabular-nums transition-colors duration-150 active:scale-[0.95] ${
+                    className={`relative flex h-8 w-8 mx-auto items-center justify-center rounded-full text-[13px] tabular-nums transition-colors duration-150 active:scale-[0.92] ${
                       isStart || isEnd
                         ? 'bg-[var(--accent)] font-semibold text-white'
                         : inRange

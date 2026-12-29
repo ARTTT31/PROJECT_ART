@@ -1037,6 +1037,7 @@ time {
   input[type='password'],
   input[type='search'],
   input[type='number'],
+  input[type='url'],
   textarea,
   select {
     min-height: 48px;
@@ -1055,6 +1056,7 @@ time {
   input[type='email']::placeholder,
   input[type='password']::placeholder,
   input[type='search']::placeholder,
+  input[type='url']::placeholder,
   textarea::placeholder {
     color: var(--ink-muted);
     font-weight: 500;
@@ -1065,6 +1067,7 @@ time {
   input[type='password']:hover,
   input[type='search']:hover,
   input[type='number']:hover,
+  input[type='url']:hover,
   textarea:hover,
   select:hover {
     border-color: var(--hairline-strong);
@@ -1076,6 +1079,7 @@ time {
   input[type='password']:focus,
   input[type='search']:focus,
   input[type='number']:focus,
+  input[type='url']:focus,
   textarea:focus,
   select:focus {
     outline: none;
@@ -1091,6 +1095,7 @@ time {
   input[type='password']:disabled,
   input[type='search']:disabled,
   input[type='number']:disabled,
+  input[type='url']:disabled,
   textarea:disabled,
   select:disabled {
     opacity: 0.5;

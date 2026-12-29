@@ -31,7 +31,7 @@ export default function BasicsFields({
           value={name}
           onChange={(e) => onNameChange(e.target.value)}
           placeholder={tr('เช่น หน้าร้าน', 'e.g. Front entrance')}
-          className="mt-1 block w-full rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-grouped)] px-3 py-2 text-sm text-[var(--ink)] transition-colors focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+          className="liquid-glass-well mt-1 block w-full rounded-apple-widget px-3.5 py-2.5 text-[16px] sm:text-[13.5px] text-[var(--ink)] transition-colors focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
         />
       </div>
 
@@ -45,7 +45,7 @@ export default function BasicsFields({
           value={location}
           onChange={(e) => onLocationChange(e.target.value)}
           placeholder={tr('เช่น ประตูหน้า', 'e.g. Main door')}
-          className="mt-1 block w-full rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-grouped)] px-3 py-2 text-sm text-[var(--ink)] transition-colors focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+          className="liquid-glass-well mt-1 block w-full rounded-apple-widget px-3.5 py-2.5 text-[16px] sm:text-[13.5px] text-[var(--ink)] transition-colors focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
         />
       </div>
     </div>

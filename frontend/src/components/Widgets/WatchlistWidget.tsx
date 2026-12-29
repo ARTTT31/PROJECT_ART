@@ -287,7 +287,7 @@ export default function WatchlistWidget({
           placeholder={tr('เพิ่มสัญลักษณ์ เช่น PTT.BK', 'Add symbol, e.g. PTT.BK')}
           aria-label={tr('เพิ่มสัญลักษณ์ในรายการติดตาม', 'Add symbol to watchlist')}
           maxLength={24}
-          className="min-w-0 flex-1 rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[13px] uppercase text-[var(--ink)] placeholder:normal-case placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+          className="liquid-glass-well h-9 min-h-[36px] min-w-0 flex-1 rounded-full px-3.5 text-[16px] sm:text-[13px] uppercase text-[var(--ink)] placeholder:normal-case placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
         />
         <button
           type="submit"
