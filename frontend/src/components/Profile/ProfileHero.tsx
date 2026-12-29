@@ -88,7 +88,7 @@ export default function ProfileHero({
             <div className="flex flex-wrap items-center gap-2">
               <h1
                 ref={headingRef}
-                className="truncate text-apple-title2 font-semibold text-[var(--ink)]"
+                className="truncate text-apple-title2 font-semibold text-[var(--ink)] sm:text-apple-title1"
               >
                 {name || tr('ผู้ใช้งาน', 'User')}
               </h1>

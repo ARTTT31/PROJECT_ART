@@ -211,7 +211,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
             <CalendarDays size={19} aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-[15px] font-bold tracking-tight text-[var(--ink)]">
+            <h2 className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-[var(--ink)]">
               {t('card.companyHolidays.title')}
             </h2>
             <p className="mt-0.5 text-[12px] leading-snug text-[var(--ink-muted)]">

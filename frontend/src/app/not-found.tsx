@@ -50,7 +50,7 @@ export default function NotFound() {
           {/* Right: Content Panel */}
           <div className="flex flex-col justify-center p-8 sm:p-12">
             <p className="text-sm font-bold text-[var(--info-ink)]">Workspace</p>
-            <h1 className="mt-4 text-3xl font-bold leading-tight tracking-normal text-[var(--ink)]">
+            <h1 className="mt-4 text-apple-title1 font-semibold leading-tight tracking-tight text-[var(--ink)]">
               {tr('ลิงก์นี้อาจถูกย้าย หรือลบออกแล้ว', 'This link may have moved or been deleted')}
             </h1>
             <p className="mt-4 max-w-xl text-base leading-7 text-[var(--ink-secondary)]">
@@ -63,14 +63,14 @@ export default function NotFound() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
                 href="/dashboard"
-                className="art-primary-button inline-flex items-center justify-center gap-2 !rounded-apple-lg"
+                className="art-primary-button inline-flex items-center justify-center gap-2"
               >
                 <Home size={18} aria-hidden="true" />
                 {tr('กลับหน้า Dashboard', 'Back to dashboard')}
               </Link>
               <Link
                 href="/login"
-                className="art-soft-button inline-flex items-center justify-center gap-2 !rounded-apple-lg"
+                className="art-soft-button inline-flex items-center justify-center gap-2"
               >
                 <LogIn size={18} aria-hidden="true" />
                 {tr('ไปหน้า Login', 'Go to login')}

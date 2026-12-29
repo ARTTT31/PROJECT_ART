@@ -176,7 +176,7 @@ export default function AdminPage() {
             <div className="min-w-0">
               <h1
                 ref={headingRef}
-                className="text-[15px] font-semibold text-[var(--ink)]"
+                className="text-[17px] font-semibold tracking-tight text-[var(--ink)]"
               >
                 {tr('จัดการระบบ', 'Admin')}
               </h1>

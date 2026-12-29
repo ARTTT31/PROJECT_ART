@@ -64,7 +64,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 <AlertTriangle size={20} aria-hidden="true" />
               </div>
               <div>
-                <h2 className="text-base font-bold text-[var(--ink)]">{translateText('เกิดข้อผิดพลาด', 'Something went wrong')}</h2>
+                <h2 className="text-[16px] font-semibold tracking-tight text-[var(--ink)]">{translateText('เกิดข้อผิดพลาด', 'Something went wrong')}</h2>
                 <p className="text-sm text-[var(--ink-muted)]">{translateText('ระบบไม่สามารถแสดงส่วนนี้ได้', 'This section could not be displayed')}</p>
               </div>
             </div>
@@ -85,14 +85,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <div className="flex items-center gap-3 border-t border-[var(--hairline)] px-6 py-4">
               <button
                 onClick={this.handleReset}
-                className="art-primary-button inline-flex items-center gap-2 !rounded-apple-widget text-sm"
+                className="art-primary-button inline-flex items-center gap-2 text-sm"
               >
                 <RotateCcw size={16} aria-hidden="true" />
                 {translateText('ลองใหม่', 'Try again')}
               </button>
               <Link
                 href="/dashboard"
-                className="art-soft-button inline-flex items-center gap-2 !rounded-apple-widget text-sm"
+                className="art-soft-button inline-flex items-center gap-2 text-sm"
               >
                 <Home size={16} aria-hidden="true" />
                 {translateText('กลับหน้าหลัก', 'Back to dashboard')}

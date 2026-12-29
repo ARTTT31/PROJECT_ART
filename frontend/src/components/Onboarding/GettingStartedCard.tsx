@@ -122,7 +122,7 @@ export default function GettingStartedCard({
           <div>
             <h2
               id="getting-started-heading"
-              className="text-[15px] font-bold tracking-tight text-[var(--ink)]"
+              className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-[var(--ink)]"
             >
               {tr('เริ่มต้นใช้งานใน 3 ขั้น', 'Get started in 3 steps')}
             </h2>

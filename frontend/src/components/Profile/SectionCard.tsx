@@ -48,7 +48,7 @@ export function SectionCard({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-[15px] sm:text-[16px] font-bold tracking-tight text-[var(--ink)] leading-snug">
+              <h2 className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-[var(--ink)] leading-snug">
                 {title}
               </h2>
               {badge && (

@@ -462,7 +462,7 @@ export default function FinanceWidget({
           <div className="min-w-0">
             <h3
               id="finance-title"
-              className="truncate text-[16px] font-bold tracking-tight text-[var(--ink)]"
+              className="truncate text-[16px] font-semibold tracking-tight text-[var(--ink)]"
             >
               {tr('รายรับ – รายจ่ายวันนี้', 'Income and expenses today')}
             </h3>

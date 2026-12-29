@@ -335,7 +335,7 @@ export default function ActiveSessionsCard({
           <div className="min-w-0">
             <h2
               id="active-sessions-heading"
-              className="text-[15px] font-semibold text-[var(--ink)]"
+              className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-[var(--ink)]"
             >
               {tr('อุปกรณ์ที่กำลังเข้าสู่ระบบ', 'Active sessions')}
             </h2>

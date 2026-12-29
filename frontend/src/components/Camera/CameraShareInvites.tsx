@@ -27,7 +27,7 @@ export default function CameraShareInvites({
       aria-label={t('camera.shareRequests')}
       className="rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-5"
     >
-      <h2 className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--ink)]">
+      <h2 className="flex items-center gap-2.5 text-[15px] sm:text-[16px] font-semibold tracking-tight text-[var(--ink)]">
         <span className="flex h-8 w-8 items-center justify-center rounded-apple-md bg-[var(--accent-soft)] text-[var(--accent-text)]">
           <Share2 size={15} aria-hidden="true" />
         </span>

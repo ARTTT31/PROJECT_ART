@@ -57,7 +57,7 @@ export default function WeatherWidget({
         <div className="flex items-start gap-3">
           <AlertCircle size={20} className="mt-0.5 shrink-0 text-[var(--danger)]" aria-hidden="true" />
           <div className="min-w-0">
-            <h2 id="weather-title" className="text-[15px] font-bold text-[var(--ink)]">
+            <h2 id="weather-title" className="text-[16px] font-semibold tracking-tight text-[var(--ink)]">
               {tr('สภาพอากาศ & PM 2.5', 'Weather & PM 2.5')}
             </h2>
             <p className="mt-1 text-[13px] leading-relaxed text-[var(--ink-muted)]">{error}</p>
@@ -93,7 +93,7 @@ export default function WeatherWidget({
               <div className="flex items-center gap-1.5">
                 <h2
                   id="weather-title"
-                  className="text-[16px] font-bold tracking-tight text-[var(--ink)] truncate"
+                  className="text-[16px] font-semibold tracking-tight text-[var(--ink)] truncate"
                 >
                   {tr('สภาพอากาศ & PM 2.5', 'Weather & PM 2.5')}
                 </h2>

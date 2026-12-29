@@ -248,7 +248,7 @@ export default function CalendarWidget({
             <CalendarIcon className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-[var(--ink)]">
+            <h3 className="text-[16px] font-semibold tracking-tight text-[var(--ink)]">
               {tr('ปฏิทิน & ตารางนัดหมาย', 'Calendar & Schedule')}
             </h3>
             <p className="text-[11px] text-[var(--ink-muted)]">

@@ -153,7 +153,7 @@ export default function HolidayWidget({
             <div className="flex items-center gap-1.5">
               <h2
                 id="holiday-widget-title"
-                className="truncate text-[15px] font-bold tracking-tight text-[var(--ink)]"
+                className="truncate text-[16px] font-semibold tracking-tight text-[var(--ink)]"
               >
                 {tr('วันหยุดนักขัตฤกษ์', 'Public holidays')}
               </h2>

@@ -168,7 +168,7 @@ export default function PageAccessCard() {
             <PanelsTopLeft size={19} aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-[15px] font-bold tracking-tight text-[var(--ink)]">
+            <h2 className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-[var(--ink)]">
               {tr('เปิด/ปิดหน้าใช้งาน', 'Page availability')}
             </h2>
             <p className="mt-0.5 text-[12px] leading-snug text-[var(--ink-muted)]">

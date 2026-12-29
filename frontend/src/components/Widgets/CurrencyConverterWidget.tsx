@@ -131,7 +131,7 @@ export default function CurrencyConverterWidget({
           <div className="min-w-0">
             <h3
               id="currency-converter-title"
-              className="truncate text-[16px] font-bold tracking-tight text-[var(--ink)]"
+              className="truncate text-[16px] font-semibold tracking-tight text-[var(--ink)]"
             >
               {tr('แปลงสกุลเงิน', 'Currency converter')}
             </h3>

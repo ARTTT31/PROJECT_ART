@@ -259,7 +259,7 @@ export default function WatchlistWidget({
             <TrendingUp size={20} aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h3 id="watchlist-title" className="truncate text-[16px] font-bold tracking-tight text-[var(--ink)]">
+            <h3 id="watchlist-title" className="truncate text-[16px] font-semibold tracking-tight text-[var(--ink)]">
               {tr('รายการติดตาม', 'Watchlist')}
             </h3>
             <p className="mt-0.5 truncate text-[12px] text-[var(--ink-tertiary)]">

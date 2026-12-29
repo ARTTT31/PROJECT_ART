@@ -60,7 +60,7 @@ export default function PriceCalcWidget({
           <div className="min-w-0">
             <h3
               id="price-calc-title"
-              className="truncate text-[16px] font-bold tracking-tight text-[var(--ink)]"
+              className="truncate text-[16px] font-semibold tracking-tight text-[var(--ink)]"
             >
               {tr('คิดราคา / กำไร', 'Price & Profit Calculator')}
             </h3>

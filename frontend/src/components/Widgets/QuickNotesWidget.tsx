@@ -358,7 +358,7 @@ export default function QuickNotesWidget({
             <ListTodo size={20} aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-[16px] font-bold tracking-tight text-[var(--ink)]">{tr('โน้ตด่วน / To-do วันนี้', 'Quick notes / today’s to-dos')}</h3>
+            <h3 className="text-[16px] font-semibold tracking-tight text-[var(--ink)]">{tr('โน้ตด่วน / To-do วันนี้', 'Quick notes / today’s to-dos')}</h3>
             <p className="mt-0.5 text-[12px] text-[var(--ink-tertiary)]">{tr('ตรวจสอบรายการที่บันทึกไว้', 'Review your saved items')}</p>
           </div>
         </div>
@@ -388,7 +388,7 @@ export default function QuickNotesWidget({
           <div className="min-w-0">
             <h3
               id="quick-notes-title"
-              className="truncate text-[16px] font-bold tracking-tight text-[var(--ink)]"
+              className="truncate text-[16px] font-semibold tracking-tight text-[var(--ink)]"
             >
               {tr('โน้ตด่วน / To-do วันนี้', 'Quick notes / today’s to-dos')}
             </h3>

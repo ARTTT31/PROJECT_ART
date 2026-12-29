@@ -71,7 +71,7 @@ export function QuickLinksCard({
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-apple-lg bg-[var(--surface)] text-[var(--info-ink)] ring-1 ring-[var(--hairline)]">
             <Link2 size={20} aria-hidden="true" />
           </div>
-          <h3 className="text-[14px] font-bold text-[var(--ink)]">
+          <h3 className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-[var(--ink)]">
             {t('card.quickLinks.empty.title')}
           </h3>
           <p className="mx-auto mt-1 max-w-xs text-[12px] text-[var(--ink-muted)] leading-relaxed">

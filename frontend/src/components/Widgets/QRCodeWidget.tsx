@@ -371,7 +371,7 @@ export default function QRCodeWidget({
             <div className="min-w-0">
               <h2
                 id="qr-title"
-                className="text-[16px] font-bold tracking-tight text-[var(--ink)] truncate"
+                className="text-[16px] font-semibold tracking-tight text-[var(--ink)] truncate"
               >
                 {format === 'qrcode'
                   ? tr('สร้าง QR Code', 'Create QR Code')

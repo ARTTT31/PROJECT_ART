@@ -379,7 +379,7 @@ export default function OilPriceWidget({
             <div className="min-w-0">
               <h3
                 id="oil-price-title"
-                className="text-[16px] font-bold tracking-tight text-[var(--ink)] truncate"
+                className="text-[16px] font-semibold tracking-tight text-[var(--ink)] truncate"
               >
                 {tr('ราคาน้ำมัน', 'Fuel prices')}
               </h3>

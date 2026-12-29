@@ -427,7 +427,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                       width={34}
                       height={34}
                       aria-hidden="true"
-                      className={`h-8 w-8 rounded-apple-md transition-all duration-150 group-hover:scale-105 sm:h-9 sm:w-9 sm:rounded-[11px] ${
+                      className={`h-8 w-8 rounded-apple-md transition-all duration-150 group-hover:scale-105 sm:h-9 sm:w-9 ${
                         active
                           ? 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface)]'
                           : 'ring-1 ring-[var(--hairline)]'

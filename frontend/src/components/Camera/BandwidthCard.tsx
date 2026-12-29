@@ -80,7 +80,7 @@ export default function BandwidthCard() {
       className="rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3.5 sm:px-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2.5 text-[14px] font-bold text-[var(--ink)]">
+        <h2 className="flex items-center gap-2.5 text-[15px] sm:text-[16px] font-semibold tracking-tight text-[var(--ink)]">
           <span className="flex h-7 w-7 items-center justify-center rounded-apple-md bg-[var(--surface-grouped)] text-[var(--ink-secondary)]">
             <Gauge size={15} aria-hidden="true" />
           </span>

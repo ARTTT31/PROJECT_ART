@@ -35,7 +35,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
             <AlertTriangle size={24} aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-[var(--ink)]">
+            <h1 className="text-apple-headline font-semibold text-[var(--ink)]">
               {tr('เกิดข้อผิดพลาด', 'Something went wrong')}
             </h1>
             <p className="text-sm text-[var(--ink-muted)]">
@@ -64,14 +64,14 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
         <div className="flex items-center gap-3 border-t border-[var(--hairline)] px-6 py-4">
           <button
             onClick={reset}
-            className="art-primary-button inline-flex items-center gap-2 !rounded-apple-widget text-sm"
+            className="art-primary-button inline-flex items-center gap-2 text-sm"
           >
             <RotateCcw size={16} aria-hidden="true" />
             {tr('ลองใหม่', 'Try again')}
           </button>
           <Link
             href="/dashboard"
-            className="art-soft-button inline-flex items-center gap-2 !rounded-apple-widget text-sm"
+            className="art-soft-button inline-flex items-center gap-2 text-sm"
           >
             <Home size={16} aria-hidden="true" />
             {tr('กลับหน้าหลัก', 'Back to home')}

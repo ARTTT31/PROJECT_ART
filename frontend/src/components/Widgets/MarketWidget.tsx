@@ -269,7 +269,7 @@ export default function MarketWidget({
           <div className="min-w-0">
             <h3
               id="market-title"
-              className="truncate text-[16px] font-bold tracking-tight text-[var(--ink)]"
+              className="truncate text-[16px] font-semibold tracking-tight text-[var(--ink)]"
             >
               {tr('ค่าเงิน · ทอง · SET', 'FX · Gold · SET')}
             </h3>
