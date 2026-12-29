@@ -205,7 +205,7 @@ export default function PageUsersDialog({
                     />
                     <span
                       aria-hidden="true"
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] ring-1 transition-all ${
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ring-1 transition-all ${
                         checked
                           ? 'bg-[var(--accent)] text-white ring-[var(--accent)]'
                           : 'bg-[var(--surface)] text-transparent ring-[var(--hairline-strong)]'

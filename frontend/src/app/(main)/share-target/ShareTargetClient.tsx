@@ -109,7 +109,7 @@ export default function ShareTargetClient({
 
   return (
     <div className="mx-auto max-w-lg px-4 py-8">
-      <div className="rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-6">
+      <div className="liquid-glass-surface rounded-[22px] p-6">
         {/* Header */}
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)]">

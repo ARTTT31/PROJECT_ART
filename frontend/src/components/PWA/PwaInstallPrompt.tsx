@@ -30,7 +30,7 @@ function IosInstallGuide({
   const { tr } = useI18n();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm rounded-apple-lg">
+      <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)]">
             <Smartphone size={24} aria-hidden="true" />

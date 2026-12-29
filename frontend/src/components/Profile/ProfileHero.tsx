@@ -64,7 +64,7 @@ export default function ProfileHero({
               // top of the page was the loudest colour on a phone.
               <div className="relative flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-apple-lg bg-[var(--accent-soft)] text-2xl sm:text-3xl font-extrabold text-[var(--accent-text)] ring-4 ring-[var(--hairline-soft)]">
                 {isUploadingAvatar ? (
-                  <Loader2 size={24} className="animate-spin text-white" />
+                  <Loader2 size={24} className="animate-spin text-[var(--accent-text)]" />
                 ) : (
                   name?.charAt(0).toUpperCase() || 'U'
                 )}

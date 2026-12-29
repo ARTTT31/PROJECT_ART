@@ -19,6 +19,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { usePageHeading } from '@/components/ui/PageHeader';
 import { SearchField } from '@/components/ui/SearchField';
 import Select from '@/components/ui/Select';
 import DateRangePicker from '@/components/ui/DateRangePicker';
@@ -122,6 +123,7 @@ function deviceLabel(userAgent: string | null) {
 export default function AuditPage() {
   const { user, status } = useAuth();
   const { t, tr } = useI18n();
+  const headingRef = usePageHeading(tr('บันทึกกิจกรรม', 'Activity log'));
   const router = useRouter();
   const isClient = status !== 'loading';
 
@@ -387,7 +389,7 @@ export default function AuditPage() {
   }
 
   return (
-    <PullToRefresh>
+    <PullToRefresh onRefresh={load}>
     <div className="space-y-5">
       <section className="liquid-glass-surface rounded-[22px] p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -396,9 +398,12 @@ export default function AuditPage() {
               <FileText size={20} aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-[17px] font-bold tracking-tight text-[var(--ink)]">
+              <h1
+                ref={headingRef}
+                className="text-apple-title2 font-semibold tracking-tight text-[var(--ink)] sm:text-apple-title1"
+              >
                 {tr('บันทึกกิจกรรม', 'Activity log')}
-              </h2>
+              </h1>
               <p className="mt-0.5 text-[13px] text-[var(--ink-muted)]">
                 {tr(
                   'ประวัติการเข้าสู่ระบบ การแก้ไขข้อมูล และการจัดการบัญชี — เห็นเฉพาะผู้ดูแลระบบ',

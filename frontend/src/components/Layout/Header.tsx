@@ -130,12 +130,10 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
               {currentTitle}
             </p>
             <div
-              className={`overflow-hidden transition-[max-height,opacity,margin] duration-200 ${
+              className={`hidden overflow-hidden transition-[max-height,opacity,margin] duration-200 sm:block ${
                 scrolled
                   ? 'mt-0 max-h-0 opacity-0'
-                  : showCompactTitle
-                    ? 'mt-0.5 max-h-6 opacity-100'
-                    : 'mt-0 max-h-6 opacity-100 sm:mt-0.5'
+                  : 'mt-0.5 max-h-6 opacity-100'
               }`}
             >
               <nav

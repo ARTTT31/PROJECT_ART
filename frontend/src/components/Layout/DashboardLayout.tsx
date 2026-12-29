@@ -159,6 +159,18 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               sidebarCollapsed={sidebarCollapsed}
             />
 
+            {/* Progressive scroll-edge blur beneath floating chrome (iOS 26 Liquid Glass) */}
+            <div
+              aria-hidden="true"
+              className={`liquid-scroll-edge-top pointer-events-none fixed inset-x-0 top-0 z-[15] h-[calc(4.75rem+env(safe-area-inset-top))] transition-[left] duration-300 ease-out ${
+                sidebarCollapsed ? 'lg:left-0' : 'lg:left-[17rem]'
+              }`}
+            />
+            <div
+              aria-hidden="true"
+              className="liquid-scroll-edge-bottom pointer-events-none fixed inset-x-0 bottom-0 z-[15] h-[calc(5.25rem+env(safe-area-inset-bottom))] lg:hidden"
+            />
+
             {/* Constant-height spacer matching the expanded floating Header */}
             <div aria-hidden="true" className="h-[calc(4.625rem+env(safe-area-inset-top))] shrink-0 sm:h-[calc(4.875rem+env(safe-area-inset-top))]" />
 

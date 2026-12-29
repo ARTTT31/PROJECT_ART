@@ -454,14 +454,10 @@ export default function ProfilePage() {
         aria-label={tr('แท็บตั้งค่าโปรไฟล์', 'Profile settings tabs')}
         role="tablist"
         onKeyDown={handleTabKeyDown}
-        className="liquid-glass-well grid grid-cols-2 gap-1 rounded-[22px] p-1 sm:grid-cols-5 sm:rounded-full"
+        className="liquid-glass-well flex items-center gap-1 overflow-x-auto rounded-full p-1 sm:grid sm:grid-cols-5 sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {visibleTabs.map(({ key, icon: Icon, label }, idx) => {
+        {visibleTabs.map(({ key, icon: Icon, label }) => {
           const active = activeTab === key;
-          const spanLastOnMobile =
-            visibleTabs.length % 2 === 1 && idx === visibleTabs.length - 1
-              ? 'col-span-2 sm:col-span-1'
-              : '';
           return (
             <button
               key={key}
@@ -472,7 +468,7 @@ export default function ProfilePage() {
               aria-controls={`profile-panel-${key}`}
               tabIndex={active ? 0 : -1}
               onClick={() => handleTabChange(key)}
-              className={`relative inline-flex h-10 items-center justify-center gap-2 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${spanLastOnMobile} ${
+              className={`relative inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:shrink ${
                 active
                   ? 'text-[var(--ink)]'
                   : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'

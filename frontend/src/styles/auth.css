@@ -454,7 +454,7 @@
 }
 
 .login-error {
-  border-radius: 11px;
+  border-radius: 16px;
   border: 1px solid var(--danger-soft);
   background: var(--danger-soft);
   color: var(--danger-ink);
@@ -610,7 +610,7 @@
    Same shell and controls as the sign-in view; only two new blocks are
    needed: an informational notice and a text switch between the views. */
 .login-notice {
-  border-radius: 11px;
+  border-radius: 16px;
   border: 1px solid var(--accent-soft);
   background: var(--accent-soft-weak);
   color: var(--ink);

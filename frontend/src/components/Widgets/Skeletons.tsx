@@ -6,7 +6,7 @@ export function DashboardPageSkeleton() {
   const { tr } = useI18n();
   return (
     <div className="space-y-5" aria-label={tr('กำลังโหลดหน้าหลัก', 'Loading dashboard')} aria-busy="true">
-      <div className="flex min-h-[142px] animate-pulse flex-col justify-between gap-5 rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:flex-row sm:items-center sm:p-7">
+      <div className="liquid-glass-surface flex min-h-[142px] animate-pulse flex-col justify-between gap-5 rounded-[22px] p-6 sm:flex-row sm:items-center sm:p-7">
         <div className="space-y-3">
           <div className="h-8 w-64 max-w-full rounded-full bg-[var(--surface-chip)]" />
           <div className="h-4 w-48 rounded-full bg-[var(--surface-grouped-2)]" />

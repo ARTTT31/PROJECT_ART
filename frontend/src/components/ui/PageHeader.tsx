@@ -36,11 +36,11 @@ export function usePageHeading(title: string) {
     if (!heading || typeof IntersectionObserver === 'undefined') {
       return () => setPageTitle(null);
     }
-    // The header bar is 52px tall; the large title counts as hidden once it
-    // slides underneath it.
+    // The floating header capsule sits ~74–78px tall including safe-area top
+    // inset; the large title counts as hidden once it slides underneath it.
     const observer = new IntersectionObserver(
       ([entry]) => setPageTitleCollapsed(!entry.isIntersecting),
-      { rootMargin: '-56px 0px 0px 0px' },
+      { rootMargin: '-80px 0px 0px 0px' },
     );
     observer.observe(heading);
     return () => {
