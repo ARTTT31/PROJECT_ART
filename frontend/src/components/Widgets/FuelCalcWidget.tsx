@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { BookmarkPlus, Fuel, History, RotateCcw, Trash2 } from 'lucide-react';
+import { BookmarkPlus, Check, Fuel, History, RotateCcw, Share2, Trash2 } from 'lucide-react';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { useI18n } from '@/lib/i18n/I18nProvider';
@@ -120,6 +120,45 @@ function formatEntryDate(iso: string, locale: 'th' | 'en'): string {
   }).format(date);
 }
 
+interface CachedOilOption {
+  key: string;
+  name: string;
+  price: number;
+}
+
+function loadCachedOilPrices(): CachedOilOption[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem('artOilPriceCacheV1');
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as {
+      data?: { prices?: unknown; oil_prices?: unknown };
+    };
+    const list = Array.isArray(parsed?.data?.prices)
+      ? parsed.data.prices
+      : Array.isArray(parsed?.data?.oil_prices)
+        ? parsed.data.oil_prices
+        : [];
+    return list
+      .filter(
+        (item): item is { key?: string; name?: string; price?: number } =>
+          Boolean(item) &&
+          typeof item === 'object' &&
+          typeof (item as { price?: unknown }).price === 'number' &&
+          Number.isFinite((item as { price: number }).price) &&
+          (item as { price: number }).price > 0,
+      )
+      .slice(0, 4)
+      .map((item, idx) => ({
+        key: typeof item.key === 'string' && item.key ? item.key : `oil-${idx}`,
+        name: typeof item.name === 'string' && item.name ? item.name : `#${idx + 1}`,
+        price: item.price as number,
+      }));
+  } catch {
+    return [];
+  }
+}
+
 export default function FuelCalcWidget({
   width = 1,
   onResize,
@@ -130,12 +169,15 @@ export default function FuelCalcWidget({
   const { tr, locale } = useI18n();
   const [state, setState] = useState<StoredFuelCalc>(DEFAULT_STATE);
   const [history, setHistory] = useState<FuelHistoryEntry[]>([]);
+  const [oilOptions, setOilOptions] = useState<CachedOilOption[]>([]);
+  const [sharedFeedback, setSharedFeedback] = useState(false);
   const [note, setNote] = useState('');
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     setState(loadInitial());
     setHistory(loadHistory());
+    setOilOptions(loadCachedOilPrices());
     setHydrated(true);
   }, []);
 
@@ -307,6 +349,35 @@ export default function FuelCalcWidget({
   const handleClearHistory = () => {
     hapticTap();
     setHistory([]);
+  };
+
+  const handleShare = async () => {
+    if (!canSave) return;
+    hapticTap();
+    const text =
+      state.mode === 'efficiency'
+        ? tr(
+            `สรุปค่าน้ำมัน: เติม ${num2.format(efficiencyResult.amountVal)} ฿ · ${num1.format(efficiencyResult.distVal)} กม. · ${num2.format(efficiencyResult.bahtPerKm)} ฿/กม.${efficiencyResult.kmPerLiter > 0 ? ` · ${num2.format(efficiencyResult.kmPerLiter)} กม./ลิตร` : ''}`,
+            `Fuel summary: ${num2.format(efficiencyResult.amountVal)} THB · ${num1.format(efficiencyResult.distVal)} km · ${num2.format(efficiencyResult.bahtPerKm)} THB/km${efficiencyResult.kmPerLiter > 0 ? ` · ${num2.format(efficiencyResult.kmPerLiter)} km/L` : ''}`,
+          )
+        : tr(
+            `ประมาณการค่าน้ำมันทริป: ${num1.format(tripResult.distVal)} กม. · ${num2.format(tripResult.totalCost)} ฿ (${num2.format(tripResult.litersNeeded)} L · ${num2.format(tripResult.bahtPerKm)} ฿/กม.)`,
+            `Trip fuel estimate: ${num1.format(tripResult.distVal)} km · ${num2.format(tripResult.totalCost)} THB (${num2.format(tripResult.litersNeeded)} L · ${num2.format(tripResult.bahtPerKm)} THB/km)`,
+          );
+
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({ title: tr('สรุปค่าน้ำมัน', 'Fuel summary'), text });
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setSharedFeedback(true);
+        window.setTimeout(() => setSharedFeedback(false), 1800);
+      }
+    } catch {
+      // User cancelled share sheet.
+    }
   };
 
   return (
@@ -550,7 +621,26 @@ export default function FuelCalcWidget({
         </>
       )}
 
-      {/* Save row */}
+      {/* Quick fuel price chips from OilPriceWidget cache */}
+      {oilOptions.length > 0 && (
+        <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {oilOptions.map((oil) => (
+            <button
+              key={oil.key}
+              type="button"
+              onClick={() => {
+                hapticTap();
+                updateField('pricePerLiter', oil.price.toFixed(2));
+              }}
+              className="small-control shrink-0 rounded-full bg-[var(--surface-grouped)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-secondary)] ring-1 ring-[var(--hairline)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)] active:scale-[0.95]"
+            >
+              {oil.name} · {oil.price.toFixed(2)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Save & share row */}
       <div className="mt-3 flex items-center gap-2">
         <input
           type="text"
@@ -567,6 +657,20 @@ export default function FuelCalcWidget({
           maxLength={60}
           className="liquid-glass-well min-h-[38px] flex-1 rounded-full px-3.5 py-1.5 text-[16px] sm:text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
         />
+        <button
+          type="button"
+          onClick={() => void handleShare()}
+          disabled={!canSave}
+          aria-label={tr('แชร์สรุปค่าน้ำมัน', 'Share fuel summary')}
+          title={tr('แชร์ / คัดลอกสรุป', 'Share / copy summary')}
+          className="small-control inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-[var(--surface-grouped)] text-[var(--ink-secondary)] ring-1 ring-[var(--hairline)] transition-all hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {sharedFeedback ? (
+            <Check size={15} className="text-[var(--success)]" aria-hidden="true" />
+          ) : (
+            <Share2 size={15} aria-hidden="true" />
+          )}
+        </button>
         <button
           type="button"
           onClick={handleSaveEntry}

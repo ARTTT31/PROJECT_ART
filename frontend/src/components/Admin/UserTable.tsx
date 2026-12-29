@@ -63,9 +63,9 @@ export default function UserTable({
       <div
         className={`h-0.5 w-full bg-[var(--accent)] transition-all duration-300 ${isFetching ? 'opacity-100 animate-pulse' : 'opacity-0'}`}
       />
-      <div className="overflow-x-auto min-h-[340px]">
-        <table className="w-full text-left text-sm whitespace-nowrap">
-          <thead className="bg-[var(--surface-subtle)] text-[var(--ink-muted)] text-[12px] font-bold uppercase tracking-wider">
+      <div className="min-h-[340px] md:overflow-x-auto">
+        <table className="block w-full text-left text-sm md:table md:whitespace-nowrap">
+          <thead className="hidden bg-[var(--surface-subtle)] text-[var(--ink-muted)] text-[12px] font-bold uppercase tracking-wider md:table-header-group">
             <tr>
               <th className="px-3 py-4 sm:px-5 border-b border-[var(--hairline-soft)]">
                 {tr('ชื่อผู้ใช้', 'User')}
@@ -98,18 +98,18 @@ export default function UserTable({
             </tr>
           </thead>
           <tbody
-            className={`divide-y divide-[var(--hairline)] transition-opacity duration-200 ${isFetching ? 'opacity-50' : 'opacity-100'}`}
+            className={`block divide-y divide-[var(--hairline)] transition-opacity duration-200 md:table-row-group ${isFetching ? 'opacity-50' : 'opacity-100'}`}
           >
             {statusFilter === 'trash'
               ? filteredTrash.map((t) => (
-                  <tr key={t.id} className="hover:bg-[var(--surface-grouped)] transition-colors">
-                    <td className="px-3 py-4 sm:px-5">
+                  <tr key={t.id} className="block p-4 space-y-2 md:table-row md:p-0 md:space-y-0 hover:bg-[var(--surface-grouped)] transition-colors">
+                    <td className="block md:table-cell md:px-5 md:py-4">
                       <div className="font-semibold text-[var(--ink)] text-[14px]">{t.name}</div>
                       <div className="text-[13px] text-[var(--ink-muted)] mt-0.5">
                         {t.email || t.username}
                       </div>
                     </td>
-                    <td className="px-3 py-4 sm:px-5">
+                    <td className="inline-block pr-2 align-middle md:table-cell md:px-5 md:py-4">
                       {t.role === 'admin' ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[var(--info-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--info-ink)] ring-1 ring-inset ring-[var(--info-soft)]">
                           <ShieldAlert size={11} aria-hidden="true" /> Admin
@@ -120,10 +120,10 @@ export default function UserTable({
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-4 sm:px-5 text-[13px] font-medium text-[var(--ink-muted)]">
+                    <td className="inline-block pr-2 align-middle md:table-cell md:px-5 md:py-4 text-[13px] font-medium text-[var(--ink-muted)]">
                       {formatDateTime(t.deleted_at)}
                     </td>
-                    <td className="px-3 py-4 sm:px-5">
+                    <td className="inline-block align-middle md:table-cell md:px-5 md:py-4">
                       <span
                         className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset ${
                           t.days_remaining <= 3
@@ -134,7 +134,7 @@ export default function UserTable({
                         {remainingLabel(t.days_remaining, locale)}
                       </span>
                     </td>
-                    <td className="px-3 py-4 sm:px-5 text-right">
+                    <td className="block pt-1 md:table-cell md:px-5 md:py-4 md:pt-4 md:text-right">
                       <div className="inline-flex flex-wrap items-center justify-end gap-2">
                         <button
                           onClick={() => onRestore(t)}
@@ -163,14 +163,14 @@ export default function UserTable({
                 ))
               : statusFilter === 'pending'
                 ? filteredPending.map((p) => (
-                    <tr key={p.id} className="hover:bg-[var(--surface-grouped)] transition-colors">
-                      <td className="px-3 py-4 sm:px-5">
+                    <tr key={p.id} className="block p-4 space-y-2 md:table-row md:p-0 md:space-y-0 hover:bg-[var(--surface-grouped)] transition-colors">
+                      <td className="block md:table-cell md:px-5 md:py-4">
                         <div className="font-semibold text-[var(--ink)] text-[14px]">{p.name}</div>
                         <div className="text-[13px] text-[var(--ink-muted)] mt-0.5">
                           {p.email || p.username}
                         </div>
                       </td>
-                      <td className="px-3 py-4 sm:px-5">
+                      <td className="inline-block pr-2 align-middle md:table-cell md:px-5 md:py-4">
                         {p.role === 'admin' ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-[var(--info-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--info-ink)] ring-1 ring-inset ring-[var(--info-soft)]">
                             <ShieldAlert size={11} aria-hidden="true" /> Admin
@@ -181,13 +181,13 @@ export default function UserTable({
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-4 sm:px-5">
+                      <td className="inline-block align-middle md:table-cell md:px-5 md:py-4">
                         <span className="inline-flex items-center gap-1 rounded-full bg-[var(--warning-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--warning-ink)] ring-1 ring-inset ring-[var(--warning-soft)]">
                           <Clock size={11} aria-hidden="true" /> {tr('รออนุมัติ', 'Pending')}
                         </span>
                       </td>
-                      <td className="px-3 py-4 sm:px-5 text-[12px] text-[var(--ink-tertiary)]">—</td>
-                      <td className="px-3 py-4 sm:px-5 text-right">
+                      <td className="hidden md:table-cell md:px-5 md:py-4 text-[12px] text-[var(--ink-tertiary)]">—</td>
+                      <td className="block pt-1 md:table-cell md:px-5 md:py-4 md:pt-4 md:text-right">
                         <div className="inline-flex flex-wrap items-center justify-end gap-2">
                           <button
                             onClick={() => onApprove(p)}
@@ -217,14 +217,14 @@ export default function UserTable({
                 : users.map((u) => {
                     const isSelf = currentUser?.id === u.id;
                     return (
-                      <tr key={u.id} className="hover:bg-[var(--surface-grouped)] transition-colors">
-                        <td className="px-3 py-4 sm:px-5">
+                      <tr key={u.id} className="block p-4 space-y-2 md:table-row md:p-0 md:space-y-0 hover:bg-[var(--surface-grouped)] transition-colors">
+                        <td className="block md:table-cell md:px-5 md:py-4">
                           <div className="font-semibold text-[var(--ink)] text-[14px]">{u.name}</div>
                           <div className="text-[13px] text-[var(--ink-muted)] mt-0.5">
                             {u.email || u.username}
                           </div>
                         </td>
-                        <td className="px-3 py-4 sm:px-5">
+                        <td className="inline-block pr-2 align-middle md:table-cell md:px-5 md:py-4">
                           {u.role === 'admin' ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--info-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--info-ink)] ring-1 ring-inset ring-[var(--info-soft)]">
                               <ShieldAlert size={11} aria-hidden="true" /> Admin
@@ -235,7 +235,7 @@ export default function UserTable({
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-4 sm:px-5">
+                        <td className="inline-block pr-2 align-middle md:table-cell md:px-5 md:py-4">
                           {u.status === 'pending' ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--warning-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--warning-ink)] ring-1 ring-inset ring-[var(--warning-soft)]">
                               <Clock size={11} aria-hidden="true" /> {tr('รออนุมัติ', 'Pending')}
@@ -250,7 +250,7 @@ export default function UserTable({
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-4 sm:px-5">
+                        <td className="block text-[12px] md:table-cell md:px-5 md:py-4">
                           {(u.active_sessions ?? 0) > 0 ? (
                             <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[var(--success-ink)]">
                               <span
@@ -276,7 +276,7 @@ export default function UserTable({
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-4 sm:px-5 text-right">
+                        <td className="block pt-1 md:table-cell md:px-5 md:py-4 md:pt-4 md:text-right">
                           <div className="inline-flex flex-wrap items-center justify-end gap-2">
                             {u.status === 'pending' ? (
                               <>

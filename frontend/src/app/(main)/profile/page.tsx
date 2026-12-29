@@ -428,8 +428,21 @@ export default function ProfilePage() {
 
   // ── Render ────────────────────────────────────────────────────
 
+  const handlePullRefresh = async () => {
+    try {
+      const res = await fetchWithAuth('/api/v1/profile/me');
+      if (res.ok) {
+        const fresh = (await res.json()) as Partial<AuthUser>;
+        updateUser(fresh);
+        setUser((prev) => (prev ? { ...prev, ...fresh } : (fresh as AuthUser)));
+      }
+    } catch {
+      // Keep current profile data on transient network errors.
+    }
+  };
+
   return (
-    <PullToRefresh>
+    <PullToRefresh onRefresh={handlePullRefresh}>
     <div className="space-y-5 pb-12">
       {/* ══════════════════════════════════════════════════
           HERO IDENTITY CARD
