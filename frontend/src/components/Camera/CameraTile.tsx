@@ -123,6 +123,7 @@ export default function CameraTile({
     <div
       className={`group relative h-full w-full overflow-hidden bg-black ${compact ? 'rounded-apple-lg' : ''}`}
       onClick={onFocus}
+      onDoubleClick={onFullscreen ? () => onFullscreen() : undefined}
     >
       {/* Clicking the picture focuses it. The keyboard entry point is a real
           button rather than role/tabIndex on this wrapper: the wrapper also

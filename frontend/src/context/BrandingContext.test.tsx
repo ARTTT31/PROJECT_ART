@@ -109,6 +109,11 @@ describe('BrandingContext', () => {
     expect(screen.getByTestId('company-name').textContent).toBe('Workspace');
     expect(localStorage.getItem('art_workspace_branding')).toBeNull();
     expect(localStorage.getItem('art_workspace_branding_at')).toBeNull();
+
+    // Wait for initial branding fetch to settle so state updates stay inside act().
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalled();
+    });
   });
 
   it('refetches on every load so a rename is not stuck behind a cached value', async () => {

@@ -1799,11 +1799,6 @@ time {
   justify-content: stretch !important;
 }
 
-/* Match native iOS alert stacking when 3+ actions are present. */
-.art-swal-actions:has(> button:nth-of-type(3)) {
-  flex-direction: column-reverse !important;
-}
-
 .art-swal-confirm,
 .art-swal-cancel,
 .art-swal-deny {

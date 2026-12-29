@@ -228,14 +228,14 @@ function SortableWidget({
         {/* Drag handle — positioned just above the card's top border on touch
             screens so it never collides with Thai ascenders/tone marks in the
             widget title; appears cleanly on hover/focus on desktop. */}
-        <div className="pointer-events-none absolute inset-x-0 -top-2.5 z-10 flex justify-center sm:top-0.5">
+        <div className="pointer-events-none absolute inset-x-0 top-0.5 z-10 flex justify-center">
           <button
             {...attributes}
             {...listeners}
             type="button"
             aria-label={t('dashboard.moveWidget', { name: widgetLabel(widget.id) })}
             title={tr('ลากเพื่อจัดลำดับ', 'Drag to reorder')}
-            className="pointer-events-auto flex cursor-grab touch-none items-center justify-center rounded-full p-1.5 text-[var(--ink-tertiary)] opacity-0 transition-opacity duration-150 hover:opacity-100 active:cursor-grabbing group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent-border)] [@media(hover:none)]:opacity-85"
+            className="pointer-events-auto flex cursor-grab touch-none items-center justify-center rounded-full p-1.5 text-[var(--ink-tertiary)] opacity-0 transition-opacity duration-150 hover:opacity-100 active:cursor-grabbing active:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent-border)]"
           >
             <span className="liquid-glass-pill flex h-[14px] w-10 items-center justify-center gap-[3px] rounded-full transition-colors hover:text-[var(--ink)]">
               <span className="h-[3px] w-[3px] rounded-full bg-current" />

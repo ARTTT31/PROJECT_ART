@@ -225,6 +225,20 @@ export default function MobileTabBar() {
             href={href}
             draggable={false}
             aria-current={active ? 'page' : undefined}
+            onPointerEnter={
+              href === '/camera'
+                ? () => {
+                    void import('@/components/Camera/HlsPlayer').then((m) => m.preloadHlsJs());
+                  }
+                : undefined
+            }
+            onTouchStart={
+              href === '/camera'
+                ? () => {
+                    void import('@/components/Camera/HlsPlayer').then((m) => m.preloadHlsJs());
+                  }
+                : undefined
+            }
             onClick={(event) => {
               if (suppressClickRef.current) {
                 event.preventDefault();

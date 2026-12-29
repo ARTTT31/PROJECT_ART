@@ -6,6 +6,7 @@ vi.mock('next/image', () => ({
   default: (props: Record<string, unknown>) => {
     const rest = { ...props };
     delete rest.priority;
+    delete rest.unoptimized;
     // eslint-disable-next-line @next/next/no-img-element -- test double for next/image
     return <img alt="" {...rest} />;
   },

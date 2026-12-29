@@ -403,6 +403,15 @@ export default function Sidebar({
                                 : 'liquid-glass-pill text-[var(--accent-text)]'
                               : 'text-[var(--ink)] hover:bg-[var(--surface-chip)]/60 hover:text-[var(--ink)]'
                           }`}
+                          onPointerEnter={
+                            item.href === '/camera'
+                              ? () => {
+                                  void import('@/components/Camera/HlsPlayer').then((m) =>
+                                    m.preloadHlsJs(),
+                                  );
+                                }
+                              : undefined
+                          }
                           onClick={() => !item.external && onClose()}
                         >
                           <span
