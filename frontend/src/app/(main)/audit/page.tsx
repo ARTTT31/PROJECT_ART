@@ -17,6 +17,7 @@ import {
   MonitorSmartphone,
   RotateCw,
   ShieldAlert,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { usePageHeading } from '@/components/ui/PageHeader';
@@ -145,6 +146,7 @@ export default function AuditPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [urlRestored, setUrlRestored] = useState(false);
   // A row anchor (`#entry-42`) is part of the address an admin shares: it is
   // what points at the one entry being discussed, so the filter sync below
@@ -510,7 +512,38 @@ export default function AuditPage() {
           </div>
         </div>
 
-        <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <div className="mt-4 flex items-center justify-between gap-2 sm:hidden">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((v) => !v)}
+            aria-expanded={filtersOpen}
+            className="liquid-glass-pill inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-semibold text-[var(--ink)] active:scale-[0.95]"
+          >
+            <SlidersHorizontal size={13} aria-hidden="true" />
+            <span>{tr('ตัวกรอง', 'Filters')}</span>
+            {(search || action || dateFrom || dateTo) && (
+              <span className="ml-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent)] px-1 text-[11px] font-bold text-white">
+                {[search, action, dateFrom || dateTo].filter(Boolean).length}
+              </span>
+            )}
+          </button>
+          {(search || action || dateFrom || dateTo) && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex h-9 items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-3 text-[12px] font-semibold text-[var(--ink-secondary)] active:scale-[0.95]"
+            >
+              <FilterX size={13} aria-hidden="true" />
+              <span>{t('common.clear')}</span>
+            </button>
+          )}
+        </div>
+
+        <div
+          className={`${
+            filtersOpen ? 'mt-3 flex' : 'hidden'
+          } flex-col gap-2.5 sm:mt-5 sm:flex sm:flex-row sm:items-center`}
+        >
           <SearchField
             value={search}
             onChange={(next) => {

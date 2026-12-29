@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookmarkPlus, Check, Fuel, History, RotateCcw, Share2, Trash2 } from 'lucide-react';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { offlineScope } from '@/lib/offline/localStore';
 import { hapticTap } from '@/utils/haptics';
@@ -173,13 +174,79 @@ export default function FuelCalcWidget({
   const [sharedFeedback, setSharedFeedback] = useState(false);
   const [note, setNote] = useState('');
   const [hydrated, setHydrated] = useState(false);
+  const profileVersionRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    const onVersion = (event: Event) => {
+      const next = (event as CustomEvent<number>).detail;
+      if (typeof next === 'number' && Number.isFinite(next)) {
+        profileVersionRef.current = next;
+      }
+    };
+    window.addEventListener('workspace:profile-version', onVersion);
+    return () => window.removeEventListener('workspace:profile-version', onVersion);
+  }, []);
+
+  const syncHistoryToServer = useCallback(async (nextEntries: FuelHistoryEntry[]) => {
+    try {
+      const body: { entries: FuelHistoryEntry[]; base_version?: number } = {
+        entries: nextEntries,
+      };
+      if (typeof profileVersionRef.current === 'number') {
+        body.base_version = profileVersionRef.current;
+      }
+      const res = await fetchWithAuth('/api/v1/profile/fuel-history', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) return;
+      const savedVer = res.headers?.get?.('X-Profile-Version');
+      if (savedVer && Number.isFinite(Number(savedVer))) {
+        const nextVersion = Number(savedVer);
+        profileVersionRef.current = nextVersion;
+        window.dispatchEvent(
+          new CustomEvent('workspace:profile-version', { detail: nextVersion }),
+        );
+      }
+    } catch {
+      // Offline: keep in localStorage; next online save/sync catches up.
+    }
+  }, []);
 
   useEffect(() => {
     setState(loadInitial());
-    setHistory(loadHistory());
+    const local = loadHistory();
+    setHistory(local);
     setOilOptions(loadCachedOilPrices());
     setHydrated(true);
-  }, []);
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetchWithAuth('/api/v1/profile/fuel-history');
+        if (!res.ok || cancelled) return;
+        const ver = res.headers?.get?.('X-Profile-Version');
+        if (ver && Number.isFinite(Number(ver))) {
+          profileVersionRef.current = Number(ver);
+        }
+        const data = (await res.json()) as { entries?: unknown };
+        if (!Array.isArray(data?.entries) || cancelled) return;
+        const serverEntries = data.entries as FuelHistoryEntry[];
+        if (serverEntries.length > 0) {
+          setHistory(serverEntries);
+        } else if (local.length > 0) {
+          void syncHistoryToServer(local);
+        }
+      } catch {
+        // Offline or unauthenticated in isolated test environments.
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [syncHistoryToServer]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -268,18 +335,34 @@ export default function FuelCalcWidget({
   }, [efficiencyResult.kmPerLiter, tr]);
 
   const historyStats = useMemo(() => {
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+
     const effEntries = history.filter((item) => item.mode === 'efficiency' && item.kmPerLiter > 0);
     const avgKmL =
       effEntries.length > 0
         ? effEntries.reduce((sum, item) => sum + item.kmPerLiter, 0) / effEntries.length
         : 0;
-    const totalSpent = history
-      .filter((item) => item.mode === 'efficiency')
-      .reduce((sum, item) => sum + item.totalCost, 0);
+
+    const monthEff = history.filter((item) => {
+      if (item.mode !== 'efficiency') return false;
+      const d = new Date(item.createdAt);
+      return (
+        !Number.isNaN(d.getTime()) &&
+        d.getMonth() === currentMonth &&
+        d.getFullYear() === currentYear
+      );
+    });
+    const monthSpent = monthEff.reduce((sum, item) => sum + item.totalCost, 0);
+    const monthDistance = monthEff.reduce((sum, item) => sum + item.distance, 0);
+
     return {
       count: history.length,
       avgKmL,
-      totalSpent,
+      monthCount: monthEff.length,
+      monthSpent,
+      monthDistance,
     };
   }, [history]);
 
@@ -337,18 +420,27 @@ export default function FuelCalcWidget({
             note: trimmedNote || undefined,
           };
 
-    setHistory((prev) => [entry, ...prev].slice(0, MAX_HISTORY));
+    setHistory((prev) => {
+      const next = [entry, ...prev].slice(0, MAX_HISTORY);
+      void syncHistoryToServer(next);
+      return next;
+    });
     setNote('');
   };
 
   const handleDeleteEntry = (id: string) => {
     hapticTap();
-    setHistory((prev) => prev.filter((item) => item.id !== id));
+    setHistory((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      void syncHistoryToServer(next);
+      return next;
+    });
   };
 
   const handleClearHistory = () => {
     hapticTap();
     setHistory([]);
+    void syncHistoryToServer([]);
   };
 
   const handleShare = async () => {
@@ -707,6 +799,23 @@ export default function FuelCalcWidget({
               {tr('ล้างทั้งหมด', 'Clear all')}
             </button>
           </div>
+
+          {historyStats.monthCount > 0 && (
+            <div className="mb-2 grid grid-cols-2 gap-2 rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-grouped)] px-3 py-2 text-[11px]">
+              <div>
+                <p className="text-[var(--ink-tertiary)]">{tr('เดือนนี้เติมรวม', 'Spent this month')}</p>
+                <p className="font-bold tabular-nums text-[var(--ink)]">
+                  {num2.format(historyStats.monthSpent)} ฿
+                </p>
+              </div>
+              <div>
+                <p className="text-[var(--ink-tertiary)]">{tr('ระยะทางเดือนนี้', 'Distance this month')}</p>
+                <p className="font-bold tabular-nums text-[var(--ink)]">
+                  {num1.format(historyStats.monthDistance)} {tr('กม.', 'km')}
+                </p>
+              </div>
+            </div>
+          )}
 
           <ul className="max-h-52 divide-y divide-[var(--hairline)] overflow-y-auto rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-grouped)]">
             {history.map((entry) => (

@@ -40,6 +40,7 @@ PROFILE_COLUMNS = (
     "watchlist",
     "main_menu",
     "company_holidays",
+    "fuel_history",
 )
 
 # ── Page-level access (users.accessible_pages) ───────────────────────────

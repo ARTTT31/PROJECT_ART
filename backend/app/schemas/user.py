@@ -460,3 +460,37 @@ class ExternalNotificationDispatchRequest(BaseModel):
 class WebPushSubscriptionRequest(BaseModel):
     endpoint: str = Field(..., max_length=1500)
     keys: dict[str, str] = Field(default_factory=dict)
+
+
+MAX_FUEL_HISTORY = 50
+
+
+class FuelHistoryEntry(BaseModel):
+    """One saved refuel or trip calculation from FuelCalcWidget."""
+
+    id: str = Field(..., min_length=1, max_length=64)
+    mode: Literal["efficiency", "trip"]
+    createdAt: str = Field(..., min_length=1, max_length=64)
+    amount: Optional[float] = Field(None, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    pricePerLiter: float = Field(..., ge=0, le=10_000, allow_inf_nan=False)
+    distance: float = Field(..., ge=0, le=1_000_000, allow_inf_nan=False)
+    liters: float = Field(..., ge=0, le=100_000, allow_inf_nan=False)
+    kmPerLiter: float = Field(..., ge=0, le=10_000, allow_inf_nan=False)
+    bahtPerKm: float = Field(..., ge=0, le=100_000, allow_inf_nan=False)
+    totalCost: float = Field(..., ge=0, le=1_000_000_000, allow_inf_nan=False)
+    note: Optional[str] = Field(None, max_length=60)
+
+
+class FuelHistoryUpdate(BaseModel):
+    """Replace the account's saved fuel history list."""
+
+    entries: list[FuelHistoryEntry] = Field(
+        default_factory=list, max_length=MAX_FUEL_HISTORY
+    )
+    base_version: Optional[int] = None
+
+
+class FuelHistoryResponse(BaseModel):
+    """The account's saved fuel history list."""
+
+    entries: list[FuelHistoryEntry] = Field(default_factory=list)

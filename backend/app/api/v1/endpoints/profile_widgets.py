@@ -30,6 +30,9 @@ from app.schemas.user import (
     FinanceEntry,
     FinanceResponse,
     FinanceUpdate,
+    FuelHistoryEntry,
+    FuelHistoryResponse,
+    FuelHistoryUpdate,
     QuickNote,
     QuickNotesResponse,
     QuickNotesUpdate,
@@ -449,3 +452,61 @@ async def update_watchlist(
     await db.commit()
     response.headers["X-Profile-Version"] = str(version)
     return _watchlist_response(saved)
+
+
+# ── Fuel calculator history ──────────────────────────────────────────────────
+
+
+def _parse_fuel_history(raw: Optional[str]) -> list[FuelHistoryEntry]:
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        return []
+    if not isinstance(parsed, list):
+        return []
+    items: list[FuelHistoryEntry] = []
+    for entry in parsed[:50]:
+        try:
+            items.append(FuelHistoryEntry.model_validate(entry))
+        except Exception:
+            continue
+    return items
+
+
+@router.get("/fuel-history", response_model=FuelHistoryResponse)
+@limiter.limit(_GENERAL_LIMIT)
+async def get_fuel_history(
+    request: Request,
+    response: Response,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Saved fuel calculator history for the signed-in account."""
+    user = await load_profile_columns(db, current_user, "fuel_history")
+    response.headers["X-Profile-Version"] = str(current_user.profile_version)
+    return FuelHistoryResponse(entries=_parse_fuel_history(user.fuel_history))
+
+
+@router.put("/fuel-history", response_model=FuelHistoryResponse)
+@limiter.limit(_GENERAL_LIMIT)
+async def update_fuel_history(
+    request: Request,
+    response: Response,
+    payload: FuelHistoryUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Replace the signed-in account's fuel calculator history."""
+    await _claim_profile_version(current_user, payload.base_version, db)
+    user = await load_profile_columns(db, current_user, "fuel_history")
+    serialized = json.dumps(
+        [entry.model_dump(exclude_none=True) for entry in payload.entries],
+        ensure_ascii=False,
+    )
+    user.fuel_history = serialized
+    version = current_user.profile_version
+    await db.commit()
+    response.headers["X-Profile-Version"] = str(version)
+    return FuelHistoryResponse(entries=payload.entries)

@@ -41,6 +41,7 @@ import {
 import { scopedStorageKey } from '@/lib/offline/localStore';
 
 const READ_STORAGE_KEY = 'artNotificationReadV2';
+const DISMISSED_STORAGE_KEY = 'artNotificationDismissedV1';
 
 const LEVEL_META = {
   info: {
@@ -157,6 +158,7 @@ export default function NotificationsPage() {
   const { t, tr, locale } = useI18n();
   const [entries, setEntries] = useState<StoredNotification[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [source, setSource] = useState<'local' | 'server'>('local');
   const [loading, setLoading] = useState(true);
@@ -197,6 +199,12 @@ export default function NotificationsPage() {
     } catch {
       setReadIds(new Set());
     }
+    try {
+      const rawDismissed = window.localStorage.getItem(scopedStorageKey(DISMISSED_STORAGE_KEY));
+      if (rawDismissed) setDismissedIds(new Set(JSON.parse(rawDismissed) as string[]));
+    } catch {
+      setDismissedIds(new Set());
+    }
 
     (async () => {
       try {
@@ -219,16 +227,21 @@ export default function NotificationsPage() {
     };
   }, []);
 
-  const unread = entries.filter((entry) => !readIds.has(entry.id)).length;
+  const activeEntries = useMemo(
+    () => entries.filter((entry) => !dismissedIds.has(entry.id)),
+    [entries, dismissedIds],
+  );
+  const unread = activeEntries.filter((entry) => !readIds.has(entry.id)).length;
 
   const visible = useMemo(() => {
-    const filtered = filter === 'unread' ? entries.filter((entry) => !readIds.has(entry.id)) : entries;
+    const filtered =
+      filter === 'unread' ? activeEntries.filter((entry) => !readIds.has(entry.id)) : activeEntries;
     // Newest first, always: the archive arrives in server order, and the local
     // copy can be appended in any order across sessions.
     return [...filtered].sort(
       (a, b) => parseNotificationDate(b.at).getTime() - parseNotificationDate(a.at).getTime(),
     );
-  }, [entries, filter, readIds]);
+  }, [activeEntries, filter, readIds]);
 
   const groups = useMemo(() => {
     const todayStart = startOfDay(new Date());
@@ -244,6 +257,25 @@ export default function NotificationsPage() {
     }
     return buckets;
   }, [visible, locale]);
+
+  const dismissEntry = useCallback(
+    (id: string) => {
+      setDismissedIds((prev) => {
+        const next = new Set(prev);
+        next.add(id);
+        try {
+          window.localStorage.setItem(
+            scopedStorageKey(DISMISSED_STORAGE_KEY),
+            JSON.stringify(Array.from(next)),
+          );
+        } catch {
+          // Private mode: hide for this session only.
+        }
+        return next;
+      });
+    },
+    [],
+  );
 
   const markRead = (id: string) => {
     if (readIds.has(id)) return;
@@ -449,6 +481,7 @@ export default function NotificationsPage() {
                     key={entry.id}
                     isUnread={isUnread}
                     onMarkRead={() => markRead(entry.id)}
+                    onDismiss={() => dismissEntry(entry.id)}
                   >
                     <button
                       type="button"
@@ -518,71 +551,98 @@ export default function NotificationsPage() {
 }
 
 /**
- * iOS-style swipe-right gesture on unread rows to mark as read with haptic
- * feedback while preserving normal tap and keyboard activation.
+ * iOS-style swipe gestures:
+ * - Swipe right on unread rows to mark as read
+ * - Swipe left on any row to dismiss/hide it
  */
 function SwipeableNotificationRow({
   isUnread,
   onMarkRead,
+  onDismiss,
   children,
 }: {
   isUnread: boolean;
   onMarkRead: () => void;
+  onDismiss: () => void;
   children: React.ReactNode;
 }) {
   const rowRef = useRef<HTMLDivElement>(null);
   const startXRef = useRef<number | null>(null);
   const startYRef = useRef<number | null>(null);
   const offsetRef = useRef(0);
-  const crossedRef = useRef(false);
+  const crossedRef = useRef<'read' | 'dismiss' | null>(null);
+  const [revealSide, setRevealSide] = useState<'left' | 'right' | null>(null);
 
   const onTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
-    if (!isUnread) return;
     startXRef.current = event.touches[0]?.clientX ?? null;
     startYRef.current = event.touches[0]?.clientY ?? null;
     offsetRef.current = 0;
-    crossedRef.current = false;
+    crossedRef.current = null;
   };
 
   const onTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
-    if (!isUnread || startXRef.current === null || startYRef.current === null || !rowRef.current) {
+    if (startXRef.current === null || startYRef.current === null || !rowRef.current) {
       return;
     }
     const dx = (event.touches[0]?.clientX ?? 0) - startXRef.current;
     const dy = Math.abs((event.touches[0]?.clientY ?? 0) - startYRef.current);
-    if (dy > 20 && offsetRef.current < 10) return;
-    const next = Math.min(84, Math.max(0, dx));
+    if (dy > 20 && Math.abs(offsetRef.current) < 10) return;
+    const minX = -84;
+    const maxX = isUnread ? 84 : 0;
+    const next = Math.min(maxX, Math.max(minX, dx));
     offsetRef.current = next;
+    setRevealSide(next > 4 ? 'left' : next < -4 ? 'right' : null);
     rowRef.current.style.transition = 'none';
     rowRef.current.style.transform = `translateX(${next}px)`;
-    if (next >= 60 && !crossedRef.current) {
-      crossedRef.current = true;
+    if (next >= 60 && crossedRef.current !== 'read') {
+      crossedRef.current = 'read';
       hapticTap();
-    } else if (next < 60 && crossedRef.current) {
-      crossedRef.current = false;
+    } else if (next <= -60 && crossedRef.current !== 'dismiss') {
+      crossedRef.current = 'dismiss';
+      hapticTap();
+    } else if (next > -60 && next < 60 && crossedRef.current !== null) {
+      crossedRef.current = null;
     }
   };
 
   const onTouchEnd = () => {
     if (!rowRef.current) return;
-    const committed = offsetRef.current >= 60;
+    const action = offsetRef.current >= 60 ? 'read' : offsetRef.current <= -60 ? 'dismiss' : null;
     rowRef.current.style.transition = 'transform 200ms cubic-bezier(0.34, 1.4, 0.64, 1)';
     rowRef.current.style.transform = '';
     startXRef.current = null;
     startYRef.current = null;
     offsetRef.current = 0;
-    crossedRef.current = false;
-    if (committed) onMarkRead();
+    crossedRef.current = null;
+    setRevealSide(null);
+    if (action === 'read' && isUnread) onMarkRead();
+    if (action === 'dismiss') onDismiss();
   };
 
   return (
-    <li className={`relative overflow-hidden ${isUnread ? 'bg-[var(--accent)]' : 'bg-[var(--surface)]'}`}>
-      {isUnread && (
+    <li
+      className={`relative overflow-hidden ${
+        revealSide === 'right'
+          ? 'bg-[var(--danger)]'
+          : isUnread
+            ? 'bg-[var(--accent)]'
+            : 'bg-[var(--surface)]'
+      }`}
+    >
+      {isUnread && revealSide === 'left' && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 left-0 flex w-20 items-center justify-center text-white"
         >
           <CheckCheck size={18} />
+        </div>
+      )}
+      {revealSide === 'right' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 flex w-20 items-center justify-center text-white"
+        >
+          <Trash2 size={18} />
         </div>
       )}
       <div

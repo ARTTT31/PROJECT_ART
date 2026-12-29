@@ -65,6 +65,9 @@ class User(Base, TimestampMixin):
     # that account instead of leaking across users.
     company_holidays: Mapped[str | None] = mapped_column(Text)
 
+    # Fuel calculator saved log (JSON array as text).
+    fuel_history: Mapped[str | None] = mapped_column(Text)
+
     # Sidebar order and which pages are switched on (JSON array as text). Kept
     # per account so arranging the menu on one device follows the user to the
     # next one instead of dying with that browser's localStorage.

@@ -99,6 +99,7 @@ export async function generateMetadata(): Promise<Metadata> {
       capable: true,
       statusBarStyle: 'black-translucent',
       title: name,
+      startupImage: [icon(512, true)],
     },
   };
 }

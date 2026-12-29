@@ -1,5 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/api/fetchWithAuth', () => ({
+  fetchWithAuth: vi.fn().mockResolvedValue({
+    ok: true,
+    headers: new Headers(),
+    json: async () => ({ entries: [] }),
+  }),
+}));
+
 import FuelCalcWidget from './FuelCalcWidget';
 
 describe('FuelCalcWidget', () => {

@@ -3,6 +3,9 @@
 import { useState, useEffect } from 'react';
 import {
   AlertTriangle,
+  Check,
+  GripHorizontal,
+  Minus,
   SlidersHorizontal,
 } from 'lucide-react';
 import { WidgetConfig } from '@/types';
@@ -191,10 +194,16 @@ function SortableWidget({
   widget,
   index,
   onResize,
+  editMode = false,
+  onHide,
+  canHide = true,
 }: {
   widget: WidgetConfig;
   index: number;
   onResize: (id: string, newWidth: number) => void;
+  editMode?: boolean;
+  onHide?: (id: string) => void;
+  canHide?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: widget.id,
@@ -227,12 +236,31 @@ function SortableWidget({
     >
       <div
         ref={contentRef}
-        className="widget-enter h-full"
-        style={{ animationDelay: `${index * 70}ms` }}
+        className={`widget-enter h-full ${editMode && !isDragging ? 'ios-jiggle' : ''}`}
+        style={{
+          animationDelay: editMode ? `${(index % 4) * -65}ms` : `${index * 70}ms`,
+        }}
       >
+        {/* iOS Edit Mode remove badge (top-left) */}
+        {editMode && onHide && canHide && (
+          <button
+            type="button"
+            onClick={() => {
+              hapticTap();
+              onHide(widget.id);
+            }}
+            aria-label={tr('ซ่อนวิดเจ็ต {name}', 'Hide widget {name}', {
+              name: widgetLabel(widget.id),
+            })}
+            className="small-control absolute -left-1.5 -top-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-chip-2)] text-[var(--ink)] ring-1 ring-[var(--hairline-strong)] transition-transform active:scale-[0.9]"
+          >
+            <Minus size={13} aria-hidden="true" />
+          </button>
+        )}
+
         {/* Drag handle — positioned just above the card's top border on touch
             screens so it never collides with Thai ascenders/tone marks in the
-            widget title; appears cleanly on hover/focus on desktop. */}
+            widget title; always visible in Edit Mode or on hover/focus on desktop. */}
         <div className="pointer-events-none absolute inset-x-0 top-0.5 z-10 flex justify-center">
           <button
             {...attributes}
@@ -240,7 +268,9 @@ function SortableWidget({
             type="button"
             aria-label={t('dashboard.moveWidget', { name: widgetLabel(widget.id) })}
             title={tr('ลากเพื่อจัดลำดับ', 'Drag to reorder')}
-            className="pointer-events-auto flex cursor-grab touch-none items-center justify-center rounded-full p-1.5 text-[var(--ink-tertiary)] opacity-0 transition-opacity duration-150 hover:opacity-100 active:cursor-grabbing active:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent-border)]"
+            className={`pointer-events-auto flex cursor-grab touch-none items-center justify-center rounded-full p-1.5 text-[var(--ink-tertiary)] transition-opacity duration-150 hover:opacity-100 active:cursor-grabbing active:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent-border)] ${
+              editMode ? 'opacity-100' : 'opacity-0'
+            }`}
           >
             <span className="liquid-glass-pill flex h-[14px] w-10 items-center justify-center gap-[3px] rounded-full transition-colors hover:text-[var(--ink)]">
               <span className="h-[3px] w-[3px] rounded-full bg-current" />
@@ -436,6 +466,7 @@ export default function DashboardPage() {
     WIDGET_DESCRIPTION_KEYS[id] ? t(WIDGET_DESCRIPTION_KEYS[id]) : (widgetDescriptions[id] ?? '');
 
   const [showConfigModal, setShowConfigModal] = useState(false);
+  const [editMode, setEditMode] = useState(false);
   const [greeting, setGreeting] = useState<GreetingPair>(getGreetingPair);
 
   useEffect(() => {
@@ -456,6 +487,13 @@ export default function DashboardPage() {
         const oilCard = document.querySelector('[data-widget-id="oilprice"]');
         if (oilCard) {
           oilCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 400);
+    } else if (action === 'fuel-calc') {
+      setTimeout(() => {
+        const fuelCard = document.querySelector('[data-widget-id="fuelcalc"]');
+        if (fuelCard) {
+          fuelCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
       }, 400);
     }
@@ -543,21 +581,46 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          {/* The widget action sits in the greeting card, above the grid it
-              manages. */}
-          <button
-            type="button"
-            onClick={() => setShowConfigModal(true)}
-            data-testid="manage-widgets-button"
-            className="liquid-glass-pill inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] transition-all duration-150 hover:text-[var(--accent-text)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 active:scale-[0.95]"
-            aria-label={tr('จัดการวิดเจ็ต', 'Manage widgets')}
-          >
-            <SlidersHorizontal
-              className="h-3.5 w-3.5 text-[var(--ink-secondary)]"
-              aria-hidden="true"
-            />
-            {tr('จัดการวิดเจ็ต', 'Manage widgets')}
-          </button>
+          {/* Widget actions sit in the greeting card, above the grid they
+              manage. */}
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                hapticTap();
+                setEditMode((v) => !v);
+              }}
+              aria-pressed={editMode}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-all duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 active:scale-[0.95] ${
+                editMode
+                  ? 'bg-[var(--accent)] text-white'
+                  : 'liquid-glass-pill text-[var(--ink)] hover:text-[var(--accent-text)]'
+              }`}
+            >
+              {editMode ? (
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <GripHorizontal
+                  className="h-3.5 w-3.5 text-[var(--ink-secondary)]"
+                  aria-hidden="true"
+                />
+              )}
+              {editMode ? tr('เสร็จสิ้น', 'Done') : tr('จัดเรียง', 'Edit')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowConfigModal(true)}
+              data-testid="manage-widgets-button"
+              className="liquid-glass-pill inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] transition-all duration-150 hover:text-[var(--accent-text)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 active:scale-[0.95]"
+              aria-label={tr('จัดการวิดเจ็ต', 'Manage widgets')}
+            >
+              <SlidersHorizontal
+                className="h-3.5 w-3.5 text-[var(--ink-secondary)]"
+                aria-hidden="true"
+              />
+              {tr('จัดการวิดเจ็ต', 'Manage widgets')}
+            </button>
+          </div>
         </div>
 
         {/* Dashboard View Segmented Pills. No divider under the greeting: the
@@ -629,6 +692,9 @@ export default function DashboardPage() {
                 widget={widget}
                 index={index}
                 onResize={handleResize}
+                editMode={editMode}
+                onHide={toggleWidgetVisibility}
+                canHide={visibleWidgetIds.length > 1}
               />
             ))}
           </div>

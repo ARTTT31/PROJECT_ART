@@ -1354,6 +1354,28 @@ time {
   }
 }
 
+/* iOS Home Screen gentle jiggle while editing dashboard widgets */
+@keyframes ios-jiggle {
+  0%,
+  100% {
+    transform: rotate(-0.45deg);
+  }
+  50% {
+    transform: rotate(0.45deg);
+  }
+}
+
+.ios-jiggle {
+  animation: ios-jiggle 260ms ease-in-out infinite;
+  transform-origin: center center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-jiggle {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
     navigation: auto;

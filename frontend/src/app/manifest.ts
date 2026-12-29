@@ -74,6 +74,13 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
         icons: [{ src: icon(192), sizes: '192x192' }],
       },
       {
+        name: 'คำนวณค่าน้ำมัน',
+        short_name: 'ค่าน้ำมัน',
+        description: 'คำนวณอัตราสิ้นเปลืองและค่าน้ำมันทริป',
+        url: '/dashboard?action=fuel-calc',
+        icons: [{ src: icon(192), sizes: '192x192' }],
+      },
+      {
         name: 'ดูกล้องวงจรปิด CCTV',
         short_name: 'กล้อง CCTV',
         description: 'เปิดดูกล้องวงจรปิดแบบสด',
