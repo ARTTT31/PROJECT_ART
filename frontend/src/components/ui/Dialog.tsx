@@ -62,6 +62,26 @@ function DialogContent({
   const dragStartY = React.useRef<number | null>(null);
   const dragOffsetY = React.useRef(0);
 
+  // Lift the bottom sheet above the software keyboard. iOS keeps the layout
+  // viewport tall and shrinks only visualViewport, so a fixed bottom sheet
+  // would otherwise sit underneath the keys.
+  React.useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const sync = () => {
+      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      document.documentElement.style.setProperty('--keyboard-inset', `${Math.round(inset)}px`);
+    };
+    sync();
+    viewport.addEventListener('resize', sync);
+    viewport.addEventListener('scroll', sync);
+    return () => {
+      viewport.removeEventListener('resize', sync);
+      viewport.removeEventListener('scroll', sync);
+      document.documentElement.style.removeProperty('--keyboard-inset');
+    };
+  }, []);
+
   const setRefs = React.useCallback(
     (node: HTMLDivElement | null) => {
       sheetRef.current = node;
@@ -101,11 +121,11 @@ function DialogContent({
         ref={setRefs}
         className={cn(
           // Positioning: iOS bottom sheet on mobile, centered modal on sm+
-          'fixed inset-x-0 bottom-0 z-[1001] sm:inset-x-auto sm:bottom-auto sm:left-[50%] sm:top-[50%]',
+          'fixed inset-x-0 bottom-[var(--keyboard-inset,0px)] z-[1001] sm:inset-x-auto sm:bottom-auto sm:left-[50%] sm:top-[50%]',
           'sm:translate-x-[-50%] sm:translate-y-[-50%]',
           // Sizing
           'w-full max-w-none sm:w-[calc(100vw-2rem)] sm:max-w-lg',
-          'max-h-[92dvh] sm:max-h-[calc(100dvh-2rem)]',
+          'max-h-[calc(92dvh-var(--keyboard-inset,0px))] sm:max-h-[calc(100dvh-2rem)]',
           // iOS 26 Liquid Glass: bottom-sheet radius on mobile, squircle on desktop
           'liquid-glass-floating liquid-glass-refract rounded-t-[28px] rounded-b-none pb-[env(safe-area-inset-bottom)] sm:rounded-[24px] sm:pb-0',
           // Overflow handling
@@ -119,8 +139,8 @@ function DialogContent({
           'sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95',
           'sm:data-[state=closed]:slide-out-to-left-1/2 sm:data-[state=closed]:slide-out-to-top-[48%]',
           'sm:data-[state=open]:slide-in-from-left-1/2 sm:data-[state=open]:slide-in-from-top-[48%]',
-          // Duration & spring curve
-          'duration-300 ease-[cubic-bezier(0.32,1.18,0.48,1)]',
+          // Duration & iOS deceleration curve
+          'duration-[var(--dur-ios-sheet)] ease-[var(--ease-ios-standard)]',
           className,
         )}
         {...props}

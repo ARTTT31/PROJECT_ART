@@ -14,10 +14,11 @@ Workspace uses an **Apple Liquid Glass (iOS 26)** direction built on top of Appl
 - `.liquid-glass-well` — recessed translucent input wells (`CommandPalette`, `UserListToolbar`, `audit` search, `InsetField`), segmented tracks (`profile` tabs, `ExternalNotificationCard`, `CompanyHolidayCard` year switcher, `WidgetSizeToggle`).
 - `.liquid-glass-refract` — progressive Chromium SVG edge-only convex lens refraction + subtle RGB chromatic dispersion (`#liquid-glass-refract` generated via offscreen canvas in `LiquidGlassEffects.tsx`, enabled only when `data-liquid-refract="ready"`), applied to `Header`, `MobileTabBar`, `Sidebar`, `Dialog`, `Toast`, `NotificationPanel`, and auth `.login-shell`.
 - `.liquid-glass-surface` — subtle translucent surface for hero banners and secondary panels (`dashboard` hero, `ProfileHero`, `camera` list/empty state, `UserListToolbar`, `audit` header) with `border: 0` so `::before` draws one flush rim.
-- `.liquid-scroll-edge-top` / `.liquid-scroll-edge-bottom` — masked progressive blur scroll-edge strips (`backdrop-filter: blur(14px)` fading smoothly via `mask-image`) so content softens beneath floating bars.
+- `.liquid-scroll-edge-top` / `.liquid-scroll-edge-bottom` — masked progressive blur scroll-edge strips (`backdrop-filter: blur(14px)` fading smoothly via `mask-image`) so content softens beneath floating bars. `DashboardLayout` renders them once at the viewport top and bottom (below the tab bar on mobile).
+- `.ios-context-menu` — long-press / right-click menu panel (Liquid Glass popover, 18px radius, `min-w-[200px]`) that scales in from the press point (180ms). Built by the `useIosContextMenu` hook in `components/ui/IosContextMenu.tsx`: renders through a portal, adds no wrapper DOM, lifts the first item into focus, closes on Escape / scroll / resize / backdrop press, and keeps native menus on inputs. Used on dashboard widget cards, notification rows and quick links.
 - `.art-shell-stage` — subtle iOS sheet depth push-back (`scale(0.978)`) on non-fixed page content whenever a Radix dialog is open (disabled under `prefers-reduced-motion: reduce`).
 - `.ios-grouped-list` / `.ios-grouped-row` / `.ios-squircle-icon` — iOS inset grouped settings primitives used across `profile` (`MainMenuCard`, `QuickLinksCard`, `SectionCard`, `ThemeCard`, `ExternalNotificationCard`, `CompanyHolidayCard`), `admin`, `audit`, `notifications`, and loading skeletons.
-- **iOS Navigation & Gestures:** `Header` stays a unified floating capsule and collapses its compact mobile title until `pageTitle.collapsed` or scrolled; `MobileTabBar` supports drag-to-scrub lens physics with `hapticTap()` and minimizes on scroll down; `SegmentedControl` supports live drag-to-scrub; `Sidebar` supports mobile swipe-left-to-dismiss and a sliding glass active indicator; unread rows in `/notifications` support swipe-right-to-mark-read; and `globals.css` enables progressive `@view-transition { navigation: auto; }` under `prefers-reduced-motion: no-preference`.
+- **iOS Navigation & Gestures:** `Header` stays a unified floating capsule and collapses its compact title until `pageTitle.collapsed` or scrolled (below `xl`, i.e. iPad and phone, the compact title stays hidden at the top like iOS so the large title is the only title until the page scrolls); page changes slide in from the right for a deeper route and from the left when going back (`data-nav` from `utils/navDirection.ts`, 280ms standard curve); `MobileTabBar` supports drag-to-scrub lens physics with `hapticTap()`, minimizes on scroll down, and lifts above the software keyboard by the `visualViewport` inset instead of hiding; `Dialog` bottom sheets lift by the same `--keyboard-inset`; `SegmentedControl` supports live drag-to-scrub; `Sidebar` supports mobile swipe-left-to-dismiss and a sliding glass active indicator; unread rows in `/notifications` support swipe-right-to-mark-read; long-press opens the iOS context menu on widget cards, notification rows and quick links; and `globals.css` enables progressive `@view-transition { navigation: auto; }` under `prefers-reduced-motion: no-preference`.
 - Always keep `@media (prefers-reduced-transparency: reduce)` falling back to solid `--surface` and hiding pseudo-element rims, scroll-edge blurs, and ambient tint.
 
 ## Color
@@ -112,9 +113,14 @@ Widget reordering on the dashboard uses `@dnd-kit/core` and `@dnd-kit/sortable`.
 
 Session management is centralized in `components/Auth/AuthProvider.tsx`.
 
+## iOS PWA chrome
+
+- **Icons:** `app/manifest.ts` serves `any`, `maskable` (`&safe=1`) and `monochrome` 192/512 icons from `/branding-icon`, versioned by the workspace name and logo. iOS 18 derives its dark and tinted home-screen icons from the regular icon itself; the manifest cannot carry separate dark artwork, and the monochrome entry serves themed icons on Android/Chrome.
+- **Launch images (splash screens):** `app/layout.tsx` builds `appleWebApp.startupImage` links from `src/lib/pwa/splash-devices.json` (25 iPhone/iPad sizes in both orientations × light and dark). `scripts/generate-splash.mjs` (`npm run generate:splash`) draws `public/splash/{light,dark}-{w}x{h}.png` from `public/workspace-mark.svg` with the page background colour (`#f5f5f7` / `#121214`) and centred mark. Re-run it when the bundled mark or background changes.
+
 ## Motion
 
-- Easing: `cubic-bezier(0.4, 0, 0.2, 1)` (exponential ease-out).
+- iOS curves live as tokens in `:root`: `--ease-ios-standard` `cubic-bezier(0.32, 0.72, 0, 1)` (sheets, push/pop page transitions, header width), `--ease-ios-bounce` `cubic-bezier(0.34, 1.56, 0.64, 1)` (tab thumb, icon pop), `--dur-ios-nav: 280ms`, `--dur-ios-sheet: 360ms`. Older `--ease-apple` (`cubic-bezier(0.25, 0.1, 0.25, 1)`) stays for colour/filter fades; `--ease-apple-spring` for glass transforms.
 - Always provide `prefers-reduced-motion` alternatives.
 
 

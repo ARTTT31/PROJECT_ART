@@ -12,6 +12,7 @@ import {
   getServerBranding,
 } from '@/lib/branding/serverBranding';
 import { LOCALE_COOKIE, parseLocaleCookie } from '@/lib/i18n/localeCookie';
+import splashDevices from '@/lib/pwa/splash-devices.json';
 
 const anuphan = Anuphan({
   weight: 'variable',
@@ -19,6 +20,24 @@ const anuphan = Anuphan({
   display: 'swap',
   variable: '--font-anuphan',
 });
+
+/**
+ * iOS launch images: one PNG per device size in `public/splash/`, light and
+ * dark. iOS ignores the manifest background colour and shows a white splash
+ * unless an `apple-touch-startup-image` link matches the device exactly.
+ */
+interface SplashDevice {
+  width: number;
+  height: number;
+  dpr: number;
+  orientation: string;
+}
+const startupImages = (['light', 'dark'] as const).flatMap((theme) =>
+  (splashDevices as SplashDevice[]).map(({ width, height, dpr, orientation }) => ({
+    url: `/splash/${theme}-${width * dpr}x${height * dpr}.png`,
+    media: `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${dpr}) and (orientation: ${orientation}) and (prefers-color-scheme: ${theme})`,
+  })),
+);
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -98,6 +117,7 @@ export async function generateMetadata(): Promise<Metadata> {
     appleWebApp: {
       capable: true,
       statusBarStyle: 'black-translucent',
+      startupImage: startupImages,
       title: name,
     },
     other: {

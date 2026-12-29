@@ -45,7 +45,7 @@ export default function MobileTabBar() {
   const itemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
   const [compact, setCompact] = useState(false);
-  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [keyboardInset, setKeyboardInset] = useState(0);
   const [scrubbing, setScrubbing] = useState(false);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
 
@@ -102,16 +102,22 @@ export default function MobileTabBar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Hide floating tab bar while the iOS/mobile software keyboard is open
+  // Lift the floating tab bar above the software keyboard. iOS keeps the
+  // layout viewport tall and shrinks only visualViewport, so the overlap is
+  // the difference (plus the visual viewport's scroll offset).
   useEffect(() => {
     if (typeof window === 'undefined' || !window.visualViewport) return;
     const vv = window.visualViewport;
     const onResize = () => {
-      setKeyboardOpen(window.innerHeight - vv.height > 140);
+      setKeyboardInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
     };
     onResize();
     vv.addEventListener('resize', onResize);
-    return () => vv.removeEventListener('resize', onResize);
+    vv.addEventListener('scroll', onResize);
+    return () => {
+      vv.removeEventListener('resize', onResize);
+      vv.removeEventListener('scroll', onResize);
+    };
   }, []);
 
   const findIndexAtX = (clientX: number) => {
@@ -206,9 +212,10 @@ export default function MobileTabBar() {
       onPointerMove={handlePointerMove}
       onPointerUp={(event) => finishScrub(event, true)}
       onPointerCancel={(event) => finishScrub(event, false)}
-      className={`fixed left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex touch-pan-y select-none items-center justify-around rounded-full liquid-glass-floating liquid-glass-refract transition-[max-width,padding,transform,opacity] duration-300 ease-[cubic-bezier(0.32,1.18,0.48,1)] lg:hidden ${
+      className={`fixed left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] z-30 mx-auto flex touch-pan-y select-none items-center justify-around rounded-full liquid-glass-floating liquid-glass-refract transition-[max-width,padding,transform,opacity,bottom] duration-300 ease-[var(--ease-ios-standard)] lg:hidden ${
         compact ? 'max-w-[17rem] p-1' : 'max-w-md p-1.5'
-      } ${keyboardOpen ? 'pointer-events-none translate-y-[140%] opacity-0' : 'translate-y-0 opacity-100'}`}
+      }`}
+      style={{ bottom: `calc(max(0.75rem, env(safe-area-inset-bottom)) + ${keyboardInset}px)` }}
     >
       {thumb && thumb.width > 0 && (
         <span
@@ -218,7 +225,7 @@ export default function MobileTabBar() {
           } ${
             scrubbing
               ? 'liquid-glass-lens-active scale-[1.12] duration-75'
-              : 'liquid-glass-pill scale-100 duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)]'
+              : 'liquid-glass-pill scale-100 duration-300 ease-[var(--ease-ios-bounce)]'
           }`}
           style={{
             width: thumb.width,
@@ -259,7 +266,7 @@ export default function MobileTabBar() {
               }
               if (!active) hapticTap();
             }}
-            className={`relative z-10 flex flex-1 flex-col items-center justify-center rounded-full text-[11px] font-semibold transition-[color,padding,gap,transform] duration-200 ease-[cubic-bezier(0.34,1.4,0.64,1)] active:scale-[0.94] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+            className={`relative z-10 flex flex-1 flex-col items-center justify-center rounded-full text-[11px] font-semibold transition-[color,padding,gap,transform] duration-200 ease-[var(--ease-ios-bounce)] active:scale-[0.94] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
               compact ? 'gap-0 px-2 py-2.5' : 'gap-0.5 px-3 py-2'
             } ${
               highlighted
@@ -271,7 +278,7 @@ export default function MobileTabBar() {
               <Icon
                 size={compact ? 19 : 18}
                 aria-hidden="true"
-                className={`transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+                className={`transition-transform duration-300 ease-[var(--ease-ios-bounce)] ${
                   highlighted ? 'scale-110' : 'scale-100'
                 }`}
               />

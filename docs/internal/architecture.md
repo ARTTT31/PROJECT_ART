@@ -88,7 +88,9 @@ prompt via `usePwaInstall`, badges via `utils/appBadge`, push subscription via `
 manifest is `app/manifest.ts` and sets `start_url: "/"` with `scope: "/"`: iOS Safari before 17.2
 ignores `scope` and derives the app boundary from `start_url`, so a narrower start URL sent other
 routes to an in-app Safari view. `app/page.tsx` sends a signed-in cookie to `/dashboard` and
-everyone else to `/login`.
+everyone else to `/login`. iOS launch images are declared through `appleWebApp.startupImage` in
+`app/layout.tsx`, built from `src/lib/pwa/splash-devices.json` and drawn into `public/splash/` by
+`scripts/generate-splash.mjs`.
 
 **Presentation.** Tailwind 4 with three-layer tokens in `app/globals.css` (`--surface`, `--ink`,
 `--accent`, `--hairline`), radii 18/11/full, Apple HIG states, `lucide-react` icons only. The master

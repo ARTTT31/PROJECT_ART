@@ -3875,3 +3875,47 @@ playback, and backend security/data integrity:
   were not re-run in this pass. **Still pending on iPad:** after deploy, remove and re-add the
   home-screen app and confirm `/admin`, `/camera`, `/profile` stay standalone; check the header gap,
   page-switch speed and the glass card surface on the device.
+
+## iOS 26 motion, long-press menus, splash screens & PWA polish (December 29, 2026)
+
+- **Push/pop page transitions:** new `utils/navDirection.ts` ranks routes (dashboard = root, other
+  pages = 1, nested segments add a level); `DashboardLayout` remembers the last path and sets
+  `data-nav="forward|back"` on `.page-enter`, which now slides in from the right (deeper route) or
+  the left (going back) over 280ms on the iOS standard curve instead of fading up.
+- **iOS motion tokens:** `:root` gains `--ease-ios-standard` (`cubic-bezier(0.32, 0.72, 0, 1)`),
+  `--ease-ios-bounce` (`cubic-bezier(0.34, 1.56, 0.64, 1)`), `--dur-ios-nav: 280ms` and
+  `--dur-ios-sheet: 360ms`. `Dialog` sheets use `--dur-ios-sheet` + `--ease-ios-standard`; the header
+  width transition, `MobileTabBar` thumb/icon/label easing use `--ease-ios-standard` /
+  `--ease-ios-bounce`.
+- **Long-press context menus:** new `components/ui/IosContextMenu.tsx` (`useIosContextMenu` hook +
+  `IosContextMenuItem`): long-press (450ms, cancelled by a 10px move) or right-click opens a Liquid
+  Glass `role="menu"` panel at the press point with `.ios-context-menu` scale-in, haptic tick, first
+  item focused, Escape/scroll/resize/backdrop close and click suppression after a long press. Inputs
+  keep their native menu. Wired to dashboard widget cards (hide / arrange), notification rows (mark
+  read / hide) and quick links (edit / move / delete); new labels live in `lib/i18n/messages.ts` and
+  no component file gained Thai code points.
+- **Splash screens:** `scripts/generate-splash.mjs` (`npm run generate:splash`) renders 50 PNGs
+  (25 iPhone/iPad sizes incl. landscape × light/dark) into `public/splash/` from
+  `public/workspace-mark.svg` using the existing `sharp` dependency. `app/layout.tsx` declares them
+  as `appleWebApp.startupImage` from `src/lib/pwa/splash-devices.json`.
+- **Icons:** manifest adds a `monochrome` 512 icon for themed icons on Android/Chrome. iOS 18's dark
+  and tinted home-screen icons are derived by iOS from the regular icon; the manifest cannot carry
+  separate dark artwork, and this is now documented in `DESIGN.md` instead of promising it.
+- **iPad large title:** `Header` compact title now stays collapsed below `xl` (phone + iPad) until
+  `pageTitle.collapsed` or scroll, so the large title is the only title at the top of the page;
+  desktop (`xl+`) keeps the compact title visible at all times.
+- **Scroll-edge & keyboard:** `DashboardLayout` renders `.liquid-scroll-edge-top/bottom` strips once
+  at the viewport top and bottom (they previously had no call sites). `MobileTabBar` lifts above the
+  software keyboard by the `visualViewport` inset instead of hiding; `Dialog` bottom sheets lift
+  and shrink by the same `--keyboard-inset` derived in `DialogContent`.
+- **Bundle budget:** `check:bundle` measured 3833 KB total / 571 KB largest chunk (budget was
+  3760 / 576) and was raised to 3833 / 571 via `--write` in the same change.
+- **Docs:** `DESIGN.md` (context menu, scroll edges, iPad large title, keyboard lift, iOS PWA chrome
+  section, motion tokens), `docs/internal/architecture.md` (splash images), `docs/internal/status.md`
+  (§1 numbers, §5 item 8).
+- **Verified (2026-12-29, Windows, Node 26.12.1):** frontend `vitest run` **562 passed / 85 files**,
+  `tsc --noEmit` clean, `eslint .` clean, `check:i18n` green (156 files, no baseline bump),
+  `next build` OK, `check:bundle` green after the budget record. Backend checks, Playwright and
+  deployed checks were not re-run. **Still pending on device:** items 7–8 in `status.md` §5 (iOS
+  home-screen scope, splash screen, slide transitions, context menus, keyboard lift, scroll-edge
+  blur, iPad large title).

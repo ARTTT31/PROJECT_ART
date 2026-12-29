@@ -12,6 +12,7 @@ import AuthGuard from '@/components/Auth/AuthGuard';
 import AuthTransitionOverlay from '@/components/Auth/AuthTransitionOverlay';
 import { useAuth } from '@/hooks/useAuth';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { directionFrom, rememberPath } from '@/utils/navDirection';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -57,6 +58,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       return next;
     });
   }, []);
+
+  // iOS push/pop direction comes from route depth (dashboard is the root).
+  const navDirection = directionFrom(pathname);
+  useEffect(() => {
+    rememberPath(pathname);
+  }, [pathname]);
 
   const handleCloseSidebar = useCallback(() => setSidebarOpen(false), []);
 
@@ -207,11 +214,22 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             {/* Page Content */}
             {/* Page Content: wrapped in .art-shell-stage so open modals apply subtle iOS depth push-back */}
             <main className="art-shell-stage min-h-[calc(100dvh-52px)] w-full flex-1 px-4 pt-2 pb-28 sm:px-6 sm:pt-2 sm:pb-28 lg:px-8 xl:px-10 lg:pb-20">
-              <div key={pathname} className="page-enter h-full">
+              <div key={pathname} data-nav={navDirection} className="page-enter h-full">
                 {children}
               </div>
             </main>
           </div>
+
+          {/* Scroll-edge soft focus: content softens as it passes under the
+              floating header and tab bar (iOS 26 scroll edge effect). */}
+          <div
+            aria-hidden="true"
+            className="liquid-scroll-edge-top pointer-events-none fixed inset-x-0 top-0 z-[15] h-[calc(4.25rem+env(safe-area-inset-top))]"
+          />
+          <div
+            aria-hidden="true"
+            className="liquid-scroll-edge-bottom pointer-events-none fixed inset-x-0 bottom-0 z-[15] h-[calc(5.5rem+env(safe-area-inset-bottom))] lg:hidden"
+          />
 
           <MobileTabBar />
           <CommandPalette />

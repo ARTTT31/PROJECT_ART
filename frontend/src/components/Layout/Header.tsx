@@ -93,12 +93,14 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
   const currentTitle = headerMeta.title || pageTitle.title || 'Workspace';
   // True iOS Large Title collapse: when the current page registers its own <h1>
   // via usePageHeading/PageHeader, keep the compact bar title subtle until the
-  // large title scrolls underneath the bar (or the user scrolls past top).
+  // large title scrolls underneath the bar (or the user scrolls past top). On
+  // iPad (below xl) the compact title stays hidden at the top like iOS, so the
+  // large title is the only title until the page scrolls.
   const showCompactTitle = pageTitle.title === null || pageTitle.collapsed || scrolled;
 
   return (
     <header
-      className={`fixed right-[max(0.75rem,env(safe-area-inset-right))] left-[max(0.75rem,env(safe-area-inset-left))] top-[max(0.625rem,env(safe-area-inset-top))] z-20 rounded-full liquid-glass-floating liquid-glass-refract transition-[box-shadow,background-color,left] duration-300 ease-[cubic-bezier(0.32,1.12,0.48,1)] lg:right-6 ${
+      className={`fixed right-[max(0.75rem,env(safe-area-inset-right))] left-[max(0.75rem,env(safe-area-inset-left))] top-[max(0.625rem,env(safe-area-inset-top))] z-20 rounded-full liquid-glass-floating liquid-glass-refract transition-[box-shadow,background-color,left] duration-300 ease-[var(--ease-ios-standard)] lg:right-6 ${
         sidebarCollapsed ? 'lg:left-6' : 'lg:left-[calc(17rem+1.5rem)]'
       } ${scrolled ? 'header-scrolled' : ''}`}
     >
@@ -124,7 +126,7 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
               className={`truncate text-[15px] sm:text-[16px] font-bold tracking-tight text-[var(--ink)] leading-tight transition-[opacity,transform,max-height] duration-200 overflow-hidden ${
                 showCompactTitle
                   ? 'max-h-7 translate-y-0 opacity-100'
-                  : 'max-h-0 translate-y-0.5 opacity-0 sm:max-h-7 sm:translate-y-0 sm:opacity-100'
+                  : 'max-h-0 translate-y-0.5 opacity-0 xl:max-h-7 xl:translate-y-0 xl:opacity-100'
               }`}
             >
               {currentTitle}

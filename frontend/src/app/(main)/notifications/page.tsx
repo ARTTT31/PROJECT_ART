@@ -20,6 +20,7 @@ import {
 import { showDeleteConfirm } from '@/utils/sweetalert';
 import { useWebPush } from '@/hooks/useWebPush';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { useIosContextMenu, type IosContextMenuItem } from '@/components/ui/IosContextMenu';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Switch from '@/components/ui/Switch';
 import PullToRefresh from '@/components/Layout/PullToRefresh';
@@ -475,6 +476,25 @@ export default function NotificationsPage() {
                 const TypeIcon = type.icon;
                 const isUnread = !readIds.has(entry.id);
                 const isToday = group.key === 'today';
+                const menuItems: IosContextMenuItem[] = [
+                  ...(isUnread
+                    ? [
+                        {
+                          key: 'read',
+                          label: t('menu.markRead'),
+                          icon: CheckCheck,
+                          onSelect: () => markRead(entry.id),
+                        },
+                      ]
+                    : []),
+                  {
+                    key: 'dismiss',
+                    label: t('menu.dismiss'),
+                    icon: Trash2,
+                    onSelect: () => dismissEntry(entry.id),
+                    destructive: true,
+                  },
+                ];
 
                 return (
                   <SwipeableNotificationRow
@@ -482,6 +502,8 @@ export default function NotificationsPage() {
                     isUnread={isUnread}
                     onMarkRead={() => markRead(entry.id)}
                     onDismiss={() => dismissEntry(entry.id)}
+                    menuItems={menuItems}
+                    menuLabel={t('menu.context.aria')}
                   >
                     <button
                       type="button"
@@ -560,13 +582,18 @@ function SwipeableNotificationRow({
   onMarkRead,
   onDismiss,
   children,
+  menuItems,
+  menuLabel,
 }: {
   isUnread: boolean;
   onMarkRead: () => void;
   onDismiss: () => void;
   children: React.ReactNode;
+  menuItems: IosContextMenuItem[];
+  menuLabel: string;
 }) {
   const rowRef = useRef<HTMLDivElement>(null);
+  const contextMenu = useIosContextMenu({ items: menuItems, ariaLabel: menuLabel });
   const startXRef = useRef<number | null>(null);
   const startYRef = useRef<number | null>(null);
   const offsetRef = useRef(0);
@@ -664,10 +691,12 @@ function SwipeableNotificationRow({
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
         onTouchCancel={resetSwipe}
+        {...contextMenu.triggerProps}
         className="relative"
       >
         {children}
       </div>
+      {contextMenu.menu}
     </li>
   );
 }

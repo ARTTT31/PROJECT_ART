@@ -14,6 +14,7 @@ import PullToRefresh from '@/components/Layout/PullToRefresh';
 import { getGreetingPair, type GreetingPair } from '@/utils/greeting';
 import { usePageHeading } from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import { useIosContextMenu, type IosContextMenuItem } from '@/components/ui/IosContextMenu';
 import { hapticTap } from '@/utils/haptics';
 import GettingStartedCard from '@/components/Onboarding/GettingStartedCard';
 import WidgetManagerDialog from '@/components/Dashboard/WidgetManagerDialog';
@@ -198,6 +199,7 @@ function SortableWidget({
   hasEdited = false,
   onHide,
   canHide = true,
+  onArrange,
 }: {
   widget: WidgetConfig;
   index: number;
@@ -206,6 +208,7 @@ function SortableWidget({
   hasEdited?: boolean;
   onHide?: (id: string) => void;
   canHide?: boolean;
+  onArrange?: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: widget.id,
@@ -216,6 +219,29 @@ function SortableWidget({
   const { t, tr } = useI18n();
   const widgetLabel = (id: string) =>
     WIDGET_NAME_KEYS[id] ? t(WIDGET_NAME_KEYS[id]) : (widgetNames[id] ?? id);
+
+  const menuItems: IosContextMenuItem[] = [];
+  if (onHide && canHide) {
+    menuItems.push({
+      key: 'hide',
+      label: t('menu.hideWidget'),
+      icon: Minus,
+      onSelect: () => onHide(widget.id),
+    });
+  }
+  if (onArrange) {
+    menuItems.push({
+      key: 'arrange',
+      label: t('menu.arrangeWidgets'),
+      icon: GripHorizontal,
+      onSelect: onArrange,
+    });
+  }
+
+  const contextMenu = useIosContextMenu({
+    items: menuItems,
+    ariaLabel: t('menu.context.aria'),
+  });
 
   const style = {
     transform: CSS.Translate.toString(transform),
@@ -238,6 +264,7 @@ function SortableWidget({
     >
       <div
         ref={contentRef}
+        {...contextMenu.triggerProps}
         className={`${hasEdited ? '' : 'widget-enter '}h-full ${editMode && !isDragging ? 'ios-jiggle' : ''}`}
         style={
           hasEdited && !editMode
@@ -435,6 +462,7 @@ function SortableWidget({
           </>
         )}
       </div>
+      {contextMenu.menu}
     </div>
   );
 }
@@ -700,6 +728,7 @@ export default function DashboardPage() {
                 hasEdited={hasEdited}
                 onHide={toggleWidgetVisibility}
                 canHide={visibleWidgetIds.length > 1}
+                onArrange={() => setEditMode(true)}
               />
             ))}
           </div>

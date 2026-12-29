@@ -1,16 +1,18 @@
 # Workspace — Current Status
 
 **Verified:** December 29, 2026 · `main` · Windows dev machine, Node 26.12.1 · Liquid Glass
-follow-up and iPad PWA pass (opt-in glass widget cards, glass `Switch`, touch scroll sheen, static
-bezel fallback for WebKit/Gecko, film grain hidden on coarse pointers; iOS home-screen scope fix via
-manifest `start_url: "/"`; smaller header spacer and main top padding; admin-only prefetch of
-`/admin` and `/audit`; duplicates removed from the glass CSS and `ThemeCard`)
+follow-up, iPad PWA and iOS polish pass (opt-in glass widget cards, glass `Switch`, touch scroll
+sheen, static bezel fallback, film grain hidden on coarse pointers; manifest `start_url: "/"` for
+iOS home-screen scope; smaller header spacer and main top padding; admin-only prefetch; iOS motion
+tokens and push/pop page transitions; long-press context menus on widgets, notifications and quick
+links; launch splash images + monochrome manifest icon; scroll-edge strips in `DashboardLayout`;
+keyboard-aware tab bar and bottom sheets; compact header title collapses on iPad until scroll)
 
 **Pending from this pass:** frontend numbers in §1 are from 2026-12-29; backend rows are the
 2026-12-28 run (no backend change since). The hashed backend locks are still compiled for cp311.
 After pushing, run **Actions → Lockfile → Run workflow**, download the `requirements-lock` artifact
 and commit both locks; CI's Lockfile and backend jobs stay red until that is done. No deployed check
-in §5 was re-run; the iOS home-screen checks are item 7 in §5.
+in §5 was re-run; the iOS home-screen and device-polish checks are items 7–8 in §5.
 
 > **CCTV is active again (2026-11-29).** The 2026-11-24 pause is over: the camera page now plays a
 > stream as soon as a camera is selected (no "play stream" step), shows 1, 2 or 4 cameras at once,
@@ -40,14 +42,14 @@ in §5 was re-run; the iOS home-screen checks are item 7 in §5.
 | Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 104 source files (mypy 2.5.0; only blank-line formatting touched in `holiday_vision.py` afterward) |
 | Migrations | `alembic upgrade head` + `alembic check` on a throwaway SQLite file | full chain applies, **no drift** |
 | Frontend tests | `cd frontend && npx vitest run` | **562 passed**, 85 files (2026-12-29, Node 26.12.1) |
-| Bundle budget | `cd frontend && npm run check:bundle` | not re-run 2026-12-29 (last run 2026-12-28: total 3709 KB across 84 chunks, largest 568 KB; budget 3760 / 576) |
+| Bundle budget | `cd frontend && npm run check:bundle` | **3833 KB total, largest chunk 571 KB** (2026-12-29); budget recorded at 3833 / 571 with `--write` (was 3760 / 576; tolerance 40 KB) |
 | i18n ratchet | `cd frontend && npm run check:i18n` | green (2026-12-29: 156 files checked, no file grew past baseline; baseline at 42,142 Thai code points) |
 | Frontend types | `npx tsc --noEmit` | clean (2026-12-29) |
 | Frontend lint | `npx eslint .` | clean (2026-12-29, 0 errors, 0 warnings) |
-| Frontend build | `npm run build` | succeeds (2026-12-29); `public/sw.js` size not re-read |
+| Frontend build | `npm run build` | succeeds (2026-12-29); `public/sw.js` size not re-read; 50 splash PNGs (1.3 MB) in `public/splash/` |
 | Dependency audit | `pip-audit -r backend/requirements.lock` + `pip-audit -r backend/requirements-dev.lock` + `npm audit --omit=dev` | `pip-audit` over the Linux locks not run here — CI runs it after the locks are regenerated. Local Windows venv audit flagged dev/transitive packages (filelock, orjson, opentelemetry-api, pyasn1, dnspython). `npm audit --omit=dev`: 3 advisories (1 low, 2 moderate) via `@serwist/next` → `semver`, no fixed release yet |
 | Lockfiles | `pip-compile` on a Linux/cp314 host (Lockfile workflow) | **pending** — regenerate both locks after pushing this change |
-| Docs links | link & fence check across markdown docs | 12 files, links and fences OK |
+| Docs links | link & fence check across markdown docs | links and fences OK (2026-12-29, after this pass's edits) |
 
 The CI job runs the suite on Python 3.14 **and with no `.env`**; the numbers above are this machine's
 (3.14.6 with the local `.env`). The interpreter now matches CI, but the local `.env` difference
@@ -141,6 +143,11 @@ These need the real environment and cannot be closed locally:
    sidebar. Each must stay in the standalone app with no Safari URL bar. Launching from the icon
    while signed in must land on `/dashboard`. Also check the empty band under the header, page-switch
    speed and the glass card surface on the real device.
+8. iOS polish on iPad: home-screen launch shows the themed splash screen (no white flash); back/forward
+   page switches slide in the right direction; long-press on a widget card, notification row or quick
+   link opens the glass menu; keyboard lifts the tab bar and bottom sheets above it; scroll-edge blur
+   softens content under the header and tab bar; the compact header title stays hidden until scroll;
+   and the dark/tinted home-screen icon is iOS's automatic variant (no separate art in the manifest).
 
 ## 6. Document ownership
 

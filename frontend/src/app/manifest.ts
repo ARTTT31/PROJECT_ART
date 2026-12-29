@@ -61,6 +61,10 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
         type: 'image/png',
         purpose: 'maskable',
       },
+      // Monochrome source for themed icons (Android 13+ / Chrome). iOS 18
+      // derives its dark and tinted home-screen icons from the regular icon
+      // itself and does not read separate dark art from the manifest.
+      { src: icon(512, true), sizes: '512x512', type: 'image/png', purpose: 'monochrome' },
     ],
     shortcuts: [
       {
