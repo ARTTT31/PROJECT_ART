@@ -20,7 +20,7 @@ export function MainMenuCard({ items, onMove }: MainMenuCardProps) {
 
   return (
     <SectionCard
-      icon={<LayoutGrid size={19} aria-hidden="true" />}
+      icon={<LayoutGrid size={18} aria-hidden="true" />}
       iconBg="bg-[var(--info-soft)]"
       iconColor="text-[var(--info-ink)]"
       iconRing="ring-[var(--info-soft)]"

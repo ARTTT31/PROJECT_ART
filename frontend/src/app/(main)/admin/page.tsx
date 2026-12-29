@@ -155,7 +155,7 @@ export default function AdminPage() {
               className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--accent-text)] hover:underline active:scale-[0.98]"
             >
               {tr('ไปที่โปรไฟล์เพื่อเปิด 2FA', 'Go to profile to enable 2FA')}
-              <ArrowRight size={13} aria-hidden="true" />
+              <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
         </section>
@@ -197,7 +197,7 @@ export default function AdminPage() {
           >
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ink-muted)]">
-                <FileText size={13} aria-hidden="true" />
+                <FileText size={14} aria-hidden="true" />
                 {tr('บันทึกกิจกรรม', 'Activity log')}
               </p>
               <p className="mt-1 text-[20px] font-extrabold leading-none tabular-nums text-[var(--ink)]">
@@ -208,7 +208,7 @@ export default function AdminPage() {
               </p>
             </div>
             <ArrowRight
-              size={15}
+              size={16}
               aria-hidden="true"
               className="shrink-0 text-[var(--ink-divider)] transition-all group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]"
             />
@@ -220,7 +220,7 @@ export default function AdminPage() {
           >
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ink-muted)]">
-                <UserPlus size={13} aria-hidden="true" />
+                <UserPlus size={14} aria-hidden="true" />
                 {tr('รออนุมัติ', 'Pending approval')}
               </p>
               <p className="mt-1 text-[20px] font-extrabold leading-none tabular-nums text-[var(--ink)]">
@@ -231,7 +231,7 @@ export default function AdminPage() {
               </p>
             </div>
             <ArrowRight
-              size={15}
+              size={16}
               aria-hidden="true"
               className="shrink-0 text-[var(--ink-divider)] transition-all group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]"
             />

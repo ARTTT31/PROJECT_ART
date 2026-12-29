@@ -285,12 +285,12 @@ export default function DateRangePicker({
             from || to ? 'pr-14' : 'pr-3.5'
           }`}
         >
-          <Calendar size={15} className="shrink-0 text-[var(--ink-tertiary)]" aria-hidden="true" />
+          <Calendar size={16} className="shrink-0 text-[var(--ink-tertiary)]" aria-hidden="true" />
           <span className={`flex-1 truncate tabular-nums ${from || to ? '' : 'text-[var(--ink-tertiary)]'}`}>
             {triggerLabel}
           </span>
           <ChevronDown
-            size={13}
+            size={14}
             aria-hidden="true"
             className={`shrink-0 text-[var(--ink-tertiary)] transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
           />
@@ -338,7 +338,7 @@ export default function DateRangePicker({
                 }
                 className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.92]"
               >
-                <ChevronLeft size={15} aria-hidden="true" />
+                <ChevronLeft size={16} aria-hidden="true" />
               </button>
               <span className="text-[13px] font-semibold text-[var(--ink)]">
                 {monthsFull[cursor.getMonth()]}{' '}
@@ -352,7 +352,7 @@ export default function DateRangePicker({
                 }
                 className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.92]"
               >
-                <ChevronRight size={15} aria-hidden="true" />
+                <ChevronRight size={16} aria-hidden="true" />
               </button>
             </div>
 

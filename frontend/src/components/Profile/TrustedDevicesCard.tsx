@@ -221,7 +221,7 @@ export function TrustedDevicesCard() {
                 className="flex flex-wrap items-start gap-3 rounded-apple-widget border border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-3.5 py-3"
               >
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-apple-md bg-[var(--surface)] text-[var(--ink-secondary)] ring-1 ring-[var(--hairline-soft)]">
-                  <DeviceIcon size={15} aria-hidden="true" />
+                  <DeviceIcon size={16} aria-hidden="true" />
                 </div>
 
                 <div className="min-w-0 flex-1">
@@ -247,9 +247,9 @@ export function TrustedDevicesCard() {
                   className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--hairline)] px-3 text-[11px] font-semibold text-[var(--danger-ink)] transition-all hover:bg-[var(--danger-soft)] active:scale-[0.95] disabled:opacity-50"
                 >
                   {busyId === device.id ? (
-                    <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                    <Loader2 size={14} className="animate-spin" aria-hidden="true" />
                   ) : (
-                    <ShieldOff size={13} aria-hidden="true" />
+                    <ShieldOff size={14} aria-hidden="true" />
                   )}
                   {tr('เพิกถอน', 'Revoke')}
                 </button>

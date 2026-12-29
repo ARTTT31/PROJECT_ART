@@ -282,12 +282,12 @@ export default function LoginSecondFactorDialog({
               >
                 {isRecoveryMode ? (
                   <>
-                    <Smartphone size={13} aria-hidden="true" />
+                    <Smartphone size={14} aria-hidden="true" />
                     <span>{tr('ใช้รหัสจากแอป Authenticator', 'Use Authenticator code')}</span>
                   </>
                 ) : (
                   <>
-                    <KeyRound size={13} aria-hidden="true" />
+                    <KeyRound size={14} aria-hidden="true" />
                     <span>
                       {tr('ทำโทรศัพท์หาย? ใช้รหัสกู้คืน', 'Lost your phone? Use a recovery code')}
                     </span>

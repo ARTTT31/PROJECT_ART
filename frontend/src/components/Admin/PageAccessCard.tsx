@@ -165,7 +165,7 @@ export default function PageAccessCard() {
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-5 py-4 sm:px-6">
         <div className="flex min-w-0 items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-apple-widget bg-[var(--accent-soft)] text-[var(--accent-text)]">
-            <PanelsTopLeft size={19} aria-hidden="true" />
+            <PanelsTopLeft size={18} aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <h2 className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-[var(--ink)]">
@@ -215,9 +215,9 @@ export default function PageAccessCard() {
                 }`}
               >
                 {page.enabled ? (
-                  <Eye size={15} aria-hidden="true" />
+                  <Eye size={16} aria-hidden="true" />
                 ) : (
-                  <EyeOff size={15} aria-hidden="true" />
+                  <EyeOff size={16} aria-hidden="true" />
                 )}
               </span>
 

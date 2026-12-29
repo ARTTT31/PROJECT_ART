@@ -57,7 +57,7 @@ export default function GettingStartedCard({
     {
       id: 'links',
       done: linksDone,
-      icon: <Sparkles size={15} aria-hidden="true" />,
+      icon: <Sparkles size={16} aria-hidden="true" />,
       title: tr('เพิ่มทางลัดที่ใช้บ่อย', 'Add frequent quick links'),
       description: tr('เว็บที่คุณเปิดทุกวันจะอยู่บนแถบด้านข้าง', 'Your daily sites appear right on the sidebar'),
       action: (
@@ -72,7 +72,7 @@ export default function GettingStartedCard({
     {
       id: 'notifications',
       done: notificationsGranted,
-      icon: <Bell size={15} aria-hidden="true" />,
+      icon: <Bell size={16} aria-hidden="true" />,
       title: tr('เปิดการแจ้งเตือน', 'Enable notifications'),
       description: tr('รับแจ้งเตือนวันหยุด ราคาน้ำมัน และอากาศ', 'Get holiday, oil price, and weather alerts'),
       action: (
@@ -87,7 +87,7 @@ export default function GettingStartedCard({
     {
       id: 'palette',
       done: paletteTried,
-      icon: <Search size={15} aria-hidden="true" />,
+      icon: <Search size={16} aria-hidden="true" />,
       title: tr('ลองค้นหาด้วย Ctrl K', 'Try searching with Ctrl K'),
       description: tr('กระโดดไปหน้า โน้ต หรือรายการติดตามได้ทันที', 'Jump to any page, note, or watchlist item'),
       action: (
@@ -117,7 +117,7 @@ export default function GettingStartedCard({
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-apple-md bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-ring)]">
-            <Lightbulb size={17} aria-hidden="true" />
+            <Lightbulb size={18} aria-hidden="true" />
           </div>
           <div>
             <h2
@@ -161,7 +161,7 @@ export default function GettingStartedCard({
                   : 'bg-[var(--surface-grouped)] text-[var(--ink-secondary)]'
               }`}
             >
-              {step.done ? <Check size={13} aria-hidden="true" /> : step.icon}
+              {step.done ? <Check size={14} aria-hidden="true" /> : step.icon}
             </span>
             <div className="min-w-0">
               <p

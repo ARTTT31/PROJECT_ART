@@ -485,7 +485,7 @@ export default function QRCodeWidget({
                     </>
                   ) : (
                     <>
-                      <Copy size={13} aria-hidden="true" />
+                      <Copy size={14} aria-hidden="true" />
                       <span>
                         {copyingImage ? tr('กำลังคัดลอก...', 'Copying...') : tr('คัดลอกรูป', 'Copy image')}
                       </span>
@@ -498,7 +498,7 @@ export default function QRCodeWidget({
                   onClick={downloadImage}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-[12px] font-semibold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] active:scale-[0.95]"
                 >
-                  <Download size={13} aria-hidden="true" />
+                  <Download size={14} aria-hidden="true" />
                   <span>{tr('ดาวน์โหลด PNG', 'Download PNG')}</span>
                 </button>
 
@@ -508,7 +508,7 @@ export default function QRCodeWidget({
                   disabled={printing}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped-2)] px-4 py-2 text-[12px] font-semibold text-[var(--ink)] transition-all duration-150 hover:bg-[var(--surface-chip)] active:scale-[0.95] disabled:opacity-50"
                 >
-                  <Printer size={13} aria-hidden="true" />
+                  <Printer size={14} aria-hidden="true" />
                   <span>{printing ? tr('กำลังเตรียม...', 'Preparing...') : tr('สั่งพิมพ์', 'Print')}</span>
                 </button>
               </div>

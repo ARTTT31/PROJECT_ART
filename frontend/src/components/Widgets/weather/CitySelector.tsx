@@ -115,7 +115,7 @@ export function CitySelector({
               disabled={isLocating}
               className="flex w-full items-center gap-2 rounded-apple-md px-2.5 py-1.5 text-left text-xs font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-soft)] transition-colors active:scale-[0.98] disabled:opacity-50"
             >
-              <LocateFixed size={13} aria-hidden="true" className={isLocating ? 'animate-spin' : ''} />
+              <LocateFixed size={14} aria-hidden="true" className={isLocating ? 'animate-spin' : ''} />
               <span>
                 {isLocating
                   ? tr('กำลังค้นหาพิกัด...', 'Locating…')
@@ -154,7 +154,7 @@ export function CitySelector({
                     }`}
                   >
                     <span className="truncate">{cityName(c)}</span>
-                    {selected && <Check size={13} aria-hidden="true" className="shrink-0" />}
+                    {selected && <Check size={14} aria-hidden="true" className="shrink-0" />}
                   </button>
                 );
               })

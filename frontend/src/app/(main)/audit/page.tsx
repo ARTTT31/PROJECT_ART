@@ -378,7 +378,7 @@ export default function AuditPage() {
               className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--accent-text)] hover:underline active:scale-[0.98]"
             >
               {t('audit.2fa.cta')}
-              <ArrowRight size={13} aria-hidden="true" />
+              <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
         </section>
@@ -575,7 +575,7 @@ export default function AuditPage() {
             aria-live="polite"
             className="mb-3 flex items-start gap-2 rounded-apple-widget bg-[var(--surface-subtle)] px-3.5 py-2.5 text-[13px] text-[var(--ink-muted)]"
           >
-            <Info size={15} className="mt-0.5 shrink-0 text-[var(--ink-tertiary)]" aria-hidden="true" />
+            <Info size={16} className="mt-0.5 shrink-0 text-[var(--ink-tertiary)]" aria-hidden="true" />
             <span>{anchorNotice.text}</span>
             {anchorNotice.offerClear && (
               // The filters are why the row is hidden, so the fix belongs here

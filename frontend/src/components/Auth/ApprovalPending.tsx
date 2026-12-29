@@ -46,7 +46,7 @@ export default function ApprovalPending({
       <ol className="auth-steps">
         <li className="auth-step auth-step--done">
           <span className="auth-step-marker" aria-hidden="true">
-            <Check size={13} />
+            <Check size={14} />
           </span>
           <span className="auth-step-body">
             <span className="auth-step-title">{tr('รับคำขอเรียบร้อย', 'Request received')}</span>
@@ -58,7 +58,7 @@ export default function ApprovalPending({
 
         <li className="auth-step auth-step--current">
           <span className="auth-step-marker" aria-hidden="true">
-            <Clock size={13} />
+            <Clock size={14} />
           </span>
           <span className="auth-step-body">
             <span className="auth-step-title">
@@ -75,7 +75,7 @@ export default function ApprovalPending({
 
         <li className="auth-step">
           <span className="auth-step-marker" aria-hidden="true">
-            <LogIn size={13} />
+            <LogIn size={14} />
           </span>
           <span className="auth-step-body">
             <span className="auth-step-title">{tr('เข้าใช้งานได้ทันที', 'Ready to use')}</span>
@@ -87,7 +87,7 @@ export default function ApprovalPending({
       </ol>
 
       <div className="auth-note">
-        <Shield size={15} className="auth-note-icon" aria-hidden="true" />
+        <Shield size={16} className="auth-note-icon" aria-hidden="true" />
         <p className="auth-note-text">
           {note ??
             tr(

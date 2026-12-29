@@ -485,7 +485,7 @@ export default function FinanceWidget({
             title={tr('ดาวน์โหลดไฟล์ CSV', 'Download CSV file')}
             className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-2 py-1.5 text-[11px] font-semibold text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95] disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
-            <Download size={13} aria-hidden="true" />
+            <Download size={14} aria-hidden="true" />
             <span className="hidden sm:inline">CSV</span>
           </button>
           <button
@@ -495,7 +495,7 @@ export default function FinanceWidget({
             title={tr('ดูภาพรวมทุกเดือน', 'View the all-month summary')}
             className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
-            <BarChart3 size={13} aria-hidden="true" />
+            <BarChart3 size={14} aria-hidden="true" />
             <span className="hidden sm:inline">{tr('ภาพรวม', 'Summary')}</span>
           </button>
           {onResize && <WidgetSizeToggle value={width} onChange={onResize} sizes={[1, 2, 3]} />}

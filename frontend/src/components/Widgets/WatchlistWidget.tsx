@@ -303,7 +303,7 @@ export default function WatchlistWidget({
           aria-label={tr('รีเฟรชราคา', 'Refresh prices')}
           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-grouped-2)] text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)]"
         >
-          <RefreshCw size={15} className={refreshing ? 'animate-spin' : undefined} aria-hidden="true" />
+          <RefreshCw size={16} className={refreshing ? 'animate-spin' : undefined} aria-hidden="true" />
         </button>
       </form>
 
@@ -378,7 +378,7 @@ export default function WatchlistWidget({
                   aria-label={tr(`เลิกติดตาม ${item.symbol}`, `Remove ${item.symbol}`)}
                   className="shrink-0 rounded-full p-1 text-[var(--ink-tertiary)] opacity-100 transition-colors hover:bg-[var(--surface)] hover:text-[var(--danger-ink)] md:opacity-0 md:group-hover:opacity-100"
                 >
-                  <Trash2 size={13} aria-hidden="true" />
+                  <Trash2 size={14} aria-hidden="true" />
                 </button>
               </li>
             );

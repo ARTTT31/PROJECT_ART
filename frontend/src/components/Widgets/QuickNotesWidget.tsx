@@ -364,7 +364,7 @@ export default function QuickNotesWidget({
         </div>
         <div role="alert" className="mt-5 rounded-apple-widget border border-[var(--danger-soft)] bg-[var(--danger-soft)] p-4 text-[13px] leading-relaxed text-[var(--danger-ink)]">
           <div className="flex items-start gap-2.5">
-            <AlertCircle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>{loadError}</span>
           </div>
           <button type="button" onClick={() => void load()} className="mt-3 inline-flex items-center gap-1.5 font-semibold text-[var(--accent-text)] hover:underline">
@@ -463,7 +463,7 @@ export default function QuickNotesWidget({
       {error && (
         <div role="alert" className="mt-3 flex items-start justify-between gap-3 rounded-apple-widget border border-[var(--danger-soft)] bg-[var(--danger-soft)] px-3.5 py-3 text-[12px] font-medium leading-relaxed text-[var(--danger-ink)]">
           <span className="flex min-w-0 items-start gap-2">
-            <AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </span>
           <button

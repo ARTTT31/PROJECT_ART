@@ -180,7 +180,7 @@ export default function CurrencyConverterWidget({
             aria-label={tr('สลับสกุลเงิน', 'Swap currencies')}
             className="mb-0.5 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface-grouped-2)] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]"
           >
-            <ArrowLeftRight size={15} aria-hidden="true" />
+            <ArrowLeftRight size={16} aria-hidden="true" />
           </button>
 
           <div className="block">
@@ -210,7 +210,7 @@ export default function CurrencyConverterWidget({
             onClick={() => void load()}
             className="inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[var(--danger-ink)]"
           >
-            <RefreshCw size={13} aria-hidden="true" /> {error} — {tr('ลองใหม่', 'Retry')}
+            <RefreshCw size={14} aria-hidden="true" /> {error} — {tr('ลองใหม่', 'Retry')}
           </button>
         ) : (
           <>

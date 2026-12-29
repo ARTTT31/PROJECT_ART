@@ -80,7 +80,7 @@ export default function ProfileHero({
               aria-label={tr('เปลี่ยนรูปโปรไฟล์', 'Change profile photo')}
               className="liquid-glass-pill absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink)] transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 after:absolute after:-inset-1.5"
             >
-              <Camera size={13} className="text-[var(--accent-text)]" />
+              <Camera size={14} className="text-[var(--accent-text)]" />
             </button>
           </div>
 

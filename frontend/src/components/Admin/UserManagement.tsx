@@ -750,7 +750,7 @@ export default function UserManagement() {
                     aria-label={tr('หน้าก่อนหน้า', 'Previous page')}
                     className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip-2)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    <ChevronLeft size={13} aria-hidden="true" /> {tr('ก่อนหน้า', 'Previous')}
+                    <ChevronLeft size={14} aria-hidden="true" /> {tr('ก่อนหน้า', 'Previous')}
                   </button>
                   <button
                     onClick={() => setPage((prev) => prev + 1)}
@@ -758,7 +758,7 @@ export default function UserManagement() {
                     aria-label={tr('หน้าถัดไป', 'Next page')}
                     className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip-2)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    {tr('ถัดไป', 'Next')} <ChevronRight size={13} aria-hidden="true" />
+                    {tr('ถัดไป', 'Next')} <ChevronRight size={14} aria-hidden="true" />
                   </button>
                 </div>
               )}

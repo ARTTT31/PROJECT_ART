@@ -11,10 +11,10 @@ export const levelIcon: Record<NotificationLevel, React.ReactNode> = {
 };
 
 export const typeIcon: Record<NotificationType, React.ReactNode> = {
-  holiday: <Palmtree size={13} className="text-[var(--success-ink)]" />,
-  weather: <CloudRain size={13} className="text-[var(--info-ink)]" />,
-  oilprice: <Fuel size={13} className="text-[var(--warning-ink)]" />,
-  system: <Sparkles size={13} className="text-[var(--info-ink)]" />,
+  holiday: <Palmtree size={14} className="text-[var(--success-ink)]" />,
+  weather: <CloudRain size={14} className="text-[var(--info-ink)]" />,
+  oilprice: <Fuel size={14} className="text-[var(--warning-ink)]" />,
+  system: <Sparkles size={14} className="text-[var(--info-ink)]" />,
 };
 
 export const levelMeta: Record<

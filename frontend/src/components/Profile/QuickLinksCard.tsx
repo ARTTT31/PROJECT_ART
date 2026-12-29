@@ -41,7 +41,7 @@ export function QuickLinksCard({
 
   return (
     <SectionCard
-      icon={<Link2 size={19} aria-hidden="true" />}
+      icon={<Link2 size={18} aria-hidden="true" />}
       iconBg="bg-[var(--info-soft)]"
       iconColor="text-[var(--info-ink)]"
       iconRing="ring-[var(--info-soft)]"
@@ -82,7 +82,7 @@ export function QuickLinksCard({
             onClick={onAdd}
             className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-[12px] font-bold text-white transition-all hover:bg-[var(--accent-hover)]"
           >
-            <Plus size={13} aria-hidden="true" />
+            <Plus size={14} aria-hidden="true" />
             {t('card.quickLinks.empty.cta')}
           </button>
         </div>
@@ -152,7 +152,7 @@ export function QuickLinksCard({
                     title={tr('ย้ายขึ้น', 'Move up')}
                     className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--ink)] disabled:opacity-30 disabled:hover:bg-transparent"
                   >
-                    <ChevronUp size={13} aria-hidden="true" />
+                    <ChevronUp size={14} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
@@ -162,7 +162,7 @@ export function QuickLinksCard({
                     title={tr('ย้ายลง', 'Move down')}
                     className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--ink)] disabled:opacity-30 disabled:hover:bg-transparent"
                   >
-                    <ChevronDown size={13} aria-hidden="true" />
+                    <ChevronDown size={14} aria-hidden="true" />
                   </button>
                 </div>
 

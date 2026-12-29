@@ -190,10 +190,10 @@ export function QuickLinkDialog({
                 onClick={() => setShowIcons((shown) => !shown)}
                 className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-[var(--accent-text)] transition-all hover:bg-[var(--surface)] active:scale-[0.95]"
               >
-                <Palette size={13} aria-hidden="true" />
+                <Palette size={14} aria-hidden="true" />
                 {tr('ไอคอน', 'Icon')}
                 <ChevronDown
-                  size={13}
+                  size={14}
                   aria-hidden="true"
                   className={`transition-transform duration-200 ${showIcons ? 'rotate-180' : ''}`}
                 />
@@ -272,10 +272,10 @@ export function QuickLinkDialog({
                           ].join(' ')}
                         >
                           {option.key === 'favicon' && isExternalUrl(url.trim()) ? (
-                            <QuickLinkIcon icon="favicon" url={url} size={17} />
+                            <QuickLinkIcon icon="favicon" url={url} size={18} />
                           ) : (
                             <OptionIcon
-                              size={17}
+                              size={18}
                               aria-hidden="true"
                               className={active ? 'text-[var(--accent-text)]' : 'text-[var(--ink-secondary)]'}
                             />

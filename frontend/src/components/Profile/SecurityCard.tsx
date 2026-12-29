@@ -188,7 +188,7 @@ export function SecurityCard() {
 
   return (
     <SectionCard
-      icon={<ShieldCheck size={19} aria-hidden="true" />}
+      icon={<ShieldCheck size={18} aria-hidden="true" />}
       iconBg="bg-[var(--info-soft)]"
       iconColor="text-[var(--info-ink)]"
       iconRing="ring-[var(--info-soft)]"
@@ -201,7 +201,7 @@ export function SecurityCard() {
     >
       {loading ? (
         <div className="flex items-center gap-2 py-2 text-[13px] text-[var(--ink-muted)]">
-          <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+          <Loader2 size={16} className="animate-spin" aria-hidden="true" />
           {tr('กำลังตรวจสอบสถานะ…', 'Checking status…')}
         </div>
       ) : phase === 'setup' && setup ? (
@@ -276,7 +276,7 @@ export function SecurityCard() {
       ) : phase === 'codes' ? (
         <div className="space-y-4">
           <div className="flex items-start gap-2 rounded-apple-widget bg-[var(--warning-soft)] p-3 text-[12px] leading-relaxed text-[var(--ink)]">
-            <AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>
               {tr(
                 'เก็บรหัสสำรองเหล่านี้ไว้ให้ปลอดภัย — แต่ละรหัสใช้ได้ครั้งเดียว และจะแสดงเพียงครั้งนี้เท่านั้น ใช้แทนรหัสจากแอปเมื่อเครื่องหาย',

@@ -208,7 +208,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--hairline-soft)] px-5 py-4 sm:px-6">
         <div className="flex min-w-0 items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-apple-widget bg-[var(--accent-soft)] text-[var(--accent-text)]">
-            <CalendarDays size={19} aria-hidden="true" />
+            <CalendarDays size={18} aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <h2 className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-[var(--ink)]">
@@ -231,7 +231,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
             aria-label={tr('ปีก่อนหน้า', 'Previous year')}
             className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] disabled:opacity-40 active:scale-[0.95]"
           >
-            <ChevronLeft size={15} aria-hidden="true" />
+            <ChevronLeft size={16} aria-hidden="true" />
           </button>
           <span className="min-w-16 text-center text-[13px] font-bold tabular-nums text-[var(--ink)]">
             {displayYear(year)}
@@ -243,7 +243,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
             aria-label={tr('ปีถัดไป', 'Next year')}
             className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] disabled:opacity-40 active:scale-[0.95]"
           >
-            <ChevronRight size={15} aria-hidden="true" />
+            <ChevronRight size={16} aria-hidden="true" />
           </button>
         </div>
       </header>
@@ -317,7 +317,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
 
               {rows.length > 0 && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-3 py-2 text-[12px] font-semibold text-[var(--ink-muted)]">
-                  <Sparkles size={13} aria-hidden="true" />
+                  <Sparkles size={14} aria-hidden="true" />
                   {tr(`${filled} วันในฉบับร่าง`, `${filled} days in the draft`)}
                 </span>
               )}

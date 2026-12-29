@@ -99,7 +99,7 @@ function LoginHeader({ now, tagline }: { now: Date; tagline: string }) {
       <h1 className="login-title">{companyName}</h1>
       <p className="login-tagline">{tagline || companyTagline}</p>
       <p className="login-clock">
-        <Clock size={15} aria-hidden="true" className="login-clock-icon" />
+        <Clock size={16} aria-hidden="true" className="login-clock-icon" />
         <time suppressHydrationWarning className="login-clock-time" dateTime={now.toISOString()}>
           {tr('{time} น.', '{time}', { time: formatTime(now, locale) })}
         </time>
@@ -844,7 +844,7 @@ function LoginContent() {
                 className="inline-flex items-center justify-center gap-1.5 w-full min-h-[46px] py-2.5 px-4 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft-weak)] text-[var(--accent-text)] font-bold text-[13.5px] hover:bg-[var(--accent-soft)] hover:border-[var(--accent-border)] transition-all active:scale-[0.98]"
               >
                 <span>{tr('สมัครสมาชิก', 'Sign up')}</span>
-                <ArrowRight size={15} aria-hidden="true" />
+                <ArrowRight size={16} aria-hidden="true" />
               </Link>
 
               {registrationMode === 'closed' && (

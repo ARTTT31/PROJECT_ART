@@ -85,7 +85,7 @@ export default function AuthPageShell({
             <h1 className="login-title">{companyName}</h1>
             <p className="login-tagline">{tagline}</p>
             <p className="login-clock">
-              <Clock size={15} aria-hidden="true" className="login-clock-icon" />
+              <Clock size={16} aria-hidden="true" className="login-clock-icon" />
               <time
                 suppressHydrationWarning
                 className="login-clock-time"

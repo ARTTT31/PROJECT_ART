@@ -91,7 +91,7 @@ export function DateFormatCard() {
 
   return (
     <SectionCard
-      icon={<CalendarRange size={19} aria-hidden="true" />}
+      icon={<CalendarRange size={18} aria-hidden="true" />}
       iconBg="bg-[var(--info-soft)]"
       iconColor="text-[var(--info-ink)]"
       iconRing="ring-[var(--info-soft)]"

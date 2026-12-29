@@ -82,7 +82,7 @@ export default function DangerZoneCard() {
 
   return (
     <SectionCard
-      icon={<AlertOctagon size={19} aria-hidden="true" />}
+      icon={<AlertOctagon size={18} aria-hidden="true" />}
       iconBg="bg-[var(--danger-soft)]"
       iconColor="text-[var(--danger-ink)]"
       iconRing="ring-[var(--danger-soft)]"
@@ -159,7 +159,7 @@ export default function DangerZoneCard() {
                 disabled={submitting || !password || !confirmed}
                 className="bg-[var(--danger)] px-5 py-2 font-semibold text-white hover:opacity-90"
               >
-                {!submitting && <Trash2 size={13} aria-hidden="true" />}
+                {!submitting && <Trash2 size={14} aria-hidden="true" />}
                 {tr('ลบบัญชีถาวร', 'Delete account')}
               </Button>
             </DialogFooter>

@@ -426,13 +426,13 @@ export default function FinanceSummaryDialog({
                       <li key={entry.id} className="flex items-center gap-2.5">
                         {entry.type === 'income' ? (
                           <ArrowUpCircle
-                            size={15}
+                            size={16}
                             className="shrink-0 text-[var(--success-ink)]"
                             aria-hidden="true"
                           />
                         ) : (
                           <ArrowDownCircle
-                            size={15}
+                            size={16}
                             className="shrink-0 text-[var(--danger-ink)]"
                             aria-hidden="true"
                           />
@@ -470,7 +470,7 @@ export default function FinanceSummaryDialog({
             disabled={periodEntries.length === 0}
             className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-4 py-2 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] disabled:opacity-40"
           >
-            <Download size={13} aria-hidden="true" />
+            <Download size={14} aria-hidden="true" />
             {tr(`ส่งออก CSV (${periodEntries.length})`, `Export CSV (${periodEntries.length})`)}
           </button>
           <button

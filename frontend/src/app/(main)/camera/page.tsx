@@ -152,7 +152,7 @@ export default function CameraPage() {
             role="status"
             className="flex items-start gap-2.5 rounded-apple-lg bg-[var(--warning-soft)] px-4 py-3 text-[13px] leading-relaxed text-[var(--warning-ink)]"
           >
-            <AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>
               {tr(
                 'เซิร์ฟเวอร์กล้อง (MediaMTX) ยังไม่ได้ตั้งค่า — กล้องที่ผูกบัญชีไว้เล่นภาพไม่ได้ ผู้ดูแลระบบต้องตั้งค่า CCTV_MEDIAMTX_URL และ CCTV_CONTROL_SECRET',
@@ -210,7 +210,7 @@ export default function CameraPage() {
               onClick={form.openAddDialog}
               className="mt-5 inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-[13px] font-semibold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 active:scale-[0.95]"
             >
-              <Plus size={15} aria-hidden="true" />
+              <Plus size={16} aria-hidden="true" />
               {t('camera.empty.add')}
             </button>
           </div>
@@ -229,7 +229,7 @@ export default function CameraPage() {
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--ink)]">
                     <div className="flex h-8 w-8 items-center justify-center rounded-apple-md bg-[var(--surface-grouped)]">
-                      <Shield size={15} className="text-[var(--ink)]" aria-hidden="true" />
+                      <Shield size={16} className="text-[var(--ink)]" aria-hidden="true" />
                     </div>
                     {tr('กล้องของคุณ ({count})', 'Your cameras ({count})', {
                       count: streams.length,

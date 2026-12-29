@@ -53,7 +53,7 @@ export function QuickNoteRow({
           }`}
         >
           <Check
-            className={`h-[13px] w-[13px] text-white transition-all duration-150 stroke-[2.75] ${
+            className={`h-[13px] w-[13px] text-white transition-all duration-150 stroke-[2] ${
               note.done ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
             }`}
             aria-hidden="true"

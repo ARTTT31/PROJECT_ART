@@ -104,7 +104,7 @@ function collectLocalResults(t: Translate): CommandResult[] {
       title: note.text.trim(),
       subtitle: t('palette.note.subtitle'),
       href: '/dashboard',
-      icon: <StickyNote size={15} aria-hidden="true" />,
+      icon: <StickyNote size={16} aria-hidden="true" />,
       keywords: 'note notes โน้ต',
     });
   });
@@ -130,7 +130,7 @@ function collectLocalResults(t: Translate): CommandResult[] {
       title: symbol,
       subtitle: t('palette.watch.subtitle'),
       href: '/dashboard',
-      icon: <TrendingUp size={15} aria-hidden="true" />,
+      icon: <TrendingUp size={16} aria-hidden="true" />,
       keywords: 'watchlist หุ้น ติดตาม',
     });
   });
@@ -155,7 +155,7 @@ function collectLocalResults(t: Translate): CommandResult[] {
           ? t('palette.reminder.subtitle.dated', { date: reminder.date })
           : t('palette.reminder.subtitle'),
       href: '/dashboard',
-      icon: <CalendarClock size={15} aria-hidden="true" />,
+      icon: <CalendarClock size={16} aria-hidden="true" />,
       keywords: 'reminder เตือน ธุระ ลา',
     });
   });
@@ -174,7 +174,7 @@ function collectLocalResults(t: Translate): CommandResult[] {
       subtitle: typeof link.url === 'string' ? link.url : translateText('ควิกลิ้งค์', 'Quick link'),
       href: typeof link.url === 'string' ? link.url : undefined,
       isExternal: true,
-      icon: <ExternalLink size={15} aria-hidden="true" />,
+      icon: <ExternalLink size={16} aria-hidden="true" />,
       keywords: `link quicklink ควิกลิ้งค์ ${title} ${link.url ?? ''}`,
     });
   });
@@ -269,7 +269,7 @@ export default function CommandPalette() {
             subtitle:
               typeof record.email === 'string' ? record.email : t('palette.user.subtitle'),
             href: '/admin',
-            icon: <User size={15} aria-hidden="true" />,
+            icon: <User size={16} aria-hidden="true" />,
             keywords: `user ผู้ใช้ admin ${record.email ?? ''}`,
           });
         });
@@ -295,7 +295,7 @@ export default function CommandPalette() {
         title: t('palette.action.profileSettings'),
         subtitle: t('palette.action.profileSettings.sub'),
         href: '/profile?tab=appearance',
-        icon: <Palette size={15} aria-hidden="true" />,
+        icon: <Palette size={16} aria-hidden="true" />,
         keywords: 'profile settings theme preferences ธีม ตั้งค่า',
       },
     ],
@@ -320,7 +320,7 @@ export default function CommandPalette() {
         title,
         subtitle: description,
         href: item.href,
-        icon: <Icon size={15} aria-hidden="true" />,
+        icon: <Icon size={16} aria-hidden="true" />,
         // The Thai name and description stay in the haystack so a search in
         // either language finds the same page.
         keywords: `${item.id} ${item.name} ${item.description ?? ''} ${title}`,
@@ -337,7 +337,7 @@ export default function CommandPalette() {
               title: t('palette.result.audit'),
               subtitle: t('palette.result.audit.sub'),
               href: '/audit',
-              icon: <FileText size={15} aria-hidden="true" />,
+              icon: <FileText size={16} aria-hidden="true" />,
               keywords: 'audit log บันทึก ประวัติ activity',
             },
           ]
@@ -351,7 +351,7 @@ export default function CommandPalette() {
         title: tr('เริ่มโฟกัส & จับเวลา (Focus Timer)', 'Open Focus Timer'),
         subtitle: tr('ไปที่หน้าแดชบอร์ดเพื่อเริ่มจับเวลา Pomodoro', 'Open the dashboard to start a Pomodoro timer'),
         href: '/dashboard',
-        icon: <Timer size={15} aria-hidden="true" />,
+        icon: <Timer size={16} aria-hidden="true" />,
         keywords: 'pomodoro timer focus โฟกัส จับเวลา นาฬิกา',
       },
       {
@@ -360,7 +360,7 @@ export default function CommandPalette() {
         title: tr('เปิดปฏิทิน & ตารางนัดหมาย (Calendar)', 'Open Calendar & Schedule'),
         subtitle: tr('ดูวันหยุดและนัดหมายในแดชบอร์ด', 'View holidays and reminders on the dashboard'),
         href: '/dashboard',
-        icon: <CalendarClock size={15} aria-hidden="true" />,
+        icon: <CalendarClock size={16} aria-hidden="true" />,
         keywords: 'calendar ปฏิทิน นัดหมาย วันหยุด เตือน',
       },
       {
@@ -369,7 +369,7 @@ export default function CommandPalette() {
         title: tr('สำรองและกู้คืนข้อมูล', 'Backup & restore data'),
         subtitle: tr('ดาวน์โหลดหรือนำเข้าข้อมูล Workspace', 'Export or import your Workspace data'),
         href: '/profile?tab=workspace',
-        icon: <HardDriveDownload size={15} aria-hidden="true" />,
+        icon: <HardDriveDownload size={16} aria-hidden="true" />,
         keywords: 'backup restore สำรอง กู้คืน json',
       },
     ];
@@ -529,7 +529,7 @@ export default function CommandPalette() {
                       </span>
                       {isActive && (
                         <CornerDownLeft
-                          size={13}
+                          size={14}
                           className="shrink-0 text-[var(--accent-text)]"
                           aria-hidden="true"
                         />

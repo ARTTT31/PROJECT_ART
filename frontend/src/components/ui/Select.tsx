@@ -282,7 +282,7 @@ export default function Select({
                     >
                       <span className="truncate">{option.label}</span>
                       {isSelected && (
-                        <Check size={13} aria-hidden="true" className="shrink-0" />
+                        <Check size={14} aria-hidden="true" className="shrink-0" />
                       )}
                     </button>
                   );

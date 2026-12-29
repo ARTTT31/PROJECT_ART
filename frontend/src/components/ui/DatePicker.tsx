@@ -261,7 +261,7 @@ export default function DatePicker({
             </span>
           )}
           <ChevronDown
-            size={13}
+            size={14}
             className={`text-[var(--ink-tertiary)] transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
             aria-hidden="true"
           />
@@ -294,7 +294,7 @@ export default function DatePicker({
                 onClick={() => setCursor((c) => new Date(c.getFullYear(), c.getMonth() - 1, 1))}
                 className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] active:scale-[0.95]"
               >
-                <ChevronLeft size={15} aria-hidden="true" />
+                <ChevronLeft size={16} aria-hidden="true" />
               </button>
               <span className="text-[13px] font-bold text-[var(--ink)]">
                 {monthsFull[cursor.getMonth()]}{' '}
@@ -306,7 +306,7 @@ export default function DatePicker({
                 onClick={() => setCursor((c) => new Date(c.getFullYear(), c.getMonth() + 1, 1))}
                 className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] active:scale-[0.95]"
               >
-                <ChevronRight size={15} aria-hidden="true" />
+                <ChevronRight size={16} aria-hidden="true" />
               </button>
             </div>
 

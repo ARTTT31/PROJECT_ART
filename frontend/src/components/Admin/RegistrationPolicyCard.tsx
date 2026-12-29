@@ -67,7 +67,7 @@ export function RegistrationPolicyCard() {
 
   return (
     <SectionCard
-      icon={<UserPlus size={19} aria-hidden="true" />}
+      icon={<UserPlus size={18} aria-hidden="true" />}
       iconBg="bg-[var(--info-soft)]"
       iconColor="text-[var(--info-ink)]"
       iconRing="ring-[var(--info-soft)]"
@@ -153,7 +153,7 @@ export function RegistrationPolicyCard() {
 
         <div className="flex flex-col gap-2.5 pt-0.5 sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-center gap-1.5 text-[12px] text-[var(--ink-tertiary)]">
-            <Info size={13} className="shrink-0" aria-hidden="true" />
+            <Info size={14} className="shrink-0" aria-hidden="true" />
             {tr(
               'มีผลกับหน้าเข้าสู่ระบบของทุกคนทันทีหลังบันทึก',
               'Takes effect immediately on the sign-in page once saved',
@@ -166,9 +166,9 @@ export function RegistrationPolicyCard() {
             className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2 text-[13px] font-bold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.96] disabled:opacity-40 sm:w-auto"
           >
             {isSaving ? (
-              <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+              <Loader2 size={16} className="animate-spin" aria-hidden="true" />
             ) : (
-              <Save size={15} aria-hidden="true" />
+              <Save size={16} aria-hidden="true" />
             )}
             <span>{isSaving ? tr('กำลังบันทึก...', 'Saving...') : tr('บันทึกนโยบาย', 'Save policy')}</span>
           </button>

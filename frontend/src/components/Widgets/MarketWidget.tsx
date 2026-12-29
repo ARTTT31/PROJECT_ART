@@ -293,7 +293,7 @@ export default function MarketWidget({
       {error && (
         <div className="mt-3 flex items-center justify-between gap-2 rounded-apple-widget bg-[var(--danger-soft)] px-3 py-2 text-[12px] font-medium text-[var(--danger-ink)]">
           <span className="flex min-w-0 items-center gap-1.5">
-            <AlertCircle size={13} className="shrink-0" aria-hidden="true" />
+            <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
             <span className="truncate">{error}</span>
           </span>
           <button

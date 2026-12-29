@@ -305,9 +305,9 @@ export default function CameraTile({
                 }
               >
                 {playing ? (
-                  <Pause size={15} aria-hidden="true" />
+                  <Pause size={16} aria-hidden="true" />
                 ) : (
-                  <Play size={15} aria-hidden="true" />
+                  <Play size={16} aria-hidden="true" />
                 )}
               </button>
             )}
@@ -322,7 +322,7 @@ export default function CameraTile({
                 className="rounded-full p-2 text-white transition-colors hover:bg-white/15 active:scale-[0.95]"
                 aria-label={tr('รีเฟรชกล้องนี้', 'Refresh this camera')}
               >
-                <RefreshCw size={15} aria-hidden="true" />
+                <RefreshCw size={16} aria-hidden="true" />
               </button>
             )}
             {onFullscreen && (
@@ -338,9 +338,9 @@ export default function CameraTile({
                 }
               >
                 {isFullscreen ? (
-                  <Minimize2 size={15} aria-hidden="true" />
+                  <Minimize2 size={16} aria-hidden="true" />
                 ) : (
-                  <Maximize2 size={15} aria-hidden="true" />
+                  <Maximize2 size={16} aria-hidden="true" />
                 )}
               </button>
             )}

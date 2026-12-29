@@ -356,7 +356,7 @@ export default function ActiveSessionsCard({
           className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 text-[12px] font-semibold text-[var(--ink)] transition-all hover:bg-[var(--surface-grouped)] active:scale-[0.95] disabled:opacity-50"
         >
           <RefreshCw
-            size={13}
+            size={14}
             aria-hidden="true"
             className={loading ? 'animate-spin' : undefined}
           />
@@ -429,7 +429,7 @@ export default function ActiveSessionsCard({
                 href={`/audit?q=${encodeURIComponent(initialQuery.trim())}`}
                 className="mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-semibold text-[var(--accent-text)] ring-1 ring-[var(--hairline)] transition-all hover:bg-[var(--accent-soft)] active:scale-[0.95]"
               >
-                <FileText size={13} aria-hidden="true" />{' '}
+                <FileText size={14} aria-hidden="true" />{' '}
                 {tr('ดูบันทึกกิจกรรมของบัญชีนี้', 'View account audit log')}
               </Link>
             </>

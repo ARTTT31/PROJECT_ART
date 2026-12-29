@@ -215,7 +215,7 @@ export default function PremierLeagueWidget({
             className="flex h-6 w-6 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95]"
           >
             <RefreshCw
-              size={13}
+              size={14}
               className={refreshing || standingsLoading ? 'animate-spin' : ''}
               aria-hidden="true"
             />
@@ -258,7 +258,7 @@ export default function PremierLeagueWidget({
               aria-label={tr('วันก่อนหน้า', 'Previous day')}
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95]"
             >
-              <ChevronLeft size={15} aria-hidden="true" />
+              <ChevronLeft size={16} aria-hidden="true" />
             </button>
 
             <DatePicker
@@ -276,7 +276,7 @@ export default function PremierLeagueWidget({
               aria-label={tr('วันถัดไป', 'Next day')}
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95]"
             >
-              <ChevronRight size={15} aria-hidden="true" />
+              <ChevronRight size={16} aria-hidden="true" />
             </button>
 
             {selectedDate && (
@@ -293,7 +293,7 @@ export default function PremierLeagueWidget({
           {error && (
             <div className="mt-2.5 flex items-center justify-between gap-2 rounded-apple-widget bg-[var(--danger-soft)] px-3 py-2 text-[12px] font-medium text-[var(--danger-ink)]">
               <span className="flex min-w-0 items-center gap-1.5">
-                <AlertCircle size={13} className="shrink-0" aria-hidden="true" />
+                <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
                 <span className="truncate">{error}</span>
               </span>
               <button

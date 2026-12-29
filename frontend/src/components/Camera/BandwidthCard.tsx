@@ -82,7 +82,7 @@ export default function BandwidthCard() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2.5 text-[15px] sm:text-[16px] font-semibold tracking-tight text-[var(--ink)]">
           <span className="flex h-7 w-7 items-center justify-center rounded-apple-md bg-[var(--surface-grouped)] text-[var(--ink-secondary)]">
-            <Gauge size={15} aria-hidden="true" />
+            <Gauge size={16} aria-hidden="true" />
           </span>
           {tr('แบนด์วิดท์ผู้ให้บริการ', 'Provider bandwidth')}
           {provider && (

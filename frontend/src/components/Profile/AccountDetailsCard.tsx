@@ -74,7 +74,7 @@ export default function AccountDetailsCard({
 
   return (
     <SectionCard
-      icon={<User size={19} aria-hidden="true" />}
+      icon={<User size={18} aria-hidden="true" />}
       iconBg="bg-[var(--success-soft)]"
       iconColor="text-[var(--success-ink)]"
       iconRing="ring-[var(--success-soft)]"

@@ -95,7 +95,7 @@ export function WeatherMetrics({
           </div>
 
           <div className="mt-3 flex items-center gap-1.5 border-t border-[var(--hairline-soft)] pt-2 text-[11px] font-medium text-[var(--ink-muted)]">
-            <ShieldIcon size={13} className="shrink-0 text-[var(--ink-tertiary)]" />
+            <ShieldIcon size={14} className="shrink-0 text-[var(--ink-tertiary)]" />
             <span className="truncate" title={pm25Meta.healthTip}>
               {pm25Meta.healthTip}
             </span>
@@ -142,8 +142,9 @@ export function WeatherMetrics({
                     {displayTemp(item.temp)}°
                   </span>
                   {item.rainProb > 0 ? (
-                    <span className="mt-0.5 text-[11px] font-semibold text-[var(--accent-text)]">
-                      💧{item.rainProb}%
+                    <span className="mt-0.5 inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--accent-text)]">
+                      <Droplets size={12} aria-hidden="true" />
+                      {item.rainProb}%
                     </span>
                   ) : (
                     <span className="mt-0.5 text-[11px] font-medium text-[var(--ink-tertiary)]">-</span>

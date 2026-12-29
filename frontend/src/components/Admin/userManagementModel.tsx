@@ -110,19 +110,19 @@ export const ROLE_OPTIONS: FilterOption[] = [
     value: '',
     label: 'ทุกสิทธิ์',
     labelEn: 'All roles',
-    icon: <User size={13} className="text-[var(--ink-tertiary)]" />,
+    icon: <User size={14} className="text-[var(--ink-tertiary)]" />,
   },
   {
     value: 'admin',
     label: 'Admin',
     labelEn: 'Admin',
-    icon: <ShieldAlert size={13} className="text-[var(--info-ink)]" />,
+    icon: <ShieldAlert size={14} className="text-[var(--info-ink)]" />,
   },
   {
     value: 'user',
     label: 'User',
     labelEn: 'User',
-    icon: <User size={13} className="text-[var(--ink-secondary)]" />,
+    icon: <User size={14} className="text-[var(--ink-secondary)]" />,
   },
 ];
 

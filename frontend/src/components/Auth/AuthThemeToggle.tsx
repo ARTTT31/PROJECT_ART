@@ -30,7 +30,7 @@ export default function AuthThemeToggle() {
         title={t(isDark ? 'auth.theme.light' : 'auth.theme.dark')}
         className="auth-theme-btn"
       >
-        {isDark ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+        {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
       </button>
       <span aria-hidden="true" className="auth-theme-divider" />
       <button
@@ -45,7 +45,7 @@ export default function AuthThemeToggle() {
         title={`${t('auth.theme.ambientTitle')}: ${t(`theme.ambient.${ambient}`)}`}
         className={`auth-theme-btn ${ambient !== 'off' ? 'auth-theme-btn--active' : ''}`}
       >
-        <Sparkles size={15} aria-hidden="true" />
+        <Sparkles size={16} aria-hidden="true" />
       </button>
     </div>
   );

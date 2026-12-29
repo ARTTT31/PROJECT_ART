@@ -264,7 +264,7 @@ function ProbeVerdict({ probeState }: { probeState: ProbeResult }) {
         probeState.error
       ) : probeState.warning ? (
         <span className="flex items-start gap-1.5">
-          <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{probeState.warning}</span>
         </span>
       ) : (

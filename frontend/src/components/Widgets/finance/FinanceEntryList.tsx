@@ -62,7 +62,7 @@ export function FinanceEntryList({
               aria-label={tr(`แก้ไข ${entry.label || 'รายการ'}`, `Edit ${entry.label || 'entry'}`)}
               className="shrink-0 rounded-full p-1 text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--accent-text)] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
             >
-              <Pencil size={13} aria-hidden="true" />
+              <Pencil size={14} aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -70,7 +70,7 @@ export function FinanceEntryList({
               aria-label={tr(`ลบ ${entry.label || 'รายการ'}`, `Delete ${entry.label || 'entry'}`)}
               className="shrink-0 rounded-full p-1 text-[var(--ink-tertiary)] opacity-100 transition-colors hover:bg-[var(--surface)] hover:text-[var(--danger-ink)] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
             >
-              <Trash2 size={13} aria-hidden="true" />
+              <Trash2 size={14} aria-hidden="true" />
             </button>
           </li>
         ))

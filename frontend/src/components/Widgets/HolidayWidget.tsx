@@ -355,7 +355,7 @@ export default function HolidayWidget({
               <span className="shrink-0">
                 {item.isPast ? (
                   <CheckCircle2
-                    size={13}
+                    size={14}
                     className="text-[var(--ink-tertiary)]"
                     aria-label={tr('ผ่านแล้ว', 'Past')}
                   />

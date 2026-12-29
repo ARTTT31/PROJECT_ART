@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { ChevronDown, ChevronUp, MapPin, Users } from 'lucide-react';
+import { ChevronDown, ChevronUp, CircleDot, MapPin, Users } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { formatDay, formatTime, type FootballMatch, type FootballTeam } from './types';
 
@@ -110,7 +110,7 @@ export function MatchRow({ match, live = false }: { match: FootballMatch; live?:
               <div className="space-y-0.5">
                 {match.goals?.map((g, idx) => (
                   <div key={idx} className="flex items-center gap-1.5 text-[11px] text-[var(--ink)]">
-                    <span className="shrink-0">⚽</span>
+                    <CircleDot size={12} className="shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
                     <span className="font-semibold">{g.player}</span>
                     <span className="text-[var(--ink-muted)]">
                       {g.clock}

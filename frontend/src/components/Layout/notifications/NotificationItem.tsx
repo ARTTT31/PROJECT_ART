@@ -91,7 +91,7 @@ export default function NotificationItem({
         className="absolute right-2.5 top-8 rounded-full p-1 text-[var(--ink-tertiary)] hover:text-[var(--ink)] hover:bg-[var(--surface-chip)] transition-colors"
         aria-label={tr('ปิดการแจ้งเตือนนี้', 'Dismiss this notification')}
       >
-        <X size={13} />
+        <X size={14} />
       </button>
     </div>
   );

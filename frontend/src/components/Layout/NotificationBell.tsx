@@ -129,7 +129,7 @@ export default function NotificationBell() {
         aria-haspopup="true"
         aria-expanded={open}
       >
-        <Bell size={19} aria-hidden="true" />
+        <Bell size={18} aria-hidden="true" />
       </button>
       {unreadCount > 0 && (
         <span

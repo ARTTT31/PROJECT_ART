@@ -165,7 +165,7 @@ export function PwaInstallPrompt() {
               onClick={handleInstallClick}
               className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--accent-text)] transition-all duration-150 hover:bg-[var(--accent-soft-hover)] active:scale-[0.95]"
             >
-              <Download size={13} aria-hidden="true" />
+              <Download size={14} aria-hidden="true" />
               <span>{tr('ติดตั้ง', 'Install')}</span>
             </button>
             <button
@@ -174,7 +174,7 @@ export function PwaInstallPrompt() {
               aria-label={tr('ปิดคำแนะนำการติดตั้ง', 'Dismiss install suggestion')}
               className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] active:scale-[0.95]"
             >
-              <X size={15} />
+              <X size={16} />
             </button>
           </div>
         </div>
@@ -211,7 +211,7 @@ export function PwaHeaderButton() {
         aria-label={tr('ติดตั้งแอป', 'Install app')}
         className="liquid-glass-pill inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold text-[var(--ink)] transition-all duration-150 hover:text-[var(--accent-text)] active:scale-[0.95]"
       >
-        <Download size={13} className="text-[var(--accent-text)]" aria-hidden="true" />
+        <Download size={14} className="text-[var(--accent-text)]" aria-hidden="true" />
         <span className="hidden xs:inline">{tr('ติดตั้งแอป', 'Install app')}</span>
       </button>
 

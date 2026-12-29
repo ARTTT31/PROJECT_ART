@@ -180,7 +180,7 @@ export function WidgetManagerDialog({
               aria-expanded={showPresets}
               className="flex w-full items-center gap-2 rounded-apple-md border border-[var(--hairline)] bg-[var(--surface-grouped)] px-3 py-2.5 text-left transition-colors hover:bg-[var(--surface-chip)] active:scale-[0.99]"
             >
-              <Sparkles size={15} aria-hidden="true" className="text-[var(--accent-text)]" />
+              <Sparkles size={16} aria-hidden="true" className="text-[var(--accent-text)]" />
               <span className="flex-1 text-[12px] font-semibold text-[var(--ink-secondary)]">
                 {tr('แม่แบบจัดหน้าตามสายงาน', 'Layout presets by role')}
               </span>
@@ -188,7 +188,7 @@ export function WidgetManagerDialog({
                 {ROLE_PRESETS.length} {tr('แบบ', 'presets')}
               </span>
               <ChevronDown
-                size={15}
+                size={16}
                 aria-hidden="true"
                 className={`text-[var(--ink-tertiary)] transition-transform duration-200 ${
                   showPresets ? 'rotate-180' : ''

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Eye, EyeOff, Info, KeyRound, Lock, Save } from 'lucide-react';
+import { Check, CheckCircle2, Circle, Eye, EyeOff, Info, KeyRound, Lock, Save } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { hapticTap } from '@/utils/haptics';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
@@ -137,7 +137,7 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
 
   return (
     <SectionCard
-      icon={<Lock size={19} aria-hidden="true" />}
+      icon={<Lock size={18} aria-hidden="true" />}
       iconBg="bg-[var(--danger-soft)]"
       iconColor="text-[var(--danger-ink)]"
       iconRing="ring-[var(--danger-soft)]"
@@ -219,33 +219,36 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
               />
             </div>
             <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-[var(--ink-muted)]">
-              <span className={newPassword.length >= 8 ? 'text-[var(--success-ink)] font-semibold' : ''}>
-                {newPassword.length >= 8 ? '✓' : '○'} {tr('อย่างน้อย 8 ตัวอักษร', 'At least 8 characters')}
+              <span className={`inline-flex items-center gap-1 ${newPassword.length >= 8 ? 'text-[var(--success-ink)] font-semibold' : ''}`}>
+                {newPassword.length >= 8 ? <CheckCircle2 size={12} aria-hidden="true" /> : <Circle size={12} aria-hidden="true" />}
+                {tr('อย่างน้อย 8 ตัวอักษร', 'At least 8 characters')}
               </span>
               <span
-                className={
+                className={`inline-flex items-center gap-1 ${
                   /[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword)
                     ? 'text-[var(--success-ink)] font-semibold'
                     : ''
-                }
+                }`}
               >
-                {/[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword) ? '✓' : '○'}{' '}
+                {/[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword) ? <CheckCircle2 size={12} aria-hidden="true" /> : <Circle size={12} aria-hidden="true" />}
                 {tr('พิมพ์เล็ก+ใหญ่', 'Upper & lowercase')}
               </span>
-              <span className={newPassword.length >= 12 ? 'text-[var(--success-ink)] font-semibold' : ''}>
-                {newPassword.length >= 12 ? '✓' : '○'} {tr('12 ตัวอักษรขึ้นไป', '12+ characters')}
+              <span className={`inline-flex items-center gap-1 ${newPassword.length >= 12 ? 'text-[var(--success-ink)] font-semibold' : ''}`}>
+                {newPassword.length >= 12 ? <CheckCircle2 size={12} aria-hidden="true" /> : <Circle size={12} aria-hidden="true" />}
+                {tr('12 ตัวอักษรขึ้นไป', '12+ characters')}
               </span>
-              <span className={/\d/.test(newPassword) ? 'text-[var(--success-ink)] font-semibold' : ''}>
-                {/\d/.test(newPassword) ? '✓' : '○'} {tr('มีตัวเลข', 'Includes a number')}
+              <span className={`inline-flex items-center gap-1 ${/\d/.test(newPassword) ? 'text-[var(--success-ink)] font-semibold' : ''}`}>
+                {/\d/.test(newPassword) ? <CheckCircle2 size={12} aria-hidden="true" /> : <Circle size={12} aria-hidden="true" />}
+                {tr('มีตัวเลข', 'Includes a number')}
               </span>
               <span
-                className={
+                className={`inline-flex items-center gap-1 col-span-2 ${
                   /[^a-zA-Z0-9]/.test(newPassword)
-                    ? 'text-[var(--success-ink)] font-semibold col-span-2'
-                    : 'col-span-2'
-                }
+                    ? 'text-[var(--success-ink)] font-semibold'
+                    : ''
+                }`}
               >
-                {/[^a-zA-Z0-9]/.test(newPassword) ? '✓' : '○'}{' '}
+                {/[^a-zA-Z0-9]/.test(newPassword) ? <CheckCircle2 size={12} aria-hidden="true" /> : <Circle size={12} aria-hidden="true" />}
                 {tr('มีอักขระพิเศษ (!@#$%)', 'Special character (!@#$%)')}
               </span>
             </div>
@@ -294,11 +297,11 @@ export default function PasswordCard({ user }: { user: AuthUser | null }) {
           >
             {newPassword === confirmPassword ? (
               <>
-                <Check size={13} aria-hidden="true" /> {tr('รหัสผ่านยืนยันตรงกัน', 'Passwords match')}
+                <Check size={14} aria-hidden="true" /> {tr('รหัสผ่านยืนยันตรงกัน', 'Passwords match')}
               </>
             ) : (
               <>
-                <Info size={13} aria-hidden="true" /> {tr('รหัสผ่านยืนยันยังไม่ตรงกัน', 'Passwords do not match')}
+                <Info size={14} aria-hidden="true" /> {tr('รหัสผ่านยืนยันยังไม่ตรงกัน', 'Passwords do not match')}
               </>
             )}
           </div>

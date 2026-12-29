@@ -487,7 +487,7 @@ export default function ProfilePage() {
                 />
               )}
               <Icon
-                size={15}
+                size={16}
                 aria-hidden="true"
                 className={`relative z-10 ${active ? 'text-[var(--accent-text)]' : ''}`}
               />

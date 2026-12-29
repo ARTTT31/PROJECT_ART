@@ -127,7 +127,7 @@ export default function WeatherWidget({
               title={tr('รีเฟรชข้อมูล', 'Refresh data')}
             >
               <RefreshCw
-                size={15}
+                size={16}
                 className={`transition-transform duration-300 ${refreshing ? 'animate-spin text-[var(--accent-text)]' : ''}`}
                 aria-hidden="true"
               />

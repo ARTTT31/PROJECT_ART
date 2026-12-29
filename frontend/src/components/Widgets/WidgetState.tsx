@@ -61,7 +61,7 @@ export function WidgetState({
           onClick={onRetry}
           className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold text-[var(--accent-text)] bg-[var(--accent-soft)] hover:bg-[var(--accent-soft-hover)] transition-all active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
         >
-          <RotateCcw size={13} aria-hidden="true" />
+          <RotateCcw size={14} aria-hidden="true" />
           <span>{tr('ลองใหม่', 'Retry')}</span>
         </button>
       )}

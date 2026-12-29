@@ -25,9 +25,9 @@ function swatchFill(color: string, dark: boolean) {
 }
 
 const MODE_ICON: Record<ThemeMode, React.ReactNode> = {
-  system: <Monitor size={13} aria-hidden="true" />,
-  light: <Sun size={13} aria-hidden="true" />,
-  dark: <Moon size={13} aria-hidden="true" />,
+  system: <Monitor size={14} aria-hidden="true" />,
+  light: <Sun size={14} aria-hidden="true" />,
+  dark: <Moon size={14} aria-hidden="true" />,
 };
 
 /**
@@ -138,7 +138,7 @@ export function ThemeCard() {
 
   return (
     <SectionCard
-      icon={<Palette size={19} aria-hidden="true" />}
+      icon={<Palette size={18} aria-hidden="true" />}
       iconBg="bg-[var(--accent-soft)]"
       iconColor="text-[var(--accent-text)]"
       iconRing="ring-[var(--accent-ring)]"
@@ -289,7 +289,7 @@ export function ThemeCard() {
                   >
                     {selected && (
                       <Check
-                        size={13}
+                        size={14}
                         aria-hidden="true"
                         className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
                       />

@@ -341,7 +341,7 @@ export default function NotificationsPage() {
         >
           <div className="flex min-w-0 items-center gap-3">
             <span className="ios-squircle-icon bg-[var(--accent-soft)] text-[var(--accent-text)]">
-              <Smartphone size={15} aria-hidden="true" />
+              <Smartphone size={16} aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <p className="text-[13px] font-bold text-[var(--ink)]">

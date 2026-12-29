@@ -253,7 +253,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
 
   return (
     <SectionCard
-      icon={<Building2 size={19} aria-hidden="true" />}
+      icon={<Building2 size={18} aria-hidden="true" />}
       iconBg="bg-[var(--warning-soft)]"
       iconColor="text-[var(--warning-ink)]"
       iconRing="ring-[var(--warning-soft)]"
@@ -299,7 +299,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
               </div>
             ) : (
               <div className="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-                <Camera size={15} aria-hidden="true" />
+                <Camera size={16} aria-hidden="true" />
               </div>
             )}
           </button>
@@ -362,7 +362,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
               disabled={isBusyLogo}
               className="inline-flex items-center gap-1.5 font-semibold text-[var(--accent-text)] transition-opacity hover:opacity-80 disabled:opacity-50"
             >
-              <Upload size={13} aria-hidden="true" />
+              <Upload size={14} aria-hidden="true" />
               <span>{brandLogoUrl ? tr('เปลี่ยนโลโก้', 'Change logo') : tr('อัปโหลดโลโก้', 'Upload logo')}</span>
             </button>
             {brandLogoUrl && (

@@ -29,7 +29,7 @@ export default function CameraShareInvites({
     >
       <h2 className="flex items-center gap-2.5 text-[15px] sm:text-[16px] font-semibold tracking-tight text-[var(--ink)]">
         <span className="flex h-8 w-8 items-center justify-center rounded-apple-md bg-[var(--accent-soft)] text-[var(--accent-text)]">
-          <Share2 size={15} aria-hidden="true" />
+          <Share2 size={16} aria-hidden="true" />
         </span>
         {t('camera.shareRequestsCount', {
           count: invites.length,
@@ -57,7 +57,7 @@ export default function CameraShareInvites({
                 disabled={respondingShareId === invite.id}
                 className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
               >
-                <Check size={13} aria-hidden="true" />
+                <Check size={14} aria-hidden="true" />
                 {t('camera.acceptShare')}
               </button>
               <button
@@ -66,7 +66,7 @@ export default function CameraShareInvites({
                 disabled={respondingShareId === invite.id}
                 className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-chip)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] disabled:opacity-50"
               >
-                <X size={13} aria-hidden="true" />
+                <X size={14} aria-hidden="true" />
                 {t('camera.declineShare')}
               </button>
             </div>

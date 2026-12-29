@@ -348,7 +348,7 @@ export default function UserTable({
                     >
                       {isFetching ? (
                         <span className="inline-flex flex-wrap items-center justify-end gap-2">
-                          <Loader2 size={15} className="animate-spin text-[var(--accent-text)]" aria-hidden="true" />{' '}
+                          <Loader2 size={16} className="animate-spin text-[var(--accent-text)]" aria-hidden="true" />{' '}
                           {tr('กำลังโหลดข้อมูล...', 'Loading...')}
                         </span>
                       ) : debouncedQuery.trim() ? (
@@ -368,7 +368,7 @@ export default function UserTable({
                       >
                         {isFetching ? (
                           <span className="inline-flex flex-wrap items-center justify-end gap-2">
-                            <Loader2 size={15} className="animate-spin text-[var(--accent-text)]" aria-hidden="true" />{' '}
+                            <Loader2 size={16} className="animate-spin text-[var(--accent-text)]" aria-hidden="true" />{' '}
                             {tr('กำลังโหลดข้อมูล...', 'Loading...')}
                           </span>
                         ) : debouncedQuery.trim() ? (
@@ -387,7 +387,7 @@ export default function UserTable({
                       >
                         {isFetching ? (
                           <span className="inline-flex flex-wrap items-center justify-end gap-2">
-                            <Loader2 size={15} className="animate-spin text-[var(--accent-text)]" aria-hidden="true" />{' '}
+                            <Loader2 size={16} className="animate-spin text-[var(--accent-text)]" aria-hidden="true" />{' '}
                             {tr('กำลังโหลดข้อมูล...', 'Loading...')}
                           </span>
                         ) : isFiltered ? (
