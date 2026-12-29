@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Fuel, RotateCcw } from 'lucide-react';
+import { BookmarkPlus, Fuel, History, RotateCcw, Trash2 } from 'lucide-react';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { offlineScope } from '@/lib/offline/localStore';
+import { hapticTap } from '@/utils/haptics';
 
 type FuelMode = 'efficiency' | 'trip';
 
@@ -18,6 +19,20 @@ interface StoredFuelCalc {
   efficiency: string;
 }
 
+export interface FuelHistoryEntry {
+  id: string;
+  mode: FuelMode;
+  createdAt: string;
+  amount?: number;
+  pricePerLiter: number;
+  distance: number;
+  liters: number;
+  kmPerLiter: number;
+  bahtPerKm: number;
+  totalCost: number;
+  note?: string;
+}
+
 const DEFAULT_STATE: StoredFuelCalc = {
   mode: 'efficiency',
   amount: '',
@@ -26,6 +41,8 @@ const DEFAULT_STATE: StoredFuelCalc = {
   tripDistance: '',
   efficiency: '',
 };
+
+const MAX_HISTORY = 50;
 
 const num2 = new Intl.NumberFormat('th-TH', {
   minimumFractionDigits: 2,
@@ -49,6 +66,10 @@ function storageKey(): string {
   return `artFuelCalcV1:${offlineScope()}`;
 }
 
+function historyStorageKey(): string {
+  return `artFuelCalcHistoryV1:${offlineScope()}`;
+}
+
 function loadInitial(): StoredFuelCalc {
   if (typeof window === 'undefined') return DEFAULT_STATE;
   try {
@@ -68,6 +89,37 @@ function loadInitial(): StoredFuelCalc {
   }
 }
 
+function loadHistory(): FuelHistoryEntry[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(historyStorageKey());
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is FuelHistoryEntry =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        typeof (item as FuelHistoryEntry).id === 'string' &&
+        typeof (item as FuelHistoryEntry).distance === 'number',
+    );
+  } catch {
+    return [];
+  }
+}
+
+function formatEntryDate(iso: string, locale: 'th' | 'en'): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'th-TH', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date);
+}
+
 export default function FuelCalcWidget({
   width = 1,
   onResize,
@@ -75,12 +127,15 @@ export default function FuelCalcWidget({
   width?: number;
   onResize?: (size: number) => void;
 }) {
-  const { tr } = useI18n();
+  const { tr, locale } = useI18n();
   const [state, setState] = useState<StoredFuelCalc>(DEFAULT_STATE);
+  const [history, setHistory] = useState<FuelHistoryEntry[]>([]);
+  const [note, setNote] = useState('');
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     setState(loadInitial());
+    setHistory(loadHistory());
     setHydrated(true);
   }, []);
 
@@ -92,6 +147,15 @@ export default function FuelCalcWidget({
       // Private mode: keep in memory only.
     }
   }, [state, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(historyStorageKey(), JSON.stringify(history));
+    } catch {
+      // Private mode: keep in memory only.
+    }
+  }, [history, hydrated]);
 
   const updateField = <K extends keyof StoredFuelCalc>(key: K, value: StoredFuelCalc[K]) => {
     setState((prev) => ({ ...prev, [key]: value }));
@@ -108,6 +172,9 @@ export default function FuelCalcWidget({
     const lPer100Km = kmPerLiter > 0 ? 100 / kmPerLiter : 0;
 
     return {
+      amountVal,
+      priceVal,
+      distVal,
       liters,
       kmPerLiter,
       bahtPerKm,
@@ -127,6 +194,9 @@ export default function FuelCalcWidget({
     const bahtPerKm = totalCost > 0 && distVal > 0 ? totalCost / distVal : 0;
 
     return {
+      distVal,
+      effVal,
+      priceVal,
       litersNeeded,
       totalCost,
       bahtPerKm,
@@ -155,17 +225,88 @@ export default function FuelCalcWidget({
     };
   }, [efficiencyResult.kmPerLiter, tr]);
 
+  const historyStats = useMemo(() => {
+    const effEntries = history.filter((item) => item.mode === 'efficiency' && item.kmPerLiter > 0);
+    const avgKmL =
+      effEntries.length > 0
+        ? effEntries.reduce((sum, item) => sum + item.kmPerLiter, 0) / effEntries.length
+        : 0;
+    const totalSpent = history
+      .filter((item) => item.mode === 'efficiency')
+      .reduce((sum, item) => sum + item.totalCost, 0);
+    return {
+      count: history.length,
+      avgKmL,
+      totalSpent,
+    };
+  }, [history]);
+
+  const canSave =
+    state.mode === 'efficiency' ? efficiencyResult.hasCore : tripResult.hasResult;
+
   const hasAnyInput =
     state.mode === 'efficiency'
-      ? Boolean(state.amount || state.pricePerLiter || state.distance)
-      : Boolean(state.tripDistance || state.efficiency || state.pricePerLiter);
+      ? Boolean(state.amount || state.pricePerLiter || state.distance || note)
+      : Boolean(state.tripDistance || state.efficiency || state.pricePerLiter || note);
 
   const resetCurrent = () => {
+    setNote('');
     setState((prev) =>
       prev.mode === 'efficiency'
         ? { ...prev, amount: '', distance: '' }
         : { ...prev, tripDistance: '' },
     );
+  };
+
+  const handleSaveEntry = () => {
+    if (!canSave) return;
+    hapticTap();
+    const id =
+      typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `fuel-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const trimmedNote = note.trim().slice(0, 60);
+
+    const entry: FuelHistoryEntry =
+      state.mode === 'efficiency'
+        ? {
+            id,
+            mode: 'efficiency',
+            createdAt: new Date().toISOString(),
+            amount: efficiencyResult.amountVal,
+            pricePerLiter: efficiencyResult.priceVal,
+            distance: efficiencyResult.distVal,
+            liters: efficiencyResult.liters,
+            kmPerLiter: efficiencyResult.kmPerLiter,
+            bahtPerKm: efficiencyResult.bahtPerKm,
+            totalCost: efficiencyResult.amountVal,
+            note: trimmedNote || undefined,
+          }
+        : {
+            id,
+            mode: 'trip',
+            createdAt: new Date().toISOString(),
+            pricePerLiter: tripResult.priceVal,
+            distance: tripResult.distVal,
+            liters: tripResult.litersNeeded,
+            kmPerLiter: tripResult.effVal,
+            bahtPerKm: tripResult.bahtPerKm,
+            totalCost: tripResult.totalCost,
+            note: trimmedNote || undefined,
+          };
+
+    setHistory((prev) => [entry, ...prev].slice(0, MAX_HISTORY));
+    setNote('');
+  };
+
+  const handleDeleteEntry = (id: string) => {
+    hapticTap();
+    setHistory((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleClearHistory = () => {
+    hapticTap();
+    setHistory([]);
   };
 
   return (
@@ -407,6 +548,109 @@ export default function FuelCalcWidget({
             </div>
           </div>
         </>
+      )}
+
+      {/* Save row */}
+      <div className="mt-3 flex items-center gap-2">
+        <input
+          type="text"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && canSave) {
+              e.preventDefault();
+              handleSaveEntry();
+            }
+          }}
+          placeholder={tr('โน้ตสั้นๆ เช่น ปตท. รังสิต', 'Optional note, e.g. PTT Rangsit')}
+          aria-label={tr('โน้ตบันทึกน้ำมัน', 'Fuel record note')}
+          maxLength={60}
+          className="liquid-glass-well min-h-[38px] flex-1 rounded-full px-3.5 py-1.5 text-[16px] sm:text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+        />
+        <button
+          type="button"
+          onClick={handleSaveEntry}
+          disabled={!canSave}
+          className="inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-white transition-all hover:bg-[var(--accent-hover)] active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <BookmarkPlus size={14} aria-hidden="true" />
+          <span>{tr('บันทึก', 'Save')}</span>
+        </button>
+      </div>
+
+      {/* Saved history */}
+      {history.length > 0 && (
+        <div className="mt-4 border-t border-[var(--hairline)] pt-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-[var(--ink-secondary)]">
+              <History size={13} aria-hidden="true" />
+              <span>{tr('ประวัติที่บันทึก', 'Saved log')}</span>
+              <span className="rounded-full bg-[var(--surface-chip)] px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[var(--ink-muted)]">
+                {historyStats.count}
+              </span>
+              {historyStats.avgKmL > 0 && (
+                <span className="truncate text-[11px] font-medium text-[var(--ink-tertiary)] tabular-nums">
+                  · {tr('เฉลี่ย', 'avg')} {num2.format(historyStats.avgKmL)}{' '}
+                  {tr('กม./ล.', 'km/L')}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={handleClearHistory}
+              className="small-control shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold text-[var(--danger-ink)] transition-colors hover:bg-[var(--danger-soft)]"
+            >
+              {tr('ล้างทั้งหมด', 'Clear all')}
+            </button>
+          </div>
+
+          <ul className="max-h-52 divide-y divide-[var(--hairline)] overflow-y-auto rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-grouped)]">
+            {history.map((entry) => (
+              <li key={entry.id} className="flex items-center justify-between gap-2 px-3 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold ${
+                        entry.mode === 'efficiency'
+                          ? 'bg-[var(--warning-soft)] text-[var(--warning-ink)]'
+                          : 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                      }`}
+                    >
+                      {entry.mode === 'efficiency'
+                        ? tr('เติม', 'Fill')
+                        : tr('ทริป', 'Trip')}
+                    </span>
+                    <span className="text-[12px] font-semibold tabular-nums text-[var(--ink)]">
+                      {num2.format(entry.totalCost)} ฿ · {num1.format(entry.distance)}{' '}
+                      {tr('กม.', 'km')}
+                    </span>
+                    {entry.note && (
+                      <span className="truncate text-[11px] text-[var(--ink-muted)]">
+                        — {entry.note}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-[11px] tabular-nums text-[var(--ink-tertiary)]">
+                    {entry.kmPerLiter > 0
+                      ? `${num2.format(entry.kmPerLiter)} ${tr('กม./ล.', 'km/L')} · `
+                      : ''}
+                    {num2.format(entry.bahtPerKm)} ฿/{tr('กม.', 'km')}
+                    {entry.createdAt ? ` · ${formatEntryDate(entry.createdAt, locale)}` : ''}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleDeleteEntry(entry.id)}
+                  aria-label={tr('ลบรายการนี้', 'Delete this entry')}
+                  className="small-control flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] active:scale-[0.95]"
+                >
+                  <Trash2 size={13} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );

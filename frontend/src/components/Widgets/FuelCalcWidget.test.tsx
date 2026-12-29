@@ -36,6 +36,24 @@ describe('FuelCalcWidget', () => {
     expect(screen.getByText('3.50 ฿')).toBeInTheDocument();
   });
 
+  it('saves a record with a note, shows average, and deletes it', () => {
+    render(<FuelCalcWidget />);
+
+    fireEvent.change(screen.getByLabelText('เติมไป (บาท)'), { target: { value: '1000' } });
+    fireEvent.change(screen.getByLabelText('ราคาน้ำมัน (บาท/ลิตร)'), { target: { value: '40' } });
+    fireEvent.change(screen.getByLabelText('ระยะทาง (กม.)'), { target: { value: '400' } });
+    fireEvent.change(screen.getByLabelText('โน้ตบันทึกน้ำมัน'), { target: { value: 'ปตท. รังสิต' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'บันทึก' }));
+
+    expect(screen.getByText('ประวัติที่บันทึก')).toBeInTheDocument();
+    expect(screen.getByText(/เฉลี่ย 16\.00 กม\.\/ล\./)).toBeInTheDocument();
+    expect(screen.getByText(/ปตท\. รังสิต/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('ลบรายการนี้'));
+    expect(screen.queryByText('ประวัติที่บันทึก')).not.toBeInTheDocument();
+  });
+
   it('clears inputs when pressing the reset button', () => {
     render(<FuelCalcWidget />);
 

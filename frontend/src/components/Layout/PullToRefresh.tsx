@@ -13,7 +13,7 @@ interface PullToRefreshProps {
 const PULL_THRESHOLD = 60;
 const MAX_PULL = 80;
 /** Height the indicator occupies once it is fully revealed. */
-const INDICATOR_HEIGHT = 34;
+const INDICATOR_HEIGHT = 36;
 /** How long "อัปเดตแล้ว" stays up after a refresh finishes. */
 const DONE_HOLD_MS = 900;
 
@@ -135,9 +135,12 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
 
   return (
     <div className="relative w-full">
-      {/* Reserved row: it grows with the gesture, so nothing is covered. */}
+      {/* Reserved row: eats slightly into <main>'s top padding so the pill sits
+          dead-center between the floating header and the first card. */}
       <div
-        className="overflow-hidden transition-[height] duration-200 ease-out"
+        className={`overflow-hidden transition-[height,margin] duration-200 ease-out ${
+          showIndicator ? '-mt-2 mb-2 sm:-mt-3 sm:mb-2' : 'm-0'
+        }`}
         style={{ height: reveal }}
         aria-hidden={!showIndicator}
       >
@@ -145,7 +148,7 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
           <div
             data-testid="pull-to-refresh-indicator"
             aria-live="polite"
-            className="flex h-[34px] items-start justify-center"
+            className="flex h-full items-center justify-center"
           >
             <div className="liquid-glass-pill flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold leading-tight text-[var(--ink-secondary)]">
               <span className="relative flex h-4 w-4 items-center justify-center">
