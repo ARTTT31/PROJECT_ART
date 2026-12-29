@@ -84,7 +84,11 @@ Service-worker `BackgroundSync` is intentionally unused: the CSRF double-submit 
 auth cookie cannot be replayed from a worker.
 
 **PWA.** `@serwist/next` with explicit runtime caching rules in `utils/swCacheRules.ts`; install
-prompt via `usePwaInstall`, badges via `utils/appBadge`, push subscription via `useWebPush`.
+prompt via `usePwaInstall`, badges via `utils/appBadge`, push subscription via `useWebPush`. The
+manifest is `app/manifest.ts` and sets `start_url: "/"` with `scope: "/"`: iOS Safari before 17.2
+ignores `scope` and derives the app boundary from `start_url`, so a narrower start URL sent other
+routes to an in-app Safari view. `app/page.tsx` sends a signed-in cookie to `/dashboard` and
+everyone else to `/login`.
 
 **Presentation.** Tailwind 4 with three-layer tokens in `app/globals.css` (`--surface`, `--ink`,
 `--accent`, `--hairline`), radii 18/11/full, Apple HIG states, `lucide-react` icons only. The master

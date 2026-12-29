@@ -80,7 +80,8 @@
   a dismissible 3-step getting-started card appears on the dashboard for new accounts, and the
   header exposes the ⌘K command palette as a visible button.
 - **Appearance:** Profile → รูปลักษณ์ & เมนู picks light/dark and one of 12 accent presets through
-  `data-theme` / `data-accent` on `<html>`, alongside the date-format and language card. Every
+  `data-theme` / `data-accent` on `<html>`, alongside the date-format, language and ambient backdrop
+  cards. Widget cards can opt into a glass surface (`data-card-surface="glass"`, default solid). Every
   surface, ink, accent and status colour is a semantic token (`--surface`, `--ink`, `--danger-*`, …)
   rather than a Tailwind palette utility, so one token layer drives both themes. The palette, radii
   and motion themselves stay owned by `DESIGN.md`.

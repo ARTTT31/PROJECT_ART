@@ -1,17 +1,16 @@
 # Workspace — Current Status
 
-**Verified:** December 28, 2026 · `main` · Windows dev machine, Python 3.14.6, Node 26.12.1 ·
-audit-remediation, widget-split & system-wide bug-fix pass (Wave 1: optional Redis-backed
-`ws_tickets`, Bearer `require_step_up`, background admin signup notices, MediaMTX hardening, SW push
-URL normalisation, 5 widget splits; Wave 2: SSRF DNS/IPv6 pinning, branding-icon cache isolation,
-profile concurrency headers & share-target/layout sync, email HTML escaping, push icon & commit
-control, step-up Bearer + recovery-code row locks, backoff cap, camera share escaping/limits, PDF
-vision caps & JSON decoder, CSV formula neutralization, offline reminders guard, FocusTimer ref fix,
-Bangkok/local date stamps, HLS media-recovery cap, QR storage scoping)
+**Verified:** December 29, 2026 · `main` · Windows dev machine, Node 26.12.1 · Liquid Glass
+follow-up and iPad PWA pass (opt-in glass widget cards, glass `Switch`, touch scroll sheen, static
+bezel fallback for WebKit/Gecko, film grain hidden on coarse pointers; iOS home-screen scope fix via
+manifest `start_url: "/"`; smaller header spacer and main top padding; admin-only prefetch of
+`/admin` and `/audit`; duplicates removed from the glass CSS and `ThemeCard`)
 
-**Pending from this pass:** the hashed backend locks are still compiled for cp311. After pushing,
-run **Actions → Lockfile → Run workflow**, download the `requirements-lock` artifact and commit both
-locks; CI's Lockfile and backend jobs stay red until that is done. No deployed check in §5 was re-run.
+**Pending from this pass:** frontend numbers in §1 are from 2026-12-29; backend rows are the
+2026-12-28 run (no backend change since). The hashed backend locks are still compiled for cp311.
+After pushing, run **Actions → Lockfile → Run workflow**, download the `requirements-lock` artifact
+and commit both locks; CI's Lockfile and backend jobs stay red until that is done. No deployed check
+in §5 was re-run; the iOS home-screen checks are item 7 in §5.
 
 > **CCTV is active again (2026-11-29).** The 2026-11-24 pause is over: the camera page now plays a
 > stream as soon as a camera is selected (no "play stream" step), shows 1, 2 or 4 cameras at once,
@@ -36,16 +35,16 @@ locks; CI's Lockfile and backend jobs stay red until that is done. No deployed c
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **836 passed / 84.69%** (2026-12-28, Python 3.14.6, 80% gate) |
+| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest -q` | **836 passed / 84.69%** (2026-12-28, Python 3.14.6, 80% gate; not re-run 2026-12-29, no backend change) |
 | Backend lint | `./venv/Scripts/python.exe -m flake8 app` | clean (`EXIT_FLAKE8=0`) |
 | Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 104 source files (mypy 2.5.0; only blank-line formatting touched in `holiday_vision.py` afterward) |
 | Migrations | `alembic upgrade head` + `alembic check` on a throwaway SQLite file | full chain applies, **no drift** |
-| Frontend tests | `cd frontend && npx vitest run` | **557 passed**, 84 files (2026-12-28) |
-| Bundle budget | `cd frontend && npm run check:bundle` | total 3709 KB across 84 chunks, largest 568 KB (budget 3760 / 576) |
-| i18n ratchet | `cd frontend && npm run check:i18n` | green (156 files checked, no file grew past baseline; Wave 1 baseline at 42,142 Thai code points) |
-| Frontend types | `npx tsc --noEmit` | clean |
-| Frontend lint | `npx eslint .` | clean (0 errors, 0 warnings) |
-| Frontend build | `npm run build` | succeeds (2026-12-28), `public/sw.js` generated (50,323 bytes) |
+| Frontend tests | `cd frontend && npx vitest run` | **562 passed**, 85 files (2026-12-29, Node 26.12.1) |
+| Bundle budget | `cd frontend && npm run check:bundle` | not re-run 2026-12-29 (last run 2026-12-28: total 3709 KB across 84 chunks, largest 568 KB; budget 3760 / 576) |
+| i18n ratchet | `cd frontend && npm run check:i18n` | green (2026-12-29: 156 files checked, no file grew past baseline; baseline at 42,142 Thai code points) |
+| Frontend types | `npx tsc --noEmit` | clean (2026-12-29) |
+| Frontend lint | `npx eslint .` | clean (2026-12-29, 0 errors, 0 warnings) |
+| Frontend build | `npm run build` | succeeds (2026-12-29); `public/sw.js` size not re-read |
 | Dependency audit | `pip-audit -r backend/requirements.lock` + `pip-audit -r backend/requirements-dev.lock` + `npm audit --omit=dev` | `pip-audit` over the Linux locks not run here — CI runs it after the locks are regenerated. Local Windows venv audit flagged dev/transitive packages (filelock, orjson, opentelemetry-api, pyasn1, dnspython). `npm audit --omit=dev`: 3 advisories (1 low, 2 moderate) via `@serwist/next` → `semver`, no fixed release yet |
 | Lockfiles | `pip-compile` on a Linux/cp314 host (Lockfile workflow) | **pending** — regenerate both locks after pushing this change |
 | Docs links | link & fence check across markdown docs | 12 files, links and fences OK |
@@ -137,6 +136,11 @@ These need the real environment and cannot be closed locally:
    reachable solely through the Vercel rewrite, then sign in from a phone and confirm the row in
    Profile → Security (and the admin session list) shows the carrier address instead of a Vercel edge
    address.
+7. Installed iOS home-screen PWA scope (manifest `start_url: "/"`): after deploy, remove and re-add
+   the home-screen app on iPad, then open `/admin`, `/camera` and `/profile` from the dashboard
+   sidebar. Each must stay in the standalone app with no Safari URL bar. Launching from the icon
+   while signed in must land on `/dashboard`. Also check the empty band under the header, page-switch
+   speed and the glass card surface on the real device.
 
 ## 6. Document ownership
 

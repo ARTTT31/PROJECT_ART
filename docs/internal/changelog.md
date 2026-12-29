@@ -3837,3 +3837,41 @@ playback, and backend security/data integrity:
   checked), `tsc --noEmit` clean, `eslint .` clean, `vitest run` **557 passed / 84 files**.
   `next build` and `check:bundle` were run prior to the final polish pass (not re-run after this
   commit); Playwright smoke/axe skipped locally (browser binary not installed).
+
+## Liquid Glass follow-up, iPad PWA layout & iOS home-screen scope fix (December 29, 2026)
+
+- **Glass pass extension (`e68076c`):**
+  - Opt-in glass widget-card surface (`data-card-surface="glass"`, default `solid`) with a
+    "ผิวการ์ดวิดเจ็ต" segmented selector in `ThemeCard`, scoped to `[data-widget-grid]` widget roots
+    (`:root[data-card-surface='glass'] [data-widget-grid] > div[data-widget-id] > div > :not(.absolute)`).
+  - Popover sheen, glass `Switch`, touch-device scroll sheen, low-power blur fallback, fixed film
+    grain (`--z-grain: 10`), and a JS-detected static bezel fallback (`data-glass-fallback="static"`)
+    for Safari/Firefox, since SVG `backdrop-filter` refraction is Chromium-only.
+  - Fixed the pre-existing `FuelCalcWidget` recursive `useCallback` that failed
+    `react-hooks/immutability`.
+- **Simplification pass (`540cd0a`):** removed duplicate dark popover and touch sheen blocks, the
+  redundant `@supports` wrapper, `:not([class~='absolute'])` → `:not(.absolute)`, the
+  `backdrop-blur-[8px]` on the `Switch` knob, and the unused `theme.card.toggle` key; replaced repeated
+  `ThemeCard` rows with a shared `GlassToggleRow<T>` helper; simplified `supportsSvgBackdropFilter`.
+- **iPad PWA fixes (`540cd0a`):**
+  - `frontend/src/app/manifest.ts`: `start_url: '/'` (was `/dashboard`). iOS Safari before 17.2
+    ignores `scope` and derives the app boundary from `start_url`; with `/dashboard` there, tapping
+    จัดการระบบ (`/admin`), กล้อง (`/camera`) or โปรไฟล์ (`/profile`) from the installed home-screen app
+    opened an in-app Safari view with the URL bar instead of staying standalone.
+  - `frontend/src/app/page.tsx`: redirects to `/dashboard` when the `user` cookie is present, else
+    `/login` (the root is now the launch URL).
+  - `DashboardLayout.tsx`: header spacer `calc(4.25rem + env(safe-area-inset-top))` / `sm:4.5rem` and
+    `<main>` `pt-2`, removing the empty band under the header; prefetch `/admin` and `/audit` only
+    for admin accounts.
+  - `globals.css`: fixed film grain hidden under `@media (pointer: coarse)`.
+  - `Header.tsx`: incremental breadcrumb link restored after an incorrect removal (that edit was a
+    misread and is reverted).
+- **Docs:** `DESIGN.md` (widget card surface, grain and fallback rules), `docs/product/roadmap-features.md`
+  (Appearance row), `docs/internal/architecture.md` (manifest `start_url` and root routing),
+  `docs/internal/status.md` (verified numbers, §5 item 7).
+- **Verified (2026-12-29, Windows, Node 26.12.1):** frontend `vitest run` **562 passed / 85 files**,
+  `tsc --noEmit` clean, `eslint .` clean, `check:i18n` green (156 files checked, no baseline bump),
+  `next build` OK. Backend tests/lint/types, `check:bundle`, Playwright and deployed-only checks
+  were not re-run in this pass. **Still pending on iPad:** after deploy, remove and re-add the
+  home-screen app and confirm `/admin`, `/camera`, `/profile` stay standalone; check the header gap,
+  page-switch speed and the glass card surface on the device.

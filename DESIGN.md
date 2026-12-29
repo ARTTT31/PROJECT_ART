@@ -37,6 +37,7 @@ The user picks a mode and an accent in **โปรไฟล์ → ทางล�
 
 - Modes: `system` (follows `prefers-color-scheme`), `light`, `dark`. Default is `system`.
 - Ambient Glass backdrop (`data-ambient="off|subtle|vivid"`, default `subtle`): 3-level segmented selector in `ThemeCard` (and cycle button on auth pages) that layers `--liquid-ambient-subtle` or `--liquid-ambient-vivid` behind surfaces so Liquid Glass has color and depth to refract.
+- Widget card surface (`data-card-surface="solid|glass"`, default `solid`): segmented selector in `ThemeCard` labeled ผิวการ์ดวิดเจ็ต. `glass` turns dashboard widget cards translucent with a frosted surface and hairline highlight, scoped to `[data-widget-grid]` widget roots; `solid` keeps the flat hairline card.
 - Accents: ฟ้า (default), ทะเล, ฟ้าคราม, เขียว, อำพัน, ส้ม, แดง, ชมพู, ม่วง, คราม, เทาเงิน, ดำเทา. Every accent keeps WCAG AA contrast with white button text; the picker shows all twelve as name chips (a square colour bar beside the name, ring on the selected one) in a 3/4/6-column grid.
 - The choice is stored per browser (`localStorage: art_theme_settings`) — it is a display preference, not workspace data.
 - Semantic colour tokens (`--surface*`, `--ink*`, `--danger*`, `--warning*`, `--success*`, `--info*`, `--accent*`) handle both light/dark themes and all twelve accents in `globals.css`; avoid Tailwind palette utilities (`bg-emerald-50`, `text-slate-500`, `dark:`) in components.
@@ -53,6 +54,7 @@ Rules: sentence case only; `text-wrap: balance` for headings; max 75ch line leng
 - Base content cards stay flat with hairline borders (`border-[var(--hairline)]`) — no decorative card shadows and no hover lift.
 - Floating chrome (Header, Sidebar, MobileTabBar, Dialog, SweetAlert, CommandPalette, popovers, dropdowns, banners, toasts) uses Liquid Glass (`liquid-glass-floating` / `liquid-glass-popover` / `liquid-glass-pill`) with specular highlights and elevation shadows so floating layers separate cleanly from scrolling content.
 - Decorative gradients are avoided on data cards; the only ambient tint is the opt-in `--liquid-ambient-backdrop` (`data-ambient="true"`).
+- Glass widget cards exist only when the user opts into the glass card surface. Touch devices drop the fixed film-grain layer (`@media (pointer: coarse)`), and WebKit/Gecko get a static bezel fallback (`data-glass-fallback="static"`) because the SVG `backdrop-filter` refraction is Chromium-only.
 - Exactly one drop-shadow exists for product imagery: `3px 5px 30px 0 rgba(0, 0, 0, 0.22)` (`shadow-apple-product`).
 - Radius scale: `none` 0 / `apple-xs` 5px / `apple-sm` 8px / `apple-md` 11px / `apple-widget` 14px / `apple-lg` 18px / `rounded-full` pill. Floating glass chrome uses squircle capsules (`22px`–`28px` / `rounded-full`).
 - Buttons default to a pill through `@layer base`, so a card-shaped button just writes its own radius class (`rounded-apple-md`) instead of forcing `!`.
