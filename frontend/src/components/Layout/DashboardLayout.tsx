@@ -152,16 +152,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               sidebarCollapsed ? 'lg:pl-0' : 'lg:pl-[17rem]'
             }`}
           >
-            {/* Progressive scroll-edge blurs behind floating Header and MobileTabBar */}
-            <div
-              aria-hidden="true"
-              className="liquid-scroll-edge-top pointer-events-none fixed inset-x-0 top-0 z-10 h-16 lg:h-[4.75rem]"
-            />
-            <div
-              aria-hidden="true"
-              className="liquid-scroll-edge-bottom pointer-events-none fixed inset-x-0 bottom-0 z-20 h-24 lg:hidden"
-            />
-
             {/* Header (fixed out of flow so height changes never trigger scroll bounce) */}
             <Header
               user={user}
