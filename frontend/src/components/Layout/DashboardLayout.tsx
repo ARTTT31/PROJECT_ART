@@ -95,6 +95,44 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     setSidebarOpen(false);
   }, [pathname]);
 
+  // Left-edge swipe right opens the mobile Sidebar drawer (native iOS gesture)
+  useEffect(() => {
+    let startX: number | null = null;
+    let startY: number | null = null;
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (window.innerWidth >= 1024 || sidebarOpen) return;
+      const touch = event.touches[0];
+      if (!touch || touch.clientX > 24) {
+        startX = null;
+        startY = null;
+        return;
+      }
+      startX = touch.clientX;
+      startY = touch.clientY;
+    };
+
+    const onTouchEnd = (event: TouchEvent) => {
+      if (startX === null || startY === null) return;
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+      const dx = touch.clientX - startX;
+      const dy = Math.abs(touch.clientY - startY);
+      startX = null;
+      startY = null;
+      if (dx > 60 && dy < 40) {
+        setSidebarOpen(true);
+      }
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchend', onTouchEnd);
+    };
+  }, [sidebarOpen]);
+
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth >= 1024) {

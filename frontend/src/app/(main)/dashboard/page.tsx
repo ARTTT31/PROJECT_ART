@@ -498,8 +498,13 @@ export default function DashboardPage() {
   // in the HTML and a reload never shows a page of loading placeholders. The
   // saved order and the user's name fill in once the profile resolves.
 
+  const handlePullRefresh = async () => {
+    window.dispatchEvent(new CustomEvent('workspace:refresh'));
+    await new Promise((resolve) => window.setTimeout(resolve, 450));
+  };
+
   return (
-    <PullToRefresh>
+    <PullToRefresh onRefresh={handlePullRefresh}>
       {/* ── Apple HIG Hero Welcome Banner ───────────────────────────────── */}
       <section
         aria-label={tr('การทักทายและสถานะประจำวัน', 'Greeting and daily overview')}

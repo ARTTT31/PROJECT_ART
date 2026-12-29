@@ -23,9 +23,11 @@ import {
 function IosInstallGuide({
   open,
   onOpenChange,
+  isIPad = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  isIPad?: boolean;
 }) {
   const { tr } = useI18n();
   return (
@@ -55,7 +57,9 @@ function IosInstallGuide({
                 <Share size={12} className="text-[var(--info-ink)]" aria-hidden="true" />{' '}
                 {tr('แชร์ (Share)', 'Share')}
               </span>{' '}
-              {tr('ที่แถบเมนูด้านล่างของ Safari', 'in Safari’s bottom toolbar')}
+              {isIPad
+                ? tr('ที่แถบด้านบนขวาของ Safari', 'in Safari’s top-right toolbar')
+                : tr('ที่แถบเมนูด้านล่างของ Safari', 'in Safari’s bottom toolbar')}
             </p>
           </div>
 
@@ -104,7 +108,7 @@ function IosInstallGuide({
 
 export function PwaInstallPrompt() {
   const { tr } = useI18n();
-  const { isInstallable, isIOS, promptInstall, dismiss } = usePwaInstall();
+  const { isInstallable, isIPad, promptInstall, dismiss } = usePwaInstall();
   const { brandLogoUrl } = useBranding();
   const [showIosGuide, setShowIosGuide] = useState(false);
 
@@ -180,7 +184,7 @@ export function PwaInstallPrompt() {
         </div>
       </aside>
 
-      <IosInstallGuide open={showIosGuide} onOpenChange={setShowIosGuide} />
+      <IosInstallGuide open={showIosGuide} onOpenChange={setShowIosGuide} isIPad={isIPad} />
     </>
   );
 }
@@ -190,7 +194,7 @@ export function PwaInstallPrompt() {
  */
 export function PwaHeaderButton() {
   const { tr } = useI18n();
-  const { isInstallable, isIOS, promptInstall } = usePwaInstall();
+  const { isInstallable, isIPad, promptInstall } = usePwaInstall();
   const [showIosGuide, setShowIosGuide] = useState(false);
 
   if (!isInstallable) return null;
@@ -215,7 +219,7 @@ export function PwaHeaderButton() {
         <span className="hidden xs:inline">{tr('ติดตั้งแอป', 'Install app')}</span>
       </button>
 
-      <IosInstallGuide open={showIosGuide} onOpenChange={setShowIosGuide} />
+      <IosInstallGuide open={showIosGuide} onOpenChange={setShowIosGuide} isIPad={isIPad} />
     </>
   );
 }

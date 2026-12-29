@@ -45,6 +45,7 @@ export default function MobileTabBar() {
   const itemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
   const [compact, setCompact] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
 
@@ -99,6 +100,18 @@ export default function MobileTabBar() {
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Hide floating tab bar while the iOS/mobile software keyboard is open
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    const onResize = () => {
+      setKeyboardOpen(window.innerHeight - vv.height > 140);
+    };
+    onResize();
+    vv.addEventListener('resize', onResize);
+    return () => vv.removeEventListener('resize', onResize);
   }, []);
 
   const findIndexAtX = (clientX: number) => {
@@ -193,9 +206,9 @@ export default function MobileTabBar() {
       onPointerMove={handlePointerMove}
       onPointerUp={(event) => finishScrub(event, true)}
       onPointerCancel={(event) => finishScrub(event, false)}
-      className={`fixed left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex touch-pan-y select-none items-center justify-around rounded-full liquid-glass-floating liquid-glass-refract transition-[max-width,padding,transform] duration-300 ease-[cubic-bezier(0.32,1.18,0.48,1)] lg:hidden ${
+      className={`fixed left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex touch-pan-y select-none items-center justify-around rounded-full liquid-glass-floating liquid-glass-refract transition-[max-width,padding,transform,opacity] duration-300 ease-[cubic-bezier(0.32,1.18,0.48,1)] lg:hidden ${
         compact ? 'max-w-[17rem] p-1' : 'max-w-md p-1.5'
-      }`}
+      } ${keyboardOpen ? 'pointer-events-none translate-y-[140%] opacity-0' : 'translate-y-0 opacity-100'}`}
     >
       {thumb && thumb.width > 0 && (
         <span

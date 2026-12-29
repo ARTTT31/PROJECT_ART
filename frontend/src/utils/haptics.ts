@@ -6,16 +6,52 @@
  * Gracefully no-ops in unsupported browsers or desktop environments.
  */
 
-export function triggerHaptic(pattern: number | number[]): boolean {
-  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') {
-    return false;
-  }
+/**
+ * iOS Safari 17.4+ does not implement navigator.vibrate(), but toggling a
+ * native `<input type="checkbox" switch>` label triggers the Taptic Engine.
+ */
+function triggerIosSwitchHaptic(): boolean {
+  if (typeof document === 'undefined' || typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  const isIOS =
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!isIOS) return false;
 
   try {
-    return navigator.vibrate(pattern);
+    let label = document.getElementById('art-ios-haptic-label') as HTMLLabelElement | null;
+    if (!label) {
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.id = 'art-ios-haptic-input';
+      input.setAttribute('switch', '');
+      input.tabIndex = -1;
+      input.setAttribute('aria-hidden', 'true');
+      input.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;pointer-events:none;';
+      label = document.createElement('label');
+      label.id = 'art-ios-haptic-label';
+      label.htmlFor = input.id;
+      label.setAttribute('aria-hidden', 'true');
+      label.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;pointer-events:none;';
+      document.body.appendChild(input);
+      document.body.appendChild(label);
+    }
+    label.click();
+    return true;
   } catch {
     return false;
   }
+}
+
+export function triggerHaptic(pattern: number | number[]): boolean {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      return navigator.vibrate(pattern);
+    } catch {
+      return false;
+    }
+  }
+  return triggerIosSwitchHaptic();
 }
 
 /**

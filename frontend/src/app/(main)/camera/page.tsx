@@ -1,6 +1,7 @@
 'use client';
 
 import PageAccessGuard from '@/components/Auth/PageAccessGuard';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { AlertTriangle, Camera, Loader2, Plus, Shield } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import CameraPicker from '@/components/Camera/CameraPicker';
@@ -135,10 +136,20 @@ export default function CameraPage() {
     );
   }
 
+  const handlePullRefresh = async () => {
+    window.dispatchEvent(new CustomEvent('workspace:refresh'));
+    await new Promise((resolve) => window.setTimeout(resolve, 450));
+  };
+
   return (
     <PageAccessGuard page="camera">
-      <PullToRefresh>
+      <PullToRefresh onRefresh={handlePullRefresh}>
       <div className="flex flex-col gap-5">
+        <PageHeader
+          icon={<Camera size={20} aria-hidden="true" />}
+          title={t('page.camera')}
+          subtitle={tr('ดูภาพสดและจัดการกล้องของคุณ', 'View live streams and manage your cameras')}
+        />
         <CameraShareInvites
           invites={shares.shareInvites}
           respondingShareId={shares.respondingShareId}

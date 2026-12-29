@@ -98,14 +98,19 @@ export function usePwaInstall() {
     getServerSnapshot,
   );
   const [isIOS, setIsIOS] = useState(false);
+  const [isIPad, setIsIPad] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
 
   useEffect(() => {
     const ua = window.navigator.userAgent;
-    setIsIOS(
-      /iPad|iPhone|iPod/.test(ua) &&
-        !(window as unknown as { MSStream?: unknown }).MSStream,
-    );
+    const isDesktopIPad =
+      window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1;
+    const ipad = /iPad/.test(ua) || isDesktopIPad;
+    const ios =
+      (/iPad|iPhone|iPod/.test(ua) || isDesktopIPad) &&
+      !(window as unknown as { MSStream?: unknown }).MSStream;
+    setIsIPad(ipad);
+    setIsIOS(ios);
     setIsDismissed(sessionStorage.getItem(DISMISS_KEY) === '1');
   }, []);
 
@@ -152,6 +157,7 @@ export function usePwaInstall() {
     isInstallable,
     isInstalled,
     isIOS,
+    isIPad,
     canPromptDirectly: !!deferredPrompt,
     promptInstall,
     dismiss,

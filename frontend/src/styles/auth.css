@@ -433,10 +433,11 @@
 }
 
 .login-consent input {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   margin-top: 1px;
   flex: 0 0 auto;
+  border-radius: 9999px;
   accent-color: var(--accent);
   cursor: pointer;
 }
