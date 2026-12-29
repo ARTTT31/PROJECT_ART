@@ -136,14 +136,9 @@ export default function CameraPage() {
     );
   }
 
-  const handlePullRefresh = async () => {
-    window.dispatchEvent(new CustomEvent('workspace:refresh'));
-    await new Promise((resolve) => window.setTimeout(resolve, 450));
-  };
-
   return (
     <PageAccessGuard page="camera">
-      <PullToRefresh onRefresh={handlePullRefresh}>
+      <PullToRefresh>
       <div className="flex flex-col gap-5">
         <PageHeader
           icon={<Camera size={20} aria-hidden="true" />}

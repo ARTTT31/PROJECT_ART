@@ -195,6 +195,7 @@ function SortableWidget({
   index,
   onResize,
   editMode = false,
+  hasEdited = false,
   onHide,
   canHide = true,
 }: {
@@ -202,6 +203,7 @@ function SortableWidget({
   index: number;
   onResize: (id: string, newWidth: number) => void;
   editMode?: boolean;
+  hasEdited?: boolean;
   onHide?: (id: string) => void;
   canHide?: boolean;
 }) {
@@ -236,10 +238,12 @@ function SortableWidget({
     >
       <div
         ref={contentRef}
-        className={`widget-enter h-full ${editMode && !isDragging ? 'ios-jiggle' : ''}`}
-        style={{
-          animationDelay: editMode ? `${(index % 4) * -65}ms` : `${index * 70}ms`,
-        }}
+        className={`${hasEdited ? '' : 'widget-enter '}h-full ${editMode && !isDragging ? 'ios-jiggle' : ''}`}
+        style={
+          hasEdited && !editMode
+            ? undefined
+            : { animationDelay: editMode ? `${(index % 4) * -65}ms` : `${index * 70}ms` }
+        }
       >
         {/* iOS Edit Mode remove badge (top-left) */}
         {editMode && onHide && canHide && (
@@ -252,16 +256,16 @@ function SortableWidget({
             aria-label={tr('ซ่อนวิดเจ็ต {name}', 'Hide widget {name}', {
               name: widgetLabel(widget.id),
             })}
-            className="small-control absolute -left-1.5 -top-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-chip-2)] text-[var(--ink)] ring-1 ring-[var(--hairline-strong)] transition-transform active:scale-[0.9]"
+            className="small-control absolute -left-2 -top-2 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-chip-2)] text-[var(--ink)] ring-1 ring-[var(--hairline-strong)] transition-transform active:scale-[0.9]"
           >
-            <Minus size={13} aria-hidden="true" />
+            <Minus size={14} aria-hidden="true" />
           </button>
         )}
 
         {/* Drag handle — positioned just above the card's top border on touch
             screens so it never collides with Thai ascenders/tone marks in the
             widget title; always visible in Edit Mode or on hover/focus on desktop. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0.5 z-10 flex justify-center">
+        <div className="pointer-events-none absolute inset-x-0 -top-2 z-10 flex justify-center">
           <button
             {...attributes}
             {...listeners}
@@ -467,6 +471,7 @@ export default function DashboardPage() {
 
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [editMode, setEditMode] = useState(false);
+  const [hasEdited, setHasEdited] = useState(false);
   const [greeting, setGreeting] = useState<GreetingPair>(getGreetingPair);
 
   useEffect(() => {
@@ -536,13 +541,8 @@ export default function DashboardPage() {
   // in the HTML and a reload never shows a page of loading placeholders. The
   // saved order and the user's name fill in once the profile resolves.
 
-  const handlePullRefresh = async () => {
-    window.dispatchEvent(new CustomEvent('workspace:refresh'));
-    await new Promise((resolve) => window.setTimeout(resolve, 450));
-  };
-
   return (
-    <PullToRefresh onRefresh={handlePullRefresh}>
+    <PullToRefresh>
       {/* ── Apple HIG Hero Welcome Banner ───────────────────────────────── */}
       <section
         aria-label={tr('การทักทายและสถานะประจำวัน', 'Greeting and daily overview')}
@@ -588,6 +588,7 @@ export default function DashboardPage() {
               type="button"
               onClick={() => {
                 hapticTap();
+                setHasEdited(true);
                 setEditMode((v) => !v);
               }}
               aria-pressed={editMode}
@@ -693,6 +694,7 @@ export default function DashboardPage() {
                 index={index}
                 onResize={handleResize}
                 editMode={editMode}
+                hasEdited={hasEdited}
                 onHide={toggleWidgetVisibility}
                 canHide={visibleWidgetIds.length > 1}
               />

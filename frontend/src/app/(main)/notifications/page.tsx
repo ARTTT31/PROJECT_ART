@@ -41,7 +41,7 @@ import {
 import { scopedStorageKey } from '@/lib/offline/localStore';
 
 const READ_STORAGE_KEY = 'artNotificationReadV2';
-const DISMISSED_STORAGE_KEY = 'artNotificationDismissedV1';
+const DISMISSED_STORAGE_KEY = 'artNotificationDismissedV2';
 
 const LEVEL_META = {
   info: {
@@ -571,7 +571,26 @@ function SwipeableNotificationRow({
   const startYRef = useRef<number | null>(null);
   const offsetRef = useRef(0);
   const crossedRef = useRef<'read' | 'dismiss' | null>(null);
+  const revealSideRef = useRef<'left' | 'right' | null>(null);
   const [revealSide, setRevealSide] = useState<'left' | 'right' | null>(null);
+
+  const updateRevealSide = (nextSide: 'left' | 'right' | null) => {
+    if (revealSideRef.current === nextSide) return;
+    revealSideRef.current = nextSide;
+    setRevealSide(nextSide);
+  };
+
+  const resetSwipe = () => {
+    if (rowRef.current) {
+      rowRef.current.style.transition = 'transform 200ms cubic-bezier(0.34, 1.4, 0.64, 1)';
+      rowRef.current.style.transform = '';
+    }
+    startXRef.current = null;
+    startYRef.current = null;
+    offsetRef.current = 0;
+    crossedRef.current = null;
+    updateRevealSide(null);
+  };
 
   const onTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
     startXRef.current = event.touches[0]?.clientX ?? null;
@@ -591,7 +610,7 @@ function SwipeableNotificationRow({
     const maxX = isUnread ? 84 : 0;
     const next = Math.min(maxX, Math.max(minX, dx));
     offsetRef.current = next;
-    setRevealSide(next > 4 ? 'left' : next < -4 ? 'right' : null);
+    updateRevealSide(next > 4 ? 'left' : next < -4 ? 'right' : null);
     rowRef.current.style.transition = 'none';
     rowRef.current.style.transform = `translateX(${next}px)`;
     if (next >= 60 && crossedRef.current !== 'read') {
@@ -608,13 +627,7 @@ function SwipeableNotificationRow({
   const onTouchEnd = () => {
     if (!rowRef.current) return;
     const action = offsetRef.current >= 60 ? 'read' : offsetRef.current <= -60 ? 'dismiss' : null;
-    rowRef.current.style.transition = 'transform 200ms cubic-bezier(0.34, 1.4, 0.64, 1)';
-    rowRef.current.style.transform = '';
-    startXRef.current = null;
-    startYRef.current = null;
-    offsetRef.current = 0;
-    crossedRef.current = null;
-    setRevealSide(null);
+    resetSwipe();
     if (action === 'read' && isUnread) onMarkRead();
     if (action === 'dismiss') onDismiss();
   };
@@ -650,6 +663,7 @@ function SwipeableNotificationRow({
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
+        onTouchCancel={resetSwipe}
         className="relative"
       >
         {children}

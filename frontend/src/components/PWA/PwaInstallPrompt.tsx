@@ -136,8 +136,9 @@ export function PwaInstallPrompt() {
       <aside
         aria-label={tr('แนะนำการติดตั้งแอป', 'Install app suggestion')}
         // Hide on lg+ where Header already shows the Install button so desktop
-        // cards are never covered. On mobile, sit compactly above MobileTabBar.
-        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-3 right-3 z-20 mx-auto max-w-md transform transition-all duration-300 animate-in fade-in slide-in-from-bottom-5 lg:hidden"
+        // cards are never covered. On mobile/tablet portrait, sit with clear
+        // breathing room above MobileTabBar.
+        className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-20 mx-auto max-w-md transform transition-all duration-300 animate-in fade-in slide-in-from-bottom-5 lg:hidden"
       >
         <div className="flex items-center justify-between gap-3 rounded-[22px] liquid-glass-floating p-3.5">
           <div className="flex items-center gap-3 min-w-0">
@@ -213,7 +214,7 @@ export function PwaHeaderButton() {
         onClick={handleClick}
         title={tr('ติดตั้งแอปลงในเครื่อง', 'Install app to this device')}
         aria-label={tr('ติดตั้งแอป', 'Install app')}
-        className="liquid-glass-pill inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold text-[var(--ink)] transition-all duration-150 hover:text-[var(--accent-text)] active:scale-[0.95]"
+        className="liquid-glass-pill hidden min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold text-[var(--ink)] transition-all duration-150 hover:text-[var(--accent-text)] active:scale-[0.95] lg:inline-flex"
       >
         <Download size={14} className="text-[var(--accent-text)]" aria-hidden="true" />
         <span className="hidden xs:inline">{tr('ติดตั้งแอป', 'Install app')}</span>

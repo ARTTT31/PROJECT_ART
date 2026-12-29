@@ -6,7 +6,8 @@ import WidgetSizeToggle from './WidgetSizeToggle';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { useI18n } from '@/lib/i18n/I18nProvider';
-import { offlineScope } from '@/lib/offline/localStore';
+import { scopedStorageKey } from '@/lib/offline/localStore';
+import { readOilPrices, type CachedOilPrice } from '@/lib/widgetSnapshot';
 import { hapticTap } from '@/utils/haptics';
 
 type FuelMode = 'efficiency' | 'trip';
@@ -64,11 +65,15 @@ function toNumber(value: string): number {
 }
 
 function storageKey(): string {
-  return `artFuelCalcV1:${offlineScope()}`;
+  return scopedStorageKey('fuel-calc-state');
 }
 
 function historyStorageKey(): string {
-  return `artFuelCalcHistoryV1:${offlineScope()}`;
+  return scopedStorageKey('fuel-calc-history');
+}
+
+function migratedStorageKey(): string {
+  return scopedStorageKey('fuel-calc-migrated');
 }
 
 function loadInitial(): StoredFuelCalc {
@@ -121,45 +126,6 @@ function formatEntryDate(iso: string, locale: 'th' | 'en'): string {
   }).format(date);
 }
 
-interface CachedOilOption {
-  key: string;
-  name: string;
-  price: number;
-}
-
-function loadCachedOilPrices(): CachedOilOption[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem('artOilPriceCacheV1');
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as {
-      data?: { prices?: unknown; oil_prices?: unknown };
-    };
-    const list = Array.isArray(parsed?.data?.prices)
-      ? parsed.data.prices
-      : Array.isArray(parsed?.data?.oil_prices)
-        ? parsed.data.oil_prices
-        : [];
-    return list
-      .filter(
-        (item): item is { key?: string; name?: string; price?: number } =>
-          Boolean(item) &&
-          typeof item === 'object' &&
-          typeof (item as { price?: unknown }).price === 'number' &&
-          Number.isFinite((item as { price: number }).price) &&
-          (item as { price: number }).price > 0,
-      )
-      .slice(0, 4)
-      .map((item, idx) => ({
-        key: typeof item.key === 'string' && item.key ? item.key : `oil-${idx}`,
-        name: typeof item.name === 'string' && item.name ? item.name : `#${idx + 1}`,
-        price: item.price as number,
-      }));
-  } catch {
-    return [];
-  }
-}
-
 export default function FuelCalcWidget({
   width = 1,
   onResize,
@@ -170,11 +136,12 @@ export default function FuelCalcWidget({
   const { tr, locale } = useI18n();
   const [state, setState] = useState<StoredFuelCalc>(DEFAULT_STATE);
   const [history, setHistory] = useState<FuelHistoryEntry[]>([]);
-  const [oilOptions, setOilOptions] = useState<CachedOilOption[]>([]);
+  const [oilOptions, setOilOptions] = useState<CachedOilPrice[]>([]);
   const [sharedFeedback, setSharedFeedback] = useState(false);
   const [note, setNote] = useState('');
   const [hydrated, setHydrated] = useState(false);
   const profileVersionRef = useRef<number | undefined>(undefined);
+  const mutatedRef = useRef(false);
 
   useEffect(() => {
     const onVersion = (event: Event) => {
@@ -187,38 +154,55 @@ export default function FuelCalcWidget({
     return () => window.removeEventListener('workspace:profile-version', onVersion);
   }, []);
 
-  const syncHistoryToServer = useCallback(async (nextEntries: FuelHistoryEntry[]) => {
-    try {
-      const body: { entries: FuelHistoryEntry[]; base_version?: number } = {
-        entries: nextEntries,
-      };
-      if (typeof profileVersionRef.current === 'number') {
-        body.base_version = profileVersionRef.current;
+  const syncHistoryToServer = useCallback(
+    async (nextEntries: FuelHistoryEntry[], retried = false) => {
+      try {
+        const body: { entries: FuelHistoryEntry[]; base_version?: number } = {
+          entries: nextEntries,
+        };
+        if (typeof profileVersionRef.current === 'number') {
+          body.base_version = profileVersionRef.current;
+        }
+        const res = await fetchWithAuth('/api/v1/profile/fuel-history', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (res.status === 409 && !retried) {
+          const fresh = await fetchWithAuth('/api/v1/profile/fuel-history');
+          const freshVer = fresh.headers?.get?.('X-Profile-Version');
+          if (freshVer && Number.isFinite(Number(freshVer))) {
+            profileVersionRef.current = Number(freshVer);
+          }
+          await syncHistoryToServer(nextEntries, true);
+          return;
+        }
+        if (!res.ok) return;
+        try {
+          window.localStorage.setItem(migratedStorageKey(), '1');
+        } catch {
+          // Private mode
+        }
+        const savedVer = res.headers?.get?.('X-Profile-Version');
+        if (savedVer && Number.isFinite(Number(savedVer))) {
+          const nextVersion = Number(savedVer);
+          profileVersionRef.current = nextVersion;
+          window.dispatchEvent(
+            new CustomEvent('workspace:profile-version', { detail: nextVersion }),
+          );
+        }
+      } catch {
+        // Offline: keep in localStorage; next online save/sync catches up.
       }
-      const res = await fetchWithAuth('/api/v1/profile/fuel-history', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) return;
-      const savedVer = res.headers?.get?.('X-Profile-Version');
-      if (savedVer && Number.isFinite(Number(savedVer))) {
-        const nextVersion = Number(savedVer);
-        profileVersionRef.current = nextVersion;
-        window.dispatchEvent(
-          new CustomEvent('workspace:profile-version', { detail: nextVersion }),
-        );
-      }
-    } catch {
-      // Offline: keep in localStorage; next online save/sync catches up.
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     setState(loadInitial());
     const local = loadHistory();
     setHistory(local);
-    setOilOptions(loadCachedOilPrices());
+    setOilOptions(readOilPrices());
     setHydrated(true);
 
     let cancelled = false;
@@ -231,10 +215,24 @@ export default function FuelCalcWidget({
           profileVersionRef.current = Number(ver);
         }
         const data = (await res.json()) as { entries?: unknown };
-        if (!Array.isArray(data?.entries) || cancelled) return;
+        if (!Array.isArray(data?.entries) || cancelled || mutatedRef.current) return;
         const serverEntries = data.entries as FuelHistoryEntry[];
+        let alreadyMigrated = false;
+        try {
+          alreadyMigrated = window.localStorage.getItem(migratedStorageKey()) === '1';
+        } catch {
+          alreadyMigrated = false;
+        }
         if (serverEntries.length > 0) {
           setHistory(serverEntries);
+          try {
+            window.localStorage.setItem(migratedStorageKey(), '1');
+          } catch {
+            // Private mode
+          }
+        } else if (alreadyMigrated) {
+          // Server was explicitly cleared on another device.
+          setHistory([]);
         } else if (local.length > 0) {
           void syncHistoryToServer(local);
         }
@@ -420,6 +418,7 @@ export default function FuelCalcWidget({
             note: trimmedNote || undefined,
           };
 
+    mutatedRef.current = true;
     setHistory((prev) => {
       const next = [entry, ...prev].slice(0, MAX_HISTORY);
       void syncHistoryToServer(next);
@@ -430,6 +429,7 @@ export default function FuelCalcWidget({
 
   const handleDeleteEntry = (id: string) => {
     hapticTap();
+    mutatedRef.current = true;
     setHistory((prev) => {
       const next = prev.filter((item) => item.id !== id);
       void syncHistoryToServer(next);
@@ -439,6 +439,7 @@ export default function FuelCalcWidget({
 
   const handleClearHistory = () => {
     hapticTap();
+    mutatedRef.current = true;
     setHistory([]);
     void syncHistoryToServer([]);
   };

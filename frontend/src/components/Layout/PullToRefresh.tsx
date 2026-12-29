@@ -112,14 +112,24 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
       }
     };
 
+    const handleTouchCancel = () => {
+      if (isRefreshingRef.current) return;
+      startYRef.current = null;
+      pullYRef.current = 0;
+      hasTriggeredHapticRef.current = false;
+      setPullY(0);
+    };
+
     window.addEventListener('touchstart', handleTouchStart, { passive: true });
     window.addEventListener('touchmove', handleTouchMove, { passive: true });
     window.addEventListener('touchend', handleTouchEnd);
+    window.addEventListener('touchcancel', handleTouchCancel, { passive: true });
 
     return () => {
       window.removeEventListener('touchstart', handleTouchStart);
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchCancel);
     };
     // `pullY` is deliberately absent: rebinding the listeners on every pixel of
     // movement dropped touch events and made the gesture stutter. Refs carry

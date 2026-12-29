@@ -470,7 +470,8 @@ def _parse_fuel_history(raw: Optional[str]) -> list[FuelHistoryEntry]:
     for entry in parsed[:50]:
         try:
             items.append(FuelHistoryEntry.model_validate(entry))
-        except Exception:
+        except Exception as exc:
+            profile_logger.warning("Skipping invalid stored fuel history entry: %s", exc)
             continue
     return items
 

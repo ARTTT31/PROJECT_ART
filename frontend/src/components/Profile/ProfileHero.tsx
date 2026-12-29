@@ -78,7 +78,7 @@ export default function ProfileHero({
               disabled={isUploadingAvatar}
               title={tr('เปลี่ยนรูปโปรไฟล์ (ไม่เกิน 1MB)', 'Change profile photo (max 1 MB)')}
               aria-label={tr('เปลี่ยนรูปโปรไฟล์', 'Change profile photo')}
-              className="liquid-glass-pill absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink)] transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 after:absolute after:-inset-1.5"
+              className="small-control liquid-glass-pill absolute -bottom-1.5 -right-1.5 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[var(--ink)] ring-2 ring-[var(--surface)] transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 after:absolute after:-inset-1.5"
             >
               <Camera size={14} className="text-[var(--accent-text)]" />
             </button>

@@ -81,6 +81,40 @@ export function readWeatherSnapshot(
   return null;
 }
 
+export interface CachedOilPrice {
+  key: string;
+  name: string;
+  price: number;
+}
+
+export function readOilPrices(
+  store: StorageLike | null = browserStorage(),
+  limit = 4,
+): CachedOilPrice[] {
+  const cache = asRecord(readJson(store, OIL_CACHE_KEY));
+  const data = asRecord(cache?.data);
+  if (!data) return [];
+
+  const rawPrices = Array.isArray(data.prices)
+    ? data.prices
+    : Array.isArray(data.oil_prices)
+      ? data.oil_prices
+      : [];
+
+  const items: CachedOilPrice[] = [];
+  for (let i = 0; i < rawPrices.length && items.length < limit; i += 1) {
+    const entry = asRecord(rawPrices[i]);
+    const price = asNumber(entry?.price);
+    if (!entry || price === null || price <= 0) continue;
+    items.push({
+      key: typeof entry.key === 'string' && entry.key ? entry.key : `oil-${i}`,
+      name: typeof entry.name === 'string' && entry.name ? entry.name : `#${i + 1}`,
+      price,
+    });
+  }
+  return items;
+}
+
 export function readOilSnapshot(store: StorageLike | null = browserStorage()): OilSnapshot | null {
   const cache = asRecord(readJson(store, OIL_CACHE_KEY));
   const data = asRecord(cache?.data);

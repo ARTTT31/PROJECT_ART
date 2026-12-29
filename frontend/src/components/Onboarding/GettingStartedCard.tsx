@@ -88,7 +88,7 @@ export default function GettingStartedCard({
       id: 'palette',
       done: paletteTried,
       icon: <Search size={16} aria-hidden="true" />,
-      title: tr('ลองค้นหาด้วย Ctrl K', 'Try searching with Ctrl K'),
+      title: tr('ลองใช้ค้นหาด่วน (⌘K / Ctrl K)', 'Try quick search (⌘K / Ctrl K)'),
       description: tr('กระโดดไปหน้า โน้ต หรือรายการติดตามได้ทันที', 'Jump to any page, note, or watchlist item'),
       action: (
         <button
