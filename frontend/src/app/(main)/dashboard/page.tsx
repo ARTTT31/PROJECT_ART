@@ -687,7 +687,7 @@ export default function DashboardPage() {
               past their content. `items-stretch` still keeps the cards inside a
               single row equal height. */}
           <div
-            data-widget-grid=""
+            data-widget-grid
             className="grid grid-cols-1 items-stretch gap-4 sm:gap-5 lg:grid-cols-12"
           >
             {visibleWidgets.map((widget, index) => (

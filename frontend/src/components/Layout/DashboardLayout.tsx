@@ -34,7 +34,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     router.prefetch('/camera');
     router.prefetch('/notifications');
     router.prefetch('/profile');
-  }, [router]);
+    if (user?.role === 'admin') {
+      router.prefetch('/admin');
+      router.prefetch('/audit');
+    }
+  }, [router, user?.role]);
 
   // The collapsed rail is a display preference like the theme, so it survives
   // a reload. Read after mount to keep the server and client markup identical.
@@ -197,12 +201,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               sidebarCollapsed={sidebarCollapsed}
             />
 
-            {/* Constant-height spacer matching the expanded floating Header */}
-            <div aria-hidden="true" className="h-[calc(4.625rem+env(safe-area-inset-top))] shrink-0 sm:h-[calc(4.875rem+env(safe-area-inset-top))]" />
+            {/* Spacer clearing the floating Header (10px top offset + 56-57px bar). */}
+            <div aria-hidden="true" className="h-[calc(4.25rem+env(safe-area-inset-top))] shrink-0 sm:h-[calc(4.5rem+env(safe-area-inset-top))]" />
 
             {/* Page Content */}
             {/* Page Content: wrapped in .art-shell-stage so open modals apply subtle iOS depth push-back */}
-            <main className="art-shell-stage min-h-[calc(100dvh-52px)] w-full flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:px-8 xl:px-10 lg:pb-20">
+            <main className="art-shell-stage min-h-[calc(100dvh-52px)] w-full flex-1 px-4 pt-2 pb-28 sm:px-6 sm:pt-2 sm:pb-28 lg:px-8 xl:px-10 lg:pb-20">
               <div key={pathname} className="page-enter h-full">
                 {children}
               </div>

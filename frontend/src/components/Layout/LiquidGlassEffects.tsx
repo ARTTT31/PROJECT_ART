@@ -69,21 +69,11 @@ const SHEEN_SELECTOR = '.liquid-glass-floating, .liquid-glass-surface, .liquid-g
  * excluded explicitly and the static bezel in globals.css is used instead.
  */
 function supportsSvgBackdropFilter(): boolean {
-  if (
-    typeof navigator === 'undefined' ||
-    typeof CSS === 'undefined' ||
-    typeof CSS.supports !== 'function'
-  ) {
-    return false;
-  }
+  if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function') return false;
   const ua = navigator.userAgent;
   const isWebKit = /AppleWebKit\//.test(ua) && !/Chrome\/|Chromium\/|Edg\/|OPR\//.test(ua);
-  const isFirefox = /Firefox\//.test(ua);
-  if (isWebKit || isFirefox) return false;
-  return (
-    CSS.supports('backdrop-filter', 'url(#liquid-glass-refract)') ||
-    CSS.supports('-webkit-backdrop-filter', 'url(#liquid-glass-refract)')
-  );
+  if (isWebKit || /Firefox\//.test(ua)) return false;
+  return CSS.supports('backdrop-filter', 'url(#liquid-glass-refract)');
 }
 
 /**

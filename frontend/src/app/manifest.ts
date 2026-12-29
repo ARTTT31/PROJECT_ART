@@ -33,7 +33,11 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     short_name: shortAppName(name),
     description: `${name} — ${branding.company_tagline}`,
     id: '/dashboard',
-    start_url: '/dashboard',
+    // Launch from the origin root, not /dashboard: iOS Safari before 17.2
+    // ignores `scope` and derives the app boundary from start_url, so a
+    // /dashboard start_url sent /admin, /camera and /profile to an in-app
+    // Safari view (with the URL bar) instead of staying in the standalone app.
+    start_url: '/',
     scope: '/',
     display: 'standalone',
     background_color: '#f5f5f7',

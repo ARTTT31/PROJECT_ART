@@ -553,17 +553,6 @@
     box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow);
   }
 
-  :root[data-theme='dark'] .liquid-glass-popover {
-    background-image:
-      radial-gradient(
-        260px circle at var(--pointer-x, 28%) var(--pointer-y, 12%),
-        rgba(255, 255, 255, calc(var(--pointer-opacity, 0) * 0.10)),
-        rgba(186, 230, 253, calc(var(--pointer-opacity, 0) * 0.04)) 42%,
-        transparent 72%
-      ),
-      var(--liquid-glass-sheen);
-  }
-
   /* Progressive blur scroll-edge strips so scrolled content softens beneath floating chrome */
   .liquid-scroll-edge-top {
     background: linear-gradient(
@@ -668,12 +657,11 @@
       inset 0 -1px 0 rgba(255, 255, 255, 0.06);
   }
 
-  /* Chromium convex edge-lens refraction (activated only once canvas map is ready) */
-  @supports (backdrop-filter: url(#liquid-glass-refract)) {
-    :root[data-liquid-refract='ready'] .liquid-glass-refract {
-      -webkit-backdrop-filter: url(#liquid-glass-refract) blur(26px) saturate(195%) brightness(1.04);
-      backdrop-filter: url(#liquid-glass-refract) blur(26px) saturate(195%) brightness(1.04);
-    }
+  /* Chromium convex edge-lens refraction. LiquidGlassEffects.tsx sets the
+     flag only on engines that render an SVG backdrop filter. */
+  :root[data-liquid-refract='ready'] .liquid-glass-refract {
+    -webkit-backdrop-filter: url(#liquid-glass-refract) blur(26px) saturate(195%) brightness(1.04);
+    backdrop-filter: url(#liquid-glass-refract) blur(26px) saturate(195%) brightness(1.04);
   }
 
   /* Subtle iOS sheet depth push-back on non-fixed page content when a modal opens */
@@ -961,6 +949,13 @@ time {
 /* Touch devices have no hover pointer, so scroll progress drives the sheen
    instead (LiquidGlassEffects.tsx writes --scroll-sheen-y on <html>). */
 @media (pointer: coarse) {
+  /* The fixed grain overlay is a full-screen composited layer; touch devices
+     already pay for the glass bars, so drop it there to keep route changes
+     smooth on iPad/iPhone. */
+  body::after {
+    display: none;
+  }
+
   .liquid-glass-floating,
   .liquid-glass-surface {
     background-image:
@@ -968,18 +963,6 @@ time {
         300px circle at 32% var(--scroll-sheen-y, 14%),
         rgba(255, 255, 255, 0.18),
         rgba(255, 255, 255, 0.04) 44%,
-        transparent 72%
-      ),
-      var(--liquid-glass-sheen);
-  }
-
-  :root[data-theme='dark'] .liquid-glass-floating,
-  :root[data-theme='dark'] .liquid-glass-surface {
-    background-image:
-      radial-gradient(
-        300px circle at 32% var(--scroll-sheen-y, 14%),
-        rgba(255, 255, 255, 0.12),
-        rgba(186, 230, 253, 0.04) 42%,
         transparent 72%
       ),
       var(--liquid-glass-sheen);
@@ -1003,7 +986,7 @@ body::after {
   content: '';
   position: fixed;
   inset: 0;
-  z-index: var(--z-grain, 10);
+  z-index: var(--z-grain);
   pointer-events: none;
   opacity: 0.032;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
@@ -1024,7 +1007,7 @@ body::after {
    Scoped to the dashboard grid's widget roots so inputs and dialogs keep
    their own surfaces. Unlayered on purpose: it must beat the
    Tailwind `bg-[var(--surface)]` utility on the same element. */
-:root[data-card-surface='glass'] [data-widget-grid] > div[data-widget-id] > div > :not([class~='absolute']) {
+:root[data-card-surface='glass'] [data-widget-grid] > div[data-widget-id] > div > :not(.absolute) {
   background-color: var(--liquid-glass-bg);
   background-image: var(--liquid-glass-sheen);
   -webkit-backdrop-filter: blur(22px) saturate(200%) brightness(1.04);
@@ -1034,7 +1017,7 @@ body::after {
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  :root[data-card-surface='glass'] [data-widget-grid] > div[data-widget-id] > div > :not([class~='absolute']) {
+  :root[data-card-surface='glass'] [data-widget-grid] > div[data-widget-id] > div > :not(.absolute) {
     background-color: var(--surface);
     background-image: none;
     -webkit-backdrop-filter: none;

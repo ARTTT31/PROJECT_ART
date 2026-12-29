@@ -53,7 +53,7 @@ export function Switch({ checked, onChange, label, disabled = false, id, classNa
           // context, so the 22px travel always lands 2px from the far edge.
           // Stretches slightly on press like iOS 26's liquid glass switch thumb.
           'pointer-events-none absolute top-[2px] left-0 h-[27px] w-[27px] rounded-full',
-          'bg-gradient-to-b from-white/95 to-white/70 ring-1 ring-white/60 backdrop-blur-[8px]',
+          'bg-gradient-to-b from-white/95 to-white/70 ring-1 ring-white/60',
           'shadow-[inset_0_1px_0_rgba(255,255,255,0.98),inset_0_-1px_1px_rgba(0,0,0,0.06),0_3px_8px_rgba(0,0,0,0.18),0_1px_2px_rgba(0,0,0,0.10)]',
           'transition-[transform,width] duration-apple-2 ease-apple-spring',
           'group-active:w-[33px]',

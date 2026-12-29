@@ -1,8 +1,8 @@
 'use client';
 
-import { Check, Monitor, Moon, Palette, RotateCcw, Sparkles, Sun } from 'lucide-react';
+import { Check, Layers, Monitor, Moon, Palette, RotateCcw, Sparkles, Sun } from 'lucide-react';
 import { SectionCard } from './SectionCard';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, type SegmentedOption } from '@/components/ui/SegmentedControl';
 import {
   THEME_ACCENTS,
   THEME_MODES,
@@ -30,6 +30,42 @@ const MODE_ICON: Record<ThemeMode, React.ReactNode> = {
   light: <Sun size={14} aria-hidden="true" />,
   dark: <Moon size={14} aria-hidden="true" />,
 };
+
+/** One grouped settings row with an icon, title, description and a segmented picker. */
+function GlassToggleRow<T extends string>({
+  icon,
+  title,
+  description,
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: readonly SegmentedOption<T>[];
+}) {
+  return (
+    <div className="ios-grouped-list">
+      <div className="ios-grouped-row flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="ios-squircle-icon bg-[var(--accent-soft)] text-[var(--accent-text)]">
+            {icon}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-[13px] font-semibold text-[var(--ink)]">{title}</p>
+            <p className="truncate text-[11px] text-[var(--ink-muted)]">{description}</p>
+          </div>
+        </div>
+        <SegmentedControl<T> label={label} value={value} onChange={onChange} options={options} />
+      </div>
+    </div>
+  );
+}
 
 /**
  * Miniature macOS-style window thumbnail that updates its accent bar live as
@@ -322,61 +358,33 @@ export function ThemeCard() {
           </div>
         </div>
         {/* ── Liquid Glass Ambient Backdrop (off / subtle / vivid) ── */}
-        <div className="ios-grouped-list">
-          <div className="ios-grouped-row flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="ios-squircle-icon bg-[var(--accent-soft)] text-[var(--accent-text)]">
-                <Sparkles size={16} aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold text-[var(--ink)]">
-                  {t('theme.ambient.title')}
-                </p>
-                <p className="truncate text-[11px] text-[var(--ink-muted)]">
-                  {t('theme.ambient.desc')}
-                </p>
-              </div>
-            </div>
-            <SegmentedControl<AmbientMode>
-              label={t('theme.ambient.toggle')}
-              value={ambient}
-              onChange={setAmbient}
-              options={[
-                { value: 'off', label: t('theme.ambient.off') },
-                { value: 'subtle', label: t('theme.ambient.subtle') },
-                { value: 'vivid', label: t('theme.ambient.vivid') },
-              ]}
-            />
-          </div>
-        </div>
+        <GlassToggleRow<AmbientMode>
+          icon={<Sparkles size={16} aria-hidden="true" />}
+          title={t('theme.ambient.title')}
+          description={t('theme.ambient.desc')}
+          label={t('theme.ambient.toggle')}
+          value={ambient}
+          onChange={setAmbient}
+          options={[
+            { value: 'off', label: t('theme.ambient.off') },
+            { value: 'subtle', label: t('theme.ambient.subtle') },
+            { value: 'vivid', label: t('theme.ambient.vivid') },
+          ]}
+        />
 
         {/* ── Widget card surface: solid (default) or Liquid Glass ── */}
-        <div className="ios-grouped-list">
-          <div className="ios-grouped-row flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="ios-squircle-icon bg-[var(--accent-soft)] text-[var(--accent-text)]">
-                <Sparkles size={16} aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold text-[var(--ink)]">
-                  {t('theme.card.title')}
-                </p>
-                <p className="truncate text-[11px] text-[var(--ink-muted)]">
-                  {t('theme.card.desc')}
-                </p>
-              </div>
-            </div>
-            <SegmentedControl<CardSurfaceMode>
-              label={t('theme.card.toggle')}
-              value={cardSurface}
-              onChange={setCardSurface}
-              options={[
-                { value: 'solid', label: t('theme.card.solid') },
-                { value: 'glass', label: t('theme.card.glass') },
-              ]}
-            />
-          </div>
-        </div>
+        <GlassToggleRow<CardSurfaceMode>
+          icon={<Layers size={16} aria-hidden="true" />}
+          title={t('theme.card.title')}
+          description={t('theme.card.desc')}
+          label={t('theme.card.title')}
+          value={cardSurface}
+          onChange={setCardSurface}
+          options={[
+            { value: 'solid', label: t('theme.card.solid') },
+            { value: 'glass', label: t('theme.card.glass') },
+          ]}
+        />
       </div>
     </SectionCard>
   );
