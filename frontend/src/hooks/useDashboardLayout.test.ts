@@ -29,6 +29,7 @@ const DEFAULT_IDS = [
   'holidays',
   'weather',
   'oilprice',
+  'fuelcalc',
   'epl',
   'qrcode',
 ];

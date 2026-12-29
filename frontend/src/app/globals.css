@@ -525,11 +525,11 @@
   }
 
   .liquid-glass-floating.header-scrolled {
-    background-color: color-mix(in srgb, var(--liquid-glass-floating-bg) 88%, var(--surface));
+    background-color: color-mix(in srgb, var(--liquid-glass-floating-bg) 92%, var(--surface));
     box-shadow:
       var(--liquid-glass-specular),
-      0 22px 54px rgba(15, 23, 42, 0.17),
-      0 4px 12px rgba(15, 23, 42, 0.07);
+      0 8px 24px rgba(15, 23, 42, 0.08),
+      0 2px 6px rgba(15, 23, 42, 0.04);
   }
 
   .liquid-glass-popover {

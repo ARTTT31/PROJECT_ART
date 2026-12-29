@@ -49,6 +49,10 @@ const OilPriceWidget = dynamic(() => import('@/components/Widgets/OilPriceWidget
   ssr: false,
   loading: () => <OilPriceSkeleton />,
 });
+const FuelCalcWidget = dynamic(() => import('@/components/Widgets/FuelCalcWidget'), {
+  ssr: false,
+  loading: () => <PriceCalcSkeleton />,
+});
 const QRCodeWidget = dynamic(() => import('@/components/Widgets/QRCodeWidget'), {
   ssr: false,
   loading: () => <QRCodeSkeleton />,
@@ -172,6 +176,7 @@ function WidgetSkeleton({ id }: { id: string }) {
       return <QuickNotesSkeleton />;
     case 'calc':
     case 'focustimer':
+    case 'fuelcalc':
       return <PriceCalcSkeleton />;
     case 'market':
       return <MarketSkeleton />;
@@ -331,6 +336,15 @@ function SortableWidget({
             )}
           >
             <OilPriceWidget width={widget.w} onResize={(newSize) => onResize(widget.id, newSize)} />
+          </ErrorBoundary>
+        )}
+        {widget.id === 'fuelcalc' && (
+          <ErrorBoundary
+            fallback={(err, reset) => (
+              <WidgetErrorFallback name={widgetLabel('fuelcalc')} error={err} reset={reset} />
+            )}
+          >
+            <FuelCalcWidget width={widget.w} onResize={(newSize) => onResize(widget.id, newSize)} />
           </ErrorBoundary>
         )}
         {widget.id === 'epl' && (

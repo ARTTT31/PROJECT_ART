@@ -13,7 +13,7 @@ interface PullToRefreshProps {
 const PULL_THRESHOLD = 60;
 const MAX_PULL = 80;
 /** Height the indicator occupies once it is fully revealed. */
-const INDICATOR_HEIGHT = 44;
+const INDICATOR_HEIGHT = 34;
 /** How long "อัปเดตแล้ว" stays up after a refresh finishes. */
 const DONE_HOLD_MS = 900;
 
@@ -145,41 +145,41 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
           <div
             data-testid="pull-to-refresh-indicator"
             aria-live="polite"
-            className="flex h-11 items-center justify-center"
+            className="flex h-[34px] items-start justify-center"
           >
-            <div className="liquid-glass-pill flex items-center gap-2.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink-secondary)]">
-              <span className="relative flex h-5 w-5 items-center justify-center">
+            <div className="liquid-glass-pill flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold leading-tight text-[var(--ink-secondary)]">
+              <span className="relative flex h-4 w-4 items-center justify-center">
                 {didRefresh ? (
-                  <Check size={14} className="text-[var(--success)]" aria-hidden="true" />
+                  <Check size={13} className="text-[var(--success)]" aria-hidden="true" />
                 ) : isRefreshing ? (
                   <Loader2
-                    className="h-4 w-4 animate-spin text-[var(--accent)]"
+                    className="h-3.5 w-3.5 animate-spin text-[var(--accent)]"
                     aria-hidden="true"
                   />
                 ) : (
                   <>
-                    <svg viewBox="0 0 20 20" className="h-5 w-5 -rotate-90" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" className="h-4 w-4 -rotate-90" aria-hidden="true">
                       <circle
-                        cx="10"
-                        cy="10"
-                        r="8"
+                        cx="8"
+                        cy="8"
+                        r="6.5"
                         fill="none"
                         stroke="var(--hairline-strong)"
-                        strokeWidth="2"
+                        strokeWidth="1.75"
                       />
                       <circle
-                        cx="10"
-                        cy="10"
-                        r="8"
+                        cx="8"
+                        cy="8"
+                        r="6.5"
                         fill="none"
                         stroke="var(--accent)"
-                        strokeWidth="2"
+                        strokeWidth="1.75"
                         strokeLinecap="round"
-                        strokeDasharray={`${progress * 50.27} 50.27`}
+                        strokeDasharray={`${progress * 40.84} 40.84`}
                       />
                     </svg>
                     <ArrowDown
-                      size={11}
+                      size={9}
                       aria-hidden="true"
                       className={`absolute text-[var(--accent)] transition-transform duration-200 ${
                         armed ? 'rotate-180' : ''

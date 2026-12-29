@@ -16,6 +16,7 @@ const defaultWidgets: WidgetConfig[] = [
   { id: 'holidays', w: 1 },
   { id: 'weather', w: 1 },
   { id: 'oilprice', w: 1 },
+  { id: 'fuelcalc', w: 1 },
   { id: 'epl', w: 1 },
   { id: 'qrcode', w: 1 },
 ];
@@ -31,9 +32,9 @@ export const DASHBOARD_VIEWS: Array<{ id: DashboardView; label: string; labelEn:
 
 export const VIEW_WIDGET_PRESETS: Record<DashboardView, string[] | null> = {
   all: null,
-  daily: ['weather', 'holidays', 'oilprice', 'calendar', 'notes'],
+  daily: ['weather', 'holidays', 'oilprice', 'fuelcalc', 'calendar', 'notes'],
   work: ['notes', 'focustimer', 'calc', 'qrcode', 'calendar'],
-  finance: ['finance', 'market', 'watchlist', 'converter', 'oilprice', 'calc'],
+  finance: ['finance', 'market', 'watchlist', 'converter', 'oilprice', 'fuelcalc', 'calc'],
 };
 
 export interface RolePreset {
@@ -68,7 +69,7 @@ export const ROLE_PRESETS: RolePreset[] = [
     labelEn: 'Travel & Field',
     description: 'สภาพอากาศ PM 2.5, ราคาน้ำมัน, โน้ตงานด่วน และสร้าง QR Code',
     descriptionEn: 'Weather & PM2.5, fuel prices, quick notes, and QR generator',
-    widgetIds: ['weather', 'oilprice', 'notes', 'holidays', 'qrcode'],
+    widgetIds: ['weather', 'oilprice', 'fuelcalc', 'notes', 'holidays', 'qrcode'],
   },
   {
     id: 'minimal',
@@ -89,6 +90,7 @@ export const widgetNames: Record<string, string> = {
   holidays: 'วันหยุดนักขัตฤกษ์',
   weather: 'สภาพอากาศ & PM 2.5',
   oilprice: 'ราคาน้ำมัน',
+  fuelcalc: 'คำนวณค่าน้ำมัน',
   epl: 'ผลพรีเมียร์ลีก',
   qrcode: 'สร้าง QR Code',
   finance: 'รายรับ – รายจ่ายวันนี้',
@@ -105,6 +107,7 @@ export const widgetDescriptions: Record<string, string> = {
   holidays: 'ปฏิทินวันหยุดนักขัตฤกษ์ พร้อมระบบนับถอยหลัง',
   weather: 'ตรวจสอบสภาพอากาศ อุณหภูมิ และดัชนีฝุ่น PM 2.5 รายวัน',
   oilprice: 'ติดตามราคาน้ำมันล่าสุดในหน้าแดชบอร์ด',
+  fuelcalc: 'คำนวณอัตราสิ้นเปลือง กม./ลิตร บาท/กม. และประเมินค่าน้ำมันต่อทริป',
   epl: 'ผลการแข่งขันพรีเมียร์ลีกนัดล่าสุด พร้อมโปรแกรมนัดถัดไป',
   qrcode: 'เปิดเครื่องมือสร้าง QR Code อย่างรวดเร็ว',
   finance: 'บันทึกรายรับรายจ่ายของวันนี้ พร้อมยอดคงเหลือ',
