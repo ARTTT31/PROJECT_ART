@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -16,6 +17,7 @@ import {
   MonitorSmartphone,
   RotateCw,
   Search,
+  ShieldAlert,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import Select from '@/components/ui/Select';
@@ -118,7 +120,7 @@ function deviceLabel(userAgent: string | null) {
 
 export default function AuditPage() {
   const { user, status } = useAuth();
-  const { tr } = useI18n();
+  const { t, tr } = useI18n();
   const router = useRouter();
   const isClient = status !== 'loading';
 
@@ -256,10 +258,12 @@ export default function AuditPage() {
     }
   }, [page, action, debouncedSearch, dateFrom, dateTo, anchorId, tr]);
 
+  const needsTwoFactor = isClient && user?.role === 'admin' && user?.two_factor_enabled === false;
+
   useEffect(() => {
-    if (!urlRestored || !isClient || user?.role !== 'admin') return;
+    if (!urlRestored || !isClient || user?.role !== 'admin' || needsTwoFactor) return;
     void load();
-  }, [urlRestored, isClient, user?.role, load]);
+  }, [urlRestored, isClient, user?.role, needsTwoFactor, load]);
 
   // Bring a linked row into view. On arrival the anchor is already in the URL
   // but the rows are still being fetched, so scrolling on mount would find
@@ -348,6 +352,38 @@ export default function AuditPage() {
   }, [page, items.length, total, tr]);
 
   const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  if (needsTwoFactor) {
+    return (
+      <div className="space-y-4">
+        <section
+          role="alert"
+          className="flex items-start gap-3 rounded-apple-lg border border-[var(--hairline)] bg-[var(--warning-soft)] px-5 py-4"
+        >
+          <ShieldAlert
+            size={18}
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 text-[var(--warning-ink)]"
+          />
+          <div className="min-w-0">
+            <p className="text-[13px] font-bold text-[var(--ink)]">
+              {t('audit.2fa.title')}
+            </p>
+            <p className="mt-0.5 text-[12px] leading-relaxed text-[var(--ink-secondary)]">
+              {t('audit.2fa.body')}
+            </p>
+            <Link
+              href="/profile?tab=security"
+              className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--accent-text)] hover:underline active:scale-[0.98]"
+            >
+              {t('audit.2fa.cta')}
+              <ArrowRight size={13} aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">

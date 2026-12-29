@@ -92,7 +92,7 @@ function IosInstallGuide({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="w-full rounded-apple-md bg-[var(--accent-soft)] py-2 text-[13px] font-bold text-[var(--accent-text)] transition-all hover:bg-[var(--accent-soft-hover)] active:scale-[0.98]"
+            className="w-full rounded-full bg-[var(--accent-soft)] py-2.5 text-[13px] font-bold text-[var(--accent-text)] transition-all hover:bg-[var(--accent-soft-hover)] active:scale-[0.98]"
           >
             {tr('เข้าใจแล้ว', 'Got it')}
           </button>
@@ -128,12 +128,12 @@ export function PwaInstallPrompt() {
 
   return (
     <>
-      {/* ── Mobile Floating Install Banner ────────────────────────────── */}
+      {/* ── Mobile-only Floating Install Banner (desktop already has PwaHeaderButton) ── */}
       <aside
         aria-label={tr('แนะนำการติดตั้งแอป', 'Install app suggestion')}
-        // Offset above the floating MobileTabBar on small viewports so the two
-        // glass bars never overlap; sit near the bottom edge on desktop.
-        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-3 right-3 z-20 mx-auto max-w-md transform transition-all duration-300 animate-in fade-in slide-in-from-bottom-5 lg:bottom-[max(1rem,env(safe-area-inset-bottom))]"
+        // Hide on lg+ where Header already shows the Install button so desktop
+        // cards are never covered. On mobile, sit compactly above MobileTabBar.
+        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-3 right-3 z-20 mx-auto max-w-md transform transition-all duration-300 animate-in fade-in slide-in-from-bottom-5 lg:hidden"
       >
         <div className="flex items-center justify-between gap-3 rounded-[22px] liquid-glass-floating p-3.5">
           <div className="flex items-center gap-3 min-w-0">
@@ -163,7 +163,7 @@ export function PwaInstallPrompt() {
             <button
               type="button"
               onClick={handleInstallClick}
-              className="inline-flex items-center gap-1.5 rounded-apple-md bg-[var(--accent-soft)] px-3 py-1.5 text-[12px] font-bold text-[var(--accent-text)] transition-all duration-150 hover:bg-[var(--accent-soft-hover)] active:scale-[0.95]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--accent-text)] transition-all duration-150 hover:bg-[var(--accent-soft-hover)] active:scale-[0.95]"
             >
               <Download size={13} aria-hidden="true" />
               <span>{tr('ติดตั้ง', 'Install')}</span>

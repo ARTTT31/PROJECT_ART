@@ -1,5 +1,6 @@
 import Swal from 'sweetalert2';
 import { translateText } from '@/lib/i18n/translate';
+import { hapticSuccess, hapticTap, hapticWarning } from '@/utils/haptics';
 
 const sweetAlertClasses = {
   popup: 'art-swal-popup',
@@ -18,7 +19,8 @@ const modalDefaults = {
   customClass: sweetAlertClasses,
 };
 
-// Gradient icon badge used by the notification dialogs (success / error / warning / info)
+// Compact semantic glyph used sparingly by status alerts (iOS 26 Liquid Glass
+// alerts avoid oversized gradient circles and let title + copy lead).
 type AlertIcon = 'success' | 'error' | 'warning' | 'info';
 
 const iconGlyphs: Record<AlertIcon, string> = {
@@ -30,7 +32,7 @@ const iconGlyphs: Record<AlertIcon, string> = {
 
 const iconBadge = (type: AlertIcon) => ({
   icon: type,
-  iconHtml: `<svg class="art-swal-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${iconGlyphs[type]}</svg>`,
+  iconHtml: `<svg class="art-swal-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${iconGlyphs[type]}</svg>`,
   customClass: { ...sweetAlertClasses, icon: `art-swal-icon art-swal-icon-${type}` },
 });
 
@@ -39,6 +41,10 @@ export const showToast = (
   title: string,
   icon: 'success' | 'error' | 'warning' | 'info' = 'success',
 ) => {
+  if (icon === 'success') hapticSuccess();
+  else if (icon === 'error' || icon === 'warning') hapticWarning();
+  else hapticTap();
+
   const Toast = Swal.mixin({
     toast: true,
     position: 'top-end',
@@ -61,6 +67,7 @@ export const showToast = (
 
 // Success alert
 export const showSuccess = (title: string, text?: string) => {
+  hapticSuccess();
   return Swal.fire({
     ...modalDefaults,
     ...iconBadge('success'),
@@ -72,6 +79,7 @@ export const showSuccess = (title: string, text?: string) => {
 
 // Error alert
 export const showError = (title: string, text?: string) => {
+  hapticWarning();
   return Swal.fire({
     ...modalDefaults,
     ...iconBadge('error'),
@@ -83,6 +91,7 @@ export const showError = (title: string, text?: string) => {
 
 // Warning alert
 export const showWarning = (title: string, text?: string) => {
+  hapticWarning();
   return Swal.fire({
     ...modalDefaults,
     ...iconBadge('warning'),
@@ -94,6 +103,7 @@ export const showWarning = (title: string, text?: string) => {
 
 // Info alert
 export const showInfo = (title: string, text?: string) => {
+  hapticTap();
   return Swal.fire({
     ...modalDefaults,
     ...iconBadge('info'),
@@ -103,7 +113,7 @@ export const showInfo = (title: string, text?: string) => {
   });
 };
 
-// Confirm dialog
+// Confirm dialog — clean iOS 26 alert (no "?" icon, equal-width pill actions)
 //
 // ``danger`` styles the confirm button with the destructive tint, for actions
 // like signing out that leave the current screen.
@@ -112,12 +122,14 @@ export const showConfirm = (
   text?: string,
   options: { danger?: boolean } = {},
 ) => {
+  if (options.danger) hapticWarning();
+  else hapticTap();
+
   return Swal.fire({
     ...modalDefaults,
     customClass: options.danger
       ? { ...sweetAlertClasses, confirmButton: 'art-swal-confirm art-swal-danger' }
       : sweetAlertClasses,
-    icon: 'question',
     title,
     text,
     showCancelButton: true,
@@ -127,37 +139,39 @@ export const showConfirm = (
   });
 };
 
-// Delete confirm
+// Delete confirm — concise iOS 26 destructive alert
 export const showDeleteConfirm = (title?: string, text?: string) => {
+  hapticWarning();
   return Swal.fire({
     ...modalDefaults,
     customClass: {
       ...sweetAlertClasses,
       confirmButton: 'art-swal-confirm art-swal-danger',
     },
-    icon: 'warning',
-    title: title ?? translateText('คุณแน่ใจหรือไม่?', 'Are you sure?'),
-    text: text || translateText('คุณจะไม่สามารถกู้คืนข้อมูลนี้ได้!', 'You will not be able to recover this data!'),
+    title: title ?? translateText('ลบรายการนี้?', 'Delete this item?'),
+    text:
+      text ||
+      translateText('ไม่สามารถย้อนกลับได้', 'This action cannot be undone.'),
     showCancelButton: true,
-    confirmButtonText: translateText('ใช่, ลบเลย!', 'Yes, delete it'),
+    confirmButtonText: translateText('ลบ', 'Delete'),
     cancelButtonText: translateText('ยกเลิก', 'Cancel'),
     reverseButtons: true,
   });
 };
 
-// Force-sign-out confirm
+// Force-sign-out confirm — concise iOS 26 destructive alert
 export const showRevokeConfirm = (title: string, text?: string) => {
+  hapticWarning();
   return Swal.fire({
     ...modalDefaults,
     customClass: {
       ...sweetAlertClasses,
       confirmButton: 'art-swal-confirm art-swal-danger',
     },
-    icon: 'warning',
     title,
     text,
     showCancelButton: true,
-    confirmButtonText: translateText('ใช่, บังคับออก', 'Yes, sign out'),
+    confirmButtonText: translateText('บังคับออก', 'Sign out'),
     cancelButtonText: translateText('ยกเลิก', 'Cancel'),
     reverseButtons: true,
   });
@@ -181,12 +195,13 @@ export const closeLoading = () => {
   Swal.close();
 };
 
-// Input dialog
+// Input dialog — clean iOS 26 alert with glass well input
 export const showInput = (
   title: string,
   inputPlaceholder: string = '',
   inputValue: string = '',
 ) => {
+  hapticTap();
   return Swal.fire({
     ...modalDefaults,
     title,
@@ -196,9 +211,10 @@ export const showInput = (
     showCancelButton: true,
     confirmButtonText: translateText('ตกลง', 'OK'),
     cancelButtonText: translateText('ยกเลิก', 'Cancel'),
+    reverseButtons: true,
     inputValidator: (value) => {
       if (!value) {
-        return translateText('กรุณากรอกข้อมูล!', 'Please enter a value');
+        return translateText('กรุณากรอกข้อมูล', 'Please enter a value');
       }
     },
   });

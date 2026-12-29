@@ -275,9 +275,22 @@ async def update_notification_state(
     db: AsyncSession = Depends(get_db),
 ):
     """Replace the stored ids with the merged set the client just computed."""
-    await _claim_profile_version(current_user, payload.base_version, db)
     read_ids = payload.read[:NOTIFICATION_ID_LIMIT]
     dismissed_ids = payload.dismissed[:NOTIFICATION_ID_LIMIT]
+    existing = _parse_notification_state(current_user.notification_state)
+    # Skip bumping profile_version when the stored state is already identical,
+    # so passive notification-bell syncs cannot trigger 409s in other widgets.
+    if sorted(set(existing["read"])) == sorted(set(read_ids)) and sorted(
+        set(existing["dismissed"])
+    ) == sorted(set(dismissed_ids)):
+        version = current_user.profile_version
+        response.headers["X-Profile-Version"] = str(version)
+        return {
+            "read": existing["read"],
+            "dismissed": existing["dismissed"],
+            "profile_version": version,
+        }
+    await _claim_profile_version(current_user, payload.base_version, db)
     current_user.notification_state = json.dumps(
         {"read": read_ids, "dismissed": dismissed_ids}, ensure_ascii=False
     )

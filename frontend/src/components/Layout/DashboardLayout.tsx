@@ -124,14 +124,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
     <>
       <AuthGuard>
-        <div className="art-app-shell relative overflow-x-hidden bg-[var(--surface-grouped)] min-h-[100dvh] text-[var(--ink)]">
-          {/* Mobile Sidebar Backdrop Overlay — sits at z-30 to blur background behind the z-40 drawer */}
+        <div className="art-app-shell relative overflow-x-clip bg-[var(--surface-grouped)] min-h-[100dvh] text-[var(--ink)]">
+          {/* Mobile Sidebar Backdrop Overlay — z-[35] sits above MobileTabBar (z-30) and below Sidebar (z-40) */}
           {sidebarOpen && (
             <button
               type="button"
               tabIndex={-1}
               aria-label={tr('ปิดเมนู', 'Close menu')}
-              className="fixed inset-0 z-30 rounded-none border-none bg-[var(--scrim)] backdrop-blur-xs transition-opacity duration-300 active:scale-100 lg:hidden"
+              className="fixed inset-0 z-[35] rounded-none border-none bg-[var(--scrim)] backdrop-blur-xs transition-opacity duration-300 active:scale-100 lg:hidden"
               style={{ borderRadius: 0 }}
               onClick={() => setSidebarOpen(false)}
             />
@@ -162,12 +162,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               className="liquid-scroll-edge-bottom pointer-events-none fixed inset-x-0 bottom-0 z-20 h-24 lg:hidden"
             />
 
-            {/* Header */}
+            {/* Header (fixed out of flow so height changes never trigger scroll bounce) */}
             <Header
               user={user}
               onMenuClick={handleMenuClick}
               sidebarCollapsed={sidebarCollapsed}
             />
+
+            {/* Constant-height spacer matching the expanded floating Header */}
+            <div aria-hidden="true" className="h-[calc(4.625rem+env(safe-area-inset-top))] shrink-0 sm:h-[calc(4.875rem+env(safe-area-inset-top))]" />
 
             {/* Page Content */}
             {/* Page Content: wrapped in .art-shell-stage so open modals apply subtle iOS depth push-back */}

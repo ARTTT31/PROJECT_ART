@@ -144,6 +144,7 @@ export function ThemeCard() {
       iconRing="ring-[var(--accent-ring)]"
       title={t('card.theme.title')}
       subtitle={t('card.theme.subtitle')}
+      inlineAction
       action={
         <button
           type="button"

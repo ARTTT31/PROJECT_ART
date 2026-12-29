@@ -2,6 +2,8 @@
 
 import { Briefcase, Check, Palmtree, Plus, Star, Trash2 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { usePreferences } from '@/hooks/usePreferences';
+import { formatLongDate } from '@/utils/dateFormat';
 import {
   MONTH_NAMES_EN,
   THAI_MONTH_NAMES,
@@ -35,12 +37,19 @@ export function CalendarDayInspector({
   onDeleteReminder: (id: string) => void;
 }) {
   const { tr } = useI18n();
+  const preferences = usePreferences();
+  const parsedDate = (() => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(selectedDate);
+    if (!match) return null;
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  })();
+  const displayDate = parsedDate ? formatLongDate(parsedDate, preferences) : selectedDate;
 
   return (
     <div className="flex flex-col gap-2 rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface-grouped)] p-3.5">
-      <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-2">
-        <span className="text-xs font-semibold text-[var(--ink)]">
-          {tr(`รายการวันที่ ${selectedDate}`, `Events on ${selectedDate}`)}
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] pb-2">
+        <span className="truncate text-xs font-semibold text-[var(--ink)]">
+          {tr(`รายการวันที่ ${displayDate}`, `Events on ${displayDate}`)}
         </span>
         <button
           type="button"

@@ -177,6 +177,10 @@ const th = {
   'camera.empty.title': 'ยังไม่มีกล้องในบัญชีนี้',
   'camera.empty.add': 'เพิ่มกล้องตัวแรก',
   'notifications.device.aria': 'การแจ้งเตือนบนอุปกรณ์นี้',
+  'audit.2fa.title': 'ต้องเปิด 2FA ก่อนดูบันทึกกิจกรรม',
+  'audit.2fa.body': 'บัญชีผู้ดูแลระบบต้องเปิดการยืนยันสองขั้นตอน (2FA) ก่อนเข้าดูบันทึกกิจกรรม — เปิดได้ที่โปรไฟล์ → ตั้งค่าความปลอดภัย',
+  'audit.2fa.cta': 'ไปที่โปรไฟล์เพื่อเปิด 2FA',
+  'notes.reloadLatest': 'โหลดล่าสุด',
 } as const;
 
 const en: Record<keyof typeof th, string> = {
@@ -347,6 +351,10 @@ const en: Record<keyof typeof th, string> = {
   'camera.empty.title': 'No cameras yet',
   'camera.empty.add': 'Add your first camera',
   'notifications.device.aria': 'Notifications on this device',
+  'audit.2fa.title': 'Enable 2FA before viewing the activity log',
+  'audit.2fa.body': 'Admin accounts must enable two-factor authentication (2FA) before viewing the activity log — enable it in Profile → Security',
+  'audit.2fa.cta': 'Go to profile to enable 2FA',
+  'notes.reloadLatest': 'Reload latest',
 };
 
 export const messages = { th, en };

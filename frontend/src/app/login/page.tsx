@@ -736,8 +736,10 @@ function LoginContent() {
               </div>
             </label>
 
-            <label htmlFor="login-password" className="login-field">
-              <span>{tr('รหัสผ่าน', 'Password')}</span>
+            <div className="login-field">
+              <label htmlFor="login-password" className="m-0 font-inherit text-inherit">
+                {tr('รหัสผ่าน', 'Password')}
+              </label>
               <div className="login-input-wrap">
                 <Lock size={18} aria-hidden="true" />
                 <input
@@ -771,7 +773,7 @@ function LoginContent() {
                   )}
                 </button>
               </div>
-            </label>
+            </div>
 
             <div className="login-row">
               <label
@@ -792,7 +794,7 @@ function LoginContent() {
               </label>
               <Link
                 href="/forgot-password"
-                className="text-[12.5px] font-semibold text-[var(--accent)] hover:underline whitespace-nowrap"
+                className="text-[12.5px] font-semibold text-[var(--accent-text)] hover:underline whitespace-nowrap"
               >
                 {tr('ลืมรหัสผ่าน?', 'Forgot password?')}
               </Link>

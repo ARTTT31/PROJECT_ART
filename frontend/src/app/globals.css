@@ -725,6 +725,91 @@
   .ios-tabular {
     font-variant-numeric: tabular-nums;
   }
+
+  /* ── Unified iOS 26 Liquid Glass Buttons (automatic across the app) ───────
+     Matches start-of-class or space-preceded `bg-[...]` so `hover:bg-[...]`
+     on ghost buttons (like Sidebar Logout) is never given a resting shadow. */
+  button:is([class^='bg-[var(--accent)]'], [class*=' bg-[var(--accent)]']):not([role='switch']):not([role='radio']):not([role='tab']):not([role='option']):not(.small-control):not(.liquid-glass-pill) {
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.05) 48%,
+      rgba(0, 0, 0, 0.08) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.44),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+      0 6px 18px color-mix(in srgb, var(--accent) 28%, transparent);
+    transition:
+      background-color var(--dur-1) var(--ease-apple),
+      filter var(--dur-1) var(--ease-apple),
+      box-shadow var(--dur-1) var(--ease-apple),
+      transform var(--dur-1) var(--ease-apple-spring);
+  }
+
+  button:is([class^='bg-[var(--accent)]'], [class*=' bg-[var(--accent)]']):not([role='switch']):not([role='radio']):not([role='tab']):not([role='option']):not(.small-control):not(.liquid-glass-pill):hover:not(:disabled) {
+    filter: brightness(1.05);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.54),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+      0 8px 22px color-mix(in srgb, var(--accent) 36%, transparent);
+  }
+
+  button:is([class^='bg-[var(--danger)]'], [class*=' bg-[var(--danger)]']):not([role='switch']):not([role='radio']):not([role='tab']):not([role='option']):not(.small-control):not(.liquid-glass-pill) {
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.04) 48%,
+      rgba(0, 0, 0, 0.08) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.38),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+      0 6px 18px color-mix(in srgb, var(--danger) 28%, transparent);
+  }
+
+  button:is(
+      [class^='bg-[var(--accent-soft)]'],
+      [class*=' bg-[var(--accent-soft)]'],
+      [class^='bg-[var(--danger-soft)]'],
+      [class*=' bg-[var(--danger-soft)]'],
+      [class^='bg-[var(--surface-grouped)]'],
+      [class*=' bg-[var(--surface-grouped)]']
+    ):not([role='switch']):not([role='radio']):not([role='tab']):not([role='option']):not(.small-control):not(.liquid-glass-pill):not(.rounded-apple-lg) {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.72),
+      inset 0 -0.5px 0 rgba(15, 23, 42, 0.06),
+      0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  :root[data-theme='dark']
+    button:is(
+      [class^='bg-[var(--accent-soft)]'],
+      [class*=' bg-[var(--accent-soft)]'],
+      [class^='bg-[var(--danger-soft)]'],
+      [class*=' bg-[var(--danger-soft)]'],
+      [class^='bg-[var(--surface-grouped)]'],
+      [class*=' bg-[var(--surface-grouped)]']
+    ):not([role='switch']):not([role='radio']):not([role='tab']):not([role='option']):not(.small-control):not(.liquid-glass-pill):not(.rounded-apple-lg) {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      inset 0 -0.5px 0 rgba(0, 0, 0, 0.24),
+      0 2px 10px rgba(0, 0, 0, 0.28);
+  }
+
+  /* Match <a> buttons with primary accent fill too (e.g. links styled as CTAs) */
+  a:is([class^='bg-[var(--accent)]'], [class*=' bg-[var(--accent)]']) {
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.05) 48%,
+      rgba(0, 0, 0, 0.08) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.44),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+      0 6px 18px color-mix(in srgb, var(--accent) 28%, transparent);
+  }
 }
 
 /* Subtle iOS-like overlay scrollbars */
@@ -796,6 +881,36 @@ time {
     background: rgba(0, 0, 0, 0.78);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+  button:is(
+      [class^='bg-[var(--accent)]'],
+      [class*=' bg-[var(--accent)]'],
+      [class^='bg-[var(--danger)]'],
+      [class*=' bg-[var(--danger)]'],
+      [class^='bg-[var(--accent-soft)]'],
+      [class*=' bg-[var(--accent-soft)]'],
+      [class^='bg-[var(--danger-soft)]'],
+      [class*=' bg-[var(--danger-soft)]'],
+      [class^='bg-[var(--surface-grouped)]'],
+      [class*=' bg-[var(--surface-grouped)]']
+    ),
+  a:is([class^='bg-[var(--accent)]'], [class*=' bg-[var(--accent)]']),
+  .art-primary-button,
+  .art-soft-button,
+  .action-btn,
+  .art-swal-confirm,
+  .art-swal-cancel,
+  .art-swal-deny {
+    background-image: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .art-swal-cancel,
+  .art-swal-deny,
+  .art-swal-input {
+    background: var(--surface) !important;
+    border-color: var(--hairline-strong) !important;
   }
 }
 
@@ -907,7 +1022,9 @@ time {
 .art-app-shell {
   min-height: 100vh;
   background: var(--art-page-bg);
-  overflow-x: hidden;
+  /* `clip` prevents horizontal overflow without turning the shell into a scroll
+     container, so `position: sticky` on <Header> stays pinned to the viewport. */
+  overflow-x: clip;
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -1030,10 +1147,20 @@ time {
 
 .art-primary-button,
 .action-btn.primary {
-  border: 1px solid var(--art-primary);
-  background: var(--art-primary);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 9999px;
+  background-color: var(--art-primary);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.05) 48%,
+    rgba(0, 0, 0, 0.08) 100%
+  );
   color: white;
-  box-shadow: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+    0 6px 18px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 .art-primary-button::before,
@@ -1050,8 +1177,9 @@ time {
 
 .art-primary-button:hover:not(:disabled),
 .action-btn.primary:hover:not(:disabled) {
-  border-color: var(--apple-blue-hover);
-  background: var(--apple-blue-hover);
+  border-color: rgba(255, 255, 255, 0.38);
+  background-color: var(--apple-blue-hover);
+  filter: brightness(1.05);
   color: white;
 }
 
@@ -1078,10 +1206,13 @@ time {
 
 .art-soft-button,
 .action-btn {
-  border: 1px solid var(--hairline-strong);
-  background: var(--surface);
-  color: var(--ink-secondary);
-  box-shadow: var(--shadow-glass-sm);
+  border: 1px solid var(--liquid-glass-border);
+  border-radius: 9999px;
+  background: var(--liquid-glass-pill-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(200%) brightness(1.04);
+  backdrop-filter: blur(18px) saturate(200%) brightness(1.04);
+  color: var(--ink);
+  box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow-sm);
 }
 
 .art-soft-button::before,
@@ -1526,20 +1657,18 @@ time {
 
 .art-swal-popup {
   position: relative !important;
-  width: min(28rem, calc(100vw - 2rem)) !important;
-  border-radius: 26px !important;
+  width: min(21.5rem, calc(100vw - 2rem)) !important;
+  border-radius: 28px !important;
   border: 0 !important;
-  background-color: color-mix(in srgb, var(--liquid-glass-floating-bg) 82%, var(--surface)) !important;
-  background-image:
-    radial-gradient(120% 70% at 50% -12%, var(--accent-soft-weak), transparent 62%),
-    var(--liquid-glass-sheen) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(210%) brightness(1.05) !important;
-  backdrop-filter: blur(26px) saturate(210%) brightness(1.05) !important;
+  background-color: color-mix(in srgb, var(--liquid-glass-floating-bg) 88%, var(--surface)) !important;
+  background-image: var(--liquid-glass-sheen) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.04) !important;
+  backdrop-filter: blur(28px) saturate(210%) brightness(1.04) !important;
   color: var(--art-ink) !important;
   box-shadow:
     var(--liquid-glass-specular),
     var(--liquid-glass-shadow) !important;
-  padding: 2.5rem 1.75rem 1.75rem !important;
+  padding: 1.5rem 1.25rem 1.25rem !important;
   font-family: inherit !important;
   text-align: center !important;
 }
@@ -1563,26 +1692,24 @@ time {
   opacity: 0.94;
 }
 
-/* Gradient badge replacing the default flat SweetAlert icon */
+/* Compact iOS 26 tinted glyph badge for status alerts (replaces the old 76px gradient circle) */
 .art-swal-popup .art-swal-icon {
   position: relative;
   box-sizing: border-box !important;
-  width: 76px !important;
-  height: 76px !important;
-  margin: 0 auto 1.375rem !important;
+  width: 44px !important;
+  height: 44px !important;
+  margin: 0 auto 0.875rem !important;
   padding: 0 !important;
   border: 0 !important;
-  border-radius: 50% !important;
+  border-radius: 9999px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   line-height: 1 !important;
-  color: #ffffff !important;
-  background: linear-gradient(155deg, #34d399 0%, #10b981 48%, #059669 100%) !important;
-  box-shadow:
-    0 0 0 9px rgba(16, 185, 129, 0.09),
-    0 16px 28px -12px rgba(5, 150, 105, 0.55) !important;
-  animation: art-swal-icon-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both !important;
+  color: var(--success-ink) !important;
+  background: var(--success-soft) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  animation: art-swal-icon-pop 320ms var(--ease-apple-spring) both !important;
 }
 
 .art-swal-popup .art-swal-icon .swal2-icon-content {
@@ -1594,44 +1721,35 @@ time {
 }
 
 .art-swal-popup .art-swal-glyph {
-  width: 36px;
-  height: 36px;
+  width: 22px;
+  height: 22px;
   display: block;
 }
 
 .art-swal-popup .art-swal-icon-error {
-  background: linear-gradient(155deg, #f87171 0%, #ef4444 48%, var(--danger) 100%) !important;
-  box-shadow:
-    0 0 0 9px rgba(239, 68, 68, 0.09),
-    0 16px 28px -12px rgba(220, 38, 38, 0.5) !important;
+  background: var(--danger-soft) !important;
+  color: var(--danger-ink) !important;
 }
 
 .art-swal-popup .art-swal-icon-warning {
-  background: linear-gradient(155deg, #fbbf24 0%, #f59e0b 48%, #d97706 100%) !important;
-  box-shadow:
-    0 0 0 9px rgba(245, 158, 11, 0.1),
-    0 16px 28px -12px rgba(217, 119, 6, 0.5) !important;
+  background: var(--warning-soft) !important;
+  color: var(--warning-ink) !important;
 }
 
 .art-swal-popup .art-swal-icon-info {
-  background: linear-gradient(155deg, #38bdf8 0%, #0ea5e9 48%, #0284c7 100%) !important;
-  box-shadow:
-    0 0 0 9px rgba(14, 165, 233, 0.1),
-    0 16px 28px -12px rgba(2, 132, 199, 0.5) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-text) !important;
 }
 
-/* Confirm / input dialogs keep the default icon, softened to match the card */
+/* Fallback if a consumer fires Swal directly with a built-in icon */
 .art-swal-popup .swal2-icon.swal2-question {
-  border-color: var(--accent-ring) !important;
-  background: var(--accent-soft-weak) !important;
-  color: var(--art-primary) !important;
-  margin: 0 auto 1.375rem !important;
+  display: none !important;
 }
 
 @keyframes art-swal-icon-pop {
   from {
     opacity: 0;
-    transform: scale(0.6);
+    transform: scale(0.76);
   }
   to {
     opacity: 1;
@@ -1641,22 +1759,24 @@ time {
 
 .art-swal-title {
   color: var(--art-ink) !important;
-  font-size: 1.375rem !important;
-  font-weight: 700 !important;
+  font-size: 1.0625rem !important;
+  font-weight: 650 !important;
   letter-spacing: -0.015em !important;
   line-height: 1.35 !important;
   padding: 0 !important;
+  text-wrap: balance !important;
 }
 
 .art-swal-html {
-  margin: 0.5rem 0 0 !important;
+  margin: 0.375rem 0 0 !important;
   margin-inline: auto !important;
   padding: 0 !important;
-  max-width: 22rem;
-  color: var(--ink-muted) !important;
-  font-size: 0.9375rem !important;
-  font-weight: 500 !important;
-  line-height: 1.6 !important;
+  max-width: 19rem;
+  color: var(--ink-secondary) !important;
+  font-size: 0.8125rem !important;
+  font-weight: 450 !important;
+  line-height: 1.5 !important;
+  text-wrap: pretty !important;
 }
 
 .art-swal-html:empty {
@@ -1664,73 +1784,91 @@ time {
 }
 
 .art-swal-actions {
-  gap: 0.75rem !important;
-  margin: 1.75rem 0 0 !important;
-  justify-content: center !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  width: 100% !important;
+  gap: 0.625rem !important;
+  margin: 1.375rem 0 0 !important;
+  padding: 0 !important;
+  justify-content: stretch !important;
 }
 
 .art-swal-confirm,
 .art-swal-cancel,
 .art-swal-deny {
-  min-width: 44px !important;
-  min-height: 46px !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
   border-radius: 9999px !important;
-  padding: 0.75rem 1.5rem !important;
+  padding: 0.625rem 1rem !important;
   font: inherit !important;
-  font-size: var(--type-sm) !important;
-  font-weight: 650 !important;
-  letter-spacing: 0 !important;
-  line-height: 1 !important;
+  font-size: 0.9375rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.005em !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
   transition:
-    background-color 180ms cubic-bezier(0.4, 0, 0.2, 1),
-    border-color 180ms cubic-bezier(0.4, 0, 0.2, 1),
-    color 180ms cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 180ms cubic-bezier(0.4, 0, 0.2, 1),
-    transform 180ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+    background-color 150ms var(--ease-apple),
+    filter 150ms var(--ease-apple),
+    color 150ms var(--ease-apple),
+    box-shadow 150ms var(--ease-apple),
+    transform 150ms var(--ease-apple-spring) !important;
 }
 
 .art-swal-confirm {
-  min-width: 9.5rem !important;
-  border: 1px solid transparent !important;
-  background: var(--accent) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  background-color: var(--accent) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.05) 48%,
+    rgba(0, 0, 0, 0.08) 100%
+  ) !important;
   color: white !important;
   box-shadow:
-    0 10px 22px -10px rgba(0, 102, 204, 0.75),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+    0 6px 18px color-mix(in srgb, var(--accent) 28%, transparent) !important;
 }
 
 .art-swal-confirm:hover {
-  background: var(--accent-hover) !important;
-  transform: translateY(-1px) !important;
+  background-color: var(--accent-hover) !important;
+  filter: brightness(1.05) !important;
   box-shadow:
-    0 14px 26px -10px rgba(0, 102, 204, 0.8),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+    0 8px 22px color-mix(in srgb, var(--accent) 36%, transparent) !important;
 }
 
-.art-swal-confirm:active {
+.art-swal-confirm:active,
+.art-swal-cancel:active,
+.art-swal-deny:active {
   transform: scale(0.95) !important;
 }
 
 .art-swal-confirm.art-swal-danger {
-  border-color: rgba(220, 38, 38, 0.42) !important;
-  background: var(--danger) !important;
-  box-shadow: 0 6px 14px rgba(220, 38, 38, 0.18) !important;
+  border-color: rgba(255, 255, 255, 0.26) !important;
+  background-color: var(--danger) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+    0 6px 18px color-mix(in srgb, var(--danger) 28%, transparent) !important;
 }
 
 .art-swal-cancel,
 .art-swal-deny {
-  border: 1px solid var(--hairline-strong) !important;
-  background: var(--surface) !important;
-  color: var(--ink-secondary) !important;
-  box-shadow: var(--shadow-glass-sm) !important;
+  border: 1px solid var(--liquid-glass-border) !important;
+  background: var(--liquid-glass-pill-bg) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(200%) !important;
+  backdrop-filter: blur(18px) saturate(200%) !important;
+  color: var(--ink) !important;
+  box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow-sm) !important;
 }
 
 .art-swal-cancel:hover,
 .art-swal-deny:hover {
-  border-color: var(--accent-border) !important;
-  color: var(--art-primary-dark) !important;
-  transform: translateY(-1px) !important;
-  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08) !important;
+  background: var(--surface-chip) !important;
+  color: var(--ink) !important;
 }
 
 .art-swal-confirm:focus-visible,
@@ -1742,11 +1880,24 @@ time {
 }
 
 .art-swal-input {
-  border-radius: var(--art-radius-lg) !important;
-  border: 1.5px solid var(--hairline-strong) !important;
-  background: var(--surface) !important;
-  box-shadow: var(--shadow-glass-sm) !important;
+  margin: 0.875rem 0 0 !important;
+  width: 100% !important;
+  min-height: 44px !important;
+  border-radius: 9999px !important;
+  border: 1px solid var(--hairline-strong) !important;
+  background: var(--liquid-glass-well-bg) !important;
+  padding: 0.625rem 1rem !important;
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.06),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.45) !important;
   color: var(--art-ink) !important;
+  font-size: 0.9375rem !important;
+}
+
+.art-swal-input:focus {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent) !important;
+  background: var(--surface) !important;
+  box-shadow: 0 0 0 4px var(--accent-ring) !important;
 }
 
 .swal2-toast {
@@ -1798,21 +1949,19 @@ time {
 
 @media (max-width: 480px) {
   .art-swal-popup {
-    padding: 2rem 1.25rem 1.5rem !important;
+    width: min(20.5rem, calc(100vw - 1.5rem)) !important;
+    padding: 1.375rem 1.125rem 1.125rem !important;
   }
 
-  .art-swal-popup .art-swal-icon {
-    width: 68px !important;
-    height: 68px !important;
+  .art-swal-actions {
+    gap: 0.5rem !important;
   }
 
-  .art-swal-popup .art-swal-glyph {
-    width: 32px;
-    height: 32px;
-  }
-
-  .art-swal-confirm {
-    min-width: 100% !important;
+  .art-swal-confirm,
+  .art-swal-cancel,
+  .art-swal-deny {
+    min-height: 44px !important;
+    padding: 0.625rem 0.75rem !important;
   }
 }
 /* Apple HIG Shimmer Skeleton */

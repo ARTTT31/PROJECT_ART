@@ -275,10 +275,14 @@ export function WidgetManagerDialog({
                   </div>
 
                   <div className="grid auto-rows-fr grid-cols-1 items-stretch gap-2 sm:grid-cols-2">
-                    {groupWidgets.map((widget) => {
+                    {groupWidgets.map((widget, index) => {
                       const isVisible = visibleWidgetIds.includes(widget.id);
                       const isLocked = isVisible && visibleWidgetIds.length <= 1;
                       const Icon = WIDGET_META[widget.id]?.icon ?? Sparkles;
+                      const spanFull =
+                        groupWidgets.length > 1 &&
+                        groupWidgets.length % 2 === 1 &&
+                        index === groupWidgets.length - 1;
 
                       return (
                         <button
@@ -296,6 +300,8 @@ export function WidgetManagerDialog({
                           // `!` on the radius because globals.css forces every
                           // button into a pill; these are cards, not buttons.
                           className={`flex h-full min-h-[76px] items-start gap-3 overflow-hidden rounded-apple-widget border p-3.5 text-left transition-colors duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] ${
+                            spanFull ? 'sm:col-span-2' : ''
+                          } ${
                             isVisible
                               ? 'border-[var(--accent-border)] bg-[var(--accent-soft-weak)]'
                               : 'border-[var(--hairline)] bg-[var(--surface)] hover:border-[var(--hairline-strong)] hover:bg-[var(--surface-grouped)]'

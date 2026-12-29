@@ -15,6 +15,8 @@ interface SectionCardProps {
   subtitle: string;
   badge?: string;
   action?: React.ReactNode;
+  /** Keep a small icon-only action pinned beside the title on mobile. */
+  inlineAction?: boolean;
   children: React.ReactNode;
 }
 
@@ -27,13 +29,17 @@ export function SectionCard({
   subtitle,
   badge,
   action,
+  inlineAction = false,
   children,
 }: SectionCardProps) {
   return (
     <section className="ios-grouped-list flex h-full flex-col transition-all duration-200">
-      {/* A narrow screen stacks the action under the copy: side by side, an
-          English title plus a status pill left the subtitle ~100px wide. */}
-      <div className="flex flex-col gap-2 border-b border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6">
+      {/* A narrow screen stacks the action under the copy unless it's a compact icon control. */}
+      <div
+        className={`flex gap-2 border-b border-[var(--hairline-soft)] bg-[var(--surface-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6 ${
+          inlineAction ? 'flex-row items-center justify-between' : 'flex-col'
+        }`}
+      >
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-apple-widget ${iconBg} ${iconColor} ring-1 ${iconRing}`}
@@ -56,7 +62,11 @@ export function SectionCard({
             </p>
           </div>
         </div>
-        {action && <div className="shrink-0 self-start sm:self-auto">{action}</div>}
+        {action && (
+          <div className={`shrink-0 ${inlineAction ? 'self-center' : 'self-start sm:self-auto'}`}>
+            {action}
+          </div>
+        )}
       </div>
       <div className="flex-1 p-5 sm:p-6">{children}</div>
     </section>
@@ -110,7 +120,7 @@ export function InsetField({
         {hint && <span className="text-[11px] font-medium text-[var(--ink-tertiary)]">{hint}</span>}
       </div>
       <div className="relative">
-        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink-tertiary)]">
+        <span className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[var(--ink-tertiary)]">
           {icon}
         </span>
         <input
@@ -123,7 +133,7 @@ export function InsetField({
           autoComplete={autoComplete}
           readOnly={readOnly}
           className={[
-            'w-full rounded-apple-widget py-3 text-[16px] sm:text-[14px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-faint)] transition-all duration-150',
+            'relative z-0 w-full rounded-apple-widget py-3 text-[16px] sm:text-[14px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-faint)] transition-all duration-150',
             readOnly
               ? 'bg-[var(--surface-grouped-2)] cursor-default select-text'
               : 'liquid-glass-well focus:border-[color-mix(in_srgb,var(--accent)_55%,transparent)] focus:bg-[var(--surface)] focus:outline-hidden focus:shadow-[0_0_0_4px_var(--accent-ring)]',
@@ -131,7 +141,7 @@ export function InsetField({
           ].join(' ')}
           style={{ paddingLeft: '2.75rem' }}
         />
-        {trailing && <div className="absolute right-2 top-1/2 -translate-y-1/2">{trailing}</div>}
+        {trailing && <div className="absolute right-2 top-1/2 z-10 -translate-y-1/2">{trailing}</div>}
       </div>
     </div>
   );

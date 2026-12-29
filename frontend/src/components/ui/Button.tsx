@@ -1,5 +1,6 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
+import { hapticTap, hapticWarning } from '@/utils/haptics';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'outline';
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
@@ -25,15 +26,15 @@ export type ButtonProps = StandardButtonProps | IconOnlyButtonProps;
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] border-transparent',
+    'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] border-[rgba(255,255,255,0.28)] shadow-[inset_0_1px_0_rgba(255,255,255,0.44),inset_0_-1px_0_rgba(0,0,0,0.14),0_6px_18px_color-mix(in_srgb,var(--accent)_30%,transparent)]',
   secondary:
-    'bg-[var(--surface-grouped)] text-[var(--ink)] hover:bg-[var(--surface)] border-[var(--hairline)]',
+    'liquid-glass-pill text-[var(--ink)] hover:text-[var(--accent-text)] border-transparent',
   ghost:
-    'bg-transparent text-[var(--ink)] hover:bg-[var(--surface-grouped)] border-transparent',
+    'bg-transparent text-[var(--ink)] hover:bg-[var(--surface-chip)]/70 border-transparent',
   destructive:
-    'bg-[var(--danger-soft)] text-[var(--danger-ink)] hover:bg-[var(--danger)] hover:text-white border-transparent',
+    'bg-[var(--danger-soft)] text-[var(--danger-ink)] hover:bg-[var(--danger)] hover:text-white border-[color-mix(in_srgb,var(--danger)_22%,transparent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]',
   outline:
-    'bg-transparent text-[var(--ink)] hover:bg-[var(--surface-grouped)] border-[var(--hairline)]',
+    'liquid-glass-pill bg-transparent text-[var(--ink)] hover:text-[var(--accent-text)] border-transparent',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -53,6 +54,7 @@ export function Button({
   type = 'button',
   className = '',
   children,
+  onClick,
   ref,
   ...props
 }: ButtonProps) {
@@ -61,12 +63,21 @@ export function Button({
 
   const isDisabled = disabled || loading;
 
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (!isDisabled) {
+      if (variant === 'destructive') hapticWarning();
+      else hapticTap();
+    }
+    onClick?.(event);
+  };
+
   return (
     <button
       ref={ref}
       type={type}
       disabled={isDisabled}
       aria-busy={loading ? 'true' : undefined}
+      onClick={handleClick}
       className={`inline-flex items-center justify-center font-medium border transition-all duration-150 select-none ${radiusClass} ${variantClasses[variant]} ${sizeClasses[actualSize]} ${
         isDisabled
           ? 'opacity-50 cursor-not-allowed pointer-events-none'

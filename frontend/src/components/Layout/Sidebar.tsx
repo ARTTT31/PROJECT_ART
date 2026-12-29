@@ -225,7 +225,6 @@ export default function Sidebar({
   // Mobile drawer swipe-left-to-dismiss gesture & sliding active pill
   const asideRef = useRef<HTMLElement>(null);
   const navListRef = useRef<HTMLUListElement>(null);
-  const activeItemRef = useRef<HTMLAnchorElement | null>(null);
   const swipeRef = useRef<{ startX: number; deltaX: number; active: boolean }>({
     startX: 0,
     deltaX: 0,
@@ -280,11 +279,17 @@ export default function Sidebar({
     ...(quickLinkSection ? [quickLinkSection] : []),
   ];
 
-  // Track active main-menu item for smooth spring sliding pill indicator
+  // Track active main-menu <li> (not <a>, whose offsetTop is 0 inside a
+  // `relative` <li>) so the sliding glass pill lands on the active row.
+  const itemRefs = useRef<Record<string, HTMLLIElement | null>>({});
+  const mainItemKey = enabledMainItems.map((i) => i.id).join(',');
   useEffect(() => {
     const updateActivePill = () => {
       const list = navListRef.current;
-      const activeEl = activeItemRef.current;
+      const activeItem = mainMenuItemsSection.items.find(
+        (item) => !item.external && (pathname === item.href || pathname.startsWith(`${item.href}/`)),
+      );
+      const activeEl = activeItem ? itemRefs.current[activeItem.href] : null;
       if (!list || !activeEl) {
         setActivePill(null);
         return;
@@ -292,11 +297,18 @@ export default function Sidebar({
       setActivePill({ top: activeEl.offsetTop, height: activeEl.offsetHeight });
     };
     updateActivePill();
-    if (typeof ResizeObserver === 'undefined' || !navListRef.current) return;
+    const rafId = window.requestAnimationFrame(updateActivePill);
+    if (typeof ResizeObserver === 'undefined' || !navListRef.current) {
+      return () => window.cancelAnimationFrame(rafId);
+    }
     const observer = new ResizeObserver(updateActivePill);
     observer.observe(navListRef.current);
-    return () => observer.disconnect();
-  }, [pathname, enabledMainItems.length]);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname, mainItemKey]);
 
   return (
     <aside
@@ -364,19 +376,23 @@ export default function Sidebar({
                     />
                   )}
                   {section.items.map((item) => {
-                    const isActive = !item.external && pathname === item.href;
+                    const isActive =
+                      !item.external && (pathname === item.href || pathname.startsWith(`${item.href}/`));
                     const ItemComponent = item.external ? 'a' : Link;
 
                     return (
-                      <li key={item.name} className="relative z-10 flex items-center gap-1">
+                      <li
+                        key={item.name}
+                        ref={
+                          sectionIdx === 0 && !item.external
+                            ? (node: HTMLLIElement | null) => {
+                                itemRefs.current[item.href] = node;
+                              }
+                            : undefined
+                        }
+                        className="relative z-10 flex items-center gap-1"
+                      >
                         <ItemComponent
-                          ref={
-                            sectionIdx === 0 && isActive
-                              ? (node: HTMLAnchorElement | null) => {
-                                  activeItemRef.current = node;
-                                }
-                              : undefined
-                          }
                           href={item.href}
                           target={item.external ? '_blank' : undefined}
                           rel={item.external ? 'noopener noreferrer' : undefined}
@@ -478,7 +494,7 @@ export default function Sidebar({
               onClose();
               onLogout();
             }}
-            className="flex min-h-[48px] w-full items-center gap-2.5 rounded-apple-md px-3 py-2 text-[14px] font-semibold text-[var(--danger-ink)] transition-all duration-150 hover:bg-[var(--danger-soft)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
+            className="flex min-h-[48px] w-full items-center gap-2.5 rounded-full px-3 py-2 text-[14px] font-semibold text-[var(--danger-ink)] transition-all duration-150 hover:bg-[var(--danger-soft)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
             aria-label={t('nav.logout')}
           >
             <span className="flex h-7 w-7 items-center justify-center rounded-apple-md bg-[var(--danger-soft)] text-[var(--danger-ink)]">

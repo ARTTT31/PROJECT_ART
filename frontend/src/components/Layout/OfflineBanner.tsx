@@ -104,7 +104,7 @@ export default function OfflineBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[35] flex justify-center sm:inset-x-auto sm:right-5 sm:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] sm:justify-end lg:bottom-5"
+      className="pointer-events-none fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[32] flex justify-center sm:inset-x-auto sm:right-5 sm:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] sm:justify-end lg:bottom-5"
     >
       <div
         className={`pointer-events-auto flex max-w-md items-start gap-2.5 rounded-[20px] liquid-glass-floating px-4 py-3 text-[12px] font-semibold transition-all duration-300 md:text-[13px] ${toneBg} ${tone}`}

@@ -329,8 +329,10 @@ export default function RegisterPage() {
                 </div>
               </label>
 
-              <label htmlFor="reg-password" className="login-field">
-                <span>{tr('รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)', 'Password (at least 8 characters)')}</span>
+              <div className="login-field">
+                <label htmlFor="reg-password" className="m-0 font-inherit text-inherit">
+                  {tr('รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)', 'Password (at least 8 characters)')}
+                </label>
                 <div className="login-input-wrap">
                   <Lock size={18} aria-hidden="true" />
                   <input
@@ -357,10 +359,12 @@ export default function RegisterPage() {
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
-              </label>
+              </div>
 
-              <label htmlFor="reg-confirm-password" className="login-field">
-                <span>{tr('ยืนยันรหัสผ่าน', 'Confirm password')}</span>
+              <div className="login-field">
+                <label htmlFor="reg-confirm-password" className="m-0 font-inherit text-inherit">
+                  {tr('ยืนยันรหัสผ่าน', 'Confirm password')}
+                </label>
                 <div className="login-input-wrap">
                   <Lock size={18} aria-hidden="true" />
                   <input
@@ -386,7 +390,7 @@ export default function RegisterPage() {
                     {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
-              </label>
+              </div>
 
               <TurnstileWidget onToken={setTurnstileToken} />
 

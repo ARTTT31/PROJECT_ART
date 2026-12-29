@@ -173,7 +173,7 @@ export function QuickLinksCard({
                     onClick={() => onEdit(link)}
                     aria-label={tr('แก้ไข {label}', 'Edit {label}', { label: link.label })}
                     title={tr('แก้ไข', 'Edit')}
-                    className="flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)]"
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] active:scale-[0.95]"
                   >
                     <PencilLine size={14} aria-hidden="true" />
                   </button>
@@ -182,7 +182,7 @@ export function QuickLinksCard({
                     onClick={() => onDelete(link.id)}
                     aria-label={tr('ลบ {label}', 'Delete {label}', { label: link.label })}
                     title={tr('ลบ', 'Delete')}
-                    className="flex h-8 w-8 items-center justify-center rounded-apple-md text-[var(--danger-ink)] transition-colors hover:bg-[var(--danger-soft)]"
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--danger-ink)] transition-colors hover:bg-[var(--danger-soft)] active:scale-[0.95]"
                   >
                     <Trash2 size={14} aria-hidden="true" />
                   </button>

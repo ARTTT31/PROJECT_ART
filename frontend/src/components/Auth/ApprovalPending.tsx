@@ -33,11 +33,11 @@ export default function ApprovalPending({
       <h2 className="auth-state-title">
         {title ?? tr('ส่งคำขอสมัครสมาชิกสำเร็จแล้ว', 'Sign-up request sent')}
       </h2>
-      <p className="auth-state-text">
+      <p className="auth-state-text text-balance">
         {lead ?? (
           <>
             {tr('เราได้รับคำขอของ', 'We received a request from')}{' '}
-            <strong>{email}</strong>
+            <strong className="whitespace-nowrap">{email}</strong>
             {tr(' เรียบร้อยแล้ว', '.')}
           </>
         )}

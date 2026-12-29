@@ -29,9 +29,14 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
+    // Hysteresis prevents rapid expand/collapse oscillation near the threshold.
     const onScroll = () => {
-      const next = window.scrollY > 12;
-      setScrolled((prev) => (prev === next ? prev : next));
+      const y = window.scrollY;
+      setScrolled((prev) => {
+        if (!prev && y > 28) return true;
+        if (prev && y < 8) return false;
+        return prev;
+      });
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -85,9 +90,9 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
 
   return (
     <header
-      className={`sticky top-[max(0.625rem,env(safe-area-inset-top))] z-20 mx-3 mt-[max(0.625rem,env(safe-area-inset-top))] rounded-[24px] liquid-glass-floating liquid-glass-refract transition-[box-shadow,background-color,border-radius] duration-200 lg:mx-6 ${
-        scrolled ? 'header-scrolled rounded-full' : ''
-      }`}
+      className={`fixed right-3 left-3 top-[max(0.625rem,env(safe-area-inset-top))] z-20 rounded-[24px] liquid-glass-floating liquid-glass-refract transition-[box-shadow,background-color,border-radius,left] duration-300 ease-[cubic-bezier(0.32,1.12,0.48,1)] lg:right-6 ${
+        sidebarCollapsed ? 'lg:left-6' : 'lg:left-[calc(17rem+1.5rem)]'
+      } ${scrolled ? 'header-scrolled rounded-full' : ''}`}
     >
       <div
         className={`flex items-center justify-between px-4 transition-[padding] duration-200 lg:px-5 ${
@@ -108,17 +113,21 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
           <div className="min-w-0">
             <p
               aria-hidden="true"
-              className={`truncate text-[15px] sm:text-[16px] font-bold tracking-tight text-[var(--ink)] leading-tight transition-[opacity,transform] duration-200 ${
+              className={`truncate text-[15px] sm:text-[16px] font-bold tracking-tight text-[var(--ink)] leading-tight transition-[opacity,transform,max-height] duration-200 overflow-hidden ${
                 showCompactTitle
-                  ? 'translate-y-0 opacity-100'
-                  : 'translate-y-0.5 opacity-0 sm:translate-y-0 sm:opacity-100'
+                  ? 'max-h-7 translate-y-0 opacity-100'
+                  : 'max-h-0 translate-y-0.5 opacity-0 sm:max-h-7 sm:translate-y-0 sm:opacity-100'
               }`}
             >
               {currentTitle}
             </p>
             <div
               className={`overflow-hidden transition-[max-height,opacity,margin] duration-200 ${
-                scrolled ? 'mt-0 max-h-0 opacity-0' : 'mt-0.5 max-h-6 opacity-100'
+                scrolled
+                  ? 'mt-0 max-h-0 opacity-0'
+                  : showCompactTitle
+                    ? 'mt-0.5 max-h-6 opacity-100'
+                    : 'mt-0 max-h-6 opacity-100 sm:mt-0.5'
               }`}
             >
               <nav

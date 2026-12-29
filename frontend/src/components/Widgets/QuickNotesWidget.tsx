@@ -38,7 +38,7 @@ export default function QuickNotesWidget({
   width?: number;
   onResize?: (size: number) => void;
 }) {
-  const { tr } = useI18n();
+  const { t, tr } = useI18n();
   const [notes, setNotes] = useState<QuickNote[]>(() => readNotesCache() ?? []);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(() => readNotesCache() === null);
@@ -46,6 +46,7 @@ export default function QuickNotesWidget({
   const [pendingSync, setPendingSync] = useState(() => readPending(NOTES_OFFLINE_KEY) !== null);
   const online = useOnlineStatus();
   const [error, setError] = useState<string | null>(null);
+  const [hasConflict, setHasConflict] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
@@ -141,6 +142,7 @@ export default function QuickNotesWidget({
           body: JSON.stringify(payload),
         });
         if (res.status === 409) {
+          if (sequence === saveSequenceRef.current) setHasConflict(true);
           throw new Error(
             tr(
               'มีข้อมูลใหม่จากอุปกรณ์อื่น กรุณาโหลดหน้าใหม่',
@@ -165,6 +167,7 @@ export default function QuickNotesWidget({
           clearPending(NOTES_OFFLINE_KEY);
           writeNotesCache(next);
           setPendingSync(false);
+          setHasConflict(false);
           setError(null);
           setJustSaved(true);
           if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
@@ -465,10 +468,20 @@ export default function QuickNotesWidget({
           </span>
           <button
             type="button"
-            onClick={() => void persist(latestRef.current)}
+            onClick={() => {
+              if (hasConflict) {
+                clearPending(NOTES_OFFLINE_KEY);
+                setPendingSync(false);
+                setHasConflict(false);
+                setError(null);
+                void load();
+                return;
+              }
+              void persist(latestRef.current);
+            }}
             className="shrink-0 rounded-full px-2 py-1 font-semibold text-[var(--accent-text)] hover:bg-[var(--surface)]"
           >
-            {tr('ลองอีกครั้ง', 'Try again')}
+            {hasConflict ? t('notes.reloadLatest') : tr('ลองอีกครั้ง', 'Try again')}
           </button>
         </div>
       )}

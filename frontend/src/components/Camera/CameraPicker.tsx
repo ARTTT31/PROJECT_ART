@@ -244,7 +244,7 @@ function SortableCameraCard({
                 event.stopPropagation();
                 onDelete(item.id);
               }}
-              className="rounded-apple-md p-1.5 text-[var(--ink-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
+              className="rounded-full p-1.5 text-[var(--ink-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
               aria-label={tr('ลบ {name}', 'Delete {name}', { name: item.name })}
             >
               <Trash2 size={14} aria-hidden="true" />

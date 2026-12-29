@@ -87,7 +87,11 @@ export async function fetchServerBranding(cookieHeader?: string): Promise<Server
     // than failing the whole page or manifest.
   }
 
-  if (cookieHeader) {
+  const hasAuthCookie =
+    !!cookieHeader &&
+    /(?:^|;\s*)(?:user|access_token|refresh_token|session_id)=/.test(cookieHeader);
+
+  if (cookieHeader && hasAuthCookie) {
     try {
       const personalRes = await fetch(`${API_BASE}/api/v1/profile/workspace-branding`, {
         cache: 'no-store',
