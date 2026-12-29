@@ -172,6 +172,21 @@ export function useCameraStreams(): UseCameraStreamsReturn {
 
       const combined = applyCameraOrder([...managed, ...loaded], readCameraOrder());
       preconnectStreamOrigins(combined);
+      // Wake the first visible managed camera immediately instead of waiting for
+      // React to commit the wall and run useCameraWall's effect.
+      const firstManaged = combined.find((c) => c.managedId);
+      if (firstManaged?.managedId && !activatedPaths.current.has(firstManaged.id)) {
+        activatedPaths.current.add(firstManaged.id);
+        void fetchWithAuth(`/api/v1/cameras/${firstManaged.managedId}/activate`, {
+          method: 'POST',
+        })
+          .then((res) => {
+            if (!res.ok) activatedPaths.current.delete(firstManaged.id);
+          })
+          .catch(() => {
+            activatedPaths.current.delete(firstManaged.id);
+          });
+      }
       setStreams(combined);
       if (combined.length > 0) {
         setActiveCameraId((prev) => (combined.some((c) => c.id === prev) ? prev : combined[0].id));

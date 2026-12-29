@@ -83,10 +83,9 @@ describe('LoginPage', () => {
     expect(registerLink).toBeDefined();
     expect(registerLink.getAttribute('href')).toBe('/register');
 
-    // Google sign-in is still gone; password reset is self-service again.
+    // Google sign-in and forgot-password link are hidden on the login screen.
     expect(screen.queryByRole('button', { name: /google/i })).toBeNull();
-    const forgotLink = screen.getByRole('link', { name: /ลืมรหัสผ่าน/ });
-    expect(forgotLink.getAttribute('href')).toBe('/forgot-password');
+    expect(screen.queryByRole('link', { name: /ลืมรหัสผ่าน/ })).toBeNull();
 
     // Wait for on-mount fetches (branding + registration-mode) to settle
     await waitFor(() => {

@@ -269,10 +269,10 @@ export default function CameraTile({
 
       {/* Full controls only for the focused tile: a wall of four keeps one row. */}
       {!compact && !failed && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-4 pb-3 pt-10">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-3 pb-2.5 pt-8 sm:px-4 sm:pb-3 sm:pt-10">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <p className="truncate text-[15px] font-bold text-white">{label}</p>
+              <p className="truncate text-[14px] font-semibold text-white sm:text-[15px]">{label}</p>
               {onEdit && (
                 <button
                   type="button"
@@ -280,16 +280,16 @@ export default function CameraTile({
                     event.stopPropagation();
                     onEdit();
                   }}
-                  className="liquid-glass-control-dark pointer-events-auto rounded-full p-1.5 text-white transition-colors hover:bg-black/65 active:scale-[0.95]"
+                  className="liquid-glass-control-dark pointer-events-auto hidden rounded-full p-1.5 text-white transition-colors hover:bg-black/65 active:scale-[0.95] sm:inline-flex"
                   aria-label={tr('แก้ไขข้อมูลกล้องนี้', 'Edit this camera')}
                 >
                   <Pencil size={12} aria-hidden="true" />
                 </button>
               )}
             </div>
-            <p className="truncate text-[12px] text-white/70">{camera.location}</p>
+            <p className="hidden truncate text-[12px] text-white/70 sm:block">{camera.location}</p>
           </div>
-          <div className="liquid-glass-control-dark pointer-events-auto flex items-center gap-0.5 rounded-full p-1">
+          <div className="liquid-glass-control-dark pointer-events-auto flex items-center gap-0.5 rounded-full p-0.5 sm:p-1">
             {camera.streamType === 'hls' && onTogglePlay && (
               <button
                 type="button"

@@ -25,7 +25,7 @@ interface HlsPlayerProps {
   onLevels?: (count: number) => void;
 }
 
-const RETRY_DELAYS_MS = [800, 2_000, 5_000, 10_000] as const;
+const RETRY_DELAYS_MS = [400, 1_000, 2_500, 6_000] as const;
 
 let hlsModulePromise: Promise<typeof import('hls.js')> | null = null;
 
@@ -177,21 +177,26 @@ export default function HlsPlayer({
         hls = new HlsCtor({
           lowLatencyMode: true,
           enableWorker: true,
+          // Start playback sooner by prefetching the first fragment and skipping
+          // an extra bandwidth probe request before choosing a level.
+          startFragPrefetch: true,
+          testBandwidth: false,
+          liveSyncDurationCount: 2,
+          maxLiveSyncPlaybackRate: 1.5,
           // A grid tile must not pull a rendition larger than the box it is
           // drawn in: hls.js picks the smallest rendition that still fills it,
           // and the "sharp" switch turns that cap off. One camera plays at full
           // resolution by default, so the cap never applies in 1-up.
           capLevelToPlayerSize: compact && !sharp,
-          // Start the ABR high instead of crawling up from the worst rendition:
-          // the focused tile is sharp from the first seconds, and the size cap
-          // still limits what a small grid tile is allowed to fetch.
+          // Use a realistic initial estimate: 8 Mbps caused 4-up mobile grids
+          // to stall fetching the heaviest rendition on the very first frame.
           startLevel: -1,
-          abrEwmaDefaultEstimate: 8_000_000,
+          abrEwmaDefaultEstimate: compact && !sharp ? 1_500_000 : 4_000_000,
           backBufferLength: compact ? 8 : 30,
-          maxBufferLength: compact ? 6 : 10,
+          maxBufferLength: compact ? 4 : 8,
           manifestLoadingTimeOut: 30_000,
-          manifestLoadingMaxRetry: 2,
-          manifestLoadingRetryDelay: 1_000,
+          manifestLoadingMaxRetry: 3,
+          manifestLoadingRetryDelay: 500,
           levelLoadingTimeOut: 20_000,
           fragLoadingTimeOut: 20_000,
         });

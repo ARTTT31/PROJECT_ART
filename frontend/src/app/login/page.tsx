@@ -792,12 +792,6 @@ function LoginContent() {
                 </span>
                 <span className="login-remember-text">{tr('จดจำฉันไว้', 'Remember me')}</span>
               </label>
-              <Link
-                href="/forgot-password"
-                className="text-[13px] font-semibold text-[var(--accent-text)] hover:underline whitespace-nowrap"
-              >
-                {tr('ลืมรหัสผ่าน?', 'Forgot password?')}
-              </Link>
             </div>
 
             {error && (

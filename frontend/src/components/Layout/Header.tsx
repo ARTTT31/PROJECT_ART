@@ -98,9 +98,9 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
 
   return (
     <header
-      className={`fixed right-[max(0.75rem,env(safe-area-inset-right))] left-[max(0.75rem,env(safe-area-inset-left))] top-[max(0.625rem,env(safe-area-inset-top))] z-20 rounded-[24px] liquid-glass-floating liquid-glass-refract transition-[box-shadow,background-color,border-radius,left] duration-300 ease-[cubic-bezier(0.32,1.12,0.48,1)] lg:right-6 ${
+      className={`fixed right-[max(0.75rem,env(safe-area-inset-right))] left-[max(0.75rem,env(safe-area-inset-left))] top-[max(0.625rem,env(safe-area-inset-top))] z-20 rounded-full liquid-glass-floating liquid-glass-refract transition-[box-shadow,background-color,left] duration-300 ease-[cubic-bezier(0.32,1.12,0.48,1)] lg:right-6 ${
         sidebarCollapsed ? 'lg:left-6' : 'lg:left-[calc(17rem+1.5rem)]'
-      } ${scrolled ? 'header-scrolled rounded-full' : ''}`}
+      } ${scrolled ? 'header-scrolled' : ''}`}
     >
       <div
         className={`flex items-center justify-between px-4 transition-[padding] duration-200 lg:px-5 ${

@@ -545,8 +545,8 @@ export default function DashboardPage() {
             header used to stack three bands (title, action, filters) and read
             as two cards in one. */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          {/* 2×2 glass grid on narrow phones so Thai labels never wrap mid-word;
-              sliding glass SegmentedControl on sm+ */}
+          {/* 2×2 concentric glass grid on narrow phones so corners match
+              outer radius (18px - 4px padding = 14px); sliding pill on sm+ */}
           <div className="liquid-glass-well grid w-full grid-cols-2 gap-1 rounded-[18px] p-1 sm:hidden">
             {DASHBOARD_VIEWS.map((v) => {
               const active = currentView === v.id;
@@ -558,7 +558,7 @@ export default function DashboardPage() {
                     if (!active) hapticTap();
                     setCurrentView(v.id);
                   }}
-                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-semibold transition-all duration-150 active:scale-[0.95] ${
+                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-apple-widget px-3 py-1.5 text-[12px] font-semibold transition-all duration-150 active:scale-[0.95] ${
                     active
                       ? 'liquid-glass-pill text-[var(--accent-text)]'
                       : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'

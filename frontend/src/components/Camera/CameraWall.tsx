@@ -77,9 +77,7 @@ export default function CameraWall({
               { value: '4', label: tr('4 กล้อง', '4 cams') },
             ]}
           />
-          {/* Only the grid tiles are capped to their box, so the switch has
-              nothing to trade in 1-up (it stays visible but explains that),
-              and says the same when the manifest offers one rendition. */}
+          {/* Hide on mobile when it cannot switch anything so the toolbar stays uncluttered. */}
           <button
             type="button"
             onClick={() => setSharp((value) => !value)}
@@ -102,7 +100,8 @@ export default function CameraWall({
                     )
             }
             className={[
-              'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-all active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40',
+              'items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-all active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40',
+              viewCount === 1 || singleRendition ? 'hidden sm:inline-flex' : 'inline-flex',
               sharp && viewCount > 1 && !singleRendition
                 ? 'liquid-glass-pill bg-[var(--accent-soft)] text-[var(--accent-text)]'
                 : 'liquid-glass-pill text-[var(--ink-muted)] hover:text-[var(--ink)]',
@@ -196,7 +195,7 @@ export default function CameraWall({
                       stepCamera(-1);
                     }}
                     aria-label={tr('กล้องก่อนหน้า', 'Previous camera')}
-                    className="liquid-glass-control-dark absolute left-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-white transition-all duration-150 hover:bg-black/65 active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+                    className="liquid-glass-control-dark absolute left-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-white transition-all duration-150 hover:bg-black/65 active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white sm:flex"
                   >
                     <ChevronLeft size={20} aria-hidden="true" />
                   </button>
@@ -207,7 +206,7 @@ export default function CameraWall({
                       stepCamera(1);
                     }}
                     aria-label={tr('กล้องถัดไป', 'Next camera')}
-                    className="liquid-glass-control-dark absolute right-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-white transition-all duration-150 hover:bg-black/65 active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+                    className="liquid-glass-control-dark absolute right-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-white transition-all duration-150 hover:bg-black/65 active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white sm:flex"
                   >
                     <ChevronRight size={20} aria-hidden="true" />
                   </button>
