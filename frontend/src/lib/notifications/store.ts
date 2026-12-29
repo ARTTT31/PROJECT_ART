@@ -56,3 +56,33 @@ export function subscribeNotifications(listener: Listener): () => void {
   listener([...store]);
   return () => listeners.delete(listener);
 }
+
+type UnreadListener = () => void;
+const unreadListeners = new Set<UnreadListener>();
+let unreadCountSnapshot = 0;
+
+export function getUnreadCountSnapshot(): number {
+  return unreadCountSnapshot;
+}
+
+export function getUnreadCountServerSnapshot(): number {
+  return 0;
+}
+
+export function publishUnreadCount(count: number) {
+  const next = Math.max(0, Math.floor(count));
+  if (next === unreadCountSnapshot) return;
+  unreadCountSnapshot = next;
+  unreadListeners.forEach((fn) => fn());
+}
+
+export function subscribeUnreadCount(listener: UnreadListener): () => void {
+  unreadListeners.add(listener);
+  return () => unreadListeners.delete(listener);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('auth-logout', () => {
+    publishUnreadCount(0);
+  });
+}

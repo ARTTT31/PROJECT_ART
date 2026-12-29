@@ -59,7 +59,7 @@ export default function UserEditPanel({
               <DialogTitle className="truncate text-[16px] font-bold tracking-tight text-[var(--ink)]">
                 {tr(`แก้ไขผู้ใช้งาน: ${user.name}`, `Edit user: ${user.name}`)}
               </DialogTitle>
-              <DialogDescription className="truncate text-[12.5px] text-[var(--ink-muted)]">
+              <DialogDescription className="truncate text-[13px] text-[var(--ink-muted)]">
                 {user.email || user.username}
               </DialogDescription>
             </div>
@@ -169,7 +169,7 @@ export default function UserEditPanel({
                   >
                     {tr('ผู้ใช้งานทั่วไป (User)', 'User')}
                   </span>
-                  <span className="mt-0.5 block text-[11.5px] leading-snug text-[var(--ink-muted)]">
+                  <span className="mt-0.5 block text-[12px] leading-snug text-[var(--ink-muted)]">
                     {tr('เข้าถึงเฉพาะฟีเจอร์ที่อนุญาต', 'Access granted workspace pages only')}
                   </span>
                 </div>
@@ -212,7 +212,7 @@ export default function UserEditPanel({
                   >
                     {tr('ผู้ดูแลระบบ (Admin)', 'Admin')}
                   </span>
-                  <span className="mt-0.5 block text-[11.5px] leading-snug text-[var(--ink-muted)]">
+                  <span className="mt-0.5 block text-[12px] leading-snug text-[var(--ink-muted)]">
                     {tr('จัดการระบบทั้งหมดได้', 'Full system administration access')}
                   </span>
                 </div>

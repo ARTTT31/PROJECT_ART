@@ -96,7 +96,7 @@ export default function BandwidthCard() {
           onClick={() => void load()}
           disabled={isLoading}
           aria-label={tr('รีเฟรชตัวเลขการใช้แบนด์วิดท์', 'Refresh the bandwidth figure')}
-          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-50"
         >
           <RefreshCw size={12} aria-hidden="true" />
           {tr('รีเฟรช', 'Refresh')}
@@ -149,7 +149,7 @@ export default function BandwidthCard() {
             />
           </div>
 
-          <p className="mt-2 text-[11.5px] leading-relaxed text-[var(--ink-tertiary)]">
+          <p className="mt-2 text-[12px] leading-relaxed text-[var(--ink-tertiary)]">
             {tr(
               'ทราฟฟิกขาออกจากเซิร์ฟเวอร์ตั้งแต่ {date} · นับรวมทุกกล้องที่ดูอยู่ ไม่ใช่รายบุคคล',
               'Outbound traffic since {date} · shared by every camera being watched, not per person',

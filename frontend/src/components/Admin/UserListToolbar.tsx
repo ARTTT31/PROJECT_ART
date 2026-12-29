@@ -112,7 +112,7 @@ export default function UserListToolbar({
             type="button"
             onClick={onClearFilters}
             aria-label={tr('ล้างตัวกรอง', 'Clear filters')}
-            className="inline-flex h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3.5 text-[12.5px] font-semibold text-[var(--ink-secondary)] transition-all hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95]"
+            className="inline-flex h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3.5 text-[13px] font-semibold text-[var(--ink-secondary)] transition-all hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95]"
           >
             <RotateCcw size={13} aria-hidden="true" />
             <span>{tr('ล้างตัวกรอง', 'Reset')}</span>

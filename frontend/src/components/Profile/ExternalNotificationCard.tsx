@@ -287,7 +287,7 @@ export default function ExternalNotificationCard() {
               if (activeChannel !== 'telegram') hapticTap();
               setActiveChannel('telegram');
             }}
-            className={`relative inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-[12.5px] font-semibold transition-colors duration-150 active:scale-[0.98] ${
+            className={`relative inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-[13px] font-semibold transition-colors duration-150 active:scale-[0.98] ${
               activeChannel === 'telegram'
                 ? 'text-[var(--ink)]'
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -319,7 +319,7 @@ export default function ExternalNotificationCard() {
               if (activeChannel !== 'webhook') hapticTap();
               setActiveChannel('webhook');
             }}
-            className={`relative inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-[12.5px] font-semibold transition-colors duration-150 active:scale-[0.98] ${
+            className={`relative inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-[13px] font-semibold transition-colors duration-150 active:scale-[0.98] ${
               activeChannel === 'webhook'
                 ? 'text-[var(--ink)]'
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'

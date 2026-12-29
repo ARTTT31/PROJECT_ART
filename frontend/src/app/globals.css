@@ -951,6 +951,7 @@ time {
     font-size: var(--type-base);
     font-weight: 400;
     min-height: 100dvh;
+    overscroll-behavior-y: contain;
   }
 
   h1 {
@@ -1020,7 +1021,7 @@ time {
 }
 
 .art-app-shell {
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--art-page-bg);
   /* `clip` prevents horizontal overflow without turning the shell into a scroll
      container, so `position: sticky` on <Header> stays pinned to the viewport. */
@@ -1597,9 +1598,9 @@ time {
 @media (max-width: 768px) {
   :root {
     --art-radius-xl: 18px;
-    --art-radius-lg: 12px;
+    --art-radius-lg: 18px;
     --art-radius-md: 11px;
-    --art-radius-sm: 10px;
+    --art-radius-sm: 11px;
   }
 
   .art-primary-button,
@@ -1796,6 +1797,11 @@ time {
   margin: 1.375rem 0 0 !important;
   padding: 0 !important;
   justify-content: stretch !important;
+}
+
+/* Match native iOS alert stacking when 3+ actions are present. */
+.art-swal-actions:has(> button:nth-of-type(3)) {
+  flex-direction: column-reverse !important;
 }
 
 .art-swal-confirm,
@@ -2018,11 +2024,13 @@ time {
   }
 }
 
-/* Touch devices otherwise paint a square highlight over round controls. */
+/* Touch devices otherwise paint a square highlight over round controls,
+   and long-presses / drag-scrubbing can trigger Safari's link callout menu. */
 button,
 a,
 [role='button'] {
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
 }
 
 /* One button shape across the product: pill by default.

@@ -37,7 +37,7 @@ const MODE_ICON: Record<ThemeMode, React.ReactNode> = {
 function ModePreview({ mode, accentColor }: { mode: ThemeMode; accentColor: string }) {
   if (mode === 'system') {
     return (
-      <div className="relative h-11 w-full overflow-hidden rounded-[9px] ring-1 ring-black/10 sm:h-13">
+      <div className="relative h-11 w-full overflow-hidden rounded-apple-sm ring-1 ring-black/10 sm:h-13">
         {/* Light half */}
         <div className="absolute inset-0 flex bg-white">
           <div className="w-[30%] bg-neutral-100 p-1.5">
@@ -75,7 +75,7 @@ function ModePreview({ mode, accentColor }: { mode: ThemeMode; accentColor: stri
   const isDark = mode === 'dark';
   return (
     <div
-      className={`flex h-11 w-full overflow-hidden rounded-[9px] ring-1 sm:h-13 ${
+      className={`flex h-11 w-full overflow-hidden rounded-apple-sm ring-1 sm:h-13 ${
         isDark ? 'bg-neutral-900 ring-white/10' : 'bg-white ring-black/10'
       }`}
     >
@@ -296,7 +296,7 @@ export function ThemeCard() {
                     )}
                   </span>
                   <span
-                    className={`max-w-full truncate text-[10px] leading-tight transition-colors ${
+                    className={`max-w-full truncate text-[11px] leading-tight transition-colors ${
                       selected
                         ? 'font-bold text-[var(--ink)]'
                         : 'font-medium text-[var(--ink-secondary)] group-hover:text-[var(--ink)]'

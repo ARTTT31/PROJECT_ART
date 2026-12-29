@@ -287,7 +287,7 @@ export default function CameraTile({
                 </button>
               )}
             </div>
-            <p className="truncate text-[11.5px] text-white/70">{camera.location}</p>
+            <p className="truncate text-[12px] text-white/70">{camera.location}</p>
           </div>
           <div className="liquid-glass-control-dark pointer-events-auto flex items-center gap-0.5 rounded-full p-1">
             {camera.streamType === 'hls' && onTogglePlay && (

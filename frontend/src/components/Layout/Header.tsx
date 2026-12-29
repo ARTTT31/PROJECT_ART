@@ -27,6 +27,14 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
   const pathname = usePathname();
   const { t, tr } = useI18n();
   const [scrolled, setScrolled] = useState(false);
+  const [shortcutLabel, setShortcutLabel] = useState('Ctrl K');
+
+  useEffect(() => {
+    const isApple = /Mac|iPhone|iPad|iPod/i.test(
+      `${navigator.platform ?? ''} ${navigator.userAgent ?? ''}`,
+    );
+    if (isApple) setShortcutLabel('⌘ K');
+  }, []);
 
   useEffect(() => {
     // Hysteresis prevents rapid expand/collapse oscillation near the threshold.
@@ -90,7 +98,7 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
 
   return (
     <header
-      className={`fixed right-3 left-3 top-[max(0.625rem,env(safe-area-inset-top))] z-20 rounded-[24px] liquid-glass-floating liquid-glass-refract transition-[box-shadow,background-color,border-radius,left] duration-300 ease-[cubic-bezier(0.32,1.12,0.48,1)] lg:right-6 ${
+      className={`fixed right-[max(0.75rem,env(safe-area-inset-right))] left-[max(0.75rem,env(safe-area-inset-left))] top-[max(0.625rem,env(safe-area-inset-top))] z-20 rounded-[24px] liquid-glass-floating liquid-glass-refract transition-[box-shadow,background-color,border-radius,left] duration-300 ease-[cubic-bezier(0.32,1.12,0.48,1)] lg:right-6 ${
         sidebarCollapsed ? 'lg:left-6' : 'lg:left-[calc(17rem+1.5rem)]'
       } ${scrolled ? 'header-scrolled rounded-full' : ''}`}
     >
@@ -178,13 +186,12 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
             <span className="hidden text-[12px] font-semibold xl:inline">
               {t('nav.search.label')}
             </span>
-            {/* The shortcut is Ctrl+K here — the app targets Windows users, so
-                the macOS command glyph read as a mystery symbol. */}
+            {/* Show ⌘ K on Apple devices and Ctrl K elsewhere after hydration. */}
             <kbd
               aria-hidden="true"
               className="hidden rounded-apple-xs border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-sans text-[11px] font-bold text-[var(--ink-tertiary)] xl:inline"
             >
-              Ctrl K
+              {shortcutLabel}
             </kbd>
           </button>
 

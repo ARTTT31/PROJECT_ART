@@ -92,7 +92,7 @@ export default function DangerZoneCard() {
         'Permanently remove your account and everything it holds',
       )}
     >
-      <p className="text-[12.5px] leading-relaxed text-[var(--ink-secondary)]">
+      <p className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
         {tr(
           'บัญชีจะถูกย้ายไปถังขยะเป็นเวลา 30 วัน กู้คืนได้โดยผู้ดูแลระบบ แล้วจึงถูกลบถาวร กล้อง รายรับรายจ่าย โน้ต และการตั้งค่าทั้งหมดจะหายไปด้วย — ดาวน์โหลดข้อมูลสำรองก่อนได้จาก “ข้อมูลและสำรอง”',
           'The account is moved to the trash for 30 days (an admin can restore it) and then erased for good. Cameras, finance entries, notes and settings go with it — export a copy first from “Data & backup”.',

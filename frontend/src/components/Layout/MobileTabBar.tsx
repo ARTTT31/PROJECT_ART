@@ -1,11 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Bell, Camera, Home, User } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import type { MessageKey } from '@/lib/i18n/messages';
+import {
+  getUnreadCountServerSnapshot,
+  getUnreadCountSnapshot,
+  subscribeUnreadCount,
+} from '@/lib/notifications/store';
 import { hapticTap } from '@/utils/haptics';
 
 interface TabItem {
@@ -31,6 +36,11 @@ export default function MobileTabBar() {
   const pathname = usePathname();
   const router = useRouter();
   const { t } = useI18n();
+  const unreadCount = useSyncExternalStore(
+    subscribeUnreadCount,
+    getUnreadCountSnapshot,
+    getUnreadCountServerSnapshot,
+  );
   const navRef = useRef<HTMLElement>(null);
   const itemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
@@ -183,7 +193,7 @@ export default function MobileTabBar() {
       onPointerMove={handlePointerMove}
       onPointerUp={(event) => finishScrub(event, true)}
       onPointerCancel={(event) => finishScrub(event, false)}
-      className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex touch-pan-y select-none items-center justify-around rounded-full liquid-glass-floating liquid-glass-refract transition-[max-width,padding,transform] duration-300 ease-[cubic-bezier(0.32,1.18,0.48,1)] lg:hidden ${
+      className={`fixed left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex touch-pan-y select-none items-center justify-around rounded-full liquid-glass-floating liquid-glass-refract transition-[max-width,padding,transform] duration-300 ease-[cubic-bezier(0.32,1.18,0.48,1)] lg:hidden ${
         compact ? 'max-w-[17rem] p-1' : 'max-w-md p-1.5'
       }`}
     >
@@ -230,13 +240,23 @@ export default function MobileTabBar() {
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
             }`}
           >
-            <Icon
-              size={compact ? 19 : 18}
-              aria-hidden="true"
-              className={`transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
-                highlighted ? 'scale-110' : 'scale-100'
-              }`}
-            />
+            <span className="relative inline-flex items-center justify-center">
+              <Icon
+                size={compact ? 19 : 18}
+                aria-hidden="true"
+                className={`transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+                  highlighted ? 'scale-110' : 'scale-100'
+                }`}
+              />
+              {href === '/notifications' && unreadCount > 0 && (
+                <span
+                  aria-label={`${unreadCount}`}
+                  className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-[var(--surface)] ios-tabular"
+                >
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </span>
             <span
               className={`truncate transition-[max-height,opacity,margin] duration-200 ${
                 compact ? 'max-h-0 opacity-0' : 'max-h-4 opacity-100'

@@ -41,7 +41,7 @@ export function MainMenuCard({ items, onMove }: MainMenuCardProps) {
                   {tr(item.name, item.nameEn ?? item.name)}
                 </span>
                 {item.description && (
-                  <p className="mt-0.5 truncate text-[11.5px] text-[var(--ink-muted)]">
+                  <p className="mt-0.5 truncate text-[12px] text-[var(--ink-muted)]">
                     {tr(item.description, item.descriptionEn ?? item.description)}
                   </p>
                 )}

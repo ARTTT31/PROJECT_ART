@@ -6,6 +6,7 @@ import { Bell } from 'lucide-react';
 
 import {
   clearNotificationStore,
+  publishUnreadCount,
   pushNotifications,
   type Notification,
 } from '@/lib/notifications/store';
@@ -57,6 +58,7 @@ export default function NotificationBell() {
   );
 
   useEffect(() => {
+    publishUnreadCount(unreadCount);
     if (unreadCount > 0) {
       void setAppBadge(unreadCount);
     } else {

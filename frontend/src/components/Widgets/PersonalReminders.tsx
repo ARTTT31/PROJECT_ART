@@ -228,7 +228,7 @@ export default function PersonalReminders() {
             onChange={(event) => setTitle(event.target.value)}
             placeholder={tr('เช่น ไปธนาคาร, ลาพักร้อน', 'e.g. Bank errand, Annual leave')}
             aria-label={tr('ชื่อรายการที่ต้องเตือน', 'Reminder title')}
-            className="liquid-glass-well w-full rounded-apple-widget px-3 py-2 text-[16px] sm:text-[12.5px] text-[var(--ink)] outline-hidden placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)]"
+            className="liquid-glass-well w-full rounded-apple-widget px-3 py-2 text-[16px] sm:text-[13px] text-[var(--ink)] outline-hidden placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)]"
           />
           <div className="flex flex-wrap items-center gap-2">
             <DatePicker

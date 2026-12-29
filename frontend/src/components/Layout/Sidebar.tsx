@@ -320,8 +320,8 @@ export default function Sidebar({
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      className={`fixed left-2.5 top-2.5 bottom-2.5 z-40 h-[calc(100dvh-1.25rem)] w-[80vw] max-w-64 overflow-hidden rounded-[24px] liquid-glass-floating liquid-glass-refract text-[var(--ink)] transition-transform duration-300 ease-[cubic-bezier(0.32,1.12,0.48,1)] ${
-        isOpen ? 'translate-x-0' : '-translate-x-[calc(100%+1rem)]'
+      className={`fixed left-[max(0.625rem,env(safe-area-inset-left))] top-[max(0.625rem,env(safe-area-inset-top))] bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-40 w-[80vw] max-w-64 overflow-hidden rounded-[24px] liquid-glass-floating liquid-glass-refract text-[var(--ink)] transition-transform duration-300 ease-[cubic-bezier(0.32,1.12,0.48,1)] ${
+        isOpen ? 'translate-x-0' : '-translate-x-[calc(100%+1rem+env(safe-area-inset-left))]'
       } ${isCollapsed ? 'lg:-translate-x-[calc(100%+1rem)]' : 'lg:translate-x-0'}`}
     >
       <div className="flex h-full flex-col">

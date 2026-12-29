@@ -122,7 +122,7 @@ export default function LoginSecondFactorDialog({
                   ? tr('เข้าสู่ระบบด้วยรหัสสำรอง', 'Sign in with recovery code')
                   : tr('ยืนยันตัวตน 2 ขั้นตอน', 'Two-step verification')}
               </DialogTitle>
-              <DialogDescription className="mt-1.5 text-[12.5px] leading-relaxed">
+              <DialogDescription className="mt-1.5 text-[13px] leading-relaxed">
                 {isRecoveryMode
                   ? tr(
                       'กรอกรหัสกู้คืน 10 ตัวอักษรของคุณ (เช่น ABCDE-12345)',
@@ -151,7 +151,7 @@ export default function LoginSecondFactorDialog({
                 <ShieldCheck size={16} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[12.5px] font-semibold leading-snug text-[var(--ink)]">
+                <span className="block text-[13px] font-semibold leading-snug text-[var(--ink)]">
                   {t('auth.trustDevice30')}
                 </span>
                 <span className="mt-0.5 block text-[11px] leading-snug text-[var(--ink-tertiary)]">

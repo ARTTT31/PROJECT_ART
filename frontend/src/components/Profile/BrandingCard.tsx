@@ -280,7 +280,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
             disabled={isBusyLogo}
             aria-label={brandLogoUrl ? tr('เปลี่ยนโลโก้', 'Change logo') : tr('อัปโหลดโลโก้', 'Upload logo')}
             title={tr('คลิกหรือลากรูปมาวาง (PNG, JPG, GIF, WebP ไม่เกิน 1MB)', 'Click or drag image (PNG, JPG, GIF, WebP up to 1 MB)')}
-            className="group relative mt-0.5 h-14 w-14 shrink-0 overflow-hidden rounded-[15px] bg-[var(--surface-grouped)] ring-1 ring-[var(--hairline-strong)] transition-all duration-150 hover:ring-[var(--accent)] active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-60 sm:mt-0 sm:h-11 sm:w-11 sm:rounded-[12px]"
+            className="group relative mt-0.5 h-14 w-14 shrink-0 overflow-hidden rounded-apple-widget bg-[var(--surface-grouped)] ring-1 ring-[var(--hairline-strong)] transition-all duration-150 hover:ring-[var(--accent)] active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-60 sm:mt-0 sm:h-11 sm:w-11 sm:rounded-apple-md"
           >
             <Image
               src={brandLogoUrl || '/workspace-mark.svg'}
@@ -427,7 +427,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                       width={34}
                       height={34}
                       aria-hidden="true"
-                      className={`h-8 w-8 rounded-[10px] transition-all duration-150 group-hover:scale-105 sm:h-9 sm:w-9 sm:rounded-[11px] ${
+                      className={`h-8 w-8 rounded-apple-md transition-all duration-150 group-hover:scale-105 sm:h-9 sm:w-9 sm:rounded-[11px] ${
                         active
                           ? 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface)]'
                           : 'ring-1 ring-[var(--hairline)]'
@@ -443,7 +443,7 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
                     )}
                   </div>
                   <span
-                    className={`w-full truncate px-0.5 text-[10px] leading-tight ${
+                    className={`w-full truncate px-0.5 text-[11px] leading-tight ${
                       active
                         ? 'font-bold text-[var(--ink)]'
                         : 'font-medium text-[var(--ink-secondary)] group-hover:text-[var(--ink)]'

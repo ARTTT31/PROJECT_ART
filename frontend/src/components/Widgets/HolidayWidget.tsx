@@ -214,7 +214,7 @@ export default function HolidayWidget({
           </p>
           <Link
             href="/profile?tab=workspace#settings-holidays"
-            className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-1.5 text-[11.5px] font-bold text-white transition-colors hover:bg-[var(--accent-hover)] active:scale-[0.96]"
+            className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-1.5 text-[12px] font-bold text-white transition-colors hover:bg-[var(--accent-hover)] active:scale-[0.96]"
           >
             <FileUp size={12} aria-hidden="true" />
             {tr('นำเข้าไฟล์ PDF', 'Import PDF file')}

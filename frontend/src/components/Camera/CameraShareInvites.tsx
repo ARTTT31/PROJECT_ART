@@ -45,7 +45,7 @@ export default function CameraShareInvites({
               <p className="truncate text-[13px] font-semibold text-[var(--ink)]">
                 {invite.name}
               </p>
-              <p className="truncate text-[11.5px] text-[var(--ink-muted)]">
+              <p className="truncate text-[12px] text-[var(--ink-muted)]">
                 {tr('แชร์โดย {name}', 'Shared by {name}', { name: invite.shared_by })}
                 {invite.location ? ` · ${invite.location}` : ''}
               </p>
@@ -55,7 +55,7 @@ export default function CameraShareInvites({
                 type="button"
                 onClick={() => onAccept(invite)}
                 disabled={respondingShareId === invite.id}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
               >
                 <Check size={13} aria-hidden="true" />
                 {t('camera.acceptShare')}
@@ -64,7 +64,7 @@ export default function CameraShareInvites({
                 type="button"
                 onClick={() => onDecline(invite)}
                 disabled={respondingShareId === invite.id}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-chip)] px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-chip)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-grouped)] disabled:opacity-50"
               >
                 <X size={13} aria-hidden="true" />
                 {t('camera.declineShare')}

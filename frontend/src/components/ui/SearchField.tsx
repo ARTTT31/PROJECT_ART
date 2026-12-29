@@ -84,7 +84,7 @@ export function SearchField({
         autoComplete={autoComplete}
         enterKeyHint="search"
         className={`liquid-glass-well relative z-0 w-full rounded-full ${heightClass} ${
-          isSm ? '!pl-9 text-[16px] sm:text-[12.5px]' : '!pl-10 text-[16px] sm:text-[13px]'
+          isSm ? '!pl-9 text-[16px] sm:text-[13px]' : '!pl-10 text-[16px] sm:text-[13px]'
         } ${
           value ? '!pr-9' : '!pr-4'
         } font-medium text-[var(--ink)] outline-hidden transition-all placeholder:text-[var(--ink-tertiary)] focus:border-[color-mix(in_srgb,var(--accent)_55%,transparent)] focus:bg-[var(--surface)] focus:shadow-[0_0_0_4px_var(--accent-ring)] [&::-webkit-search-cancel-button]:hidden`}

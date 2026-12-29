@@ -30,6 +30,7 @@ import { useI18n } from '@/lib/i18n/I18nProvider';
 import { getActiveLocale, translateText } from '@/lib/i18n/translate';
 import { parseUserAgent } from '@/utils/userAgent';
 import { showConfirm, showToast } from '@/utils/sweetalert';
+import PullToRefresh from '@/components/Layout/PullToRefresh';
 
 interface AuditLogEntry {
   id: number;
@@ -386,6 +387,7 @@ export default function AuditPage() {
   }
 
   return (
+    <PullToRefresh>
     <div className="space-y-5">
       <section className="liquid-glass-surface rounded-[22px] p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -557,7 +559,7 @@ export default function AuditPage() {
                 setPage(1);
               }}
               aria-label={t('common.clearFilters')}
-              className="inline-flex h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3.5 text-[12.5px] font-semibold text-[var(--ink-secondary)] transition-all hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95]"
+              className="inline-flex h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3.5 text-[13px] font-semibold text-[var(--ink-secondary)] transition-all hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95]"
             >
               <FilterX size={14} aria-hidden="true" />
               <span>{t('common.clear')}</span>
@@ -735,5 +737,6 @@ export default function AuditPage() {
         </div>
       </section>
     </div>
+    </PullToRefresh>
   );
 }

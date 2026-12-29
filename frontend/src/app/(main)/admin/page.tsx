@@ -20,6 +20,7 @@ import PageAccessCard from '@/components/Admin/PageAccessCard';
 import UserManagement from '@/components/Admin/UserManagement';
 import { usePageHeading } from '@/components/ui/PageHeader';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import PullToRefresh from '@/components/Layout/PullToRefresh';
 
 interface Stat {
   value: number | null;
@@ -163,6 +164,7 @@ export default function AdminPage() {
   }
 
   return (
+    <PullToRefresh onRefresh={loadStats}>
     <div className="space-y-4">
       {/* ── Overview ─────────────────────────────────────────────── */}
       <section className="ios-grouped-list">
@@ -263,5 +265,6 @@ export default function AdminPage() {
         <UserManagement />
       </div>
     </div>
+    </PullToRefresh>
   );
 }

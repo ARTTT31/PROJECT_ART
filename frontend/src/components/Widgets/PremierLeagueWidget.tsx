@@ -166,7 +166,7 @@ export default function PremierLeagueWidget({
 
   return (
     <section
-      className="flex h-full flex-col rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-4 transition-all duration-200"
+      className="flex h-full flex-col rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-4 transition-all duration-200 ios-tabular"
       aria-labelledby="epl-widget-title"
     >
       <div className="flex items-start justify-between gap-2">
@@ -228,7 +228,7 @@ export default function PremierLeagueWidget({
         <button
           type="button"
           onClick={() => setActiveTab('matches')}
-          className={`flex-1 rounded-[9px] py-1 text-center text-xs font-semibold transition-all ${
+          className={`flex-1 rounded-apple-sm py-1 text-center text-xs font-semibold transition-all ${
             activeTab === 'matches'
               ? 'bg-[var(--surface)] text-[var(--ink)]'
               : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
@@ -239,7 +239,7 @@ export default function PremierLeagueWidget({
         <button
           type="button"
           onClick={() => setActiveTab('standings')}
-          className={`flex-1 rounded-[9px] py-1 text-center text-xs font-semibold transition-all ${
+          className={`flex-1 rounded-apple-sm py-1 text-center text-xs font-semibold transition-all ${
             activeTab === 'standings'
               ? 'bg-[var(--surface)] text-[var(--ink)]'
               : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'

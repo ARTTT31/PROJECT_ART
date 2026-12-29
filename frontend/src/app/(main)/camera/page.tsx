@@ -16,6 +16,7 @@ import { useCameraShares } from '@/hooks/camera/useCameraShares';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { showToast, showDeleteConfirm } from '@/utils/sweetalert';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import PullToRefresh from '@/components/Layout/PullToRefresh';
 
 export default function CameraPage() {
   const { user } = useAuth();
@@ -136,6 +137,7 @@ export default function CameraPage() {
 
   return (
     <PageAccessGuard page="camera">
+      <PullToRefresh>
       <div className="flex flex-col gap-5">
         <CameraShareInvites
           invites={shares.shareInvites}
@@ -148,7 +150,7 @@ export default function CameraPage() {
         {!mediamtxConfigured && streams.some((cam) => cam.managedId) && (
           <div
             role="status"
-            className="flex items-start gap-2.5 rounded-apple-lg bg-[var(--warning-soft)] px-4 py-3 text-[12.5px] leading-relaxed text-[var(--warning-ink)]"
+            className="flex items-start gap-2.5 rounded-apple-lg bg-[var(--warning-soft)] px-4 py-3 text-[13px] leading-relaxed text-[var(--warning-ink)]"
           >
             <AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>
@@ -301,6 +303,7 @@ export default function CameraPage() {
           onSubmit={shares.handleShareCamera}
         />
       </div>
+      </PullToRefresh>
     </PageAccessGuard>
   );
 }

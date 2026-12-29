@@ -451,7 +451,7 @@ export default function FinanceWidget({
 
   return (
     <section
-      className="flex h-full flex-col rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-5"
+      className="flex h-full flex-col rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-5 ios-tabular"
       aria-labelledby="finance-title"
     >
       <div className="flex items-start justify-between gap-3">

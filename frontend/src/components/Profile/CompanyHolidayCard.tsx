@@ -295,7 +295,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
                   ? tr('กำลังอ่านประกาศ…', 'Reading the announcement…')
                   : tr('อัปโหลดประกาศวันหยุด', 'Upload the holiday announcement')}
               </span>
-              <span className="max-w-md text-[11.5px] leading-relaxed text-[var(--ink-muted)]">
+              <span className="max-w-md text-[12px] leading-relaxed text-[var(--ink-muted)]">
                 {tr(
                   'ลากไฟล์มาวาง หรือคลิกเพื่อเลือก — PDFที่มีข้อความ รูปถ่าย หรือสแกน (JPG, PNG, WebP) ระบบอ่านวันที่ให้ตรวจก่อนบันทึกทุกครั้ง',
                   'Drop a file here or click to choose — text PDFs, photos or scans (JPG, PNG, WebP). Dates are always a draft you review first.',
@@ -309,7 +309,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
                 onClick={() =>
                   setRows((current) => [...current, { date: `${year}-01-01`, title: '' }])
                 }
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3.5 py-2 text-[12.5px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] active:scale-[0.95]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-grouped)] px-3.5 py-2 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] active:scale-[0.95]"
               >
                 <CalendarPlus size={14} aria-hidden="true" />
                 {tr('เพิ่มวันเอง', 'Add a day')}
@@ -327,7 +327,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
                   type="button"
                   onClick={() => void removeYear()}
                   disabled={saving}
-                  className="ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12.5px] font-semibold text-[var(--danger-ink)] transition-colors hover:bg-[var(--danger-soft)] disabled:opacity-50 active:scale-[0.95]"
+                  className="ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-semibold text-[var(--danger-ink)] transition-colors hover:bg-[var(--danger-soft)] disabled:opacity-50 active:scale-[0.95]"
                 >
                   <Trash2 size={14} aria-hidden="true" />
                   {tr('ลบปฏิทินปีนี้', 'Delete this year')}
@@ -341,7 +341,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
           <div
             role="status"
             className={[
-              'flex items-start gap-2 rounded-apple-widget border p-3 text-[12.5px] leading-relaxed',
+              'flex items-start gap-2 rounded-apple-widget border p-3 text-[13px] leading-relaxed',
               message.tone === 'ok'
                 ? 'border-[var(--success-soft)] bg-[var(--success-soft)] text-[var(--success-ink)]'
                 : 'border-[var(--danger-soft)] bg-[var(--danger-soft)] text-[var(--danger-ink)]',
@@ -357,7 +357,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
         )}
 
         {warnings.length > 0 && (
-          <ul className="space-y-1.5 rounded-apple-widget bg-[var(--surface-subtle)] p-3 text-[11.5px] leading-relaxed text-[var(--ink-muted)]">
+          <ul className="space-y-1.5 rounded-apple-widget bg-[var(--surface-subtle)] p-3 text-[12px] leading-relaxed text-[var(--ink-muted)]">
             {warnings.map((warning, index) => (
               <li key={`${warning}-${index}`} className="flex gap-1.5">
                 <Info size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -382,7 +382,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
                 `No holidays saved for ${year}`,
               )}
             </p>
-            <p className="max-w-sm text-[11.5px] leading-relaxed text-[var(--ink-muted)]">
+            <p className="max-w-sm text-[12px] leading-relaxed text-[var(--ink-muted)]">
               {canEdit
                 ? tr(
                     'อัปโหลดประกาศจากฝ่ายบุคคล หรือเพิ่มวันเอง แล้วกดบันทึกไว้ใช้งานในบัญชีนี้',
@@ -432,7 +432,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
                     `ชื่อวันหยุดรายการที่ ${index + 1}`,
                     `Holiday name of row ${index + 1}`,
                   )}
-                  className="liquid-glass-well w-full rounded-apple-md px-2.5 py-1.5 text-[16px] sm:text-[12.5px] text-[var(--ink)] outline-hidden placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)]"
+                  className="liquid-glass-well w-full rounded-apple-md px-2.5 py-1.5 text-[16px] sm:text-[13px] text-[var(--ink)] outline-hidden placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)]"
                 />
                 <button
                   type="button"
@@ -467,7 +467,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
 
         {canEdit && rows.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-apple-widget bg-[var(--surface-subtle)] px-3 py-2.5">
-            <p className="text-[11.5px] text-[var(--ink-muted)]">
+            <p className="text-[12px] text-[var(--ink-muted)]">
               {tr(
                 `ตรวจวันที่ให้ครบ ${filled} วัน แล้วกดบันทึก — ยังไม่บันทึกจนกว่าจะกดปุ่ม`,
                 `Check all ${filled} days, then save — nothing is stored until you press the button`,
@@ -477,7 +477,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
               type="button"
               onClick={() => void save()}
               disabled={saving || filled === 0}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-[12.5px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] disabled:opacity-40 active:scale-[0.95]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-[13px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] disabled:opacity-40 active:scale-[0.95]"
             >
               {saving ? (
                 <Loader2 size={14} className="animate-spin" aria-hidden="true" />
@@ -491,7 +491,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
 
         {savedYearsList.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-t border-[var(--hairline-soft)] pt-3">
-            <span className="text-[11.5px] font-semibold text-[var(--ink-muted)]">
+            <span className="text-[12px] font-semibold text-[var(--ink-muted)]">
               {tr('ปีที่บันทึกไว้', 'Saved years')}
             </span>
             {savedYearsList.map((entry) => (
@@ -501,7 +501,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
                 onClick={() => setYear(entry.year)}
                 aria-pressed={entry.year === year}
                 className={[
-                  'rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-colors active:scale-[0.95]',
+                  'rounded-full px-2.5 py-1 text-[12px] font-semibold transition-colors active:scale-[0.95]',
                   entry.year === year
                     ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-ring)]'
                     : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)] hover:text-[var(--ink)]',

@@ -22,6 +22,7 @@ import { useEnabledPages, isPageEnabled } from '@/hooks/useEnabledPages';
 import { useAuth } from '@/hooks/useAuth';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { hapticTap } from '@/utils/haptics';
+import PullToRefresh from '@/components/Layout/PullToRefresh';
 import type { MessageKey } from '@/lib/i18n/messages';
 
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
@@ -428,6 +429,7 @@ export default function ProfilePage() {
   // ── Render ────────────────────────────────────────────────────
 
   return (
+    <PullToRefresh>
     <div className="space-y-5 pb-12">
       {/* ══════════════════════════════════════════════════
           HERO IDENTITY CARD
@@ -452,7 +454,7 @@ export default function ProfilePage() {
         aria-label={tr('แท็บตั้งค่าโปรไฟล์', 'Profile settings tabs')}
         role="tablist"
         onKeyDown={handleTabKeyDown}
-        className="liquid-glass-well grid grid-cols-2 gap-1 rounded-[20px] p-1 sm:grid-cols-5 sm:rounded-full"
+        className="liquid-glass-well grid grid-cols-2 gap-1 rounded-[22px] p-1 sm:grid-cols-5 sm:rounded-full"
       >
         {visibleTabs.map(({ key, icon: Icon, label }, idx) => {
           const active = activeTab === key;
@@ -568,5 +570,6 @@ export default function ProfilePage() {
         onSubmit={handleSubmitQuickLink}
       />
     </div>
+    </PullToRefresh>
   );
 }

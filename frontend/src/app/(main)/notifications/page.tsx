@@ -22,6 +22,7 @@ import { useWebPush } from '@/hooks/useWebPush';
 import { PageHeader } from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Switch from '@/components/ui/Switch';
+import PullToRefresh from '@/components/Layout/PullToRefresh';
 import { hapticTap } from '@/utils/haptics';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { translateText } from '@/lib/i18n/translate';
@@ -173,6 +174,17 @@ export default function NotificationsPage() {
     }
   }, []);
 
+  const refreshNotifications = useCallback(async () => {
+    const local = readHistory();
+    await syncHistoryToServer(local);
+    const server = await fetchServerHistory();
+    if (server === null) return;
+    const mapped = fromServer(server);
+    setEntries(mapped.entries);
+    setSource('server');
+    setReadIds((current) => new Set([...current, ...mapped.readIds]));
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -242,6 +254,7 @@ export default function NotificationsPage() {
   };
 
   return (
+    <PullToRefresh onRefresh={refreshNotifications}>
     <div className="space-y-5">
       <PageHeader
         icon={<Bell size={20} aria-hidden="true" />}
@@ -500,6 +513,7 @@ export default function NotificationsPage() {
         ))
       )}
     </div>
+    </PullToRefresh>
   );
 }
 

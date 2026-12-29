@@ -73,7 +73,7 @@ export function CalendarDayInspector({
             value={newReminderTitle}
             onChange={(e) => onTitleChange(e.target.value)}
             placeholder={tr('พิมพ์ชื่อธุระหรือนัดหมาย...', 'Enter reminder title...')}
-            className="liquid-glass-well w-full rounded-apple-md px-3 py-2 text-[16px] sm:text-[12.5px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+            className="liquid-glass-well w-full rounded-apple-md px-3 py-2 text-[16px] sm:text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
             autoFocus
           />
           <div className="flex flex-wrap items-center justify-between gap-2">

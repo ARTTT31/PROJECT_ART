@@ -194,7 +194,7 @@ export default function FinanceEntryDialog({
                         hapticTap();
                         setCategory(selected ? '' : option);
                       }}
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-all active:scale-[0.94] ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold transition-all active:scale-[0.94] ${
                         selected
                           ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-border)]'
                           : 'bg-[var(--surface-grouped)] text-[var(--ink-secondary)] hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]'

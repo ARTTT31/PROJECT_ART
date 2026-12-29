@@ -240,7 +240,7 @@ export default function CalendarWidget({
   return (
     <div
       data-testid="calendar-widget"
-      className="flex h-full min-h-[260px] flex-col justify-between rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-5 transition-colors"
+      className="flex h-full min-h-[260px] flex-col justify-between rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-5 transition-colors ios-tabular"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">

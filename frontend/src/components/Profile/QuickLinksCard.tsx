@@ -122,7 +122,7 @@ export function QuickLinksCard({
                         {link.label}
                       </span>
                       <span
-                        className={`shrink-0 rounded-full px-1.5 py-[1px] text-[10px] font-bold ring-1 ${
+                        className={`shrink-0 rounded-full px-1.5 py-[1px] text-[11px] font-bold ring-1 ${
                           external
                             ? 'bg-[var(--info-soft)] text-[var(--info-ink)] ring-[var(--hairline)]'
                             : 'bg-[var(--accent-soft)] text-[var(--accent-text)] ring-[var(--hairline)]'

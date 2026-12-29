@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { X, CheckCircle, AlertTriangle, AlertCircle, Info } from 'lucide-react';
 import { onRateLimited } from '@/lib/api/rateLimit';
 import { translateText } from '@/lib/i18n/translate';
@@ -152,10 +152,10 @@ function ToastContainer({ toasts, onRemove }: { toasts: Toast[]; onRemove: (id: 
   if (toasts.length === 0) return null;
 
   return (
-    // Bottom on a phone, where a top anchor sits under the notch and the sticky
-    // header; top-right on a desktop, where that is the quiet corner.
+    // iOS notification banner style: drops from the top below the notch /
+    // Dynamic Island on phones, and sits top-right on desktop.
     <div
-      className="pointer-events-none fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[var(--z-toast,1100)] flex flex-col items-center gap-3 sm:inset-x-auto sm:bottom-auto sm:right-6 sm:top-16 sm:items-end"
+      className="pointer-events-none fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[var(--z-toast,1100)] flex flex-col items-center gap-2.5 sm:inset-x-auto sm:right-6 sm:top-16 sm:items-end"
       aria-label={translateText('การแจ้งเตือน', 'Notifications')}
       role="region"
     >
@@ -168,10 +168,45 @@ function ToastContainer({ toasts, onRemove }: { toasts: Toast[]; onRemove: (id: 
 
 function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) => void }) {
   const config = typeConfig[toast.type];
+  const cardRef = useRef<HTMLDivElement>(null);
+  const startYRef = useRef<number | null>(null);
+  const deltaYRef = useRef(0);
+
+  const onTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    startYRef.current = event.touches[0]?.clientY ?? null;
+    deltaYRef.current = 0;
+  };
+
+  const onTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (startYRef.current === null || !cardRef.current) return;
+    const delta = Math.min(0, (event.touches[0]?.clientY ?? 0) - startYRef.current);
+    deltaYRef.current = delta;
+    cardRef.current.style.transition = 'none';
+    cardRef.current.style.transform = `translateY(${delta}px)`;
+    cardRef.current.style.opacity = `${Math.max(0.2, 1 + delta / 110)}`;
+  };
+
+  const onTouchEnd = () => {
+    if (startYRef.current === null || !cardRef.current) return;
+    const shouldDismiss = deltaYRef.current < -36;
+    startYRef.current = null;
+    deltaYRef.current = 0;
+    if (shouldDismiss) {
+      onRemove(toast.id);
+      return;
+    }
+    cardRef.current.style.transition = '';
+    cardRef.current.style.transform = '';
+    cardRef.current.style.opacity = '';
+  };
 
   return (
     <div
-      className="pointer-events-auto flex w-[min(90vw,400px)] items-center gap-3 rounded-[22px] liquid-glass-floating liquid-glass-refract p-3.5 animate-slide-in-top"
+      ref={cardRef}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      className="pointer-events-auto flex w-[min(92vw,400px)] touch-pan-x items-center gap-3 rounded-[22px] liquid-glass-floating liquid-glass-refract p-3.5 animate-slide-in-top transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.32,1.18,0.48,1)]"
       role={toast.type === 'error' ? 'alert' : 'status'}
       aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
     >

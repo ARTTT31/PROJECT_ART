@@ -232,7 +232,7 @@ export function QuickLinkDialog({
                       { value: 'brand', label: tr('แบรนด์', 'Brands') },
                     ]}
                   />
-                  <span className="truncate text-[11.5px] font-semibold text-[var(--ink-secondary)]">
+                  <span className="truncate text-[12px] font-semibold text-[var(--ink-secondary)]">
                     {previewIconLabel}
                   </span>
                 </div>

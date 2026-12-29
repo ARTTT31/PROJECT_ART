@@ -103,7 +103,7 @@ export function FinanceForm({
           placeholder={tr('หมวดหมู่ (ไม่บังคับ)', 'Category (optional)')}
           aria-label={tr('หมวดหมู่', 'Category')}
           maxLength={40}
-          className="liquid-glass-well w-full rounded-apple-widget px-3 py-1.5 text-[16px] sm:text-[12.5px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+          className="liquid-glass-well w-full rounded-apple-widget px-3 py-1.5 text-[16px] sm:text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
         />
         {catFocused && (
           <div
@@ -125,7 +125,7 @@ export function FinanceForm({
                     onCategoryChange(selected ? '' : option);
                     setCatFocused(false);
                   }}
-                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-all active:scale-[0.94] ${
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold transition-all active:scale-[0.94] ${
                     selected
                       ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-border)]'
                       : 'bg-[var(--surface-grouped)] text-[var(--ink-secondary)] hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]'

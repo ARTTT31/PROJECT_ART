@@ -47,7 +47,7 @@ export default function UserCreatePanel({
               <DialogTitle className="text-[16px] font-bold tracking-tight text-[var(--ink)]">
                 {tr('สร้างผู้ใช้งานใหม่', 'Create new user')}
               </DialogTitle>
-              <DialogDescription className="text-[12.5px] text-[var(--ink-muted)]">
+              <DialogDescription className="text-[13px] text-[var(--ink-muted)]">
                 {tr(
                   'บัญชีใช้งานได้ทันทีหลังสร้าง — แจ้งรหัสผ่านให้ผู้ใช้อย่างปลอดภัย',
                   'Account is active immediately — share the password securely.',
@@ -151,7 +151,7 @@ export default function UserCreatePanel({
                             ? tr('ผู้ดูแลระบบ (Admin)', 'Admin')
                             : tr('ผู้ใช้งานทั่วไป (User)', 'User')}
                         </span>
-                        <span className="mt-0.5 block text-[11.5px] leading-snug text-[var(--ink-muted)]">
+                        <span className="mt-0.5 block text-[12px] leading-snug text-[var(--ink-muted)]">
                           {role === 'admin'
                             ? tr('จัดการระบบทั้งหมดได้', 'Full system administration access')
                             : tr('เข้าถึงเฉพาะฟีเจอร์ที่อนุญาต', 'Access granted workspace pages only')}

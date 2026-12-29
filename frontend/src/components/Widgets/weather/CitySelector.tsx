@@ -130,7 +130,7 @@ export function CitySelector({
 
           <div role="listbox" className="max-h-48 overflow-y-auto space-y-0.5">
             {filteredCities.length === 0 ? (
-              <p className="px-2.5 py-3 text-center text-[11.5px] text-[var(--ink-tertiary)]">
+              <p className="px-2.5 py-3 text-center text-[12px] text-[var(--ink-tertiary)]">
                 {t('weather.cityNotFound')}
               </p>
             ) : (
