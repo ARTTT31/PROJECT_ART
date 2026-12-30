@@ -3937,5 +3937,12 @@ playback, and backend security/data integrity:
   84.70%** (local `.env`, 80% gate, 6 warnings), `flake8 app` clean, `mypy app` clean (104 files),
   `alembic upgrade head` through `20261229_user_fuel_history` + `alembic check` no drift; frontend
   `vitest run` **562 passed / 85 files**, `tsc --noEmit` clean, `eslint .` clean, `check:i18n`
-  green (156 files). `next build`, `check:bundle`, Playwright, `pip-audit` over the Linux locks and
-  deployed-only checks were not re-run.
+  green (156 files).
+- **UI polish & lockfile refresh (`9c2f9d0`, `3436ea2`, `2908559`):** added `'tab'` nav fade,
+  detached circular search pill on `MobileTabBar`, `IosContextMenu` scrim/origin/arrow keys, shared
+  `useKeyboardInset`, rubber-band `Dialog` drag, context-aware edge-swipe, progressive
+  `corner-shape: squircle` on cards/wells, redesigned SweetAlert2 toast as iOS Liquid Glass capsule,
+  and tightened `ToastProvider` to `w-fit` content-hugging layout. Regenerated
+  `backend/requirements.lock` and `backend/requirements-dev.lock` for Python 3.14 via GitHub
+  Actions **Lockfile** run `52792386027`; `npm run build` (`BUILD_EXIT=0`) and `npm run check:bundle`
+  (**3838 KB / 86 chunks, largest 571 KB — within budget**) both passed.

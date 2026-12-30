@@ -4,10 +4,10 @@
 Header stacking fix and iOS-style dark palette rework (`--art-page-bg`), following the iOS Liquid
 Glass/PWA polish pass and `users.fuel_history` cross-device sync (`20261229_user_fuel_history`).
 
-**Pending from this pass:** `next build`, `check:bundle`, Playwright, `pip-audit` over the Linux
-locks, and all deployed checks in §5 were not re-run in this session. Regenerating the hashed
-backend locks via **Actions → Lockfile → Run workflow** remains pending until executed on a
-Linux/cp314 host. The iOS home-screen and device-polish checks are items 7–8 in §5.
+**Pending from this pass:** Playwright, `pip-audit` over the Linux locks, and all deployed checks in
+§5 were not re-run in this session. Backend locks were regenerated for Python 3.14 via GitHub
+Actions **Lockfile** run `52792386027`. The iOS home-screen and device-polish checks are items 7–8
+in §5.
 
 > **CCTV is active again (2026-11-29).** The 2026-11-24 pause is over: the camera page now plays a
 > stream as soon as a camera is selected (no "play stream" step), shows 1, 2 or 4 cameras at once,
@@ -37,13 +37,13 @@ Linux/cp314 host. The iOS home-screen and device-polish checks are items 7–8 i
 | Backend types | `./venv/Scripts/python.exe -m mypy app` | clean, 104 source files (`EXIT=0`, 2026-12-30) |
 | Migrations | `alembic upgrade head` + `alembic check` on a throwaway SQLite file | full chain applies through `20261229_user_fuel_history`, **no drift** (`EXIT=0`, 2026-12-30) |
 | Frontend tests | `cd frontend && npx vitest run` | **562 passed**, 85 files (2026-12-30, Node 26.12.1, Vitest 5.1.2) |
-| Bundle budget | `cd frontend && npm run check:bundle` | not re-run 2026-12-30 (last recorded 2026-12-29: 3833 KB total, largest chunk 571 KB) |
+| Bundle budget | `cd frontend && npm run check:bundle` | **3838 KB total across 86 chunks, largest 571 KB** — within budget (2026-12-30) |
 | i18n ratchet | `cd frontend && npm run check:i18n` | green (2026-12-30: 156 files checked, no file grew past baseline) |
 | Frontend types | `npx tsc --noEmit` | clean (`EXIT=0`, 2026-12-30) |
 | Frontend lint | `npx eslint .` | clean (`EXIT=0`, 2026-12-30) |
-| Frontend build | `npm run build` | not re-run 2026-12-30 (last recorded 2026-12-29: succeeds; 50 splash PNGs in `public/splash/`) |
-| Dependency audit | `pip-audit -r backend/requirements.lock` + `pip-audit -r backend/requirements-dev.lock` + `npm audit --omit=dev` | `pip-audit` over the Linux locks not run here — CI runs it after the locks are regenerated. Local Windows venv audit flagged dev/transitive packages (filelock, orjson, opentelemetry-api, pyasn1, dnspython). `npm audit --omit=dev`: 3 advisories (1 low, 2 moderate) via `@serwist/next` → `semver`, no fixed release yet |
-| Lockfiles | `pip-compile` on a Linux/cp314 host (Lockfile workflow) | **pending** — regenerate both locks after pushing this change |
+| Frontend build | `npm run build` | succeeds (`BUILD_EXIT=0`, 2026-12-30; Serwist `/sw.js` bundled) |
+| Dependency audit | `pip-audit -r backend/requirements.lock` + `pip-audit -r backend/requirements-dev.lock` + `npm audit --omit=dev` | `pip-audit` over the Linux locks not run here — CI runs it on push. Local Windows venv audit flagged dev/transitive packages (filelock, orjson, opentelemetry-api, pyasn1, dnspython). `npm audit --omit=dev`: 3 advisories (1 low, 2 moderate) via `@serwist/next` → `semver`, no fixed release yet |
+| Lockfiles | `pip-compile` on a Linux/cp314 host (Lockfile workflow) | **updated** for Python 3.14 (2026-12-30, Actions run `52792386027`) |
 | Docs links | link & fence check across markdown docs | links and fences OK (2026-12-29, after this pass's edits) |
 
 The CI job runs the suite on Python 3.14 **and with no `.env`**; the numbers above are this machine's
