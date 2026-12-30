@@ -1,8 +1,17 @@
 'use client';
 
 import PageAccessGuard from '@/components/Auth/PageAccessGuard';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { AlertTriangle, Camera, Loader2, Plus, Shield } from 'lucide-react';
+import { usePageHeading } from '@/components/ui/PageHeader';
+import SegmentedControl from '@/components/ui/SegmentedControl';
+import {
+  AlertTriangle,
+  Camera,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Shield,
+  Sparkles,
+} from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import CameraPicker from '@/components/Camera/CameraPicker';
 import CameraShareDialog from '@/components/Camera/CameraShareDialog';
@@ -22,6 +31,7 @@ import PullToRefresh from '@/components/Layout/PullToRefresh';
 export default function CameraPage() {
   const { user } = useAuth();
   const { t, tr } = useI18n();
+  const headingRef = usePageHeading(t('page.camera'));
 
   const cameraData = useCameraStreams();
   const form = useCameraForm({
@@ -140,11 +150,104 @@ export default function CameraPage() {
     <PageAccessGuard page="camera">
       <PullToRefresh>
       <div className="flex flex-col gap-5">
-        <PageHeader
-          icon={<Camera size={20} aria-hidden="true" />}
-          title={t('page.camera')}
-          subtitle={tr('ดูภาพสดและจัดการกล้องของคุณ', 'View live streams and manage your cameras')}
-        />
+        <section className="liquid-glass-surface rounded-[22px] p-3.5 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-apple-widget bg-[var(--accent-soft)] text-[var(--accent-text)] sm:h-10 sm:w-10">
+                <Camera size={19} aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h1
+                  ref={headingRef}
+                  className="text-apple-title2 font-semibold tracking-tight text-[var(--ink)] sm:text-apple-title1"
+                >
+                  {t('page.camera')}
+                </h1>
+                <p className="mt-0.5 hidden text-[13px] text-[var(--ink-muted)] sm:block">
+                  {tr('ดูภาพสดและจัดการกล้องของคุณ', 'View live streams and manage your cameras')}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {streams.length > 0 && (
+                <button
+                  type="button"
+                  onClick={cameraData.handleRefresh}
+                  disabled={cameraData.refreshing}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-grouped)] px-3 text-[12px] font-semibold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip)] active:scale-[0.95] disabled:opacity-50 sm:px-3.5"
+                  aria-label={tr('รีเฟรช', 'Refresh')}
+                >
+                  <RefreshCw
+                    size={13}
+                    className={cameraData.refreshing ? 'animate-spin' : ''}
+                    aria-hidden="true"
+                  />
+                  <span className="hidden sm:inline">{tr('รีเฟรช', 'Refresh')}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={form.openAddDialog}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 text-[12px] font-semibold text-white transition-all hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 active:scale-[0.95] sm:px-4"
+                aria-label={tr('เพิ่มกล้องใหม่', 'Add a camera')}
+              >
+                <Plus size={14} aria-hidden="true" />
+                <span>{tr('เพิ่มกล้อง', 'Add camera')}</span>
+              </button>
+            </div>
+          </div>
+
+          {streams.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline-soft)] pt-2.5 sm:mt-4 sm:pt-3">
+              <SegmentedControl
+                label={tr('จำนวนกล้องที่แสดงพร้อมกัน', 'Cameras shown at once')}
+                className="w-auto"
+                value={String(wall.viewCount)}
+                onChange={(next) => wall.applyViewCount(Number(next) as 1 | 2 | 4)}
+                options={[
+                  { value: '1', label: tr('1 กล้อง', '1 cam') },
+                  { value: '2', label: tr('2 กล้อง', '2 cams') },
+                  { value: '4', label: tr('4 กล้อง', '4 cams') },
+                ]}
+              />
+              <button
+                type="button"
+                onClick={() => wall.setSharp((value) => !value)}
+                aria-pressed={wall.sharp}
+                disabled={wall.viewCount === 1 || wall.singleRendition}
+                title={
+                  wall.viewCount === 1
+                    ? tr(
+                        '1 กล้องเล่นที่ความละเอียดเต็มอยู่แล้ว ปุ่มนี้ใช้ในโหมด 2/4 กล้อง',
+                        'One camera already plays at full resolution; this switch applies in the 2 and 4 camera views',
+                      )
+                    : wall.singleRendition
+                      ? tr(
+                          'สตรีมนี้ส่งความละเอียดระดับเดียว จึงไม่มีระดับให้สลับ',
+                          'This stream publishes a single rendition, so there is nothing to switch',
+                        )
+                      : tr(
+                          'ปิดการลดความละเอียดตามขนาดช่อง เพื่อภาพที่คมที่สุด (ใช้เน็ตมากขึ้น)',
+                          'Keep the full resolution instead of matching the tile size (uses more bandwidth)',
+                        )
+                }
+                className={[
+                  'items-center gap-1.5 rounded-full border border-[var(--hairline)] px-3 py-1.5 text-[12px] font-semibold transition-all active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40',
+                  wall.viewCount === 1 || wall.singleRendition
+                    ? 'hidden sm:inline-flex'
+                    : 'inline-flex',
+                  wall.sharp && wall.viewCount > 1 && !wall.singleRendition
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                    : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)] hover:text-[var(--ink)]',
+                ].join(' ')}
+              >
+                <Sparkles size={12} aria-hidden="true" />
+                <span>{tr('ชัดสุด', 'Sharp')}</span>
+              </button>
+            </div>
+          )}
+        </section>
         <CameraShareInvites
           invites={shares.shareInvites}
           respondingShareId={shares.respondingShareId}
@@ -161,8 +264,8 @@ export default function CameraPage() {
             <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>
               {tr(
-                'เซิร์ฟเวอร์กล้อง (MediaMTX) ยังไม่ได้ตั้งค่า — กล้องที่ผูกบัญชีไว้เล่นภาพไม่ได้ ผู้ดูแลระบบต้องตั้งค่า CCTV_MEDIAMTX_URL และ CCTV_CONTROL_SECRET',
-                'The camera server (MediaMTX) is not configured — saved cameras cannot play. An admin has to set CCTV_MEDIAMTX_URL and CCTV_CONTROL_SECRET.',
+                'ยังเชื่อมต่อเซิร์ฟเวอร์กล้องไม่ได้ กรุณาติดต่อผู้ดูแลระบบ',
+                'Cannot connect to the camera server right now. Please contact an administrator.',
               )}
             </span>
           </div>
@@ -222,55 +325,45 @@ export default function CameraPage() {
           </div>
         ) : (
           <div className="flex flex-col gap-5">
-            <CameraWall
-              cameraData={cameraData}
-              wall={wall}
-              onOpenEdit={form.openEditDialog}
-              onOpenAdd={form.openAddDialog}
-            />
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start xl:grid-cols-[minmax(0,1fr)_360px]">
+              <CameraWall
+                cameraData={cameraData}
+                wall={wall}
+                onOpenEdit={form.openEditDialog}
+              />
 
-            {/* Camera List Sidebar */}
-            <div className="w-full">
-              <div className="liquid-glass-surface rounded-[22px] p-4 sm:p-5">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--ink)]">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-apple-md bg-[var(--surface-grouped)]">
-                      <Shield size={16} className="text-[var(--ink)]" aria-hidden="true" />
-                    </div>
-                    {tr('กล้องของคุณ ({count})', 'Your cameras ({count})', {
-                      count: streams.length,
-                    })}
-                  </h2>
+              {/* Camera List Sidebar */}
+              <div className="w-full">
+                <div className="liquid-glass-surface rounded-[22px] p-4 sm:p-5">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h2 className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--ink)]">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-apple-md bg-[var(--surface-grouped)]">
+                        <Shield size={16} className="text-[var(--ink)]" aria-hidden="true" />
+                      </div>
+                      {tr('กล้องของคุณ ({count})', 'Your cameras ({count})', {
+                        count: streams.length,
+                      })}
+                    </h2>
+                  </div>
+
+                  <CameraPicker
+                    items={wall.pickerItems}
+                    onPick={wall.pickCamera}
+                    onEdit={(cameraId) => {
+                      const cam = streams.find((c) => c.id === cameraId);
+                      if (cam) form.openEditDialog(cam);
+                    }}
+                    onDelete={(cameraId) => {
+                      const cam = streams.find((c) => c.id === cameraId);
+                      if (cam) void handleDeleteCamera(cam.id, cam.name);
+                    }}
+                    onShare={(cameraId) => {
+                      const cam = streams.find((c) => c.id === cameraId);
+                      if (cam) shares.openShare(cam);
+                    }}
+                    onReorder={wall.reorderCameras}
+                  />
                 </div>
-
-                <p className="mb-3 text-[12px] leading-relaxed text-[var(--ink-muted)]">
-                  {wall.viewCount > 1
-                    ? tr(
-                        'แตะกล้องเพื่อเพิ่มหรือเอาออกจากช่อง · ลากการ์ดเพื่อสลับตำแหน่ง',
-                        'Tap a camera to add it to or remove it from the wall · drag a card to reorder',
-                      )
-                    : tr(
-                        'แตะกล้องเพื่อสลับภาพที่กำลังดู · ลากการ์ดเพื่อสลับตำแหน่ง',
-                        'Tap a camera to switch the picture · drag a card to reorder',
-                      )}
-                </p>
-                <CameraPicker
-                  items={wall.pickerItems}
-                  onPick={wall.pickCamera}
-                  onEdit={(cameraId) => {
-                    const cam = streams.find((c) => c.id === cameraId);
-                    if (cam) form.openEditDialog(cam);
-                  }}
-                  onDelete={(cameraId) => {
-                    const cam = streams.find((c) => c.id === cameraId);
-                    if (cam) void handleDeleteCamera(cam.id, cam.name);
-                  }}
-                  onShare={(cameraId) => {
-                    const cam = streams.find((c) => c.id === cameraId);
-                    if (cam) shares.openShare(cam);
-                  }}
-                  onReorder={wall.reorderCameras}
-                />
               </div>
             </div>
 

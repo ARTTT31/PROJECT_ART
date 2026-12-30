@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  Camera,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  RefreshCw,
-  Sparkles,
-} from 'lucide-react';
-import SegmentedControl from '@/components/ui/SegmentedControl';
+import { Camera, ChevronLeft, ChevronRight } from 'lucide-react';
 import CameraTile from '@/components/Camera/CameraTile';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import type { UseCameraStreamsReturn } from '@/hooks/camera/useCameraStreams';
@@ -19,25 +11,21 @@ interface CameraWallProps {
   cameraData: UseCameraStreamsReturn;
   wall: UseCameraWallReturn;
   onOpenEdit: (cam: CameraStreamConfig) => void;
-  onOpenAdd: () => void;
 }
 
 /**
- * The camera wall: view-count switch, sharp toggle, toolbar and the tiles with
- * their controls. Playing starts on its own — there is no "play stream" step.
+ * The camera wall: responsive grid of camera tiles with playback controls.
+ * View switching, refresh, and add live in the page header card above.
  */
 export default function CameraWall({
   cameraData,
   wall,
   onOpenEdit,
-  onOpenAdd,
 }: CameraWallProps) {
   const { tr } = useI18n();
   const {
     streams,
     activeCamera,
-    refreshing,
-    handleRefresh,
     streamRefreshKeys,
     handleHlsState,
     markOffline,
@@ -46,10 +34,7 @@ export default function CameraWall({
   } = cameraData;
   const {
     viewCount,
-    applyViewCount,
     sharp,
-    setSharp,
-    singleRendition,
     isFullscreen,
     videoContainerRef,
     slots,
@@ -64,86 +49,15 @@ export default function CameraWall({
 
   return (
     <section className="w-full">
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <SegmentedControl
-            label={tr('จำนวนกล้องที่แสดงพร้อมกัน', 'Cameras shown at once')}
-            className="w-auto"
-            value={String(viewCount)}
-            onChange={(next) => applyViewCount(Number(next) as 1 | 2 | 4)}
-            options={[
-              { value: '1', label: tr('1 กล้อง', '1 cam') },
-              { value: '2', label: tr('2 กล้อง', '2 cams') },
-              { value: '4', label: tr('4 กล้อง', '4 cams') },
-            ]}
-          />
-          {/* Hide on mobile when it cannot switch anything so the toolbar stays uncluttered. */}
-          <button
-            type="button"
-            onClick={() => setSharp((value) => !value)}
-            aria-pressed={sharp}
-            disabled={viewCount === 1 || singleRendition}
-            title={
-              viewCount === 1
-                ? tr(
-                    '1 กล้องเล่นที่ความละเอียดเต็มอยู่แล้ว ปุ่มนี้ใช้ในโหมด 2/4 กล้อง',
-                    'One camera already plays at full resolution; this switch applies in the 2 and 4 camera views',
-                  )
-                : singleRendition
-                  ? tr(
-                      'สตรีมนี้ส่งความละเอียดระดับเดียว จึงไม่มีระดับให้สลับ',
-                      'This stream publishes a single rendition, so there is nothing to switch',
-                    )
-                  : tr(
-                      'ปิดการลดความละเอียดตามขนาดช่อง เพื่อภาพที่คมที่สุด (ใช้เน็ตมากขึ้น)',
-                      'Keep the full resolution instead of matching the tile size (uses more bandwidth)',
-                    )
-            }
-            className={[
-              'items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-all active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40',
-              viewCount === 1 || singleRendition ? 'hidden sm:inline-flex' : 'inline-flex',
-              sharp && viewCount > 1 && !singleRendition
-                ? 'liquid-glass-pill bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                : 'liquid-glass-pill text-[var(--ink-muted)] hover:text-[var(--ink)]',
-            ].join(' ')}
-          >
-            <Sparkles size={12} aria-hidden="true" />
-            <span className="hidden sm:inline">{tr('ชัดสุด', 'Sharp')}</span>
-          </button>
-        </div>
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={refreshing}
-            className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold text-[var(--ink-muted)] transition-all hover:text-[var(--ink)] active:scale-[0.95] disabled:opacity-50"
-          >
-            <RefreshCw
-              size={12}
-              className={refreshing ? 'animate-spin' : ''}
-              aria-hidden="true"
-            />
-            <span className="hidden sm:inline">{tr('รีเฟรช', 'Refresh')}</span>
-            <span className="sr-only sm:hidden">{tr('รีเฟรช', 'Refresh')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenAdd}
-            className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-[var(--accent-text)] transition-all duration-150 hover:text-[var(--accent)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.95]"
-            aria-label={tr('เพิ่มกล้องใหม่', 'Add a camera')}
-          >
-            <Plus size={14} aria-hidden="true" />
-            <span className="hidden sm:inline">{tr('เพิ่มกล้อง', 'Add camera')}</span>
-            <span className="sr-only sm:hidden">{tr('เพิ่มกล้อง', 'Add camera')}</span>
-          </button>
-        </div>
-      </div>
-
       <div
         ref={videoContainerRef}
         className={
           isFullscreen
-            ? 'grid h-dvh w-screen grid-cols-1 bg-black'
+            ? viewCount === 4
+              ? 'grid h-dvh w-screen grid-cols-2 grid-rows-2 gap-1 bg-black'
+              : viewCount === 2
+                ? 'grid h-dvh w-screen grid-cols-1 gap-1 bg-black sm:grid-cols-2'
+                : 'grid h-dvh w-screen grid-cols-1 bg-black'
             : `grid gap-2 ${viewCount === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`
         }
       >

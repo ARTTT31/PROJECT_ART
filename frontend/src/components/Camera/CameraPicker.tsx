@@ -18,7 +18,7 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Pencil, Share2, Trash2 } from 'lucide-react';
+import { GripVertical, Pencil, Share2, Trash2 } from 'lucide-react';
 import { useRef, type KeyboardEventHandler } from 'react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 
@@ -107,7 +107,7 @@ export default function CameraPicker({
       }}
     >
       <SortableContext items={items.map((item) => item.id)} strategy={rectSortingStrategy}>
-        <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2" role="list">
+        <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-1" role="list">
           {items.map((item) => (
             <SortableCameraCard
               key={item.id}
@@ -176,8 +176,10 @@ function SortableCameraCard({
           {...attributes}
           onKeyDown={onKeyDown as KeyboardEventHandler<HTMLButtonElement> | undefined}
           aria-label={`${moveLabel} — ${item.name}`}
-          className="sr-only"
-        />
+          className="-ml-1 flex shrink-0 cursor-grab items-center justify-center rounded-apple-md p-1 text-[var(--ink-tertiary)] transition-colors hover:text-[var(--ink-secondary)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:cursor-grabbing"
+        >
+          <GripVertical size={15} aria-hidden="true" />
+        </button>
 
         <button
           type="button"
@@ -188,13 +190,15 @@ function SortableCameraCard({
           <span className="w-full truncate text-[14px] font-semibold leading-5 text-[var(--ink)]">
             {item.name}
           </span>
-          {(item.sharedBy || item.location) && (
-            <span className="mt-0.5 w-full truncate text-[12px] leading-4 text-[var(--ink-muted)]">
-              {item.sharedBy
-                ? tr('แชร์โดย {name}', 'Shared by {name}', { name: item.sharedBy })
-                : item.location}
+          {item.sharedBy ? (
+            <span className="mt-1 inline-flex max-w-full items-center truncate rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium leading-none text-[var(--accent-text)]">
+              {tr('แชร์โดย {name}', 'Shared by {name}', { name: item.sharedBy })}
             </span>
-          )}
+          ) : item.location ? (
+            <span className="mt-0.5 w-full truncate text-[12px] leading-4 text-[var(--ink-muted)]">
+              {item.location}
+            </span>
+          ) : null}
         </button>
 
         <div

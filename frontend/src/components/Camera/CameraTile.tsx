@@ -239,6 +239,20 @@ export default function CameraTile({
             {badge}
           </span>
         )}
+        {compact && onRefresh && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              setFailed(false);
+              onRefresh();
+            }}
+            className="liquid-glass-control-dark pointer-events-auto rounded-full p-1 text-white/90 transition-colors hover:bg-black/70 hover:text-white active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+            aria-label={tr('รีเฟรชกล้องนี้', 'Refresh this camera')}
+          >
+            <RefreshCw size={12} aria-hidden="true" />
+          </button>
+        )}
         {compact && onRemove && (
           <button
             type="button"
@@ -254,9 +268,14 @@ export default function CameraTile({
         )}
       </div>
 
-      {/* Full controls only for the focused tile: a wall of four keeps one row. */}
+      {/* Full controls only for the focused tile: fade out on desktop until hover/focus. */}
       {!compact && !failed && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-3 pb-2.5 pt-8 sm:px-4 sm:pb-3 sm:pt-10">
+        <div
+          className={[
+            'pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-3 pb-2.5 pt-8 transition-opacity duration-200 sm:px-4 sm:pb-3 sm:pt-10',
+            playing ? 'sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100' : 'opacity-100',
+          ].join(' ')}
+        >
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <p className="truncate text-[14px] font-semibold text-white sm:text-[15px]">{label}</p>

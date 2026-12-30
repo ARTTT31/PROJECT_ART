@@ -46,7 +46,7 @@ export function preloadHlsJs(): Promise<typeof import('hls.js')> {
  * hls.js also sits in "connecting" forever when MediaMTX never publishes the
  * path (the camera is offline), and an endless spinner hides that.
  */
-const FIRST_FRAME_TIMEOUT_MS = 45_000;
+const FIRST_FRAME_TIMEOUT_MS = 20_000;
 
 /**
  * Low-latency HLS viewer with a cold-start retry loop.
