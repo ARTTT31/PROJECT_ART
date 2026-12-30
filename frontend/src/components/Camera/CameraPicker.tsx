@@ -107,7 +107,7 @@ export default function CameraPicker({
       }}
     >
       <SortableContext items={items.map((item) => item.id)} strategy={rectSortingStrategy}>
-        <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-1" role="list">
+        <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2" role="list">
           {items.map((item) => (
             <SortableCameraCard
               key={item.id}

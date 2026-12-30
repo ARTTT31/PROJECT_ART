@@ -211,40 +211,26 @@ export default function CameraPage() {
                   { value: '4', label: tr('4 กล้อง', '4 cams') },
                 ]}
               />
-              <button
-                type="button"
-                onClick={() => wall.setSharp((value) => !value)}
-                aria-pressed={wall.sharp}
-                disabled={wall.viewCount === 1 || wall.singleRendition}
-                title={
-                  wall.viewCount === 1
-                    ? tr(
-                        '1 กล้องเล่นที่ความละเอียดเต็มอยู่แล้ว ปุ่มนี้ใช้ในโหมด 2/4 กล้อง',
-                        'One camera already plays at full resolution; this switch applies in the 2 and 4 camera views',
-                      )
-                    : wall.singleRendition
-                      ? tr(
-                          'สตรีมนี้ส่งความละเอียดระดับเดียว จึงไม่มีระดับให้สลับ',
-                          'This stream publishes a single rendition, so there is nothing to switch',
-                        )
-                      : tr(
-                          'ปิดการลดความละเอียดตามขนาดช่อง เพื่อภาพที่คมที่สุด (ใช้เน็ตมากขึ้น)',
-                          'Keep the full resolution instead of matching the tile size (uses more bandwidth)',
-                        )
-                }
-                className={[
-                  'items-center gap-1.5 rounded-full border border-[var(--hairline)] px-3 py-1.5 text-[12px] font-semibold transition-all active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40',
-                  wall.viewCount === 1 || wall.singleRendition
-                    ? 'hidden sm:inline-flex'
-                    : 'inline-flex',
-                  wall.sharp && wall.viewCount > 1 && !wall.singleRendition
-                    ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                    : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)] hover:text-[var(--ink)]',
-                ].join(' ')}
-              >
-                <Sparkles size={12} aria-hidden="true" />
-                <span>{tr('ชัดสุด', 'Sharp')}</span>
-              </button>
+              {wall.viewCount > 1 && !wall.singleRendition && (
+                <button
+                  type="button"
+                  onClick={() => wall.setSharp((value) => !value)}
+                  aria-pressed={wall.sharp}
+                  title={tr(
+                    'ปิดการลดความละเอียดตามขนาดช่อง เพื่อภาพที่คมที่สุด (ใช้เน็ตมากขึ้น)',
+                    'Keep the full resolution instead of matching the tile size (uses more bandwidth)',
+                  )}
+                  className={[
+                    'inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] px-3 py-1.5 text-[12px] font-semibold transition-all active:scale-[0.95]',
+                    wall.sharp
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                      : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)] hover:text-[var(--ink)]',
+                  ].join(' ')}
+                >
+                  <Sparkles size={12} aria-hidden="true" />
+                  <span>{tr('ชัดสุด', 'Sharp')}</span>
+                </button>
+              )}
             </div>
           )}
         </section>
@@ -325,45 +311,43 @@ export default function CameraPage() {
           </div>
         ) : (
           <div className="flex flex-col gap-5">
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start xl:grid-cols-[minmax(0,1fr)_360px]">
-              <CameraWall
-                cameraData={cameraData}
-                wall={wall}
-                onOpenEdit={form.openEditDialog}
-              />
+            <CameraWall
+              cameraData={cameraData}
+              wall={wall}
+              onOpenEdit={form.openEditDialog}
+            />
 
-              {/* Camera List Sidebar */}
-              <div className="w-full">
-                <div className="liquid-glass-surface rounded-[22px] p-4 sm:p-5">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <h2 className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--ink)]">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-apple-md bg-[var(--surface-grouped)]">
-                        <Shield size={16} className="text-[var(--ink)]" aria-hidden="true" />
-                      </div>
-                      {tr('กล้องของคุณ ({count})', 'Your cameras ({count})', {
-                        count: streams.length,
-                      })}
-                    </h2>
-                  </div>
-
-                  <CameraPicker
-                    items={wall.pickerItems}
-                    onPick={wall.pickCamera}
-                    onEdit={(cameraId) => {
-                      const cam = streams.find((c) => c.id === cameraId);
-                      if (cam) form.openEditDialog(cam);
-                    }}
-                    onDelete={(cameraId) => {
-                      const cam = streams.find((c) => c.id === cameraId);
-                      if (cam) void handleDeleteCamera(cam.id, cam.name);
-                    }}
-                    onShare={(cameraId) => {
-                      const cam = streams.find((c) => c.id === cameraId);
-                      if (cam) shares.openShare(cam);
-                    }}
-                    onReorder={wall.reorderCameras}
-                  />
+            {/* Camera List below the wall so the video stays full-width */}
+            <div className="w-full">
+              <div className="liquid-glass-surface rounded-[22px] p-4 sm:p-5">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h2 className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--ink)]">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-apple-md bg-[var(--surface-grouped)]">
+                      <Shield size={16} className="text-[var(--ink)]" aria-hidden="true" />
+                    </div>
+                    {tr('กล้องของคุณ ({count})', 'Your cameras ({count})', {
+                      count: streams.length,
+                    })}
+                  </h2>
                 </div>
+
+                <CameraPicker
+                  items={wall.pickerItems}
+                  onPick={wall.pickCamera}
+                  onEdit={(cameraId) => {
+                    const cam = streams.find((c) => c.id === cameraId);
+                    if (cam) form.openEditDialog(cam);
+                  }}
+                  onDelete={(cameraId) => {
+                    const cam = streams.find((c) => c.id === cameraId);
+                    if (cam) void handleDeleteCamera(cam.id, cam.name);
+                  }}
+                  onShare={(cameraId) => {
+                    const cam = streams.find((c) => c.id === cameraId);
+                    if (cam) shares.openShare(cam);
+                  }}
+                  onReorder={wall.reorderCameras}
+                />
               </div>
             </div>
 
