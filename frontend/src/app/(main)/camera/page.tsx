@@ -6,12 +6,15 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import {
   AlertTriangle,
   Camera,
-  Loader2,
   Plus,
   RefreshCw,
   Shield,
   Sparkles,
 } from 'lucide-react';
+import {
+  CameraPageSkeleton,
+  CameraWallAndListSkeleton,
+} from '@/components/Camera/CameraSkeleton';
 import { useAuth } from '@/hooks/useAuth';
 import CameraPicker from '@/components/Camera/CameraPicker';
 import CameraShareDialog from '@/components/Camera/CameraShareDialog';
@@ -120,30 +123,7 @@ export default function CameraPage() {
   };
 
   if (!isClient) {
-    return (
-      <div
-        className="flex flex-col gap-5"
-        role="status"
-        aria-label={tr('กำลังโหลดหน้ากล้องวงจรปิด', 'Loading the CCTV page')}
-        aria-busy="true"
-      >
-        <section className="w-full">
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <div className="h-8 w-44 animate-pulse rounded-full bg-[var(--surface-grouped)]" />
-            <div className="h-8 w-36 animate-pulse rounded-full bg-[var(--surface-grouped)]" />
-          </div>
-          <div className="grid grid-cols-1 gap-2">
-            <div className="flex aspect-video w-full items-center justify-center rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]">
-              <Loader2
-                size={22}
-                className="animate-spin text-[var(--ink-tertiary)]"
-                aria-hidden="true"
-              />
-            </div>
-          </div>
-        </section>
-      </div>
-    );
+    return <CameraPageSkeleton />;
   }
 
   return (
@@ -262,29 +242,9 @@ export default function CameraPage() {
             className="flex flex-col gap-5"
             role="status"
             aria-label={tr('กำลังโหลดกล้อง', 'Loading cameras')}
+            aria-busy="true"
           >
-            <section className="w-full">
-              <div className="mb-2.5 flex items-center justify-between gap-2">
-                <div className="h-8 w-44 animate-pulse rounded-full bg-[var(--surface-grouped)]" />
-                <div className="h-8 w-36 animate-pulse rounded-full bg-[var(--surface-grouped)]" />
-              </div>
-              <div
-                className={`grid gap-2 ${wall.viewCount === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}
-              >
-                {Array.from({ length: wall.viewCount }, (_, index) => (
-                  <div
-                    key={`loading-slot-${index}`}
-                    className="flex aspect-video w-full items-center justify-center rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)]"
-                  >
-                    <Loader2
-                      size={22}
-                      className="animate-spin text-[var(--ink-tertiary)]"
-                      aria-hidden="true"
-                    />
-                  </div>
-                ))}
-              </div>
-            </section>
+            <CameraWallAndListSkeleton viewCount={wall.viewCount} />
           </div>
         ) : streams.length === 0 ? (
           <div className="liquid-glass-surface flex flex-col items-center justify-center rounded-[22px] px-6 py-16 text-center">
