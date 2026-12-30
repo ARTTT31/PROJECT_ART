@@ -200,35 +200,45 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
     cardRef.current.style.opacity = '';
   };
 
+  const hasMessage = Boolean(toast.message);
+
   return (
     <div
       ref={cardRef}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
-      className="pointer-events-auto flex w-[min(92vw,400px)] touch-pan-x items-center gap-3 rounded-[22px] liquid-glass-floating liquid-glass-refract p-3.5 animate-slide-in-top transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.32,1.18,0.48,1)]"
+      className={`pointer-events-auto flex w-fit max-w-[min(92vw,360px)] touch-pan-x items-center gap-2.5 liquid-glass-floating liquid-glass-refract animate-slide-in-top transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.32,1.18,0.48,1)] ${
+        hasMessage
+          ? 'rounded-[20px] px-3 py-2.5'
+          : 'rounded-full py-1.5 pl-1.5 pr-2'
+      }`}
       role={toast.type === 'error' ? 'alert' : 'status'}
       aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
     >
       <div
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-apple-md ${config.iconBg} ${config.iconColor}`}
+        className={`flex shrink-0 items-center justify-center rounded-full ${
+          hasMessage ? 'h-9 w-9' : 'h-8 w-8'
+        } ${config.iconBg} ${config.iconColor}`}
       >
         {config.icon}
       </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-[15px] font-semibold tracking-tight text-[var(--ink)]">{toast.title}</p>
+      <div className="min-w-0">
+        <p className="line-clamp-2 text-[14px] font-semibold leading-snug tracking-tight text-[var(--ink)]">
+          {toast.title}
+        </p>
         {toast.message && (
-          <p className="mt-0.5 text-[13px] font-medium leading-snug text-[var(--ink-muted)] line-clamp-2">
+          <p className="mt-0.5 line-clamp-2 text-[12.5px] font-medium leading-snug text-[var(--ink-muted)]">
             {toast.message}
           </p>
         )}
       </div>
       <button
         onClick={() => onRemove(toast.id)}
-        className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+        className="ml-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
         aria-label={translateText('ปิดการแจ้งเตือน', 'Close notification')}
       >
-        <X size={16} aria-hidden="true" />
+        <X size={14} aria-hidden="true" />
       </button>
     </div>
   );
