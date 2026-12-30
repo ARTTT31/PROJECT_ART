@@ -3,12 +3,34 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f5f5f7" />
+    <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <title>ออฟไลน์ | Workspace</title>
     <style>
       :root {
-        color-scheme: light;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color-scheme: light dark;
+        --bg: #f5f5f7;
+        --surface: #ffffff;
+        --hairline: rgba(0, 0, 0, 0.06);
+        --ink: #1d1d1f;
+        --ink-muted: #6e6e73;
+        --accent: #0066cc;
+        --accent-hover: #0071e3;
+        --badge-bg: rgba(255, 149, 0, 0.12);
+        --badge-ink: #b25e00;
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', Inter, Anuphan, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #000000;
+          --surface: #1c1c1e;
+          --hairline: rgba(255, 255, 255, 0.1);
+          --ink: #f5f5f7;
+          --ink-muted: #a1a1a6;
+          --badge-bg: rgba(255, 159, 10, 0.16);
+          --badge-ink: #ffb340;
+        }
       }
       * { box-sizing: border-box; }
       body {
@@ -16,59 +38,85 @@
         min-height: 100dvh;
         display: grid;
         place-items: center;
-        padding: 24px;
-        background: #f5f5f7;
-        color: #1d1d1f;
+        padding: 20px;
+        background: var(--bg);
+        color: var(--ink);
       }
       main {
         width: min(100%, 420px);
         padding: 36px 28px;
         text-align: center;
-        background: #fff;
-        border: 1px solid rgba(0, 0, 0, 0.06);
+        background: var(--surface);
+        border: 1px solid var(--hairline);
         border-radius: 18px;
       }
-      .mark {
-        width: 56px;
-        height: 56px;
+      .icon {
+        width: 48px;
+        height: 48px;
         margin: 0 auto 18px;
-        display: block;
-        border-radius: 16px;
-        background: #0066cc;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        background: var(--badge-bg);
+        color: var(--badge-ink);
       }
-      h1 { margin: 0 0 10px; font-size: 20px; letter-spacing: -0.02em; }
-      p { margin: 0 0 22px; color: #6e6e73; font-size: 14px; line-height: 1.65; }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 19px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin: 0 auto 24px;
+        max-width: 260px;
+        color: var(--ink-muted);
+        font-size: 14px;
+        line-height: 1.55;
+      }
       button {
-        min-height: 44px;
-        padding: 0 24px;
+        height: 44px;
+        padding: 0 26px;
         border: 0;
-        border-radius: 999px;
-        background: #0066cc;
-        color: #fff;
+        border-radius: 9999px;
+        background: var(--accent);
+        color: #ffffff;
         font: inherit;
-        font-weight: 650;
+        font-size: 14px;
+        font-weight: 600;
         cursor: pointer;
+        transition: background-color 180ms ease, transform 120ms ease;
       }
-      button:active { transform: scale(0.97); }
+      button:hover { background: var(--accent-hover); }
+      button:active { transform: scale(0.95); }
+      button:focus-visible {
+        outline: 3px solid rgba(0, 102, 204, 0.45);
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button { transition: none; }
+        button:active { transform: none; }
+      }
     </style>
   </head>
   <body>
-    <main>
-      <svg class="mark" viewBox="0 0 512 512" aria-hidden="true" role="presentation">
-        <rect x="112" y="112" width="156" height="288" rx="28" fill="#fff" />
-        <rect x="284" y="112" width="116" height="140" rx="28" fill="#fff" />
-        <rect x="284" y="268" width="116" height="132" rx="28" fill="#fff" />
-      </svg>
-      <h1>ตอนนี้ออฟไลน์อยู่</h1>
-      <p>
-        หน้านี้ยังไม่ได้ถูกบันทึกไว้ให้เปิดแบบออฟไลน์
-        แต่รายการที่คุณบันทึกไว้จะถูกเก็บในเครื่องนี้
-        และซิงก์ให้อัตโนมัติเมื่อกลับมาออนไลน์
-      </p>
-      <button type="button" onclick="location.reload()">ลองอีกครั้ง</button>
+    <main role="alert" aria-live="polite">
+      <div class="icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20h.01" />
+          <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+          <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+          <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
+          <path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
+          <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
+          <path d="m2 2 20 20" />
+        </svg>
+      </div>
+      <h1>ไม่มีการเชื่อมต่อ</h1>
+      <p>ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง ระบบจะโหลดอัตโนมัติเมื่อกลับมาออนไลน์</p>
+      <button type="button" onclick="location.reload()">ลองใหม่</button>
     </main>
     <script>
-      window.addEventListener('online', function() {
+      window.addEventListener('online', function () {
         location.reload();
       });
     </script>

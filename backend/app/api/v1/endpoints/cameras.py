@@ -254,7 +254,7 @@ async def update_camera(
         shared_copies = list(copies_result.scalars().all())
         for copy in shared_copies:
             copy.rtsp_url_encrypted = encrypted
-            copy.masked_host = masked
+            copy.masked_host = ""
             copy.preset = camera.preset
             if probe_result.codec is not None:
                 copy.codec = probe_result.codec

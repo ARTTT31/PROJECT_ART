@@ -10,7 +10,7 @@ Browsers cannot play RTSP. MediaMTX runs on Render, **pulls** the camera's RTSP 
 
 | Piece | Value |
 |---|---|
-| Camera | TP-Link RTSP server, `192.168.1.43:554`, Basic auth |
+| Camera | TP-Link RTSP server, `<camera-lan-ip>:554`, Basic auth |
 | Camera path (usable) | `/stream2` — H.264, 1280x720, 25 fps |
 | Camera path (do **not** use) | `/stream1` — H.265, every browser refuses to decode it (LIVE badge, black frame) |
 | MediaMTX | `1.21.4`, HLS variant `mpegts`, segment 1s, count 7 |
@@ -28,8 +28,8 @@ The camera has to be reachable **from Render**, so a `192.168.x.x` URL only work
 
 Render pulls the stream, so no inbound port is needed on Render — but the camera must answer on a public address.
 
-1. **Reserve the camera's LAN address.** In the router's DHCP table, bind `192.168.1.43` to the camera's MAC so the forward does not point at nothing after a reboot.
-2. **Forward the RTSP port.** Router admin (`192.168.1.1`) → NAT / Port Forwarding → *external* TCP **15554** → `192.168.1.43:554`. Use a non-default external port; 554 is scanned continuously.
+1. **Reserve the camera's LAN address.** In the router's DHCP table, bind `<camera-lan-ip>` (e.g. `192.168.1.x`) to the camera's MAC so the forward does not point at nothing after a reboot.
+2. **Forward the RTSP port.** Router admin (`192.168.1.1`) → NAT / Port Forwarding → *external* TCP **15554** → `<camera-lan-ip>:554`. Use a non-default external port; 554 is scanned continuously.
 3. **Add DDNS.** The ISP address is PPPoE **dynamic** (it changes on reconnect), so a hostname is required:
    - the router's built-in DDNS, or
    - a `*.duckdns.org` host updated by the router (Custom DDNS) or any always-on LAN client.
@@ -46,7 +46,7 @@ Render pulls the stream, so no inbound port is needed on Render — but the came
 The camera password must be URL-encoded in the RTSP URL — `@` becomes `%40`:
 
 ```
-rtsp://ART%40IOT31:<password>@<ddns-host>:15554/stream2
+rtsp://<url-encoded-user>:<password>@<ddns-host>:15554/stream2
 ```
 
 ---
@@ -70,7 +70,7 @@ Environment:
 | Key | Value | Notes |
 |---|---|---|
 | `CCTV_PATH` | `camera1` | Becomes the manifest path: `/{CCTV_PATH}/index.m3u8` |
-| `CCTV_RTSP_URL` | `rtsp://ART%40IOT31:<password>@<ddns-host>:15554/stream2` | **Secret.** Must be the H.264 `/stream2`; `/stream1` is H.265 |
+| `CCTV_RTSP_URL` | `rtsp://<url-encoded-user>:<password>@<ddns-host>:15554/stream2` | **Secret.** Must be the H.264 `/stream2`; `/stream1` is H.265 |
 | `CCTV_ALLOWED_ORIGINS` | `https://<frontend-origin>` | Comma-separated CORS allow-list. `*` accepts anyone; tighten it before real use |
 | `CCTV_RECORD_ALWAYS` | `1` (default) | Keep pulling every camera with no viewer so recordings exist for "ภาพย้อนหลัง". `0` = `sourceOnDemand`: nothing is recorded unless somebody is watching live |
 | `CCTV_CONTROL_SECRET` | random string | Required for the Control API and for the playback segment list; without it playback answers "not configured" |

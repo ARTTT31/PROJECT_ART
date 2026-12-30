@@ -191,8 +191,8 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
             </h1>
             <p className="global-error-text">
               {translateText(
-                'ระบบไม่สามารถโหลดหน้าเพจได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง หากยังพบปัญหาเดิมกรุณาติดต่อผู้ดูแลระบบ',
-                'The page cannot be loaded right now. Please try again, and contact your administrator if the problem persists.',
+                'โหลดหน้านี้ไม่ได้ กรุณาลองใหม่อีกครั้ง',
+                'Could not load this page. Please try again.',
               )}
             </p>
             {process.env.NODE_ENV === 'development' && (

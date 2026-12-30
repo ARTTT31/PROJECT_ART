@@ -143,13 +143,10 @@ export default function CameraTile({
       )}
       {failed ? (
         <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-black px-4 text-center">
-          <CameraOff size={compact ? 24 : 42} className="text-white/50" aria-hidden="true" />
-          <p className="text-[12px] font-semibold text-white/80">
-            {tr('เชื่อมต่อกล้องไม่ได้', 'Camera unreachable')}
+          <CameraOff size={compact ? 22 : 34} className="text-white/50" aria-hidden="true" />
+          <p className="text-[13px] font-medium text-white/85">
+            {tr('ออฟไลน์', 'Offline')}
           </p>
-          {!compact && camera.url && (
-            <p className="max-w-full truncate text-[11px] text-white/45">{camera.url}</p>
-          )}
           {onRefresh && (
             <button
               type="button"
@@ -169,21 +166,10 @@ export default function CameraTile({
         // origin configured. It used to fall through to the "simulated" tile,
         // which made a broken deployment look like a demo mode.
         <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-black px-4 text-center">
-          <CameraOff size={compact ? 24 : 42} className="text-white/50" aria-hidden="true" />
-          <p className="text-[12px] font-semibold text-white/80">
-            {tr(
-              'ยังไม่ได้ตั้งค่าเซิร์ฟเวอร์กล้อง (MediaMTX)',
-              'The camera server (MediaMTX) is not configured',
-            )}
+          <CameraOff size={compact ? 22 : 34} className="text-white/50" aria-hidden="true" />
+          <p className="text-[13px] font-medium text-white/85">
+            {tr('ยังเชื่อมต่อไม่ได้', 'Unavailable')}
           </p>
-          {!compact && (
-            <p className="max-w-[360px] text-[11px] leading-relaxed text-white/45">
-              {tr(
-                'ผู้ดูแลระบบต้องตั้งค่า CCTV_MEDIAMTX_URL และ CCTV_CONTROL_SECRET ก่อน กล้องที่ผูกบัญชีจึงจะเล่นได้',
-                'An admin has to set CCTV_MEDIAMTX_URL and CCTV_CONTROL_SECRET before a saved camera can play.',
-              )}
-            </p>
-          )}
         </div>
       ) : camera.streamType === 'hls' && camera.url ? (
         <HlsPlayer

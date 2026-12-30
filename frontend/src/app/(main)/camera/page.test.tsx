@@ -177,7 +177,7 @@ describe('/camera', () => {
                   name: 'หน้าร้าน',
                   location: 'ประตูหน้า',
                   preset: 'tapo',
-                  masked_host: '58.9.110.55:49110/stream2',
+                  masked_host: '203.0.113.55:15554/stream2',
                   hls_url: 'https://cctv.example.com/cam_front/index.m3u8',
                   fps: 25,
                 },
@@ -199,7 +199,7 @@ describe('/camera', () => {
                 name: 'หน้าร้าน',
                 location: 'ประตูหน้า',
                 preset: 'tapo',
-                masked_host: '203.0.113.88:49110/stream2',
+                masked_host: '203.0.113.88:15554/stream2',
                 hls_url: 'https://cctv.example.com/cam_front/index.m3u8',
                 fps: 25,
                 mediamtx_ready: true,
@@ -224,8 +224,8 @@ describe('/camera', () => {
     const portInput = screen.getByLabelText(/พอร์ต/) as HTMLInputElement;
     const pathInput = screen.getByLabelText('Stream Path') as HTMLInputElement;
 
-    expect(hostInput.value).toBe('58.9.110.55');
-    expect(portInput.value).toBe('49110');
+    expect(hostInput.value).toBe('203.0.113.55');
+    expect(portInput.value).toBe('15554');
     expect(pathInput.value).toBe('/stream2');
 
     fireEvent.change(hostInput, { target: { value: '203.0.113.88' } });
@@ -242,7 +242,7 @@ describe('/camera', () => {
             preset: 'tapo',
             fps: 25,
             host: '203.0.113.88',
-            port: 49110,
+            port: 15554,
             path: '/stream2',
           }),
         }),

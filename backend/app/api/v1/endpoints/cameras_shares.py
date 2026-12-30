@@ -339,7 +339,7 @@ async def share_camera(
         location=camera.location,
         preset=camera.preset,
         rtsp_url_encrypted=encrypt_secret(rtsp_url),
-        masked_host=camera.masked_host,
+        masked_host="",
         codec=camera.codec,
         resolution=camera.resolution,
         fps=camera.fps,

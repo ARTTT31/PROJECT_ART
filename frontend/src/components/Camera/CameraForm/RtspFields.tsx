@@ -103,7 +103,7 @@ export default function RtspFields({
             type="text"
             value={url}
             onChange={(e) => onUrlChange(e.target.value)}
-            placeholder="rtsp://user:pass@ddns-host:49110/stream2"
+            placeholder="rtsp://user:pass@camera.example.com:15554/stream2"
             className="liquid-glass-well mt-1 block w-full rounded-apple-widget px-3 py-2 font-mono text-[16px] sm:text-xs text-[var(--ink)]"
           />
         </div>
@@ -120,7 +120,7 @@ export default function RtspFields({
                 required
                 value={host}
                 onChange={(e) => onHostChange(e.target.value)}
-                placeholder="tthanyapong.trueddns.com"
+                placeholder="camera.example.com"
                 className="liquid-glass-well mt-1 block w-full rounded-apple-widget px-3 py-2 font-mono text-[16px] sm:text-xs text-[var(--ink)]"
               />
             </div>
@@ -135,15 +135,15 @@ export default function RtspFields({
                 max={65535}
                 value={port}
                 onChange={(e) => onPortChange(Number(e.target.value))}
-                placeholder="49110"
+                placeholder="15554"
                 className="liquid-glass-well mt-1 block w-full rounded-apple-widget px-3 py-2 font-mono text-[16px] sm:text-xs text-[var(--ink)]"
               />
             </div>
           </div>
           <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
             {tr(
-              'ใช้พอร์ตภายนอกที่เปิด Port Forward / TrueDDNS ไว้ (เช่น 49110, 49111) ไม่ใช่ 554 ภายในวง LAN',
-              'Use the forwarded external port (e.g. 49110, 49111), not the internal LAN port 554.',
+              'ใช้พอร์ตภายนอกที่เปิด Port Forward / DDNS ไว้ (เช่น 15554, 15555) ไม่ใช่ 554 ภายในวง LAN',
+              'Use the forwarded external port (e.g. 15554, 15555), not the internal LAN port 554.',
             )}
           </p>
 
@@ -165,7 +165,7 @@ export default function RtspFields({
                 placeholder={
                   editingManagedCamera
                     ? tr('เว้นว่างเพื่อใช้ค่าเดิม', 'Leave blank to keep current')
-                    : 'ART@IOT31'
+                    : 'camera_user'
                 }
                 className="liquid-glass-well mt-1 block w-full rounded-apple-widget px-3 py-2 text-[16px] sm:text-xs text-[var(--ink)]"
               />

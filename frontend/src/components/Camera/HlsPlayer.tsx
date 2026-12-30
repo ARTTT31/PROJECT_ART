@@ -301,31 +301,12 @@ export default function HlsPlayer({
             aria-hidden="true"
           />
           <div className={compact ? 'hidden' : undefined}>
-            <p className="text-[14px] font-semibold text-white">
+            <p className="text-[13px] font-medium text-white/85">
               {waking
-                ? tr('กำลังปลุกเซิร์ฟเวอร์กล้อง...', 'Waking the camera server…')
-                : tr('กำลังเชื่อมต่อสัญญาณภาพ...', 'Connecting to the video feed…')}
-            </p>
-            <p className="mt-1 text-[12px] leading-relaxed text-white/60">
-              {waking
-                ? tr(
-                    'Render กำลังตื่นจากโหมดประหยัดพลังงาน อาจใช้เวลาถึง 1 นาที',
-                    'Render is waking from sleep; this can take up to a minute.',
-                  )
-                : tr('กำลังรอ MediaMTX ส่งภาพแรก', 'Waiting for MediaMTX to send the first frame.')}
+                ? tr('กำลังโหลด...', 'Loading…')
+                : tr('กำลังเชื่อมต่อ...', 'Connecting…')}
             </p>
           </div>
-          {!compact && (
-            <div className="mt-1 flex items-center gap-1.5 opacity-40" aria-hidden="true">
-              {[16, 24, 12].map((width, index) => (
-                <span
-                  key={width}
-                  className="skeleton-shimmer h-1.5 rounded-full"
-                  style={{ width, animationDelay: `${index * 120}ms` }}
-                />
-              ))}
-            </div>
-          )}
         </div>
       )}
 
@@ -334,28 +315,11 @@ export default function HlsPlayer({
           role="alert"
           className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/75 px-6 text-center backdrop-blur-sm"
         >
-          <WifiOff size={compact ? 20 : 30} className="text-white/70" aria-hidden="true" />
-          {/* A grid tile has no room for a paragraph: icon and the two buttons
-              are the whole message there. */}
-          {!compact && (
-            <>
-              <p className="text-[14px] font-semibold text-white">
-                {tr('ไม่สามารถเชื่อมต่อกล้องได้', 'Could not connect to the camera')}
-              </p>
-              <p className="max-w-[360px] text-[12px] leading-relaxed text-white/60">
-                {tr(
-                  'ตรวจสอบ URL สตรีม การตั้งค่า CORS ของ MediaMTX หรือสถานะเซิร์ฟเวอร์บน Render — ถ้าลิงก์เปิดได้แต่ยังไม่มีภาพ กล้องอาจไม่ได้ส่งสัญญาณเข้า MediaMTX',
-                  'Check the stream URL, MediaMTX CORS settings, or the Render service status. If the link opens but there is still no picture, the camera is probably not publishing to MediaMTX.',
-                )}
-              </p>
-            </>
-          )}
-          {!compact && (
-            <p className="max-w-[420px] truncate text-[11px] text-white/40" title={src}>
-              {src}
-            </p>
-          )}
-          <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+          <WifiOff size={compact ? 20 : 28} className="text-white/60" aria-hidden="true" />
+          <p className="text-[13px] font-medium text-white/85">
+            {tr('ออฟไลน์', 'Offline')}
+          </p>
+          <div className="mt-1 flex items-center justify-center">
             <button
               type="button"
               onClick={() => setRetryKey((key) => key + 1)}
@@ -364,17 +328,6 @@ export default function HlsPlayer({
               <RefreshCw size={compact ? 11 : 13} aria-hidden="true" />
               {tr('ลองใหม่', 'Try again')}
             </button>
-            {/* Opening the manifest directly is the fastest way to tell "the
-                browser/os blocked it" (CSP, CORS, m3u8) from "the camera host is
-                down": the browser shows its own answer. */}
-            <a
-              href={src}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`rounded-full bg-white/15 font-semibold text-white transition-colors hover:bg-white/25 ${compact ? 'px-2.5 py-1 text-[11px]' : 'px-4 py-2 text-[12px]'}`}
-            >
-              {tr('เปิดลิงก์สตรีม', 'Open the stream URL')}
-            </a>
           </div>
         </div>
       )}
