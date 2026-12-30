@@ -30,6 +30,7 @@ import { useCameraWall } from '@/hooks/camera/useCameraWall';
 import { useCameraShares } from '@/hooks/camera/useCameraShares';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { showToast, showDeleteConfirm } from '@/utils/sweetalert';
+import { hapticTap } from '@/utils/haptics';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import PullToRefresh from '@/components/Layout/PullToRefresh';
 
@@ -157,7 +158,10 @@ export default function CameraPage() {
               {(streams.length > 0 || loadingCameras) && (
                 <button
                   type="button"
-                  onClick={cameraData.handleRefresh}
+                  onClick={() => {
+                    hapticTap();
+                    cameraData.handleRefresh();
+                  }}
                   disabled={cameraData.refreshing || loadingCameras}
                   className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-grouped)] px-3 text-[12px] font-semibold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip)] active:scale-[0.95] disabled:opacity-50 sm:px-3.5"
                   aria-label={tr('รีเฟรช', 'Refresh')}
@@ -172,7 +176,10 @@ export default function CameraPage() {
               )}
               <button
                 type="button"
-                onClick={form.openAddDialog}
+                onClick={() => {
+                  hapticTap();
+                  form.openAddDialog();
+                }}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 text-[12px] font-semibold text-white transition-all hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 active:scale-[0.95] sm:px-4"
                 aria-label={tr('เพิ่มกล้องใหม่', 'Add a camera')}
               >
@@ -188,7 +195,10 @@ export default function CameraPage() {
                 label={tr('จำนวนกล้องที่แสดงพร้อมกัน', 'Cameras shown at once')}
                 className="w-auto"
                 value={String(wall.viewCount)}
-                onChange={(next) => wall.applyViewCount(Number(next) as 1 | 2 | 4)}
+                onChange={(next) => {
+                  hapticTap();
+                  wall.applyViewCount(Number(next) as 1 | 2 | 4);
+                }}
                 options={[
                   { value: '1', label: tr('1 กล้อง', '1 cam') },
                   { value: '2', label: tr('2 กล้อง', '2 cams') },
@@ -198,7 +208,10 @@ export default function CameraPage() {
               {wall.viewCount > 1 && !wall.singleRendition && (
                 <button
                   type="button"
-                  onClick={() => wall.setSharp((value) => !value)}
+                  onClick={() => {
+                    hapticTap();
+                    wall.setSharp((value) => !value);
+                  }}
                   aria-pressed={wall.sharp}
                   title={tr(
                     'ปิดการลดความละเอียดตามขนาดช่อง เพื่อภาพที่คมที่สุด (ใช้เน็ตมากขึ้น)',
@@ -322,7 +335,10 @@ export default function CameraPage() {
                           <button
                             key={loc}
                             type="button"
-                            onClick={() => setLocationFilter(loc)}
+                            onClick={() => {
+                              hapticTap();
+                              setLocationFilter(loc);
+                            }}
                             aria-pressed={active}
                             className={[
                               'rounded-full border px-3 py-1 text-[11px] font-semibold transition-all active:scale-[0.95]',

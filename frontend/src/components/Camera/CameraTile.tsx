@@ -1,6 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type TouchEvent as ReactTouchEvent,
+} from 'react';
 import {
   Camera,
   CameraOff,
@@ -19,6 +25,7 @@ import HlsPlayer, { type HlsPlayerState } from './HlsPlayer';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { normalizeHlsUrl } from '@/utils/cameraUrl';
 import { showToast } from '@/utils/sweetalert';
+import { hapticTap } from '@/utils/haptics';
 import type { CameraStreamConfig } from '@/types';
 
 interface CameraTileProps {
@@ -79,6 +86,35 @@ export default function CameraTile({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const dragOrigin = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+  const pinchStart = useRef<{ dist: number; zoom: number } | null>(null);
+
+  const touchDistance = (touches: React.TouchList) => {
+    const a = touches[0];
+    const b = touches[1];
+    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  };
+
+  const handleTouchStart = (event: ReactTouchEvent<HTMLDivElement>) => {
+    if (compact || event.touches.length !== 2) return;
+    pinchStart.current = { dist: touchDistance(event.touches), zoom };
+  };
+
+  const handleTouchMove = (event: ReactTouchEvent<HTMLDivElement>) => {
+    if (!pinchStart.current || compact || event.touches.length !== 2) return;
+    const dist = touchDistance(event.touches);
+    if (pinchStart.current.dist <= 0) return;
+    const next = Math.max(1, Math.min(3, pinchStart.current.zoom * (dist / pinchStart.current.dist)));
+    setZoom(Math.round(next * 100) / 100);
+    if (next <= 1.05) setPan({ x: 0, y: 0 });
+  };
+
+  const handleTouchEnd = () => {
+    pinchStart.current = null;
+    if (zoom < 1.1) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+    }
+  };
 
   // Reset digital zoom whenever the user switches cameras or enters compact mode.
   useEffect(() => {
@@ -87,8 +123,9 @@ export default function CameraTile({
   }, [camera.id, compact]);
 
   const cycleZoom = () => {
+    hapticTap();
     setZoom((prev) => {
-      const next = prev === 1 ? 2 : prev === 2 ? 3 : 1;
+      const next = prev < 1.5 ? 2 : prev < 2.5 ? 3 : 1;
       if (next === 1) setPan({ x: 0, y: 0 });
       return next;
     });
@@ -215,6 +252,9 @@ export default function CameraTile({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerLeave={handlePointerUp}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
     >
       {/* Clicking the picture focuses it. The keyboard entry point is a real
           button rather than role/tabIndex on this wrapper: the wrapper also
@@ -401,6 +441,7 @@ export default function CameraTile({
                 type="button"
                 onClick={(event) => {
                   event.stopPropagation();
+                  hapticTap();
                   onTogglePlay();
                 }}
                 className="rounded-full p-2 text-white transition-colors hover:bg-white/15 active:scale-[0.95]"
@@ -422,6 +463,7 @@ export default function CameraTile({
                 type="button"
                 onClick={(event) => {
                   event.stopPropagation();
+                  hapticTap();
                   handleSnapshot();
                 }}
                 className="rounded-full p-2 text-white transition-colors hover:bg-white/15 active:scale-[0.95]"
@@ -451,7 +493,11 @@ export default function CameraTile({
                 ) : (
                   <ZoomIn size={16} aria-hidden="true" />
                 )}
-                {zoom > 1 && <span className="pr-0.5 text-[11px] font-semibold">{zoom}x</span>}
+                {zoom > 1 && (
+                  <span className="pr-0.5 text-[11px] font-semibold">
+                    {Number(zoom.toFixed(1))}x
+                  </span>
+                )}
               </button>
             )}
             {onRefresh && (

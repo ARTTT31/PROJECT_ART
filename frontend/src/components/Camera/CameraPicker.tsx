@@ -21,6 +21,8 @@ import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, Pencil, Share2, Trash2 } from 'lucide-react';
 import { useRef, type KeyboardEventHandler } from 'react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { useIosContextMenu, type IosContextMenuItem } from '@/components/ui/IosContextMenu';
+import { hapticTap } from '@/utils/haptics';
 
 export interface CameraPickerItem {
   id: string;
@@ -91,6 +93,7 @@ export default function CameraPicker({
     const from = items.findIndex((item) => item.id === active.id);
     const to = items.findIndex((item) => item.id === over.id);
     if (from === -1 || to === -1) return;
+    hapticTap();
     onReorder(arrayMove(items, from, to).map((item) => item.id));
   };
 
@@ -148,6 +151,40 @@ function SortableCameraCard({
   // grip only, so Space on the pick button still just picks.
   const { onKeyDown, ...pointerListeners } = (listeners ?? {}) as Record<string, unknown>;
 
+  const menuItems: IosContextMenuItem[] = [
+    ...(item.canShare && !item.sharedBy && onShare
+      ? [
+          {
+            key: 'share',
+            label: tr('แชร์กล้อง', 'Share camera'),
+            icon: Share2,
+            onSelect: () => onShare(item.id),
+          },
+        ]
+      : []),
+    ...(!item.sharedBy
+      ? [
+          {
+            key: 'edit',
+            label: tr('แก้ไขกล้อง', 'Edit camera'),
+            icon: Pencil,
+            onSelect: () => onEdit(item.id),
+          },
+        ]
+      : []),
+    {
+      key: 'delete',
+      label: tr('ลบกล้อง', 'Delete camera'),
+      icon: Trash2,
+      destructive: true,
+      onSelect: () => onDelete(item.id),
+    },
+  ];
+  const { triggerProps, menu } = useIosContextMenu({
+    items: menuItems,
+    ariaLabel: item.name,
+  });
+
   return (
     <li
       ref={setNodeRef}
@@ -163,6 +200,7 @@ function SortableCameraCard({
           of the buttons, never inside one, and carries the keyboard/ARIA keys. */}
       <div
         {...pointerListeners}
+        onContextMenu={triggerProps.onContextMenu}
         className={[
           'flex w-full select-none items-center justify-between gap-3 rounded-apple-widget border px-3.5 py-3 transition-colors duration-150',
           isDragging ? 'cursor-grabbing' : 'cursor-grab',
@@ -183,7 +221,10 @@ function SortableCameraCard({
 
         <button
           type="button"
-          onClick={() => onPick(item.id)}
+          onClick={() => {
+            hapticTap();
+            onPick(item.id);
+          }}
           aria-pressed={item.onWall || item.selected}
           className="flex min-w-0 flex-1 flex-col items-start justify-center text-left transition-transform duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-[0.98]"
         >
@@ -256,6 +297,7 @@ function SortableCameraCard({
           </div>
         </div>
       </div>
+      {menu}
     </li>
   );
 }
