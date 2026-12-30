@@ -3919,3 +3919,23 @@ playback, and backend security/data integrity:
   deployed checks were not re-run. **Still pending on device:** items 7–8 in `status.md` §5 (iOS
   home-screen scope, splash screen, slide transitions, context menus, keyboard lift, scroll-edge
   blur, iPad large title).
+
+## Header stacking fix, dark palette rework & documentation sync (December 30, 2026)
+
+- **UI (`736d599`):** dropped the wrapper `z-index` in `DashboardLayout.tsx` so the fixed `Header`
+  and `MobileTabBar` sit above the scroll-edge strips again; reworked the dark theme in
+  `globals.css` / `auth.css` on an iOS-style black page with layered surfaces and calmer ambient
+  tint; pointed page shells, scroll-edge strips, `layout.tsx`, `global-error.tsx` and
+  `ThemeContext.tsx` at `--art-page-bg`.
+- **Docs sync:** refreshed `docs/internal/architecture.md`, `docs/internal/status.md`,
+  `docs/product/roadmap-features.md`, `README.md` and `QUICK_START.md` to match the live tree:
+  added `fuelcalc` / `GET/PUT /profile/fuel-history` (`20261229_user_fuel_history`),
+  `quick-link-icon`, `useNearViewport`, `trusted_devices`, split endpoint/service modules, updated
+  `notes`/`watchlist` storage descriptions to their relational tables, removed the stale `ai`
+  endpoint reference from `README.md`, and aligned `status.md` §1 & §4.
+- **Verified (2026-12-30, Windows, Python 3.14.6, Node 26.12.1):** backend `pytest -q` **831 passed /
+  84.70%** (local `.env`, 80% gate, 6 warnings), `flake8 app` clean, `mypy app` clean (104 files),
+  `alembic upgrade head` through `20261229_user_fuel_history` + `alembic check` no drift; frontend
+  `vitest run` **562 passed / 85 files**, `tsc --noEmit` clean, `eslint .` clean, `check:i18n`
+  green (156 files). `next build`, `check:bundle`, Playwright, `pip-audit` over the Linux locks and
+  deployed-only checks were not re-run.

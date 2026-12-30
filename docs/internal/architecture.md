@@ -1,6 +1,6 @@
 # Workspace — Architecture
 
-**Last updated:** December 2, 2026 · describes `main`
+**Last updated:** December 30, 2026 · describes `main`
 
 > **What this file is.** How the system is built and wired *today*. It contains no history and no
 > test counts: the verified state and open findings live in [`status.md`](status.md), the dated
@@ -48,16 +48,17 @@ frontend/src/
 ├── app/
 │   ├── (main)/            dashboard · profile · admin · audit · camera · notifications · share-target
 │   ├── login · register · verify-email · forgot-password · reset-password · login-success
-│   └── branding-icon/     generated PWA icon route
+│   ├── branding-icon/     generated PWA icon route
+│   └── quick-link-icon/   quick-link favicon proxy route
 ├── components/            Admin · Auth · Branding · Camera · Dashboard · Layout · Onboarding
 │                          PWA · Profile · Toast · Widgets · ui
 ├── hooks/                 useAuth · useDashboardLayout · useEnabledPages · usePreferences
-│                          usePwaInstall · useWebPush · useQuickLinkEnvironment · camera/ · notifications/
-│                          (camera/: useCameraStreams · useCameraForm · useCameraWall · useCameraShares)
-│                          (notifications/: useSmartAlerts · useNotificationFeed · useNotificationReadState)
-├── lib/                   api/ · audit/ · branding/ · finance/ · i18n/ · notifications/ · offline/
-│                          + CSV, quickNotes, widgetSnapshot
-└── utils/                 pure helpers (dates, holidays, quick links, user agent, camera URL, …)
+│                          usePwaInstall · useWebPush · useQuickLinkEnvironment · useNearViewport
+│                          camera/ (useCameraStreams · useCameraForm · useCameraWall · useCameraShares)
+│                          notifications/ (useSmartAlerts · useNotificationFeed · useNotificationReadState)
+├── lib/                   api/ · audit/ · branding/ · camera/ · finance/ · i18n/ · notifications/
+│                          offline/ · pwa/ + brandingPresets, csv, pageTitleStore, quickNotes, widgetSnapshot
+└── utils/                 pure helpers (dates, holidays, quick links, user agent, camera URL, navDirection, …)
 ```
 
 **Data fetching.** `lib/api/fetchWithAuth.ts` is the single HTTP wrapper: credentials, `X-CSRF-TOKEN`
@@ -75,8 +76,9 @@ The widget list, sizes and order are a per-account `dashboard_layout` blob persi
 dialog for showing/hiding and grouping widgets.
 
 **Widgets** (`components/Widgets/`) each resolve their own data through the backend proxy and degrade
-independently: notes, price calc, market (FX/gold/SET), finance, watchlist, currency converter,
-holidays, weather + PM 2.5, oil price, QR code, Pomodoro, calendar/planner, daily digest.
+independently (14 widgets): notes, price calc, market (FX/gold/SET), finance, watchlist, currency
+converter, holidays, weather + PM 2.5, oil price, fuel calculator (`fuelcalc`), QR code, Pomodoro,
+calendar/planner, Premier League (`epl`).
 
 **Offline.** `lib/offline/localStore.ts` keeps a per-account (`offlineScope()`) copy of the blob-shaped
 resources plus a pending-snapshot outbox; widgets write locally first and replay on `online`/mount.
@@ -107,10 +109,11 @@ rest hardcodes Thai copy. See `status.md` for the current split.
 backend/app/
 ├── main.py                 app assembly, middleware order, startup/shutdown, scheduler bootstrap
 ├── api/v1/router.py        mounts every endpoint module under /api/v1
-├── api/v1/endpoints/       auth (+ auth_shared/account/session/google, auth_2fa) · users
+├── api/v1/endpoints/       auth (+ auth_shared/account/session/google/google_helpers, auth_2fa)
+│                           users (+ users_sessions/trash)
 │                           profile (+ profile_shared/media/widgets/alerts) · audit · oil_prices
 │                           market · weather · football · system · planner · notifications
-│                           websockets · cameras
+│                           websockets · cameras (+ cameras_shared/shares)
 ├── core/                   runtime infrastructure only: config · database · security · rate_limit
 │                           observability · middleware · cookies · totp
 │                           secret_box · url_safety · turnstile · disposable_email · utils
@@ -119,10 +122,12 @@ backend/app/
 │                           quick_links · quick_notes · personal_lists · personal_reminders
 ├── models/                 SQLAlchemy 2.0 declarative tables (app/models/base.py)
 ├── schemas/                Pydantic v2 request/response models
-├── services/               auth · user · session_cleanup · scheduler_state · email
-│                           notification_dispatcher · web_push · fuel_warning · weather_cache
-│                           weather_provider · ws_bus
-│                           registration_policy · finance · personal_items · ai_provider (vision only)
+├── services/               auth · user · account_emails · audit · session_cleanup · scheduler_state
+│                           email · notification_dispatcher · digest · fuel_warning · web_push
+│                           weather_cache · weather_provider · market_provider · football_provider
+│                           oil_prices_provider · ws_bus · ws_tickets · registration_policy
+│                           finance · personal_items · cctv · bandwidth · metrics
+│                           holiday_vision · ai_provider (vision only)
 └── alembic/versions/       the only schema authority
 ```
 
@@ -133,7 +138,7 @@ There is no AI chat endpoint. The only model call in the service is the holiday 
 |---|---|
 | `/auth` | login, register, verify-email, refresh, csrf, session, logout, Google OAuth, 2FA, forgot/reset password |
 | `/users` | admin user CRUD, trash/restore/purge, pending approvals, live sessions, 2FA reset |
-| `/profile` | `/me`, quick notes, finance, watchlist, layout, main menu, camera config, external channels, avatar, sessions |
+| `/profile` | `/me`, quick notes, finance, watchlist, fuel history, layout, main menu, camera config, external channels, avatar, sessions |
 | `/audit` | admin activity log with search/pagination |
 | `/market`, `/oil-prices`, `/football`, `/weather` | authenticated-or-anonymous upstream proxies (see §7) |
 | `/planner` | per-account holiday calendar (`/planner/holidays`, stored in `users.company_holidays`, PDF/vision import) and personal reminders (`/planner/reminders`, `user_reminders`) |
@@ -154,15 +159,15 @@ out through CSP and CORS (a browser-readable 403) and already carries a correlat
 
 Two persistence styles coexist:
 
-1. **Relational tables** — `users`, `sessions`, `audit_logs`, `email_tokens`, `system_settings`,
-   `notification_logs`, `weather_cache`, `finance_entries`, `finance_settings`,
+1. **Relational tables** — `users`, `sessions`, `trusted_devices`, `audit_logs`, `email_tokens`,
+   `system_settings`, `notification_logs`, `weather_cache`, `finance_entries`, `finance_settings`,
    `finance_deleted_entries`, `user_quick_notes`, `user_reminders`, `user_watchlist` and
    `user_cameras` (encrypted camera URLs).
 2. **Whole-document JSON columns on `users`** — dashboard layout, main menu order, quick links, the
    camera *layout* (which camera, name, colour), accessible pages, notification/channel settings,
-   notification read/dismissed state, web-push subscriptions and per-account imported
-   `company_holidays`. Quick notes, planner reminders and the watchlist left this set on
-   2026-11-29.
+   notification read/dismissed state, web-push subscriptions, per-account imported
+   `company_holidays`, and `fuel_history` (`FuelCalcWidget`, max 50 entries). Quick notes, planner
+   reminders and the watchlist left this set on 2026-11-29.
 
 The JSON columns are replaced wholesale on write and are last-write-wins between devices; every such
 write bumps `users.profile_version`, so a client that sent `base_version` gets a `409` (with

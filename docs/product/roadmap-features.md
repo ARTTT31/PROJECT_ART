@@ -1,6 +1,6 @@
 # Roadmap & Feature Inventory
 
-**Last updated:** December 2, 2026
+**Last updated:** December 30, 2026
 
 > **Sources of truth.** This file inventories what exists and what is planned. It must not
 > restate or contradict the documents that own those decisions:
@@ -41,15 +41,16 @@
 
 | Widget | Sizes | Data source |
 |---|---|---|
-| โน้ตด่วน / To-do วันนี้ (notes) | S/M/L | Per-account JSON via `/profile/quick-notes` |
+| โน้ตด่วน / To-do วันนี้ (notes) | S/M/L | Per-account rows (`user_quick_notes`) via `/profile/quick-notes` |
 | คิดราคา / กำไร (calc) | S/M/L | Client-side |
 | ค่าเงิน · ทอง · SET (market) | S/M/L | Frankfurter, Thai Gold API, Yahoo Finance, via the backend proxy; candle chart drawn in-app |
 | รายรับ – รายจ่ายวันนี้ (finance) | S/M/L | Per-account rows (`finance_entries`) via `/profile/finance`; summary dialog with monthly/all-time totals, categories, 6-month trend, CSV export, undo and a monthly budget |
-| รายการติดตาม (watchlist) | S/M/L | Yahoo Finance quotes via `/market/quotes` |
+| รายการติดตาม (watchlist) | S/M/L | Per-account rows (`user_watchlist`) + Yahoo Finance quotes via `/market/quotes` |
 | แปลงสกุลเงิน (converter) | S/M/L | Frankfurter rates via `/market/summary` |
 | วันหยุดนักขัตฤกษ์ (holidays) | S/M/L | Per-account `/planner/holidays` (PDF/vision import), falling back to confirmed Thai calendars bundled in the repo (2026, 2027) |
 | สภาพอากาศ & PM 2.5 (weather) | S/M/L | Open-Meteo + MET Norway (weather), Open-Meteo (AQI), BigDataCloud + OSM Nominatim (geocode), via backend proxy |
 | ราคาน้ำมัน (oil price) | S/M/L | Bangchak Open Web API, via the backend proxy |
+| คำนวณค่าน้ำมัน (fuelcalc) | S/M/L | Client-side + oil price chips from cached Bangchak data; saved history (max 50) synced per account via `/profile/fuel-history` (`users.fuel_history`) |
 | QR Code | S/M/L | Client-side |
 | โฟกัส / Pomodoro (focus) | S/M/L | Client-side; 25/5/15-minute sessions, counters and a closing chime |
 | ปฏิทิน & แพลนเนอร์ (calendar) | S/M/L | Per-account `/planner/holidays` + per-account `/planner/reminders` |

@@ -343,7 +343,7 @@ curl http://localhost:8080/api/v1/oil-prices/health
 ✅ **Auto-commit Scripts** - Commit อัตโนมัติ (Bash, Batch, PowerShell)
 ✅ **Health Check Endpoints** - ตรวจสอบ API status
 ✅ **Graceful Fallbacks** - ระบบทำงานต่อได้แม้ API ล่ม
-✅ **Thai UI** - ข้อความและ error ภาษาไทยทั้งหมด
+✅ **Thai/English UI** - สลับภาษาไทย/อังกฤษได้ พร้อมตัวคุม `check:i18n`
 
 ---
 
@@ -358,25 +358,32 @@ curl http://localhost:8080/api/v1/oil-prices/health
 |------|-----|----------|
 | Login | `/login` | หน้าเข้าสู่ระบบด้วยอีเมลและรหัสผ่าน |
 | Register | `/register` | สมัครสมาชิกตามโหมดที่ผู้ดูแลตั้งไว้ |
+| Verify Email | `/verify-email` | ยืนยันอีเมลหลังสมัครสมาชิก |
+| Forgot / Reset Password | `/forgot-password`, `/reset-password` | ขอลิงก์รีเซ็ตรหัสผ่านและตั้งรหัสผ่านใหม่ด้วยตนเอง |
 | Dashboard | `/dashboard` | หน้าหลักพร้อมวิดเจ็ต drag-and-drop |
-| Profile | `/profile` | ตั้งค่าข้อมูลส่วนตัว, รหัสผ่าน, Quick Links, เมนูหลัก, branding |
+| Profile | `/profile` | ตั้งค่าข้อมูลส่วนตัว, 2FA, รหัสผ่าน, Quick Links, เมนูหลัก, branding |
+| Notifications | `/notifications` | ศูนย์รวมประวัติการแจ้งเตือนทั้งหมด |
 | Admin | `/admin` | จัดการผู้ใช้ คำขอสมัคร และนโยบายการสมัคร (แอดมินเท่านั้น) |
 | Audit | `/audit` | ค้นหา/กรองบันทึกกิจกรรม (แอดมินเท่านั้น) |
 | Camera | `/camera` | มอนิเตอร์กล้อง CCTV ตามสิทธิ์ที่ได้รับ |
+| Share Target | `/share-target` | กล่องรับลิงก์/ข้อความที่แชร์มาจากแอปอื่น (PWA) |
 
 ### Widgets (Dashboard)
 | Widget | ขนาด (S/M/L) | ข้อมูลจาก |
 |--------|-------------|----------|
-| โน้ตด่วน / To-do วันนี้ | S/M/L | backend (per-account JSON) |
+| โน้ตด่วน / To-do วันนี้ | S/M/L | backend (`user_quick_notes`) |
 | คิดราคา / กำไร | S/M/L | client-side |
+| โฟกัส & จับเวลา | S/M/L | client-side (Pomodoro) |
+| ปฏิทิน & ตารางนัดหมาย | S/M/L | backend (`/planner/holidays` + `user_reminders`) |
 | ค่าเงิน · ทอง · SET | S/M/L | Frankfurter, Thai Gold API, Yahoo Finance (ผ่าน backend) |
-| รายรับ – รายจ่ายวันนี้ | S/M/L | backend (per-account JSON) + งบรายเดือน, หมวดหมู่, ภาพรวมรายเดือน, ส่งออก CSV |
-| รายการติดตาม | S/M/L | Yahoo Finance quotes (ผ่าน backend) |
+| รายรับ – รายจ่ายวันนี้ | S/M/L | backend (`finance_entries`) + งบรายเดือน, หมวดหมู่, ภาพรวมรายเดือน, ส่งออก CSV |
+| รายการติดตาม | S/M/L | backend (`user_watchlist`) + Yahoo Finance quotes |
 | แปลงสกุลเงิน | S/M/L | Frankfurter (ผ่าน backend) |
-| วันหยุดนักขัตฤกษ์ | S/M/L | ข้อมูลคงที่ (ไทย) |
+| วันหยุดนักขัตฤกษ์ | S/M/L | `/planner/holidays` + วันหยุดไทยที่มากับระบบ |
 | สภาพอากาศ & PM 2.5 | S/M/L | open-meteo.com / MET Norway |
 | ราคาน้ำมัน | S/M/L | Bangchak API (ผ่าน backend) |
-| ผลพรีเมียร์ลีก | S/M/L | ESPN scoreboard (ผ่าน backend) |
+| คำนวณค่าน้ำมัน | S/M/L | client-side + ประวัติบันทึกผ่าน `/profile/fuel-history` (`users.fuel_history`) |
+| ผลพรีเมียร์ลีก | S/M/L | Premier League scores/standings (ผ่าน backend) |
 | สร้าง QR Code | S/M/L | client-side |
 
 ---
