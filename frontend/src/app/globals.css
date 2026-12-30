@@ -157,7 +157,7 @@
   ─────────────────────────────────────────────────────────────────────────── */
   --surface: #ffffff; /* cards, dialogs, inputs */
   --surface-elevated: #ffffff; /* raised surfaces inside a card */
-  --surface-grouped: #f5f5f7; /* page background + grouped rows */
+  --surface-grouped: #f5f5f7; /* grouped rows, chips, nested fills (page wall is --art-page-bg) */
   --surface-grouped-2: #f2f2f7;
   --surface-subtle: #fbfbfd;
   --surface-chip: #e5e5ea; /* chips, progress tracks */
@@ -328,13 +328,18 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
+  /* iOS dark palette: pure black page, layered #1c1c1e cards, #2c2c2e raised
+     surfaces and #3a3a3c fills, so surfaces separate on OLED like iOS. */
   --surface: #1c1c1e;
-  --surface-elevated: #26262a;
-  --surface-grouped: #121214;
-  --surface-grouped-2: #17171a;
-  --surface-subtle: #19191b;
-  --surface-chip: #2c2c2e;
-  --surface-chip-2: #3a3a3c;
+  --surface-elevated: #2c2c2e;
+  /* Surface-grouped is used both as the page wall (via --art-page-bg, kept
+     black below) and as chips/wells/hover fills inside cards. In dark those
+     inner fills are iOS #2c2c2e so they do not turn into black holes. */
+  --surface-grouped: #2c2c2e;
+  --surface-grouped-2: #36363a;
+  --surface-subtle: #232325;
+  --surface-chip: #3a3a3c;
+  --surface-chip-2: #48484a;
   --surface-inverse: #f5f5f7;
   --ink-inverse: #1d1d1f;
   --favicon-plate: rgba(255, 255, 255, 0.94);
@@ -342,65 +347,68 @@
   --ink: #f5f5f7;
   --ink-secondary: #c7c7cc;
   --ink-muted: #a1a1a6;
-  --ink-tertiary: #8e8e93;
+  --ink-tertiary: #98989f;
   --ink-faint: #6e6e73;
-  --ink-divider: #48484a;
+  --ink-divider: #38383a;
 
   --hairline-soft: rgba(255, 255, 255, 0.07);
-  --hairline: rgba(255, 255, 255, 0.1);
-  --hairline-strong: rgba(255, 255, 255, 0.16);
+  --hairline: rgba(255, 255, 255, 0.12);
+  --hairline-strong: rgba(255, 255, 255, 0.2);
   --swatch-edge: rgba(255, 255, 255, 0.3);
 
   /* Dark pages need a stronger scrim to separate a dialog from the wall. */
   --scrim: rgba(0, 0, 0, 0.6);
 
   --glass-95: rgba(28, 28, 30, 0.95);
-  --glass-80: rgba(28, 28, 30, 0.8);
-  --glass-60: rgba(28, 28, 30, 0.6);
-  --glass-40: rgba(28, 28, 30, 0.4);
-  --glass-20: rgba(28, 28, 30, 0.2);
-  --glass-10: rgba(28, 28, 30, 0.1);
+  --glass-80: rgba(28, 28, 30, 0.82);
+  --glass-60: rgba(44, 44, 46, 0.64);
+  --glass-40: rgba(58, 58, 60, 0.42);
+  --glass-20: rgba(118, 118, 128, 0.22);
+  --glass-10: rgba(255, 255, 255, 0.08);
 
-  --liquid-glass-bg: rgba(28, 28, 36, 0.64);
-  --liquid-glass-floating-bg: rgba(28, 28, 38, 0.70);
-  --liquid-glass-pill-bg: rgba(54, 54, 66, 0.72);
-  --liquid-glass-well-bg: rgba(16, 16, 22, 0.56);
-  --liquid-glass-popover-bg: rgba(28, 28, 36, 0.84);
+  /* Neutral dark glass (matches iOS dark material) instead of a blue-grey
+     wash: calmer sheen, thinner rim, weaker white highlights. */
+  --liquid-glass-bg: rgba(28, 28, 30, 0.76);
+  --liquid-glass-floating-bg: rgba(36, 36, 38, 0.74);
+  --liquid-glass-pill-bg: rgba(64, 64, 68, 0.66);
+  --liquid-glass-well-bg: rgba(118, 118, 128, 0.24);
+  --liquid-glass-popover-bg: rgba(36, 36, 38, 0.88);
   --liquid-glass-sheen: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.05) 40%,
-    transparent 64%
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.03) 38%,
+    transparent 68%
   );
   --liquid-glass-rim-gradient: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.52) 0%,
-    rgba(125, 211, 252, 0.28) 28%,
-    rgba(255, 255, 255, 0.05) 56%,
-    rgba(167, 139, 250, 0.26) 82%,
-    rgba(255, 255, 255, 0.36) 100%
+    rgba(255, 255, 255, 0.4) 0%,
+    rgba(125, 211, 252, 0.16) 28%,
+    rgba(255, 255, 255, 0.04) 56%,
+    rgba(167, 139, 250, 0.12) 82%,
+    rgba(255, 255, 255, 0.26) 100%
   );
-  --liquid-glass-border: rgba(255, 255, 255, 0.24);
-  --liquid-glass-outer-edge: rgba(255, 255, 255, 0.14);
+  --liquid-glass-border: rgba(255, 255, 255, 0.16);
+  --liquid-glass-outer-edge: rgba(255, 255, 255, 0.1);
   --liquid-glass-specular:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-    0 0 0 0.5px rgba(255, 255, 255, 0.09);
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 0.5px rgba(255, 255, 255, 0.08);
   --liquid-glass-shadow:
-    0 20px 52px rgba(0, 0, 0, 0.52),
-    0 4px 14px rgba(0, 0, 0, 0.30);
+    0 18px 44px rgba(0, 0, 0, 0.56),
+    0 4px 12px rgba(0, 0, 0, 0.36);
   --liquid-glass-shadow-sm:
-    0 8px 22px rgba(0, 0, 0, 0.38),
-    0 1px 4px rgba(0, 0, 0, 0.24);
+    0 6px 18px rgba(0, 0, 0, 0.44),
+    0 1px 3px rgba(0, 0, 0, 0.3);
+  /* Restrained ambient tint on black: low-opacity colour, no bright smudges. */
   --liquid-ambient-subtle:
-    radial-gradient(60% 50% at 12% 8%, color-mix(in srgb, var(--accent) 20%, transparent) 0%, transparent 66%),
-    radial-gradient(48% 44% at 88% 12%, color-mix(in srgb, #6366f1 18%, transparent) 0%, transparent 68%),
-    radial-gradient(52% 48% at 72% 90%, color-mix(in srgb, #06b6d4 16%, transparent) 0%, transparent 70%);
+    radial-gradient(60% 50% at 12% 6%, color-mix(in srgb, var(--accent) 12%, transparent) 0%, transparent 62%),
+    radial-gradient(50% 46% at 90% 10%, color-mix(in srgb, #6366f1 9%, transparent) 0%, transparent 64%),
+    radial-gradient(54% 48% at 72% 94%, color-mix(in srgb, #0ea5e9 8%, transparent) 0%, transparent 68%);
   --liquid-ambient-vivid:
-    radial-gradient(62% 52% at 10% 6%, color-mix(in srgb, var(--accent) 34%, transparent) 0%, transparent 64%),
-    radial-gradient(54% 48% at 90% 10%, color-mix(in srgb, #6366f1 30%, transparent) 0%, transparent 66%),
-    radial-gradient(56% 50% at 72% 90%, color-mix(in srgb, #06b6d4 26%, transparent) 0%, transparent 70%),
-    radial-gradient(46% 42% at 24% 80%, color-mix(in srgb, #ec4899 18%, transparent) 0%, transparent 72%);
+    radial-gradient(62% 52% at 10% 6%, color-mix(in srgb, var(--accent) 24%, transparent) 0%, transparent 62%),
+    radial-gradient(54% 48% at 90% 10%, color-mix(in srgb, #6366f1 18%, transparent) 0%, transparent 64%),
+    radial-gradient(56% 50% at 72% 92%, color-mix(in srgb, #0ea5e9 16%, transparent) 0%, transparent 66%),
+    radial-gradient(44% 40% at 24% 82%, color-mix(in srgb, #ec4899 8%, transparent) 0%, transparent 68%);
   --liquid-ambient-backdrop: var(--liquid-ambient-subtle);
 
   --danger: #ff453a;
@@ -426,7 +434,6 @@
   /* Legacy token names used by the custom CSS further down this file. */
   --apple-ink: var(--ink);
   --apple-muted: var(--ink-muted);
-  --apple-bg: var(--surface-grouped);
   --apple-surface: var(--surface);
   --apple-blue: var(--accent);
   --apple-blue-hover: var(--accent-hover);
@@ -438,8 +445,7 @@
   --art-blue: var(--accent);
   --art-ink: var(--ink);
   --art-muted: var(--ink-muted);
-  --art-shell: var(--surface-grouped);
-  --art-page-bg: var(--surface-grouped);
+  --art-page-bg: #000000;
   --art-border: rgba(255, 255, 255, 0.14);
   --art-border-strong: rgba(255, 255, 255, 0.24);
 }
@@ -460,7 +466,7 @@
    ═══════════════════════════════════════════════════════ */
 @layer components {
   .art-app-shell {
-    background-color: var(--surface-grouped);
+    background-color: var(--art-page-bg);
   }
 
   /* Ambient glass backdrop levels: subtle (default), vivid, or off */
@@ -525,8 +531,8 @@
     background-image:
       radial-gradient(
         260px circle at var(--pointer-x, 28%) var(--pointer-y, 12%),
-        rgba(255, 255, 255, calc(var(--pointer-opacity, 0) * 0.16)),
-        rgba(186, 230, 253, calc(var(--pointer-opacity, 0) * 0.06)) 40%,
+        rgba(255, 255, 255, calc(var(--pointer-opacity, 0) * 0.1)),
+        rgba(186, 230, 253, calc(var(--pointer-opacity, 0) * 0.04)) 40%,
         transparent 72%
       ),
       var(--liquid-glass-sheen);
@@ -564,8 +570,8 @@
   .liquid-scroll-edge-top {
     background: linear-gradient(
       to bottom,
-      color-mix(in srgb, var(--surface-grouped) 72%, transparent) 0%,
-      color-mix(in srgb, var(--surface-grouped) 28%, transparent) 55%,
+      color-mix(in srgb, var(--art-page-bg) 72%, transparent) 0%,
+      color-mix(in srgb, var(--art-page-bg) 28%, transparent) 55%,
       transparent 100%
     );
     -webkit-backdrop-filter: blur(14px) saturate(160%);
@@ -577,8 +583,8 @@
   .liquid-scroll-edge-bottom {
     background: linear-gradient(
       to top,
-      color-mix(in srgb, var(--surface-grouped) 70%, transparent) 0%,
-      color-mix(in srgb, var(--surface-grouped) 24%, transparent) 58%,
+      color-mix(in srgb, var(--art-page-bg) 70%, transparent) 0%,
+      color-mix(in srgb, var(--art-page-bg) 24%, transparent) 58%,
       transparent 100%
     );
     -webkit-backdrop-filter: blur(14px) saturate(160%);
@@ -590,8 +596,8 @@
   :root[data-theme='dark'] .liquid-glass-floating.header-scrolled {
     box-shadow:
       var(--liquid-glass-specular),
-      0 24px 56px rgba(0, 0, 0, 0.60),
-      0 4px 14px rgba(0, 0, 0, 0.36);
+      0 12px 32px rgba(0, 0, 0, 0.5),
+      0 2px 8px rgba(0, 0, 0, 0.3);
   }
 
   .liquid-glass-surface {
@@ -610,10 +616,11 @@
   }
 
   :root[data-theme='dark'] .liquid-glass-surface {
+    background-color: color-mix(in srgb, var(--liquid-glass-bg) 88%, var(--surface-elevated));
     background-image: radial-gradient(
       280px circle at var(--pointer-x, 24%) var(--pointer-y, 12%),
-      rgba(255, 255, 255, calc(var(--pointer-opacity, 0) * 0.14)),
-      rgba(186, 230, 253, calc(var(--pointer-opacity, 0) * 0.05)) 42%,
+      rgba(255, 255, 255, calc(var(--pointer-opacity, 0) * 0.09)),
+      rgba(186, 230, 253, calc(var(--pointer-opacity, 0) * 0.04)) 42%,
       transparent 74%
     );
   }

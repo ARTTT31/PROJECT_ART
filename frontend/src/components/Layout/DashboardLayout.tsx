@@ -173,7 +173,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
     <>
       <AuthGuard>
-        <div className="art-app-shell relative overflow-x-clip bg-[var(--surface-grouped)] min-h-[100dvh] text-[var(--ink)]">
+        <div className="art-app-shell relative overflow-x-clip bg-[var(--art-page-bg)] min-h-[100dvh] text-[var(--ink)]">
           {/* Mobile Sidebar Backdrop Overlay — z-[35] sits above MobileTabBar (z-30) and below Sidebar (z-40) */}
           {sidebarOpen && (
             <button
@@ -195,9 +195,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             onLogout={handleLogout}
           />
 
-          {/* Main Content wrapper */}
+          {/* Main Content wrapper. No z-index here: a stacking context would trap
+              the fixed Header (z-20) and MobileTabBar (z-30) below the
+              scroll-edge strips (z-15), washing out their text. */}
           <div
-            className={`relative z-10 min-h-[100dvh] flex flex-col transition-[padding] duration-300 ease-out ${
+            className={`relative min-h-[100dvh] flex flex-col transition-[padding] duration-300 ease-out ${
               sidebarCollapsed ? 'lg:pl-0' : 'lg:pl-[17rem]'
             }`}
           >

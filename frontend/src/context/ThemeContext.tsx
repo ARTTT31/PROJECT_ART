@@ -181,8 +181,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     // two tags Next renders are keyed to the OS preference — not to the theme
     // this card picked. Setting the same colour on both keeps the chrome
     // matching what is actually on screen when the two disagree. Keep these
-    // values in step with --surface-grouped in globals.css.
-    const chromeColor = resolvedMode === 'dark' ? '#121214' : '#f5f5f7';
+    // values in step with --art-page-bg in globals.css.
+    const chromeColor = resolvedMode === 'dark' ? '#000000' : '#f5f5f7';
     document
       .querySelectorAll('meta[name="theme-color"]')
       .forEach((tag) => tag.setAttribute('content', chromeColor));

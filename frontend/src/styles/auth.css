@@ -13,7 +13,7 @@
   flex-direction: column;
   padding: clamp(16px, 3vh, 40px);
   font-family: inherit;
-  background-color: var(--surface-grouped);
+  background-color: var(--art-page-bg);
 }
 
 .login-shell {

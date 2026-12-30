@@ -121,7 +121,7 @@ const globalErrorStyles = `
 
 @media (prefers-color-scheme: dark) {
   .global-error-body {
-    background: #121214;
+    background: #000000;
     color: #f5f5f7;
   }
   .global-error-card {
