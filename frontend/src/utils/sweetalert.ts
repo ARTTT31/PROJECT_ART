@@ -36,7 +36,7 @@ const iconBadge = (type: AlertIcon) => ({
   customClass: { ...sweetAlertClasses, icon: `art-swal-icon art-swal-icon-${type}` },
 });
 
-// Toast notification (มุมขวาบน)
+// Toast notification (iOS Liquid Glass capsule, top-end on desktop / top-center on mobile)
 export const showToast = (
   title: string,
   icon: 'success' | 'error' | 'warning' | 'info' = 'success',
@@ -50,17 +50,24 @@ export const showToast = (
     position: 'top-end',
     showConfirmButton: false,
     showCloseButton: false,
-    timer: 3000,
-    timerProgressBar: true,
+    timer: 2600,
+    timerProgressBar: false,
     buttonsStyling: false,
+    customClass: {
+      popup: 'art-swal-toast',
+      title: 'art-swal-toast-title',
+      icon: `art-swal-toast-icon art-swal-icon-${icon}`,
+    },
     didOpen: (toast) => {
       toast.addEventListener('mouseenter', Swal.stopTimer);
       toast.addEventListener('mouseleave', Swal.resumeTimer);
+      toast.addEventListener('click', () => Swal.close());
     },
   });
 
   return Toast.fire({
     icon,
+    iconHtml: `<svg class="art-swal-toast-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${iconGlyphs[icon]}</svg>`,
     title,
   });
 };

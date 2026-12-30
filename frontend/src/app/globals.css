@@ -1881,14 +1881,28 @@ body::after {
 .swal2-container.swal2-bottom-end,
 .swal2-container.swal2-bottom-start,
 .swal2-container.swal2-toast-shown {
-  top: var(--space-4) !important;
-  right: var(--space-4) !important;
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 0.25rem) !important;
+  right: max(1rem, env(safe-area-inset-right)) !important;
+  left: auto !important;
   height: auto !important;
+  width: auto !important;
   bottom: auto !important;
+  padding: 0 !important;
   background: transparent !important;
   background-color: transparent !important;
   box-shadow: none !important;
   pointer-events: none !important;
+}
+
+@media (max-width: 639px) {
+  .swal2-container.swal2-top-end,
+  .swal2-container.swal2-toast-shown {
+    left: 0 !important;
+    right: 0 !important;
+    display: flex !important;
+    justify-content: center !important;
+    padding-inline: max(0.75rem, env(safe-area-inset-left)) !important;
+  }
 }
 
 .swal2-container .swal2-toast {
@@ -2140,48 +2154,142 @@ body::after {
   box-shadow: 0 0 0 4px var(--accent-ring) !important;
 }
 
-.swal2-toast {
-  /* Liquid Glass toast matching ToastProvider */
-  background-color: color-mix(in srgb, var(--liquid-glass-floating-bg) 82%, var(--surface)) !important;
-  background-image: var(--liquid-glass-sheen) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(200%) brightness(1.04) !important;
-  backdrop-filter: blur(22px) saturate(200%) brightness(1.04) !important;
+.swal2-toast,
+.art-swal-toast {
+  /* iOS 26/27 Dynamic Island-style Liquid Glass capsule */
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.625rem !important;
+  width: fit-content !important;
+  max-width: min(24rem, calc(100vw - 1.5rem)) !important;
+  min-height: 44px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0.4375rem 1rem 0.4375rem 0.4375rem !important;
+  border-radius: 9999px !important;
   border: 1px solid var(--liquid-glass-border) !important;
-  box-shadow: var(--liquid-glass-specular), var(--liquid-glass-shadow-sm) !important;
-  border-radius: 20px !important;
-  padding: 0.875rem 1rem !important;
+  background-color: color-mix(in srgb, var(--liquid-glass-floating-bg) 90%, var(--surface)) !important;
+  background-image: var(--liquid-glass-sheen) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.04) !important;
+  backdrop-filter: blur(28px) saturate(210%) brightness(1.04) !important;
+  box-shadow:
+    var(--liquid-glass-specular),
+    0 12px 32px rgba(0, 0, 0, 0.14),
+    0 2px 8px rgba(0, 0, 0, 0.08) !important;
   color: var(--art-ink) !important;
   font-family: inherit !important;
+  cursor: pointer !important;
+  overflow: hidden !important;
+  animation: art-swal-toast-in 340ms var(--ease-ios-bounce) both !important;
+}
+
+.swal2-toast.swal2-hide,
+.art-swal-toast.swal2-hide {
+  animation: art-swal-toast-out 180ms var(--ease-ios-standard) both !important;
+}
+
+:root[data-theme='dark'] .swal2-toast,
+:root[data-theme='dark'] .art-swal-toast {
+  box-shadow:
+    var(--liquid-glass-specular),
+    0 14px 36px rgba(0, 0, 0, 0.52),
+    0 2px 8px rgba(0, 0, 0, 0.32) !important;
+}
+
+.swal2-toast .swal2-title,
+.art-swal-toast-title {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.3 !important;
+  color: var(--art-ink) !important;
+  text-align: left !important;
+  white-space: normal !important;
+}
+
+.swal2-toast .swal2-icon,
+.art-swal-toast-icon {
+  position: relative !important;
+  box-sizing: border-box !important;
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 30px !important;
+  height: 30px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  line-height: 1 !important;
+  color: var(--success-ink) !important;
+  background: var(--success-soft) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+.art-swal-toast-icon .swal2-icon-content {
   display: flex !important;
   align-items: center !important;
-  min-height: auto !important;
-  height: auto !important;
-  width: min(22rem, calc(100vw - 2rem)) !important;
-  margin-top: 0.75rem !important;
+  justify-content: center !important;
+  font-size: 0 !important;
+  line-height: 1 !important;
 }
 
-.swal2-toast .swal2-title {
-  font-size: var(--type-sm) !important;
-  font-weight: 650 !important;
-  margin: 0 0 0 0.5rem !important;
-  color: var(--art-ink) !important;
+.art-swal-toast-glyph {
+  width: 15px;
+  height: 15px;
+  display: block;
 }
 
-.swal2-toast .swal2-icon {
-  margin: 0 !important;
-  width: 2em !important;
-  height: 2em !important;
+.art-swal-toast-icon.art-swal-icon-error {
+  background: var(--danger-soft) !important;
+  color: var(--danger-ink) !important;
+}
+
+.art-swal-toast-icon.art-swal-icon-warning {
+  background: var(--warning-soft) !important;
+  color: var(--warning-ink) !important;
+}
+
+.art-swal-toast-icon.art-swal-icon-info {
+  background: var(--accent-soft) !important;
+  color: var(--accent-text) !important;
 }
 
 .swal2-toast .swal2-timer-progress-bar {
-  background: var(--art-primary) !important;
-  height: 3px !important;
+  display: none !important;
+}
+
+@keyframes art-swal-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes art-swal-toast-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.94);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .swal2-show,
   .swal2-hide,
   .swal2-toast,
+  .art-swal-toast,
   .art-swal-popup .art-swal-icon {
     animation: none !important;
   }
