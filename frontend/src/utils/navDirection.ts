@@ -6,7 +6,7 @@
  * sideways) pushes from the right; moving back to a shallower route slides in
  * from the left.
  */
-export type NavDirection = 'forward' | 'back' | 'none';
+export type NavDirection = 'forward' | 'back' | 'tab' | 'none';
 
 const ROOT_ROUTES = new Set(['/dashboard']);
 
@@ -23,7 +23,10 @@ let lastPath: string | null = null;
 /** Direction for the render of `pathname`; reads the path stored by the last effect. */
 export function directionFrom(pathname: string): NavDirection {
   if (lastPath === null || lastPath === pathname) return 'none';
-  return routeDepth(pathname) >= routeDepth(lastPath) ? 'forward' : 'back';
+  const nextDepth = routeDepth(pathname);
+  const prevDepth = routeDepth(lastPath);
+  if (nextDepth === prevDepth && nextDepth <= 1) return 'tab';
+  return nextDepth > prevDepth ? 'forward' : 'back';
 }
 
 export function rememberPath(pathname: string) {

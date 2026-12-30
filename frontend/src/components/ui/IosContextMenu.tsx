@@ -54,12 +54,12 @@ function isEditable(target: EventTarget | null): boolean {
  */
 export function useIosContextMenu({ items, ariaLabel }: UseIosContextMenuOptions) {
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
-  const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
+  const [position, setPosition] = useState<{ left: number; top: number; origin: string } | null>(null);
   const timerRef = useRef<number | null>(null);
   const startRef = useRef<{ x: number; y: number } | null>(null);
   const suppressClickRef = useRef(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const firstItemRef = useRef<HTMLButtonElement>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -88,19 +88,52 @@ export function useIosContextMenu({ items, ariaLabel }: UseIosContextMenuOptions
     const rect = menuRef.current?.getBoundingClientRect();
     const width = rect?.width ?? 200;
     const height = rect?.height ?? 0;
+    const fitsRight = anchor.x + width + 8 <= window.innerWidth;
+    const fitsBelow = anchor.y + height + 8 <= window.innerHeight;
+    const left = Math.max(8, Math.min(anchor.x, window.innerWidth - width - 8));
+    const top = Math.max(8, Math.min(anchor.y, window.innerHeight - height - 8));
     setPosition({
-      left: Math.max(8, Math.min(anchor.x, window.innerWidth - width - 8)),
-      top: Math.max(8, Math.min(anchor.y, window.innerHeight - height - 8)),
+      left,
+      top,
+      origin: `${fitsBelow ? 'top' : 'bottom'} ${fitsRight ? 'left' : 'right'}`,
     });
-    firstItemRef.current?.focus({ preventScroll: true });
+    const firstEnabled = itemRefs.current.find((el) => el && !el.disabled);
+    firstEnabled?.focus({ preventScroll: true });
   }, [anchor]);
 
   useEffect(() => {
     if (!anchor) return;
+    const moveFocus = (delta: number, fromEdge?: 'start' | 'end') => {
+      const enabled = itemRefs.current.filter((el): el is HTMLButtonElement => Boolean(el && !el.disabled));
+      if (enabled.length === 0) return;
+      if (fromEdge === 'start') {
+        enabled[0].focus({ preventScroll: true });
+        return;
+      }
+      if (fromEdge === 'end') {
+        enabled[enabled.length - 1].focus({ preventScroll: true });
+        return;
+      }
+      const current = enabled.indexOf(document.activeElement as HTMLButtonElement);
+      const next = current === -1 ? 0 : (current + delta + enabled.length) % enabled.length;
+      enabled[next].focus({ preventScroll: true });
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
         close();
+      } else if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        moveFocus(1);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        moveFocus(-1);
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        moveFocus(0, 'start');
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        moveFocus(0, 'end');
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -168,7 +201,7 @@ export function useIosContextMenu({ items, ariaLabel }: UseIosContextMenuOptions
     anchor && typeof document !== 'undefined'
       ? createPortal(
           <div
-            className="fixed inset-0 z-[1060]"
+            className="fixed inset-0 z-[1060] bg-[var(--scrim)] backdrop-blur-[3px] transition-opacity duration-150"
             onPointerDown={(event) => {
               event.preventDefault();
               close();
@@ -186,6 +219,7 @@ export function useIosContextMenu({ items, ariaLabel }: UseIosContextMenuOptions
               style={{
                 left: position?.left ?? anchor.x,
                 top: position?.top ?? anchor.y,
+                transformOrigin: position?.origin ?? 'top left',
               }}
               onPointerDown={(event) => event.stopPropagation()}
             >
@@ -194,7 +228,9 @@ export function useIosContextMenu({ items, ariaLabel }: UseIosContextMenuOptions
                 return (
                   <button
                     key={item.key}
-                    ref={index === 0 ? firstItemRef : undefined}
+                    ref={(node) => {
+                      itemRefs.current[index] = node;
+                    }}
                     type="button"
                     role="menuitem"
                     disabled={item.disabled}

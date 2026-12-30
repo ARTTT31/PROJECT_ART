@@ -4,6 +4,7 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useKeyboardInset } from '@/hooks/useKeyboardInset';
 import { translateText } from '@/lib/i18n/translate';
 
 /**
@@ -62,25 +63,9 @@ function DialogContent({
   const dragStartY = React.useRef<number | null>(null);
   const dragOffsetY = React.useRef(0);
 
-  // Lift the bottom sheet above the software keyboard. iOS keeps the layout
-  // viewport tall and shrinks only visualViewport, so a fixed bottom sheet
-  // would otherwise sit underneath the keys.
-  React.useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const sync = () => {
-      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      document.documentElement.style.setProperty('--keyboard-inset', `${Math.round(inset)}px`);
-    };
-    sync();
-    viewport.addEventListener('resize', sync);
-    viewport.addEventListener('scroll', sync);
-    return () => {
-      viewport.removeEventListener('resize', sync);
-      viewport.removeEventListener('scroll', sync);
-      document.documentElement.style.removeProperty('--keyboard-inset');
-    };
-  }, []);
+  // Lift the bottom sheet above the software keyboard via the shared hook
+  // (keeps --keyboard-inset synced on <html> for CSS consumers).
+  useKeyboardInset();
 
   const setRefs = React.useCallback(
     (node: HTMLDivElement | null) => {
@@ -98,7 +83,9 @@ function DialogContent({
 
   const onGrabMove = (event: React.TouchEvent<HTMLSpanElement>) => {
     if (dragStartY.current === null || !sheetRef.current) return;
-    const delta = Math.max(0, (event.touches[0]?.clientY ?? 0) - dragStartY.current);
+    const rawDelta = (event.touches[0]?.clientY ?? 0) - dragStartY.current;
+    // Rubber-band resistance when pulling upward past the sheet's resting top.
+    const delta = rawDelta >= 0 ? rawDelta : -Math.sqrt(-rawDelta) * 2.5;
     dragOffsetY.current = delta;
     sheetRef.current.style.transform = `translateY(${delta}px)`;
     sheetRef.current.style.transition = 'none';

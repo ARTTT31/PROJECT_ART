@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bell, Camera, Home, User } from 'lucide-react';
+import { Bell, Camera, Home, Search, User } from 'lucide-react';
+import { openCommandPalette } from './CommandPalette';
+import { useKeyboardInset } from '@/hooks/useKeyboardInset';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import type { MessageKey } from '@/lib/i18n/messages';
 import {
@@ -45,7 +47,7 @@ export default function MobileTabBar() {
   const itemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
   const [compact, setCompact] = useState(false);
-  const [keyboardInset, setKeyboardInset] = useState(0);
+  const keyboardInset = useKeyboardInset();
   const [scrubbing, setScrubbing] = useState(false);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
 
@@ -100,24 +102,6 @@ export default function MobileTabBar() {
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  // Lift the floating tab bar above the software keyboard. iOS keeps the
-  // layout viewport tall and shrinks only visualViewport, so the overlap is
-  // the difference (plus the visual viewport's scroll offset).
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.visualViewport) return;
-    const vv = window.visualViewport;
-    const onResize = () => {
-      setKeyboardInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
-    };
-    onResize();
-    vv.addEventListener('resize', onResize);
-    vv.addEventListener('scroll', onResize);
-    return () => {
-      vv.removeEventListener('resize', onResize);
-      vv.removeEventListener('scroll', onResize);
-    };
   }, []);
 
   const findIndexAtX = (clientX: number) => {
@@ -205,102 +189,121 @@ export default function MobileTabBar() {
   };
 
   return (
-    <nav
-      ref={navRef}
-      aria-label={t('tab.aria')}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={(event) => finishScrub(event, true)}
-      onPointerCancel={(event) => finishScrub(event, false)}
-      className={`fixed left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] z-30 mx-auto flex touch-pan-y select-none items-center justify-around rounded-full liquid-glass-floating liquid-glass-refract transition-[max-width,padding,transform,opacity,bottom] duration-300 ease-[var(--ease-ios-standard)] lg:hidden ${
-        compact ? 'max-w-[17rem] p-1' : 'max-w-md p-1.5'
-      }`}
+    <div
+      className="pointer-events-none fixed left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] z-30 mx-auto flex max-w-md items-center justify-center gap-2.5 transition-[bottom] duration-300 ease-[var(--ease-ios-standard)] lg:hidden"
       style={{ bottom: `calc(max(0.75rem, env(safe-area-inset-bottom)) + ${keyboardInset}px)` }}
     >
-      {thumb && thumb.width > 0 && (
-        <span
-          aria-hidden="true"
-          className={`pointer-events-none absolute left-0 rounded-full transition-[transform,width,scale,box-shadow,background-color] ${
-            compact ? 'bottom-1 top-1' : 'bottom-1.5 top-1.5'
-          } ${
-            scrubbing
-              ? 'liquid-glass-lens-active scale-[1.12] duration-75'
-              : 'liquid-glass-pill scale-100 duration-300 ease-[var(--ease-ios-bounce)]'
-          }`}
-          style={{
-            width: thumb.width,
-            transform: `translateX(${thumb.left}px)`,
-          }}
-        />
-      )}
-      {TABS.map(({ href, labelKey, icon: Icon }, index) => {
-        const active = index === activeIndex;
-        const highlighted = index === displayedIndex;
-        return (
-          <Link
-            key={href}
-            ref={(node) => {
-              itemRefs.current[index] = node;
-            }}
-            href={href}
-            draggable={false}
-            aria-current={active ? 'page' : undefined}
-            onPointerEnter={
-              href === '/camera'
-                ? () => {
-                    void import('@/components/Camera/HlsPlayer').then((m) => m.preloadHlsJs());
-                  }
-                : undefined
-            }
-            onTouchStart={
-              href === '/camera'
-                ? () => {
-                    void import('@/components/Camera/HlsPlayer').then((m) => m.preloadHlsJs());
-                  }
-                : undefined
-            }
-            onClick={(event) => {
-              if (suppressClickRef.current) {
-                event.preventDefault();
-                return;
-              }
-              if (!active) hapticTap();
-            }}
-            className={`relative z-10 flex flex-1 flex-col items-center justify-center rounded-full text-[11px] font-semibold transition-[color,padding,gap,transform] duration-200 ease-[var(--ease-ios-bounce)] active:scale-[0.94] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-              compact ? 'gap-0 px-2 py-2.5' : 'gap-0.5 px-3 py-2'
+      <nav
+        ref={navRef}
+        aria-label={t('tab.aria')}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={(event) => finishScrub(event, true)}
+        onPointerCancel={(event) => finishScrub(event, false)}
+        className={`pointer-events-auto relative flex flex-1 touch-pan-y select-none items-center justify-around rounded-full liquid-glass-floating liquid-glass-refract transition-[max-width,padding,transform,opacity] duration-300 ease-[var(--ease-ios-standard)] ${
+          compact ? 'max-w-[16rem] p-1' : 'max-w-md p-1.5'
+        }`}
+      >
+        {thumb && thumb.width > 0 && (
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute left-0 rounded-full transition-[transform,width,scale,box-shadow,background-color] ${
+              compact ? 'bottom-1 top-1' : 'bottom-1.5 top-1.5'
             } ${
-              highlighted
-                ? 'text-[var(--accent-text)]'
-                : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+              scrubbing
+                ? 'liquid-glass-lens-active scale-[1.12] duration-75'
+                : 'liquid-glass-pill scale-100 duration-300 ease-[var(--ease-ios-bounce)]'
             }`}
-          >
-            <span className="relative inline-flex items-center justify-center">
-              <Icon
-                size={compact ? 19 : 18}
-                aria-hidden="true"
-                className={`transition-transform duration-300 ease-[var(--ease-ios-bounce)] ${
-                  highlighted ? 'scale-110' : 'scale-100'
-                }`}
-              />
-              {href === '/notifications' && unreadCount > 0 && (
-                <span
-                  aria-label={`${unreadCount}`}
-                  className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-[var(--surface)] ios-tabular"
-                >
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-            </span>
-            <span
-              className={`truncate transition-[max-height,opacity,margin] duration-200 ${
-                compact ? 'max-h-0 opacity-0' : 'max-h-4 opacity-100'
+            style={{
+              width: thumb.width,
+              transform: `translateX(${thumb.left}px)`,
+            }}
+          />
+        )}
+        {TABS.map(({ href, labelKey, icon: Icon }, index) => {
+          const active = index === activeIndex;
+          const highlighted = index === displayedIndex;
+          return (
+            <Link
+              key={href}
+              ref={(node) => {
+                itemRefs.current[index] = node;
+              }}
+              href={href}
+              draggable={false}
+              aria-current={active ? 'page' : undefined}
+              onPointerEnter={
+                href === '/camera'
+                  ? () => {
+                      void import('@/components/Camera/HlsPlayer').then((m) => m.preloadHlsJs());
+                    }
+                  : undefined
+              }
+              onTouchStart={
+                href === '/camera'
+                  ? () => {
+                      void import('@/components/Camera/HlsPlayer').then((m) => m.preloadHlsJs());
+                    }
+                  : undefined
+              }
+              onClick={(event) => {
+                if (suppressClickRef.current) {
+                  event.preventDefault();
+                  return;
+                }
+                if (!active) hapticTap();
+              }}
+              className={`relative z-10 flex flex-1 flex-col items-center justify-center rounded-full text-[11px] font-semibold transition-[color,padding,gap,transform] duration-200 ease-[var(--ease-ios-bounce)] active:scale-[0.94] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                compact ? 'gap-0 px-2 py-2.5' : 'gap-0.5 px-3 py-2'
+              } ${
+                highlighted
+                  ? 'text-[var(--accent-text)]'
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
               }`}
             >
-              {t(labelKey)}
-            </span>
-          </Link>
-        );
-      })}
-    </nav>
+              <span className="relative inline-flex items-center justify-center">
+                <Icon
+                  size={compact ? 19 : 18}
+                  aria-hidden="true"
+                  className={`transition-transform duration-300 ease-[var(--ease-ios-bounce)] ${
+                    highlighted ? 'scale-110' : 'scale-100'
+                  }`}
+                />
+                {href === '/notifications' && unreadCount > 0 && (
+                  <span
+                    aria-label={`${unreadCount}`}
+                    className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-[var(--surface)] ios-tabular"
+                  >
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </span>
+              <span
+                className={`truncate transition-[max-height,opacity,margin] duration-200 ${
+                  compact ? 'max-h-0 opacity-0' : 'max-h-4 opacity-100'
+                }`}
+              >
+                {t(labelKey)}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
+      {/* iOS 26 detached circular search pill */}
+      <button
+        type="button"
+        onClick={() => {
+          hapticTap();
+          openCommandPalette();
+        }}
+        aria-label={t('nav.search.aria')}
+        title={t('nav.search.label')}
+        className={`pointer-events-auto flex shrink-0 items-center justify-center rounded-full liquid-glass-floating liquid-glass-refract text-[var(--ink)] transition-[width,height,transform] duration-300 ease-[var(--ease-ios-standard)] active:scale-[0.92] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+          compact ? 'h-11 w-11' : 'h-[3.25rem] w-[3.25rem]'
+        }`}
+      >
+        <Search size={compact ? 18 : 20} aria-hidden="true" />
+      </button>
+    </div>
   );
 }

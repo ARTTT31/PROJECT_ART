@@ -12,7 +12,8 @@ import AuthGuard from '@/components/Auth/AuthGuard';
 import AuthTransitionOverlay from '@/components/Auth/AuthTransitionOverlay';
 import { useAuth } from '@/hooks/useAuth';
 import { useI18n } from '@/lib/i18n/I18nProvider';
-import { directionFrom, rememberPath } from '@/utils/navDirection';
+import { directionFrom, rememberPath, routeDepth } from '@/utils/navDirection';
+import { hapticTap } from '@/utils/haptics';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -132,7 +133,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       startX = null;
       startY = null;
       if (dx > 60 && dy < 40) {
-        setSidebarOpen(true);
+        if (routeDepth(pathname) > 1) {
+          hapticTap();
+          router.back();
+        } else {
+          setSidebarOpen(true);
+        }
       }
     };
 
@@ -142,7 +148,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchend', onTouchEnd);
     };
-  }, [sidebarOpen]);
+  }, [sidebarOpen, pathname, router]);
 
   useEffect(() => {
     const handleResize = () => {
