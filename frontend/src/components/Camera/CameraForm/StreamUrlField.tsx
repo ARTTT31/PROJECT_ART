@@ -29,9 +29,9 @@ export default function StreamUrlField({ streamType, value, onChange }: StreamUr
         onChange={(e) => onChange(e.target.value)}
         placeholder={
           streamType === 'snapshot'
-            ? 'http://192.168.1.50/snapshot.jpg'
+            ? 'http://camera.example.com/snapshot.jpg'
             : streamType === 'mjpeg'
-              ? 'http://192.168.1.50:8080/video.mjpg'
+              ? 'http://camera.example.com:8080/video.mjpg'
               : 'https://mediamtx.onrender.com/front-door/index.m3u8'
         }
         className="liquid-glass-well mt-1 block w-full rounded-apple-widget px-3 py-2 font-mono text-[16px] sm:text-xs text-[var(--ink)] transition-colors focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"

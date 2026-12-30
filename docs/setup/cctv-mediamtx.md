@@ -15,7 +15,7 @@ Browsers cannot play RTSP. MediaMTX runs on Render, **pulls** the camera's RTSP 
 | Camera path (do **not** use) | `/stream1` — H.265, every browser refuses to decode it (LIVE badge, black frame) |
 | MediaMTX | `1.21.4`, HLS variant `mpegts`, segment 1s, count 7 |
 | Render service | `art-workspace-cctv`, `runtime: docker`, region `singapore` |
-| Manifest URL | `https://art-workspace-cctv.onrender.com/camera1/index.m3u8` |
+| Manifest URL | `https://<render-service>.onrender.com/camera1/index.m3u8` |
 | Repository files | `mediamtx/Dockerfile`, `mediamtx/start.sh`, `render.yaml` (service `art-workspace-cctv`) |
 
 `mediamtx/start.sh` generates `mediamtx.yml` at boot because MediaMTX cannot read environment variables and Render assigns `$PORT` at runtime. It also disables every protocol Render cannot route (`rtmp`, `srt`, `webrtc`, `moq`) and keeps RTSP on loopback, so exactly one port is public.
@@ -86,7 +86,7 @@ The free plan spins down after 15 idle minutes; the first viewer then waits ~1 m
 `NEXT_PUBLIC_*` values are inlined at build time, so set the variable **and redeploy**:
 
 ```bash
-NEXT_PUBLIC_CCTV_STREAMS=[{"id":"front-door","name":"หน้าร้าน","location":"ภายนอก — ประตูหน้า","url":"https://art-workspace-cctv.onrender.com/camera1/index.m3u8","fps":25,"resolution":"1280x720"}]
+NEXT_PUBLIC_CCTV_STREAMS=[{"id":"front-door","name":"หน้าร้าน","location":"ภายนอก — ประตูหน้า","url":"https://<render-service>.onrender.com/camera1/index.m3u8","fps":25,"resolution":"1280x720"}]
 ```
 
 - `next.config.js` derives `media-src` / `connect-src` from this variable and already allows `https://*.onrender.com`, so no CSP edit is needed for the onrender hostname. A custom domain has to be added the same way (it is parsed from the variable at build time).
@@ -127,7 +127,7 @@ curl -sS -o /tmp/clip.mp4 -w '%{http_code} %{content_type}\n' \
 ## 5. Verify
 
 ```bash
-CCTV=https://art-workspace-cctv.onrender.com
+CCTV=https://<render-service>.onrender.com
 ORIGIN=https://<frontend-origin>
 ```
 

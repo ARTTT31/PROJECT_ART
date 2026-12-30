@@ -105,6 +105,11 @@ services:
         sync: false
       - key: CCTV_CONTROL_SECRET
         sync: false
+      # Optional HMAC secret to sign HLS manifest URLs (?token=<exp>.<sig>).
+      - key: CCTV_HLS_SIGNING_SECRET
+        sync: false
+      - key: CCTV_HLS_TOKEN_TTL_SECONDS
+        value: "21600"
       # Optional: the admin bandwidth card on /camera. Leave unset on another
       # host — the endpoint then reports "not configured" and the card is hidden.
       # RENDER_SERVICE_ID is the API service (srv-...); the key needs read access
@@ -150,4 +155,7 @@ services:
       # Shared secret matching backend CCTV_CONTROL_SECRET so only the API can
       # register/delete dynamic per-user RTSP paths via /_control/*.
       - key: CCTV_CONTROL_SECRET
+        sync: false
+      # Optional backend base URL for Caddy forward_auth (/api/v1/cameras/verify-stream).
+      - key: CCTV_HLS_AUTH_URL
         sync: false

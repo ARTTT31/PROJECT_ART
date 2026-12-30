@@ -822,7 +822,7 @@ password-reset email, remove it, and do the rest of the list.
 ## The Notification Socket Could Not Authenticate Cross-Origin — Fixed With a One-Time Ticket (November 12, 2026)
 
 1. **Symptom.** The deployed dashboard logged `WebSocket connection to
-   'wss://project-art-c7eh.onrender.com/api/v1/ws/notifications' failed` on every load, so the bell
+   'wss://<api-service>.onrender.com/api/v1/ws/notifications' failed` on every load, so the bell
    only ever showed locally generated alerts.
 2. **Cause: the cookie belongs to the frontend origin.** The Vercel `/api/*` rewrite answers
    `Set-Cookie: access_token=…` on `project-art-sigma.vercel.app`, so the browser stores the HttpOnly
