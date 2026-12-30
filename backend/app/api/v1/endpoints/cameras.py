@@ -22,6 +22,7 @@ from app.api.v1.endpoints.cameras_shared import (
     _merge_camera_rtsp_url,
     _resolve_and_validate_rtsp,
     _to_response,
+    is_share_expired,
 )
 from app.core.rate_limit import limiter
 from app.core.secret_box import decrypt_secret, encrypt_secret
@@ -40,6 +41,7 @@ from app.services.cctv_service import (
     mediamtx_configured,
     probe_rtsp_stream,
     sync_mediamtx_path,
+    verify_hls_token,
 )
 from app.services.web_push_service import send_web_push_to_user
 from app.services.ws_bus import broadcast_bus
@@ -67,13 +69,38 @@ async def list_cameras(request: Request, current_user: CameraUserDep, db: DbDep)
         .where(UserCamera.user_id == current_user.id, UserCamera.status == "active")
         .order_by(UserCamera.id.asc())
     )
-    rows = result.scalars().all()
+    rows = [cam for cam in result.scalars().all() if not is_share_expired(cam)]
     return {
         "data": {
             "cameras": [_to_response(cam) for cam in rows],
             "mediamtx_configured": mediamtx_configured(),
         }
     }
+
+
+@router.get("/verify-stream", response_model=dict)
+@limiter.limit("300/minute")
+async def verify_stream_token(request: Request, path: str = "", token: str = ""):
+    """Lightweight HMAC check for Caddy ``forward_auth`` on HLS requests."""
+    from urllib.parse import parse_qs, urlsplit
+
+    stream_key = path.strip().strip("/").split("/")[0] if path.strip() else ""
+    tok = token.strip()
+    forwarded_uri = request.headers.get("x-forwarded-uri", "")
+    if (not stream_key or not tok) and forwarded_uri:
+        parsed = urlsplit(forwarded_uri)
+        if not stream_key:
+            parts = [p for p in parsed.path.split("/") if p]
+            stream_key = parts[0] if parts else ""
+        if not tok:
+            tok = parse_qs(parsed.query).get("token", [""])[0]
+
+    if not verify_hls_token(stream_key, tok):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="ลิงก์สตรีมไม่ถูกต้องหรือหมดอายุแล้ว",
+        )
+    return {"ok": True}
 
 
 @router.post("/probe", response_model=dict)
@@ -214,6 +241,10 @@ async def update_camera(
     camera = result.scalar_one_or_none()
     if camera is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบกล้องนี้")
+    if is_share_expired(camera):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="การแชร์กล้องนี้หมดอายุแล้ว"
+        )
     if camera.shared_by_name:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -314,6 +345,10 @@ async def activate_camera(
     camera = result.scalar_one_or_none()
     if camera is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบกล้องนี้")
+    if is_share_expired(camera):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="การแชร์กล้องนี้หมดอายุแล้ว"
+        )
 
     rtsp_url = decrypt_secret(camera.rtsp_url_encrypted)
     if not rtsp_url:
@@ -355,6 +390,10 @@ async def delete_camera(
     camera = result.scalar_one_or_none()
     if camera is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบกล้องนี้")
+    if is_share_expired(camera):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="การแชร์กล้องนี้หมดอายุแล้ว"
+        )
 
     stream_key = camera.stream_key
     shared_copies = (

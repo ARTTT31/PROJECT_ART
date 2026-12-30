@@ -482,6 +482,10 @@ class Settings(BaseSettings):
     # RTSP cameras that the backend probes and registers on MediaMTX via /_control/*.
     CCTV_MEDIAMTX_URL: str = ""
     CCTV_CONTROL_SECRET: str = ""
+    # Optional HMAC secret to sign HLS playlist URLs (?token=<exp>.<sig>).
+    # When set, /api/v1/cameras/verify-stream validates tokens for Caddy forward_auth.
+    CCTV_HLS_SIGNING_SECRET: str = ""
+    CCTV_HLS_TOKEN_TTL_SECONDS: int = 21600
 
     # Outbound bandwidth for the admin card on /camera. Optional: with no key the
     # endpoint answers "not configured" and the card is hidden, so a workspace

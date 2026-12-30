@@ -38,6 +38,7 @@ export default function CameraPage() {
   const { t, tr } = useI18n();
   const headingRef = usePageHeading(t('page.camera'));
   const [cameraSearch, setCameraSearch] = useState('');
+  const [locationFilter, setLocationFilter] = useState<string>('all');
 
   const cameraData = useCameraStreams();
   const form = useCameraForm({
@@ -304,18 +305,55 @@ export default function CameraPage() {
                   )}
                 </div>
 
+                {(() => {
+                  const locations = Array.from(
+                    new Set(
+                      wall.pickerItems
+                        .map((item) => (item.location ?? '').trim())
+                        .filter(Boolean),
+                    ),
+                  );
+                  if (locations.length < 2) return null;
+                  return (
+                    <div className="mb-3 flex flex-wrap gap-1.5">
+                      {['all', ...locations].map((loc) => {
+                        const active = locationFilter === loc;
+                        return (
+                          <button
+                            key={loc}
+                            type="button"
+                            onClick={() => setLocationFilter(loc)}
+                            aria-pressed={active}
+                            className={[
+                              'rounded-full border px-3 py-1 text-[11px] font-semibold transition-all active:scale-[0.95]',
+                              active
+                                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                                : 'border-[var(--hairline)] bg-[var(--surface-grouped)] text-[var(--ink-muted)] hover:text-[var(--ink)]',
+                            ].join(' ')}
+                          >
+                            {loc === 'all' ? tr('ทั้งหมด', 'All') : loc}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+
                 <CameraPicker
-                  items={
-                    cameraSearch.trim()
-                      ? wall.pickerItems.filter((item) => {
-                          const q = cameraSearch.trim().toLowerCase();
-                          return (
-                            item.name.toLowerCase().includes(q) ||
-                            (item.location ?? '').toLowerCase().includes(q)
-                          );
-                        })
-                      : wall.pickerItems
-                  }
+                  items={wall.pickerItems.filter((item) => {
+                    if (
+                      locationFilter !== 'all' &&
+                      (item.location ?? '').trim() !== locationFilter
+                    ) {
+                      return false;
+                    }
+                    const q = cameraSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      item.name.toLowerCase().includes(q) ||
+                      (item.location ?? '').toLowerCase().includes(q)
+                    );
+                  })}
                   onPick={wall.pickCamera}
                   onEdit={(cameraId) => {
                     const cam = streams.find((c) => c.id === cameraId);
@@ -348,6 +386,8 @@ export default function CameraPage() {
           query={shares.shareQuery}
           options={shares.shareOptions}
           target={shares.shareTarget}
+          expiresInHours={shares.shareExpiresInHours}
+          onExpiresChange={shares.setShareExpiresInHours}
           isSearching={shares.isSearchingTargets}
           isSharing={shares.isSharing}
           recipients={shares.shareRecipients}

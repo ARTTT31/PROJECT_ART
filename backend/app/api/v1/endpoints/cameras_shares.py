@@ -1,5 +1,6 @@
 """Camera sharing endpoints: targets, offers, accept/decline, and revoke."""
 
+from datetime import timedelta
 import logging
 import secrets
 
@@ -12,6 +13,7 @@ from app.api.v1.endpoints.cameras_shared import (
     _MAX_CAMERAS_PER_USER,
     _mark_share_notification_read,
     _to_response,
+    is_share_expired,
 )
 from app.core.rate_limit import get_real_client_ip, limiter
 from app.core.secret_box import decrypt_secret, encrypt_secret
@@ -101,7 +103,7 @@ async def list_camera_shares(current_user: CameraUserDep, db: DbDep):
         .where(UserCamera.user_id == current_user.id, UserCamera.status == "pending")
         .order_by(UserCamera.id.asc())
     )
-    rows = result.scalars().all()
+    rows = [row for row in result.scalars().all() if not is_share_expired(row)]
     return {
         "data": {
             "shares": [
@@ -111,6 +113,7 @@ async def list_camera_shares(current_user: CameraUserDep, db: DbDep):
                     "location": row.location,
                     "shared_by": row.shared_by_name or "ผู้ใช้",
                     "created_at": row.created_at.isoformat() if row.created_at else None,
+                    "expires_at": row.share_expires_at.isoformat() if row.share_expires_at else None,
                 }
                 for row in rows
             ]
@@ -135,6 +138,10 @@ async def accept_camera_share(
     if share is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบคำขอแชร์นี้"
+        )
+    if is_share_expired(share):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="คำขอแชร์นี้หมดอายุแล้ว"
         )
 
     rtsp_url = decrypt_secret(share.rtsp_url_encrypted)
@@ -205,6 +212,10 @@ async def decline_camera_share(
     if share is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="ไม่พบคำขอแชร์นี้"
+        )
+    if is_share_expired(share):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="คำขอแชร์นี้หมดอายุแล้ว"
         )
 
     await _mark_share_notification_read(db, current_user.id, share_id)
@@ -332,6 +343,11 @@ async def share_camera(
         )
 
     stream_key = f"cam_{secrets.token_hex(12)}"
+    expires_at = (
+        utcnow() + timedelta(hours=payload.expires_in_hours)
+        if payload.expires_in_hours is not None
+        else None
+    )
     shared = UserCamera(
         user_id=target.id,
         stream_key=stream_key,
@@ -345,6 +361,7 @@ async def share_camera(
         fps=camera.fps,
         status="pending",
         shared_from_id=camera.id,
+        share_expires_at=expires_at,
         shared_by_name=current_user.display_name
         or current_user.name
         or current_user.username
@@ -462,6 +479,8 @@ async def list_camera_recipients(
                     "username": user.username or "",
                     "name": user.display_name or user.name or user.username or "ผู้ใช้",
                     "status": copy.status,
+                    "expires_at": copy.share_expires_at.isoformat() if copy.share_expires_at else None,
+                    "expired": is_share_expired(copy),
                 }
                 for copy, user in rows
             ]

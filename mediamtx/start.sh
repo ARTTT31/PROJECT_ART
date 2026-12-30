@@ -12,6 +12,7 @@ PORT="${PORT:-10000}"
 NAME="${CCTV_PATH:-camera1}"
 SRC="${CCTV_RTSP_URL:-}"
 CONTROL_SECRET="${CCTV_CONTROL_SECRET:-}"
+HLS_AUTH_URL="${CCTV_HLS_AUTH_URL:-}"
 ORIGINS="${CCTV_ALLOWED_ORIGINS:-*}"
 CONFIG="${CCTV_CONFIG_PATH:-/mediamtx.yml}"
 CADDYFILE="${CCTV_CADDYFILE_PATH:-/etc/caddy/Caddyfile}"
@@ -89,6 +90,15 @@ paths: {}
 EOF
 fi
 
+if [ -n "$HLS_AUTH_URL" ]; then
+  HLS_AUTH_BLOCK="forward_auth $HLS_AUTH_URL {
+      uri /api/v1/cameras/verify-stream
+      header_up X-Forwarded-Uri {uri}
+    }"
+else
+  HLS_AUTH_BLOCK=""
+fi
+
 mkdir -p "$(dirname "$CADDYFILE")"
 if [ -n "$CONTROL_SECRET" ]; then
   cat > "$CADDYFILE" <<EOF
@@ -104,6 +114,7 @@ if [ -n "$CONTROL_SECRET" ]; then
     reverse_proxy 127.0.0.1:9997
   }
   handle {
+    $HLS_AUTH_BLOCK
     reverse_proxy 127.0.0.1:8888
   }
 }
@@ -120,6 +131,7 @@ else
     respond 403
   }
   handle {
+    $HLS_AUTH_BLOCK
     reverse_proxy 127.0.0.1:8888
   }
 }

@@ -41,6 +41,10 @@ class UserCamera(Base):
         nullable=True,
         index=True,
     )
+    # Optional expiration timestamp for shared copies (None = never expires).
+    share_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     rtsp_url_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
     masked_host: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     codec: Mapped[str | None] = mapped_column(String(16), nullable=True)

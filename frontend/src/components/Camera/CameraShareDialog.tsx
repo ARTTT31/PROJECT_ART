@@ -27,6 +27,8 @@ export interface CameraShareRecipient {
   username: string;
   name: string;
   status: string;
+  expires_at?: string | null;
+  expired?: boolean;
 }
 
 interface CameraShareDialogProps {
@@ -35,6 +37,8 @@ interface CameraShareDialogProps {
   query: string;
   options: CameraShareUser[];
   target: CameraShareUser | null;
+  expiresInHours: number | null;
+  onExpiresChange: (hours: number | null) => void;
   isSearching: boolean;
   isSharing: boolean;
   recipients?: CameraShareRecipient[];
@@ -57,6 +61,8 @@ export default function CameraShareDialog({
   query,
   options,
   target,
+  expiresInHours,
+  onExpiresChange,
   isSearching,
   isSharing,
   recipients = [],
@@ -174,6 +180,38 @@ export default function CameraShareDialog({
               </div>
             )}
 
+            <div>
+              <p className="mb-1.5 text-[12px] font-semibold text-[var(--ink-secondary)]">
+                {tr('ระยะเวลาการแชร์', 'Share duration')}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { value: null, label: tr('ไม่หมดอายุ', 'Never') },
+                  { value: 24, label: tr('24 ชม.', '24h') },
+                  { value: 168, label: tr('7 วัน', '7d') },
+                  { value: 720, label: tr('30 วัน', '30d') },
+                ].map((opt) => {
+                  const active = expiresInHours === opt.value;
+                  return (
+                    <button
+                      key={String(opt.value)}
+                      type="button"
+                      onClick={() => onExpiresChange(opt.value)}
+                      aria-pressed={active}
+                      className={[
+                        'rounded-full border px-3 py-1 text-[12px] font-semibold transition-all active:scale-[0.95]',
+                        active
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                          : 'border-[var(--hairline)] bg-[var(--surface-grouped)] text-[var(--ink-muted)] hover:text-[var(--ink)]',
+                      ].join(' ')}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
               {tr(
                 'ผู้รับจะได้สำเนาของตัวเอง แก้ไขหรือลบฝั่งหนึ่งไม่กระทบอีกฝั่ง',
@@ -201,9 +239,11 @@ export default function CameraShareDialog({
                               {recipient.name}
                             </span>
                             <span className="shrink-0 rounded-full bg-[var(--surface-chip)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
-                              {isPending
-                                ? tr('รอตอบรับ', 'Pending')
-                                : tr('รับแล้ว', 'Accepted')}
+                              {recipient.expired
+                                ? tr('หมดอายุ', 'Expired')
+                                : isPending
+                                  ? tr('รอตอบรับ', 'Pending')
+                                  : tr('รับแล้ว', 'Accepted')}
                             </span>
                           </div>
                           {recipient.username && (

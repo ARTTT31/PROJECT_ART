@@ -661,3 +661,99 @@ async def test_update_camera_ip_preserves_credentials_and_resyncs_mediamtx(
         await db_session.execute(select(UserCamera).where(UserCamera.id == shared_copy.id))
     ).scalar_one_or_none()
     assert remaining_copy is None
+
+
+@pytest.mark.asyncio
+async def test_hls_signed_token_and_verify_endpoint(client, monkeypatch) -> None:
+    from app.services.cctv_service import build_hls_url, sign_hls_token, verify_hls_token
+
+    monkeypatch.setattr(settings, "CCTV_MEDIAMTX_URL", "https://cctv.example.com")
+    monkeypatch.setattr(settings, "CCTV_HLS_SIGNING_SECRET", "hls-signing-test-secret")
+    monkeypatch.setattr(settings, "CCTV_HLS_TOKEN_TTL_SECONDS", 3600)
+
+    signed_url = build_hls_url("cam_abc123")
+    assert signed_url.startswith("https://cctv.example.com/cam_abc123/index.m3u8?token=")
+    token = signed_url.split("?token=", 1)[1]
+    assert verify_hls_token("cam_abc123", token) is True
+    assert verify_hls_token("cam_other", token) is False
+    assert verify_hls_token("cam_abc123", "1.bad") is False
+
+    ok_res = await client.get(
+        "/api/v1/cameras/verify-stream",
+        headers={"X-Forwarded-Uri": f"/cam_abc123/index.m3u8?token={token}"},
+    )
+    assert ok_res.status_code == 200
+
+    bad_res = await client.get(
+        "/api/v1/cameras/verify-stream",
+        headers={"X-Forwarded-Uri": "/cam_abc123/index.m3u8?token=9999999999.invalid"},
+    )
+    assert bad_res.status_code == 403
+
+    expired_token = sign_hls_token("cam_abc123", expires_at=1)
+    expired_res = await client.get(
+        f"/api/v1/cameras/verify-stream?path=cam_abc123&token={expired_token}"
+    )
+    assert expired_res.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_share_expiration_blocks_expired_shares(client, db_session, monkeypatch) -> None:
+    from datetime import timedelta
+
+    from app.core.utils import utcnow
+
+    owner = await seed_account(db_session, email=TEST_USER_EMAIL)
+    recipient = await seed_account(db_session, email="expiry@example.com")
+
+    monkeypatch.setattr(settings, "CCTV_MEDIAMTX_URL", "https://cctv.example.com")
+    monkeypatch.setattr(settings, "CCTV_CONTROL_SECRET", "top-secret-control")
+
+    expired_copy = UserCamera(
+        user_id=recipient.id,
+        stream_key="cam_expired1",
+        name="กล้องหมดอายุ",
+        location="โกดัง",
+        preset="tapo",
+        status="active",
+        shared_from_id=None,
+        shared_by_name=owner.name,
+        share_expires_at=utcnow() - timedelta(minutes=5),
+        rtsp_url_encrypted=encrypt_secret("rtsp://cam%40user:pw@93.184.216.34:15554/stream2"),
+        masked_host="",
+        fps=25,
+    )
+    pending_expired = UserCamera(
+        user_id=recipient.id,
+        stream_key="cam_expired2",
+        name="คำขอหมดอายุ",
+        location="ประตูหลัง",
+        preset="tapo",
+        status="pending",
+        shared_by_name=owner.name,
+        share_expires_at=utcnow() - timedelta(minutes=5),
+        rtsp_url_encrypted=encrypt_secret("rtsp://cam%40user:pw@93.184.216.34:15554/stream2"),
+        masked_host="",
+        fps=25,
+    )
+    db_session.add_all([expired_copy, pending_expired])
+    await db_session.commit()
+    await db_session.refresh(expired_copy)
+    await db_session.refresh(pending_expired)
+
+    await _login(client, recipient.email, TEST_USER_PASSWORD)
+
+    list_res = await client.get("/api/v1/cameras")
+    assert list_res.status_code == 200
+    assert list_res.json()["data"]["cameras"] == []
+
+    shares_res = await client.get("/api/v1/cameras/shares")
+    assert shares_res.status_code == 200
+    assert shares_res.json()["data"]["shares"] == []
+
+    act_res = await client.post(f"/api/v1/cameras/{expired_copy.id}/activate")
+    assert act_res.status_code == 403
+
+    accept_res = await client.post(f"/api/v1/cameras/shares/{pending_expired.id}/accept")
+    assert accept_res.status_code == 400
+

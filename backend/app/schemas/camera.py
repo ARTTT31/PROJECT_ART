@@ -65,6 +65,7 @@ class CameraShareRequest(BaseModel):
 
     user_id: int | None = Field(default=None, ge=1)
     email: str | None = Field(default=None, min_length=3, max_length=255)
+    expires_in_hours: int | None = Field(default=None, ge=1, le=24 * 365)
 
     @model_validator(mode="after")
     def require_a_target(self) -> "CameraShareRequest":
@@ -101,3 +102,4 @@ class UserCameraResponse(BaseModel):
     # Set when another account shared this camera: the UI shows the general
     # details only and hides the edit/share actions.
     shared_by: str | None = None
+    share_expires_at: str | None = None

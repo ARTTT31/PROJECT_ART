@@ -1,5 +1,6 @@
 """Shared dependencies, constants, and helpers for the camera endpoints."""
 
+from datetime import timezone
 from typing import Annotated
 from urllib.parse import unquote, urlsplit
 
@@ -117,6 +118,19 @@ def _has_connection_update(payload: CameraUpdateRequest) -> bool:
     return False
 
 
+def is_share_expired(camera: UserCamera) -> bool:
+    """True when a shared copy has passed its optional expiration time."""
+    expires_at = camera.share_expires_at
+    if expires_at is None:
+        return False
+    now = utcnow()
+    if expires_at.tzinfo is not None:
+        expires_at = expires_at.astimezone(timezone.utc).replace(tzinfo=None)
+    if now.tzinfo is not None:
+        now = now.astimezone(timezone.utc).replace(tzinfo=None)
+    return expires_at <= now
+
+
 def _to_response(camera: UserCamera, mediamtx_ready: bool = False) -> UserCameraResponse:
     return UserCameraResponse(
         id=camera.id,
@@ -131,6 +145,7 @@ def _to_response(camera: UserCamera, mediamtx_ready: bool = False) -> UserCamera
         fps=camera.fps,
         mediamtx_ready=mediamtx_ready,
         shared_by=camera.shared_by_name,
+        share_expires_at=camera.share_expires_at.isoformat() if camera.share_expires_at else None,
     )
 
 

@@ -36,6 +36,8 @@ export interface UseCameraSharesReturn {
   shareOptions: ShareTarget[];
   shareTarget: ShareTarget | null;
   setShareTarget: (target: ShareTarget | null) => void;
+  shareExpiresInHours: number | null;
+  setShareExpiresInHours: (hours: number | null) => void;
   isSearchingTargets: boolean;
   isSharing: boolean;
   shareRecipients: CameraShareRecipient[];
@@ -64,6 +66,7 @@ export function useCameraShares({ onAccepted }: UseCameraSharesOptions): UseCame
   const [shareQuery, setShareQuery] = useState('');
   const [shareOptions, setShareOptions] = useState<ShareTarget[]>([]);
   const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
+  const [shareExpiresInHours, setShareExpiresInHours] = useState<number | null>(null);
   const [isSearchingTargets, setIsSearchingTargets] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   // Accounts that already hold a copy of the camera open in the share dialog.
@@ -148,6 +151,7 @@ export function useCameraShares({ onAccepted }: UseCameraSharesOptions): UseCame
     setShareCamera(camera);
     setShareQuery('');
     setShareTarget(null);
+    setShareExpiresInHours(null);
     setShareOptions([]);
   };
 
@@ -201,7 +205,10 @@ export function useCameraShares({ onAccepted }: UseCameraSharesOptions): UseCame
       const res = await fetchWithAuth(`/api/v1/cameras/${camera.managedId}/share`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: shareTarget.id }),
+        body: JSON.stringify({
+          user_id: shareTarget.id,
+          ...(shareExpiresInHours !== null ? { expires_in_hours: shareExpiresInHours } : {}),
+        }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -275,6 +282,8 @@ export function useCameraShares({ onAccepted }: UseCameraSharesOptions): UseCame
     shareOptions,
     shareTarget,
     setShareTarget,
+    shareExpiresInHours,
+    setShareExpiresInHours,
     isSearchingTargets,
     isSharing,
     shareRecipients,
