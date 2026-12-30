@@ -150,11 +150,11 @@ export default function CameraPage() {
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
-              {streams.length > 0 && (
+              {(streams.length > 0 || loadingCameras) && (
                 <button
                   type="button"
                   onClick={cameraData.handleRefresh}
-                  disabled={cameraData.refreshing}
+                  disabled={cameraData.refreshing || loadingCameras}
                   className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-grouped)] px-3 text-[12px] font-semibold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip)] active:scale-[0.95] disabled:opacity-50 sm:px-3.5"
                   aria-label={tr('รีเฟรช', 'Refresh')}
                 >
@@ -178,7 +178,7 @@ export default function CameraPage() {
             </div>
           </div>
 
-          {streams.length > 0 && (
+          {(streams.length > 0 || loadingCameras) && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline-soft)] pt-2.5 sm:mt-4 sm:pt-3">
               <SegmentedControl
                 label={tr('จำนวนกล้องที่แสดงพร้อมกัน', 'Cameras shown at once')}

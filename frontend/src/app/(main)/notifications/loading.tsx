@@ -1,36 +1,45 @@
 /**
- * Notification history fallback: the list is paged from the API and rendered
- * nothing at all while the first page was in flight.
+ * Notification history fallback: matches the real header card + grouped list.
  */
 export default function NotificationsLoading() {
   return (
-    <div className="space-y-5" aria-label="กำลังโหลดประวัติการแจ้งเตือน" aria-busy="true">
-      <div className="flex animate-pulse items-center justify-between gap-4 border-b border-[var(--hairline)] pb-5">
-        <div className="space-y-2">
-          <div className="h-6 w-48 rounded-full bg-[var(--surface-chip)]" />
-          <div className="h-3 w-40 rounded-full bg-[var(--surface-chip-2)]" />
+    <div
+      className="space-y-5"
+      role="status"
+      aria-label="กำลังโหลดประวัติการแจ้งเตือน"
+      aria-busy="true"
+    >
+      <section className="liquid-glass-surface rounded-[22px] p-4 sm:p-5" aria-hidden="true">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="skeleton-shimmer h-10 w-10 shrink-0 rounded-apple-widget" />
+            <div className="space-y-2">
+              <div className="skeleton-shimmer h-5 w-40 rounded-full sm:w-48" />
+              <div className="skeleton-shimmer hidden h-3 w-44 rounded-full sm:block" />
+            </div>
+          </div>
+          <div className="skeleton-shimmer h-9 w-24 rounded-full sm:w-28" />
         </div>
-        <div className="h-9 w-28 rounded-full bg-[var(--surface-chip)]" />
-      </div>
+        <div className="mt-3 border-t border-[var(--hairline-soft)] pt-3">
+          <div className="skeleton-shimmer h-8 w-44 rounded-full" />
+        </div>
+      </section>
 
-      <div className="ios-grouped-list animate-pulse divide-y divide-[var(--hairline)]">
+      <section className="ios-grouped-list divide-y divide-[var(--hairline)]" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((row) => (
-          <div
-            key={row}
-            className="flex gap-3 p-4"
-          >
-            <div className="h-9 w-9 shrink-0 rounded-apple-md bg-[var(--surface-chip)]" />
+          <div key={row} className="flex gap-3 p-4">
+            <div className="skeleton-shimmer h-9 w-9 shrink-0 rounded-apple-md" />
             <div className="flex-1 space-y-2">
               <div className="flex items-center gap-2">
-                <div className="h-5 w-20 rounded-full bg-[var(--surface-chip)]" />
-                <div className="h-3 w-16 rounded-full bg-[var(--surface-chip-2)]" />
+                <div className="skeleton-shimmer h-5 w-20 rounded-full" />
+                <div className="skeleton-shimmer h-3 w-16 rounded-full" />
               </div>
-              <div className="h-3 w-3/4 rounded-full bg-[var(--surface-chip)]" />
-              <div className="h-3 w-1/2 rounded-full bg-[var(--surface-chip-2)]" />
+              <div className="skeleton-shimmer h-3 w-3/4 rounded-full" />
+              <div className="skeleton-shimmer h-3 w-1/2 rounded-full" />
             </div>
           </div>
         ))}
-      </div>
+      </section>
     </div>
   );
 }

@@ -90,7 +90,14 @@ export function CameraPageSkeleton({ viewCount = 1 }: { viewCount?: 1 | 2 | 4 })
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--hairline-soft)] pt-2.5 sm:mt-4 sm:pt-3">
-          <div className="skeleton-shimmer h-8 w-48 rounded-full" />
+          <div className="inline-flex items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface-grouped)] p-1">
+            {[1, 2, 4].map((count) => (
+              <div
+                key={count}
+                className={`h-6 w-14 rounded-full ${count === viewCount ? 'bg-[var(--surface)]' : 'skeleton-shimmer'}`}
+              />
+            ))}
+          </div>
         </div>
       </section>
 
