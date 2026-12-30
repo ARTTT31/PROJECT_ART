@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import PageAccessGuard from '@/components/Auth/PageAccessGuard';
 import { usePageHeading } from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import { SearchField } from '@/components/ui/SearchField';
 import {
   AlertTriangle,
   Camera,
@@ -35,6 +37,7 @@ export default function CameraPage() {
   const { user } = useAuth();
   const { t, tr } = useI18n();
   const headingRef = usePageHeading(t('page.camera'));
+  const [cameraSearch, setCameraSearch] = useState('');
 
   const cameraData = useCameraStreams();
   const form = useCameraForm({
@@ -280,7 +283,7 @@ export default function CameraPage() {
             {/* Camera List below the wall so the video stays full-width */}
             <div className="w-full">
               <div className="liquid-glass-surface rounded-[22px] p-4 sm:p-5">
-                <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                   <h2 className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--ink)]">
                     <div className="flex h-8 w-8 items-center justify-center rounded-apple-md bg-[var(--surface-grouped)]">
                       <Shield size={16} className="text-[var(--ink)]" aria-hidden="true" />
@@ -289,10 +292,30 @@ export default function CameraPage() {
                       count: streams.length,
                     })}
                   </h2>
+                  {streams.length > 2 && (
+                    <div className="w-full sm:w-64">
+                      <SearchField
+                        value={cameraSearch}
+                        onChange={setCameraSearch}
+                        placeholder={tr('ค้นหาชื่อหรือสถานที่...', 'Search name or location…')}
+                        ariaLabel={tr('ค้นหากล้อง', 'Search cameras')}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <CameraPicker
-                  items={wall.pickerItems}
+                  items={
+                    cameraSearch.trim()
+                      ? wall.pickerItems.filter((item) => {
+                          const q = cameraSearch.trim().toLowerCase();
+                          return (
+                            item.name.toLowerCase().includes(q) ||
+                            (item.location ?? '').toLowerCase().includes(q)
+                          );
+                        })
+                      : wall.pickerItems
+                  }
                   onPick={wall.pickCamera}
                   onEdit={(cameraId) => {
                     const cam = streams.find((c) => c.id === cameraId);

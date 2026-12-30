@@ -211,7 +211,7 @@ async def test_line_test_endpoint_supports_saved_line_webhook_url(client, logged
     """Testing LINE works when only line_webhook_url is saved."""
     saved = await client.patch(
         "/api/v1/profile/external-notifications",
-        json={"line_webhook_url": "https://58.9.110.56/line-hook"},
+        json={"line_webhook_url": "https://93.184.216.35/line-hook"},
     )
     assert saved.status_code == 200
 
@@ -244,5 +244,5 @@ async def test_line_test_endpoint_supports_saved_line_webhook_url(client, logged
         json={"channel": "line"},
     )
     assert resp.status_code == 200, resp.text
-    assert calls["url"] == "https://58.9.110.56/line-hook"
+    assert calls["url"] == "https://93.184.216.35/line-hook"
     assert "ทดสอบการแจ้งเตือน" in calls["json"]["message"]

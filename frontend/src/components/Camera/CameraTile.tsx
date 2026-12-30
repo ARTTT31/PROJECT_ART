@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   Camera,
   CameraOff,
+  Download,
   X,
   Maximize2,
   Minimize2,
@@ -11,10 +12,13 @@ import {
   Pencil,
   Play,
   RefreshCw,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import HlsPlayer, { type HlsPlayerState } from './HlsPlayer';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { normalizeHlsUrl } from '@/utils/cameraUrl';
+import { showToast } from '@/utils/sweetalert';
 import type { CameraStreamConfig } from '@/types';
 
 interface CameraTileProps {
@@ -71,6 +75,88 @@ export default function CameraTile({
   const [snapshotTick, setSnapshotTick] = useState(0);
   const [failed, setFailed] = useState(false);
   const [hlsState, setHlsState] = useState<HlsPlayerState>('idle');
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const containerRef = useRef<HTMLDivElement>(null);
+  const dragOrigin = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+
+  // Reset digital zoom whenever the user switches cameras or enters compact mode.
+  useEffect(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, [camera.id, compact]);
+
+  const cycleZoom = () => {
+    setZoom((prev) => {
+      const next = prev === 1 ? 2 : prev === 2 ? 3 : 1;
+      if (next === 1) setPan({ x: 0, y: 0 });
+      return next;
+    });
+  };
+
+  const clampPan = (x: number, y: number, scale: number) => {
+    const limit = ((scale - 1) / (2 * scale)) * 100;
+    return {
+      x: Math.max(-limit, Math.min(limit, x)),
+      y: Math.max(-limit, Math.min(limit, y)),
+    };
+  };
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (compact || zoom <= 1) return;
+    dragOrigin.current = { x: event.clientX, y: event.clientY, px: pan.x, py: pan.y };
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragOrigin.current || zoom <= 1) return;
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return;
+    const dx = ((event.clientX - dragOrigin.current.x) / rect.width) * 100;
+    const dy = ((event.clientY - dragOrigin.current.y) / rect.height) * 100;
+    setPan(clampPan(dragOrigin.current.px + dx, dragOrigin.current.py + dy, zoom));
+  };
+
+  const handlePointerUp = () => {
+    dragOrigin.current = null;
+  };
+
+  const handleSnapshot = () => {
+    const root = containerRef.current;
+    if (!root) return;
+    const video = root.querySelector('video');
+    const img = root.querySelector('img');
+    const source = video && video.videoWidth > 0 ? video : img;
+    if (!source) {
+      showToast(tr('ยังไม่มีภาพให้บันทึก', 'No frame ready to capture'), 'info');
+      return;
+    }
+    try {
+      const width = video ? video.videoWidth : (img?.naturalWidth ?? 0);
+      const height = video ? video.videoHeight : (img?.naturalHeight ?? 0);
+      if (!width || !height) {
+        showToast(tr('ยังไม่มีภาพให้บันทึก', 'No frame ready to capture'), 'info');
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(source, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      const safeName = (camera.name || 'camera').replace(/[^\w\u0E00-\u0E7F-]+/g, '-');
+      link.download = `${safeName}-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
+      link.href = dataUrl;
+      link.click();
+      showToast(tr('บันทึกภาพนิ่งแล้ว', 'Snapshot saved'), 'success');
+    } catch {
+      showToast(
+        tr('ไม่สามารถบันทึกภาพจากแหล่งนี้ได้ (CORS)', 'Cannot capture frame from this source'),
+        'warning',
+      );
+    }
+  };
 
   // Top-level Refresh bumps `refreshKey` without calling each tile's button,
   // so clear any previous failure whenever a fresh attempt is requested.
@@ -121,9 +207,14 @@ export default function CameraTile({
 
   return (
     <div
-      className={`group relative h-full w-full overflow-hidden bg-black ${compact ? 'rounded-apple-lg' : ''}`}
-      onClick={onFocus}
+      ref={containerRef}
+      className={`group relative h-full w-full overflow-hidden bg-black ${compact ? 'rounded-apple-lg' : ''} ${zoom > 1 ? 'cursor-grab active:cursor-grabbing' : ''}`}
+      onClick={zoom > 1 ? undefined : onFocus}
       onDoubleClick={onFullscreen ? () => onFullscreen() : undefined}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerLeave={handlePointerUp}
     >
       {/* Clicking the picture focuses it. The keyboard entry point is a real
           button rather than role/tabIndex on this wrapper: the wrapper also
@@ -172,23 +263,32 @@ export default function CameraTile({
           </p>
         </div>
       ) : camera.streamType === 'hls' && camera.url ? (
-        <HlsPlayer
-          key={camera.id}
-          src={normalizeHlsUrl(camera.url)}
-          enabled={playing && !failed}
-          refreshKey={refreshKey}
-          label={label}
-          compact={compact}
-          sharp={sharp}
-          onStateChange={(state) => {
-            setHlsState(state);
-            onHlsState?.(camera.id, state);
-          }}
-          onStatusChange={(status) => {
-            if (status === 'offline') onOffline?.(camera.id);
-          }}
-          onLevels={(count) => onLevels?.(camera.id, count)}
-        />
+        <div
+          className="h-full w-full transition-transform duration-150 ease-out"
+          style={
+            zoom > 1
+              ? { transform: `scale(${zoom}) translate(${pan.x}%, ${pan.y}%)` }
+              : undefined
+          }
+        >
+          <HlsPlayer
+            key={camera.id}
+            src={normalizeHlsUrl(camera.url)}
+            enabled={playing && !failed}
+            refreshKey={refreshKey}
+            label={label}
+            compact={compact}
+            sharp={sharp}
+            onStateChange={(state) => {
+              setHlsState(state);
+              onHlsState?.(camera.id, state);
+            }}
+            onStatusChange={(status) => {
+              if (status === 'offline') onOffline?.(camera.id);
+            }}
+            onLevels={(count) => onLevels?.(camera.id, count)}
+          />
+        </div>
       ) : camera.streamType === 'snapshot' && snapshotUrl ? (
         // No `key`: remounting the <img> every tick threw away the decoded frame
         // and flashed the tile. Changing `src` keeps the old frame on screen
@@ -315,6 +415,43 @@ export default function CameraTile({
                 ) : (
                   <Play size={16} aria-hidden="true" />
                 )}
+              </button>
+            )}
+            {camera.streamType !== 'simulated' && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  handleSnapshot();
+                }}
+                className="rounded-full p-2 text-white transition-colors hover:bg-white/15 active:scale-[0.95]"
+                aria-label={tr('บันทึกภาพนิ่ง', 'Capture snapshot')}
+                title={tr('บันทึกภาพนิ่ง', 'Capture snapshot')}
+              >
+                <Download size={16} aria-hidden="true" />
+              </button>
+            )}
+            {camera.streamType === 'hls' && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  cycleZoom();
+                }}
+                className="inline-flex items-center gap-1 rounded-full p-2 text-white transition-colors hover:bg-white/15 active:scale-[0.95]"
+                aria-label={
+                  zoom === 1
+                    ? tr('ซูมภาพ', 'Zoom in')
+                    : tr('เปลี่ยนระดับซูม ({zoom}x)', 'Change zoom ({zoom}x)', { zoom })
+                }
+                title={zoom > 1 ? `${zoom}x` : tr('ซูมภาพ', 'Zoom in')}
+              >
+                {zoom >= 3 ? (
+                  <ZoomOut size={16} aria-hidden="true" />
+                ) : (
+                  <ZoomIn size={16} aria-hidden="true" />
+                )}
+                {zoom > 1 && <span className="pr-0.5 text-[11px] font-semibold">{zoom}x</span>}
               </button>
             )}
             {onRefresh && (

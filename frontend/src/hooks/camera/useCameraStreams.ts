@@ -347,6 +347,34 @@ export function useCameraStreams(): UseCameraStreamsReturn {
     );
   }, []);
 
+  // Auto-reconnect errored/offline cameras when the tab wakes or network returns.
+  useEffect(() => {
+    const reconnectFailed = () => {
+      if (document.visibilityState !== 'visible') return;
+      const failedIds = Object.entries(hlsStates)
+        .filter(([, state]) => state === 'error')
+        .map(([id]) => id);
+      if (failedIds.length === 0) return;
+      setStreamRefreshKeys((prev) => {
+        const next = { ...prev };
+        for (const id of failedIds) next[id] = (next[id] ?? 0) + 1;
+        return next;
+      });
+      setHlsStates((prev) => {
+        const next = { ...prev };
+        for (const id of failedIds) delete next[id];
+        return next;
+      });
+    };
+
+    window.addEventListener('online', reconnectFailed);
+    document.addEventListener('visibilitychange', reconnectFailed);
+    return () => {
+      window.removeEventListener('online', reconnectFailed);
+      document.removeEventListener('visibilitychange', reconnectFailed);
+    };
+  }, [hlsStates]);
+
   return {
     isClient,
     streams,
