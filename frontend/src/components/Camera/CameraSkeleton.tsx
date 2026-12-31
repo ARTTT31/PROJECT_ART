@@ -1,9 +1,10 @@
 'use client';
 
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { getCameraGridClasses, type CameraViewCount } from '@/lib/camera/helpers';
 
 interface CameraWallAndListSkeletonProps {
-  viewCount: 1 | 2 | 4;
+  viewCount: CameraViewCount;
 }
 
 /** Matches the real camera wall + "กล้องของคุณ" card with soft shimmer bars. */
@@ -12,9 +13,7 @@ export function CameraWallAndListSkeleton({ viewCount }: CameraWallAndListSkelet
     <>
       {/* Camera wall */}
       <section className="w-full" aria-hidden="true">
-        <div
-          className={`grid gap-2 ${viewCount === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}
-        >
+        <div className={getCameraGridClasses(viewCount, false)}>
           {Array.from({ length: viewCount }, (_, index) => (
             <div
               key={`loading-slot-${index}`}
@@ -62,7 +61,7 @@ export function CameraWallAndListSkeleton({ viewCount }: CameraWallAndListSkelet
 }
 
 /** Full-page skeleton mirroring the real /camera page layout. */
-export function CameraPageSkeleton({ viewCount = 1 }: { viewCount?: 1 | 2 | 4 }) {
+export function CameraPageSkeleton({ viewCount = 1 }: { viewCount?: CameraViewCount }) {
   const { tr } = useI18n();
 
   return (
@@ -91,10 +90,10 @@ export function CameraPageSkeleton({ viewCount = 1 }: { viewCount?: 1 | 2 | 4 })
 
         <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--hairline-soft)] pt-2.5 sm:mt-4 sm:pt-3">
           <div className="inline-flex items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface-grouped)] p-1">
-            {[1, 2, 4].map((count) => (
+            {[1, 2, 4, 6, 9, 12].map((count) => (
               <div
                 key={count}
-                className={`h-6 w-14 rounded-full ${count === viewCount ? 'bg-[var(--surface)]' : 'skeleton-shimmer'}`}
+                className={`h-6 w-10 rounded-full ${count === viewCount ? 'bg-[var(--surface)]' : 'skeleton-shimmer'}`}
               />
             ))}
           </div>

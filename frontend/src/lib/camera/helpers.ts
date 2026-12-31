@@ -48,6 +48,47 @@ export const RTSP_PRESET_PATHS: Record<RtspPreset, string> = {
 export const VIEW_PREFS_KEY = 'camera-view';
 export const CAMERA_ORDER_KEY = 'camera-order';
 
+export const CAMERA_VIEW_COUNTS = [1, 2, 4, 6, 9, 12] as const;
+export type CameraViewCount = (typeof CAMERA_VIEW_COUNTS)[number];
+
+export function isCameraViewCount(value: unknown): value is CameraViewCount {
+  return typeof value === 'number' && (CAMERA_VIEW_COUNTS as readonly number[]).includes(value);
+}
+
+/** Shared CSS grid classes for both the live wall and its loading skeleton. */
+export function getCameraGridClasses(viewCount: CameraViewCount, isFullscreen: boolean): string {
+  if (isFullscreen) {
+    switch (viewCount) {
+      case 1:
+        return 'grid h-full w-full grid-cols-1 grid-rows-1 gap-0 bg-black';
+      case 2:
+        return 'grid h-full w-full grid-cols-1 grid-rows-2 gap-1 bg-black sm:grid-cols-2 sm:grid-rows-1';
+      case 4:
+        return 'grid h-full w-full grid-cols-2 grid-rows-2 gap-1 bg-black';
+      case 6:
+        return 'grid h-full w-full grid-cols-2 grid-rows-3 gap-1 bg-black sm:grid-cols-3 sm:grid-rows-2';
+      case 9:
+        return 'grid h-full w-full grid-cols-2 grid-rows-5 gap-1 bg-black sm:grid-cols-3 sm:grid-rows-3';
+      case 12:
+        return 'grid h-full w-full grid-cols-2 grid-rows-6 gap-1 bg-black sm:grid-cols-3 sm:grid-rows-4 lg:grid-cols-4 lg:grid-rows-3';
+    }
+  }
+  switch (viewCount) {
+    case 1:
+      return 'grid grid-cols-1 gap-2';
+    case 2:
+      return 'grid grid-cols-1 gap-2 sm:grid-cols-2';
+    case 4:
+      return 'grid grid-cols-1 gap-2 sm:grid-cols-2';
+    case 6:
+      return 'grid grid-cols-2 gap-2 sm:grid-cols-3';
+    case 9:
+      return 'grid grid-cols-2 gap-2 sm:grid-cols-3';
+    case 12:
+      return 'grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4';
+  }
+}
+
 /** Seed cameras for a workspace that has not saved a layout yet. */
 export function createDefaultStreams(): CameraStreamConfig[] {
   return configuredCctvStreams();
@@ -112,15 +153,15 @@ export function applyCameraOrder(list: CameraStreamConfig[], order: string[]): C
 }
 
 /** Remembered wall shape: how many tiles, and whether quality is uncapped. */
-export function readViewPrefs(): { count: 1 | 2 | 4; sharp: boolean } {
-  const fallback = { count: 1 as const, sharp: false };
+export function readViewPrefs(): { count: CameraViewCount; sharp: boolean } {
+  const fallback: { count: CameraViewCount; sharp: boolean } = { count: 1, sharp: false };
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = localStorage.getItem(scopedStorageKey(VIEW_PREFS_KEY));
     if (!raw) return fallback;
     const saved = JSON.parse(raw) as { count?: unknown; sharp?: unknown };
     return {
-      count: saved.count === 2 || saved.count === 4 ? saved.count : 1,
+      count: isCameraViewCount(saved.count) ? saved.count : 1,
       sharp: saved.sharp === true,
     };
   } catch {

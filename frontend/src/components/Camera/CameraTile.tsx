@@ -50,6 +50,9 @@ interface CameraTileProps {
   onFocus?: () => void;
   /** Grid tile: empty this slot without putting another camera in it. */
   onRemove?: () => void;
+  /** Grid tile: expand this single camera to fill the wall, or return to grid. */
+  onToggleMaximize?: () => void;
+  isMaximized?: boolean;
 }
 
 /**
@@ -77,6 +80,8 @@ export default function CameraTile({
   onEdit,
   onFocus,
   onRemove,
+  onToggleMaximize,
+  isMaximized = false,
 }: CameraTileProps) {
   const { tr } = useI18n();
   const [snapshotTick, setSnapshotTick] = useState(0);
@@ -247,7 +252,13 @@ export default function CameraTile({
       ref={containerRef}
       className={`group relative h-full w-full overflow-hidden bg-black ${compact ? 'rounded-apple-lg' : ''} ${zoom > 1 ? 'cursor-grab active:cursor-grabbing' : ''}`}
       onClick={zoom > 1 ? undefined : onFocus}
-      onDoubleClick={onFullscreen ? () => onFullscreen() : undefined}
+      onDoubleClick={
+        onToggleMaximize
+          ? () => onToggleMaximize()
+          : onFullscreen
+            ? () => onFullscreen()
+            : undefined
+      }
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -391,6 +402,28 @@ export default function CameraTile({
             aria-label={tr('รีเฟรชกล้องนี้', 'Refresh this camera')}
           >
             <RefreshCw size={12} aria-hidden="true" />
+          </button>
+        )}
+        {compact && onToggleMaximize && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              hapticTap();
+              onToggleMaximize();
+            }}
+            className="liquid-glass-control-dark pointer-events-auto rounded-full p-1 text-white/90 transition-colors hover:bg-black/70 hover:text-white active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+            aria-label={
+              isMaximized
+                ? tr('กลับไปมุมรวม', 'Back to grid')
+                : tr('ขยายกล้องนี้', 'Expand this camera')
+            }
+          >
+            {isMaximized ? (
+              <Minimize2 size={12} aria-hidden="true" />
+            ) : (
+              <Maximize2 size={12} aria-hidden="true" />
+            )}
           </button>
         )}
         {compact && onRemove && (

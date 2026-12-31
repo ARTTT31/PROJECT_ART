@@ -375,7 +375,7 @@ async def sync_mediamtx_path(stream_key: str, rtsp_url: str) -> bool:
     payload = {
         "source": rtsp_url,
         "sourceOnDemand": True,
-        "sourceOnDemandCloseAfter": "30s",
+        "sourceOnDemandCloseAfter": "2m",
         "rtspTransport": "tcp",
         "record": False,
     }

@@ -25,7 +25,10 @@ interface HlsPlayerProps {
   onLevels?: (count: number) => void;
 }
 
-const RETRY_DELAYS_MS = [400, 1_000, 2_500, 6_000] as const;
+const RETRY_DELAYS_MS = [500, 1_500, 3_000, 6_000, 10_000] as const;
+
+/** When a tile hits offline while the tab is visible, retry automatically. */
+const AUTO_RECONNECT_MS = 15_000;
 
 let hlsModulePromise: Promise<typeof import('hls.js')> | null = null;
 
@@ -46,7 +49,7 @@ export function preloadHlsJs(): Promise<typeof import('hls.js')> {
  * hls.js also sits in "connecting" forever when MediaMTX never publishes the
  * path (the camera is offline), and an endless spinner hides that.
  */
-const FIRST_FRAME_TIMEOUT_MS = 20_000;
+const FIRST_FRAME_TIMEOUT_MS = 30_000;
 
 /**
  * Low-latency HLS viewer with a cold-start retry loop.
@@ -96,10 +99,14 @@ export default function HlsPlayer({
     let disposed = false;
     let hls: Hls | null = null;
     let attempt = 0;
+    let hasPlayed = false;
+    let softRecoveries = 0;
+    const MAX_SOFT_RECOVERIES = 2;
     let mediaRecoveryAttempts = 0;
     const MAX_MEDIA_RECOVERIES = 2;
     let failing = false;
     let retryTimer: number | undefined;
+    let autoReconnectTimer: number | undefined;
     let frameTimer: number | undefined;
 
     const destroyPlayer = () => {
@@ -116,6 +123,18 @@ export default function HlsPlayer({
       frameTimer = undefined;
     };
 
+    const scheduleAutoReconnect = () => {
+      window.clearTimeout(autoReconnectTimer);
+      autoReconnectTimer = window.setTimeout(() => {
+        if (disposed || document.visibilityState !== 'visible') return;
+        attempt = 0;
+        softRecoveries = 0;
+        mediaRecoveryAttempts = 0;
+        failing = false;
+        void start();
+      }, AUTO_RECONNECT_MS);
+    };
+
     const startFrameTimer = () => {
       stopFrameTimer();
       frameTimer = window.setTimeout(() => {
@@ -124,6 +143,7 @@ export default function HlsPlayer({
         destroyPlayer();
         emit('error');
         callbacks.current.onStatusChange?.('offline');
+        scheduleAutoReconnect();
       }, FIRST_FRAME_TIMEOUT_MS);
     };
 
@@ -136,7 +156,7 @@ export default function HlsPlayer({
       const delay = RETRY_DELAYS_MS[attempt];
       if (delay !== undefined) {
         attempt += 1;
-        emit('waking');
+        emit(hasPlayed ? 'connecting' : 'waking');
         retryTimer = window.setTimeout(() => {
           failing = false;
           void start();
@@ -145,6 +165,7 @@ export default function HlsPlayer({
       }
       emit('error');
       callbacks.current.onStatusChange?.('offline');
+      scheduleAutoReconnect();
     }
 
     async function start() {
@@ -175,14 +196,16 @@ export default function HlsPlayer({
         }
 
         hls = new HlsCtor({
-          lowLatencyMode: true,
+          // Standard HLS is noticeably steadier than LL-HLS when many tiles
+          // share a jittery WAN link; 1-up keeps low latency for live review.
+          lowLatencyMode: !compact,
           enableWorker: true,
           // Start playback sooner by prefetching the first fragment and skipping
           // an extra bandwidth probe request before choosing a level.
           startFragPrefetch: true,
           testBandwidth: false,
-          liveSyncDurationCount: 2,
-          maxLiveSyncPlaybackRate: 1.5,
+          liveSyncDurationCount: compact ? 3 : 2,
+          maxLiveSyncPlaybackRate: compact ? 1.25 : 1.35,
           // A grid tile must not pull a rendition larger than the box it is
           // drawn in: hls.js picks the smallest rendition that still fills it,
           // and the "sharp" switch turns that cap off. One camera plays at full
@@ -191,19 +214,24 @@ export default function HlsPlayer({
           // Use a realistic initial estimate: 8 Mbps caused 4-up mobile grids
           // to stall fetching the heaviest rendition on the very first frame.
           startLevel: -1,
-          abrEwmaDefaultEstimate: compact && !sharp ? 1_500_000 : 4_000_000,
-          backBufferLength: compact ? 8 : 30,
-          maxBufferLength: compact ? 4 : 8,
+          abrEwmaDefaultEstimate: compact && !sharp ? 1_200_000 : 3_500_000,
+          backBufferLength: compact ? 4 : 20,
+          maxBufferLength: compact ? 6 : 10,
+          maxMaxBufferLength: compact ? 12 : 24,
           manifestLoadingTimeOut: 30_000,
-          manifestLoadingMaxRetry: 3,
+          manifestLoadingMaxRetry: 4,
           manifestLoadingRetryDelay: 500,
           levelLoadingTimeOut: 20_000,
+          levelLoadingMaxRetry: 4,
           fragLoadingTimeOut: 20_000,
+          fragLoadingMaxRetry: 4,
         });
 
         hls.on(HlsCtor.Events.MANIFEST_PARSED, () => {
           if (disposed) return;
           callbacks.current.onLevels?.(hls?.levels.length ?? 0);
+          // Manifest arrived — give segments a fresh window to deliver frame 1.
+          startFrameTimer();
           // In 1-up the picture is the thing being inspected, so *start* at the
           // sharpest rendition instead of crawling up from the worst one. This is
           // `startLevel`, not `currentLevel`: setting currentLevel pins that
@@ -221,6 +249,13 @@ export default function HlsPlayer({
         hls.on(HlsCtor.Events.ERROR, (_event, data) => {
           if (!data.fatal || disposed) return;
           if (data.type === HlsCtor.ErrorTypes.NETWORK_ERROR) {
+            // Try a non-destructive live reload first so a brief network blip
+            // does not tear down the video element and flash a spinner.
+            if (hls && softRecoveries < MAX_SOFT_RECOVERIES) {
+              softRecoveries += 1;
+              hls.startLoad();
+              return;
+            }
             fail();
             return;
           }
@@ -236,6 +271,7 @@ export default function HlsPlayer({
           stopFrameTimer();
           emit('error');
           callbacks.current.onStatusChange?.('offline');
+          scheduleAutoReconnect();
         });
 
         hls.loadSource(src);
@@ -250,6 +286,12 @@ export default function HlsPlayer({
     };
     const onPlaying = () => {
       if (disposed) return;
+      hasPlayed = true;
+      attempt = 0;
+      softRecoveries = 0;
+      mediaRecoveryAttempts = 0;
+      failing = false;
+      window.clearTimeout(autoReconnectTimer);
       stopFrameTimer();
       emit('playing');
       callbacks.current.onStatusChange?.('online');
@@ -265,6 +307,7 @@ export default function HlsPlayer({
     return () => {
       disposed = true;
       window.clearTimeout(retryTimer);
+      window.clearTimeout(autoReconnectTimer);
       stopFrameTimer();
       media.removeEventListener('loadedmetadata', onLoadedMetadata);
       media.removeEventListener('playing', onPlaying);

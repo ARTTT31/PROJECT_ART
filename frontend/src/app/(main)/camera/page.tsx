@@ -8,6 +8,8 @@ import { SearchField } from '@/components/ui/SearchField';
 import {
   AlertTriangle,
   Camera,
+  Maximize2,
+  Minimize2,
   Plus,
   RefreshCw,
   Shield,
@@ -28,6 +30,7 @@ import { useCameraStreams } from '@/hooks/camera/useCameraStreams';
 import { useCameraForm } from '@/hooks/camera/useCameraForm';
 import { useCameraWall } from '@/hooks/camera/useCameraWall';
 import { useCameraShares } from '@/hooks/camera/useCameraShares';
+import { CAMERA_VIEW_COUNTS, type CameraViewCount } from '@/lib/camera/helpers';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { showToast, showDeleteConfirm } from '@/utils/sweetalert';
 import { hapticTap } from '@/utils/haptics';
@@ -191,43 +194,69 @@ export default function CameraPage() {
 
           {(streams.length > 0 || loadingCameras) && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline-soft)] pt-2.5 sm:mt-4 sm:pt-3">
-              <SegmentedControl
-                label={tr('จำนวนกล้องที่แสดงพร้อมกัน', 'Cameras shown at once')}
-                className="w-auto"
-                value={String(wall.viewCount)}
-                onChange={(next) => {
-                  hapticTap();
-                  wall.applyViewCount(Number(next) as 1 | 2 | 4);
-                }}
-                options={[
-                  { value: '1', label: tr('1 กล้อง', '1 cam') },
-                  { value: '2', label: tr('2 กล้อง', '2 cams') },
-                  { value: '4', label: tr('4 กล้อง', '4 cams') },
-                ]}
-              />
-              {wall.viewCount > 1 && !wall.singleRendition && (
+              <div className="max-w-full overflow-x-auto">
+                <SegmentedControl
+                  label={tr('จำนวนกล้องที่แสดงพร้อมกัน', 'Cameras shown at once')}
+                  className="w-auto"
+                  value={String(wall.viewCount)}
+                  onChange={(next) => {
+                    hapticTap();
+                    wall.applyViewCount(Number(next) as CameraViewCount);
+                  }}
+                  options={CAMERA_VIEW_COUNTS.map((count) => ({
+                    value: String(count),
+                    label: String(count),
+                  }))}
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                {wall.viewCount > 1 && !wall.singleRendition && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      hapticTap();
+                      wall.setSharp((value) => !value);
+                    }}
+                    aria-pressed={wall.sharp}
+                    title={tr(
+                      'ปิดการลดความละเอียดตามขนาดช่อง เพื่อภาพที่คมที่สุด (ใช้เน็ตมากขึ้น)',
+                      'Keep the full resolution instead of matching the tile size (uses more bandwidth)',
+                    )}
+                    className={[
+                      'inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] px-3 py-1.5 text-[12px] font-semibold transition-all active:scale-[0.95]',
+                      wall.sharp
+                        ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                        : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)] hover:text-[var(--ink)]',
+                    ].join(' ')}
+                  >
+                    <Sparkles size={12} aria-hidden="true" />
+                    <span>{tr('ชัดสุด', 'Sharp')}</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => {
                     hapticTap();
-                    wall.setSharp((value) => !value);
+                    wall.toggleFullscreen();
                   }}
-                  aria-pressed={wall.sharp}
-                  title={tr(
-                    'ปิดการลดความละเอียดตามขนาดช่อง เพื่อภาพที่คมที่สุด (ใช้เน็ตมากขึ้น)',
-                    'Keep the full resolution instead of matching the tile size (uses more bandwidth)',
-                  )}
-                  className={[
-                    'inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] px-3 py-1.5 text-[12px] font-semibold transition-all active:scale-[0.95]',
-                    wall.sharp
-                      ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                      : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)] hover:text-[var(--ink)]',
-                  ].join(' ')}
+                  disabled={streams.length === 0}
+                  aria-label={
+                    wall.isFullscreen
+                      ? tr('ย่อหน้าจอ', 'Exit full screen')
+                      : tr('ดูเต็มหน้าจอ', 'Full screen wall')
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-grouped)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink)] transition-all hover:bg-[var(--surface-chip)] active:scale-[0.95] disabled:opacity-50"
                 >
-                  <Sparkles size={12} aria-hidden="true" />
-                  <span>{tr('ชัดสุด', 'Sharp')}</span>
+                  {wall.isFullscreen ? (
+                    <Minimize2 size={13} aria-hidden="true" />
+                  ) : (
+                    <Maximize2 size={13} aria-hidden="true" />
+                  )}
+                  <span>{wall.isFullscreen ? tr('ย่อจอ', 'Exit') : tr('เต็มจอ', 'Full screen')}</span>
                 </button>
-              )}
+              </div>
             </div>
           )}
         </section>

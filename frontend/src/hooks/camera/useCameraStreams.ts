@@ -10,6 +10,7 @@ import {
   createDefaultStreams,
   mapManagedCamera,
   readCameraOrder,
+  readViewPrefs,
   type BackendUserCamera,
 } from '@/lib/camera/helpers';
 import { sanitizeCameraStreams } from '@/utils/cameraUrl';
@@ -172,19 +173,21 @@ export function useCameraStreams(): UseCameraStreamsReturn {
 
       const combined = applyCameraOrder([...managed, ...loaded], readCameraOrder());
       preconnectStreamOrigins(combined);
-      // Wake the first visible managed camera immediately instead of waiting for
-      // React to commit the wall and run useCameraWall's effect.
-      const firstManaged = combined.find((c) => c.managedId);
-      if (firstManaged?.managedId && !activatedPaths.current.has(firstManaged.id)) {
-        activatedPaths.current.add(firstManaged.id);
-        void fetchWithAuth(`/api/v1/cameras/${firstManaged.managedId}/activate`, {
+      // Wake all managed cameras that will occupy the initial wall in parallel
+      // instead of waking only #1 and waiting for React to mount the rest.
+      const initialCount = readViewPrefs().count;
+      const initialWall = combined.slice(0, initialCount);
+      for (const cam of initialWall) {
+        if (!cam.managedId || activatedPaths.current.has(cam.id)) continue;
+        activatedPaths.current.add(cam.id);
+        void fetchWithAuth(`/api/v1/cameras/${cam.managedId}/activate`, {
           method: 'POST',
         })
           .then((res) => {
-            if (!res.ok) activatedPaths.current.delete(firstManaged.id);
+            if (!res.ok) activatedPaths.current.delete(cam.id);
           })
           .catch(() => {
-            activatedPaths.current.delete(firstManaged.id);
+            activatedPaths.current.delete(cam.id);
           });
       }
       setStreams(combined);

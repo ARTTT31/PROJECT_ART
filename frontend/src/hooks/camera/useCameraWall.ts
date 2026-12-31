@@ -17,6 +17,7 @@ import {
   fillWall,
   readViewPrefs,
   VIEW_PREFS_KEY,
+  type CameraViewCount,
 } from '@/lib/camera/helpers';
 import { isSingleRenditionWall } from '@/utils/cameraQuality';
 import { showToast } from '@/utils/sweetalert';
@@ -40,19 +41,21 @@ interface UseCameraWallOptions {
 }
 
 export interface UseCameraWallReturn {
-  viewCount: 1 | 2 | 4;
+  viewCount: CameraViewCount;
   wallIds: string[];
   pausedIds: string[];
   sharp: boolean;
   setSharp: Dispatch<SetStateAction<boolean>>;
   isFullscreen: boolean;
+  /** Non-null when the user zoomed one tile from a multi-camera grid. */
+  maximizedCameraId: string | null;
   videoContainerRef: RefObject<HTMLDivElement | null>;
   wallCameras: CameraStreamConfig[];
   slots: (CameraStreamConfig | null)[];
   pickerItems: CameraPickerItem[];
   singleRendition: boolean;
   isPlaying: (cameraId: string) => boolean;
-  applyViewCount: (next: 1 | 2 | 4) => void;
+  applyViewCount: (next: CameraViewCount) => void;
   selectCamera: (camId: string) => void;
   stepCamera: (delta: -1 | 1) => void;
   pickCamera: (cameraId: string) => void;
@@ -62,6 +65,7 @@ export interface UseCameraWallReturn {
   refreshCamera: (cameraId: string) => void;
   reorderCameras: (ids: string[]) => void;
   toggleFullscreen: () => void;
+  toggleMaximizeCamera: (cameraId: string) => void;
   addCameraToWall: (cameraId: string) => void;
   removeDeletedCamera: (cameraId: string, remaining: CameraStreamConfig[]) => void;
 }
@@ -85,14 +89,16 @@ export function useCameraWall({
   isDialogOpen,
 }: UseCameraWallOptions): UseCameraWallReturn {
   const { tr } = useI18n();
-  // 1 / 2 / 4 pictures at once. The wall is explicit (`wallIds`) so a grid of
-  // four shows the four the user picked, not whatever happens to be first.
-  const [viewCount, setViewCount] = useState<1 | 2 | 4>(() => readViewPrefs().count);
+  // 1 / 2 / 4 / 6 / 9 / 12 pictures at once. The wall is explicit (`wallIds`)
+  // so a multi-camera grid shows the cameras the user picked, not whatever
+  // happens to be first.
+  const [viewCount, setViewCount] = useState<CameraViewCount>(() => readViewPrefs().count);
   const [wallIds, setWallIds] = useState<string[]>([]);
   // Manual pauses; a stream plays unless its camera is listed here.
   const [pausedIds, setPausedIds] = useState<string[]>([]);
   const [sharp, setSharp] = useState(() => readViewPrefs().sharp);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [maximizedCameraId, setMaximizedCameraId] = useState<string | null>(null);
   const videoContainerRef = useRef<HTMLDivElement>(null);
 
   // The wall fills itself on load and starts playing, so a picture is on screen
@@ -207,7 +213,8 @@ export function useCameraWall({
   );
 
   const applyViewCount = useCallback(
-    (next: 1 | 2 | 4) => {
+    (next: CameraViewCount) => {
+      setMaximizedCameraId(null);
       setViewCount(next);
       setWallIds((prev) => fillWall(prev, streams, next));
     },
@@ -287,38 +294,72 @@ export function useCameraWall({
     [retryCamera, setRefreshing],
   );
 
-  // ── Fullscreen toggle ──
-  const toggleFullscreen = () => {
-    if (!videoContainerRef.current) return;
+  // ── Full-page / Fullscreen toggle ──
+  // Always enters CSS fixed full-page mode so it works reliably on iOS Safari
+  // and PWAs where `div.requestFullscreen()` is unsupported. On browsers that
+  // do support the Fullscreen API, request it too so browser chrome hides.
+  const toggleFullscreen = useCallback(() => {
+    setIsFullscreen((prev) => {
+      const next = !prev;
+      if (next) {
+        const el = videoContainerRef.current;
+        if (el && !document.fullscreenElement && typeof el.requestFullscreen === 'function') {
+          void el.requestFullscreen().catch(() => {
+            // Native fullscreen rejected or unsupported; CSS full-page mode still covers viewport.
+          });
+        }
+      } else {
+        setMaximizedCameraId(null);
+        if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+          void document.exitFullscreen().catch(() => {});
+        }
+      }
+      return next;
+    });
+  }, []);
 
-    if (!document.fullscreenElement) {
-      videoContainerRef.current
-        .requestFullscreen()
-        .then(() => {
-          setIsFullscreen(true);
-        })
-        .catch((err) => {
-          console.error('Error entering fullscreen:', err);
-        });
-    } else {
-      document
-        .exitFullscreen()
-        .then(() => {
-          setIsFullscreen(false);
-        })
-        .catch((err) => {
-          console.error('Error exiting fullscreen:', err);
-        });
-    }
-  };
+  /** Expand one tile from a multi-view grid to fill the wall, or restore the grid. */
+  const toggleMaximizeCamera = useCallback(
+    (cameraId: string) => {
+      setActiveCameraId(cameraId);
+      setMaximizedCameraId((prev) => (prev === cameraId ? null : cameraId));
+    },
+    [setActiveCameraId],
+  );
 
   useEffect(() => {
     const onFsChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
+      if (!document.fullscreenElement) {
+        setIsFullscreen(false);
+        setMaximizedCameraId(null);
+      }
     };
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (maximizedCameraId) {
+          setMaximizedCameraId(null);
+        } else {
+          setIsFullscreen(false);
+          if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+            void document.exitFullscreen().catch(() => {});
+          }
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isFullscreen, maximizedCameraId]);
 
   // ── Render helpers ──
   const isPlaying = (cameraId: string) => !pausedIds.includes(cameraId);
@@ -401,6 +442,7 @@ export function useCameraWall({
     sharp,
     setSharp,
     isFullscreen,
+    maximizedCameraId,
     videoContainerRef,
     wallCameras,
     slots,
@@ -417,6 +459,7 @@ export function useCameraWall({
     refreshCamera,
     reorderCameras,
     toggleFullscreen,
+    toggleMaximizeCamera,
     addCameraToWall,
     removeDeletedCamera,
   };
