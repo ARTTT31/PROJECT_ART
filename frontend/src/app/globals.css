@@ -1327,7 +1327,8 @@ body::after {
 .art-primary-button:active:not(:disabled),
 .art-soft-button:active:not(:disabled),
 .action-btn:active:not(:disabled) {
-  transform: scale(0.95);
+  filter: brightness(0.94);
+  opacity: 0.9;
 }
 
 .art-primary-button:disabled {
@@ -2368,6 +2369,7 @@ a,
 [role='button'] {
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
+  touch-action: manipulation;
 }
 
 /* One button shape across the product: pill by default.
@@ -2383,16 +2385,17 @@ a,
   }
 }
 
-/* Springy press, matching the design system's `active:scale` guideline.
-   Lives inside `@layer base` so Tailwind `active:scale-*` utilities override it
-   instead of compounding into ~0.92, and excludes unlayered button classes
-   that animate `transform: scale(0.95)` directly. */
-@layer base {
-  @media (prefers-reduced-motion: no-preference) {
-    button:not(:disabled):not(.art-primary-button):not(.art-soft-button):not(.action-btn):not(.art-swal-confirm):not(.art-swal-cancel):not(.art-swal-deny):active {
-      scale: 0.97;
-    }
-  }
+/* Tactile press without shrinking the element's hit-test box.
+   Shrinking a button on `:active` (via `scale`) pulls its edges away from the
+   pointer between pointerdown and pointerup; edge clicks then land outside the
+   shrunken button and the browser silently cancels the `click` event. Keeping
+   `scale: 1` on clickable controls preserves `transform: translate*` layout
+   while giving crisp brightness/opacity feedback on every tap. */
+button:not(:disabled):active,
+a:active,
+[role='button']:not([aria-disabled='true']):active {
+  scale: 1 !important;
+  filter: brightness(0.94);
 }
 
 @media (prefers-reduced-motion: reduce) {

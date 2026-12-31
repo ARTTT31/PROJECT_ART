@@ -81,7 +81,7 @@ export function Button({
       className={`inline-flex items-center justify-center font-medium border transition-all duration-150 select-none ${radiusClass} ${variantClasses[variant]} ${sizeClasses[actualSize]} ${
         isDisabled
           ? 'opacity-50 cursor-not-allowed pointer-events-none'
-          : 'cursor-pointer active:scale-[0.95]'
+          : 'cursor-pointer active:brightness-95'
       } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${className}`}
       {...props}
     >

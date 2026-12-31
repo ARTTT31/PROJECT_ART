@@ -135,7 +135,7 @@ export default function MobileTabBar() {
     const drag = dragRef.current;
     if (!drag.active || !navRef.current) return;
 
-    if (!drag.moved && Math.abs(event.clientX - drag.startX) < 6) return;
+    if (!drag.moved && Math.abs(event.clientX - drag.startX) < 14) return;
     if (!drag.moved) {
       drag.moved = true;
       setScrubbing(true);
