@@ -129,11 +129,11 @@ export default function CameraWall({
         {isFullscreen && (
           <div
             className={[
-              'pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-2 bg-gradient-to-b from-black/75 to-transparent px-3 py-2 text-white transition-opacity duration-300',
+              'pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-2 bg-gradient-to-b from-black/80 via-black/45 to-transparent px-3 pb-5 pt-[max(0.75rem,calc(env(safe-area-inset-top)+0.5rem))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] text-white transition-opacity duration-300',
               fsBarVisible ? 'opacity-100' : 'opacity-0 hover:opacity-100 focus-within:opacity-100',
             ].join(' ')}
           >
-            <div className="pointer-events-auto flex items-center gap-1 overflow-x-auto">
+            <div className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto">
               {maximizedCamera && (
                 <button
                   type="button"
@@ -141,9 +141,9 @@ export default function CameraWall({
                     hapticTap();
                     toggleMaximizeCamera(maximizedCamera.id);
                   }}
-                  className="mr-1 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-[12px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-black/75 active:scale-[0.95]"
+                  className="mr-1 inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-black/60 px-3.5 py-1.5 text-[12px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-black/80 active:scale-[0.95]"
                 >
-                  <Grid2x2 size={13} aria-hidden="true" />
+                  <Grid2x2 size={14} aria-hidden="true" />
                   <span>{tr('กลับมุมรวม', 'Back to grid')}</span>
                 </button>
               )}
@@ -159,10 +159,10 @@ export default function CameraWall({
                     }}
                     aria-pressed={active}
                     className={[
-                      'shrink-0 rounded-full px-3 py-1 text-[12px] font-semibold backdrop-blur-sm transition-colors active:scale-[0.95]',
+                      'min-h-[34px] min-w-[34px] shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold backdrop-blur-sm transition-colors active:scale-[0.95]',
                       active
                         ? 'bg-[var(--accent)] text-white'
-                        : 'bg-black/45 text-white/85 hover:bg-black/70 hover:text-white',
+                        : 'bg-black/50 text-white/90 hover:bg-black/75 hover:text-white',
                     ].join(' ')}
                   >
                     {count}
@@ -178,9 +178,9 @@ export default function CameraWall({
                 toggleFullscreen();
               }}
               aria-label={tr('ย่อหน้าจอ', 'Exit full screen')}
-              className="pointer-events-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-[12px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-black/75 active:scale-[0.95]"
+              className="pointer-events-auto inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-black/60 px-3.5 py-1.5 text-[12px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-black/80 active:scale-[0.95]"
             >
-              <Minimize2 size={14} aria-hidden="true" />
+              <Minimize2 size={15} aria-hidden="true" />
               <span className="hidden sm:inline">{tr('ออกจากเต็มจอ', 'Exit')}</span>
             </button>
           </div>
