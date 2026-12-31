@@ -15,11 +15,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import get_current_user
+from app.api.dependencies import get_current_user, load_profile_columns
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.rate_limit import limiter
 from app.core.utils import utc_iso, utcnow
+from app.domain.dashboard_widgets import get_enabled_widgets
 from app.models.notification_log import NotificationLog
 from app.models.user import User
 from app.services.notification_dispatcher import dispatch_external_config
@@ -64,6 +65,30 @@ class NotificationSyncRequest(BaseModel):
 
 class NotificationReadRequest(BaseModel):
     client_id: str = Field(..., min_length=1, max_length=80)
+
+
+_ALERT_WIDGET_MAP: dict[str, str] = {
+    "holiday": "holidays",
+    "weather": "weather",
+    "oilprice": "oilprice",
+}
+
+
+def _should_forward_external(item: NotificationItem, enabled_widgets: set[str]) -> bool:
+    """Skip noisy or duplicate client-synced alerts and alerts for disabled widgets."""
+    cid = item.client_id
+    if cid == "system-workspace-ready":
+        return False
+    # Server-side fuel_warning_service already dispatches fuel price changes.
+    if cid.startswith("oil-change-"):
+        return False
+    # Good air quality is informational in the bell, not worth pinging Telegram.
+    if cid.startswith("weather-pm25-good-"):
+        return False
+    required_widget = _ALERT_WIDGET_MAP.get(item.type)
+    if required_widget and required_widget not in enabled_widgets:
+        return False
+    return True
 
 
 def _occurred_at(raw: Optional[str]) -> datetime:
@@ -186,6 +211,8 @@ async def sync_notifications(
         added = 0
         fresh_items: list[tuple[str, str, str]] = []
         fresh_cutoff = now - timedelta(minutes=15)
+        user_with_layout = await load_profile_columns(db, current_user, "dashboard_layout")
+        enabled_widgets = get_enabled_widgets(user_with_layout)
         # `existing` only covers rows already stored. Two items with the same
         # client_id inside *one* payload both passed that check and the flush
         # then hit uq_notification_user_client, turning a harmless retry into a
@@ -210,7 +237,7 @@ async def sync_notifications(
                 )
             )
             added += 1
-            if occurred >= fresh_cutoff:
+            if occurred >= fresh_cutoff and _should_forward_external(item, enabled_widgets):
                 link = "/dashboard?action=oil-prices" if item.type == "oilprice" else "/dashboard"
                 fresh_items.append((item.title, item.body, link))
         if added:

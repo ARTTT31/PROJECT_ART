@@ -40,9 +40,11 @@ from app.services.oil_prices_provider import (
     _parse_bangchak_data,
 )
 from app.domain.company_holidays import parse_company_calendar
+from app.domain.dashboard_widgets import get_enabled_widgets
 from app.models.finance import FinanceEntry, FinanceSettings
 from app.models.personal_items import PersonalReminderRow, QuickNoteRow, WatchlistRow
 from app.models.user import User
+from app.services.football_provider import _fetch_events as _fetch_epl_events
 from app.services.weather_cache import get_latest_for_namespace
 
 logger = logging.getLogger(__name__)
@@ -133,10 +135,9 @@ def _format_oil_summary_lines(prices: list[dict[str, Any]]) -> list[str]:
     return lines
 
 
-async def build_market_summary_message(db: Optional[AsyncSession] = None) -> str:
-    """Fetch SET index, exchange rates, gold, and retail oil prices into a compact digest."""
+async def build_market_summary_data(db: Optional[AsyncSession] = None) -> dict[str, Any]:
+    """Fetch SET index, exchange rates, gold, and retail oil prices into structured blocks."""
     today_label = _bangkok_today().strftime("%d/%m/%Y")
-    lines: list[str] = [f"📈 สรุปตลาด & ค่าเงิน · {today_label}"]
 
     (
         (set_index, set_stale),
@@ -153,8 +154,6 @@ async def build_market_summary_message(db: Optional[AsyncSession] = None) -> str
         _market_cached("gold:comex", SET_TTL, _fetch_gold_futures),
         _fetch_oil_prices_list(db),
     )
-
-    sections: list[list[str]] = []
 
     market_block: list[str] = []
     if set_index and set_index.get("value") is not None:
@@ -182,19 +181,30 @@ async def build_market_summary_message(db: Optional[AsyncSession] = None) -> str
             f"  🪙 ทองคำ COMEX: ${val:,.2f}/oz ({_format_signed(pct, '%')}){stale_tag}"
         )
 
-    if market_block:
-        sections.append(["📊 ตลาดหุ้นและทองคำ:", *market_block])
+    market_lines = ["📊 ตลาดหุ้นและทองคำ:", *market_block] if market_block else []
 
     currency_block = frankfurter or ecb
-    if currency_block:
-        fx_lines = _format_market_rates(currency_block)
-        if fx_lines:
-            sections.append(fx_lines)
-
+    fx_lines = _format_market_rates(currency_block) if currency_block else []
     oil_lines = _format_oil_summary_lines(oil_prices)
-    if oil_lines:
-        sections.append(oil_lines)
 
+    return {
+        "today_label": today_label,
+        "market_lines": market_lines,
+        "fx_lines": fx_lines,
+        "oil_lines": oil_lines,
+    }
+
+
+async def build_market_summary_message(db: Optional[AsyncSession] = None) -> str:
+    """Fetch SET index, exchange rates, gold, and retail oil prices into a compact digest."""
+    data = await build_market_summary_data(db)
+    lines: list[str] = [f"📈 สรุปตลาด & ค่าเงิน · {data['today_label']}"]
+
+    sections = [
+        block
+        for block in (data["market_lines"], data["fx_lines"], data["oil_lines"])
+        if block
+    ]
     if not sections:
         lines.extend(["", "ไม่สามารถดึงข้อมูลตลาดล่าสุดได้ในขณะนี้ กรุณาตรวจสอบบนแดชบอร์ด"])
         return "\n".join(lines)
@@ -290,21 +300,44 @@ async def build_market_summary_for_user(
     user: User,
     shared_message: Optional[str] = None,
     quote_cache: Optional[dict[str, Optional[QuoteItem]]] = None,
+    market_data: Optional[dict[str, Any]] = None,
 ) -> str:
-    """Combine the shared market digest with the user's watchlist and expense summary."""
-    base = shared_message if shared_message is not None else await build_market_summary_message(db)
-    lines = [base]
+    """Combine market digest sections based on the user's enabled dashboard widgets."""
+    enabled = get_enabled_widgets(user)
+    sections: list[list[str]] = []
 
-    cache = quote_cache if quote_cache is not None else {}
-    watchlist_lines = await _get_user_watchlist_lines(db, user.id, cache)
-    if watchlist_lines:
-        lines.append("")
-        lines.extend(watchlist_lines)
+    if shared_message is not None:
+        lines = [shared_message]
+        has_base = True
+    else:
+        data = market_data if market_data is not None else await build_market_summary_data(db)
+        lines = [f"📈 สรุปตลาด & ค่าเงิน · {data['today_label']}"]
+        has_base = False
+        if "market" in enabled:
+            if data.get("market_lines"):
+                sections.append(data["market_lines"])
+            if data.get("fx_lines"):
+                sections.append(data["fx_lines"])
+        if "oilprice" in enabled and data.get("oil_lines"):
+            sections.append(data["oil_lines"])
 
-    finance_lines = await _get_user_finance_lines(db, user.id, _bangkok_today())
-    if finance_lines:
+    if "watchlist" in enabled:
+        cache = quote_cache if quote_cache is not None else {}
+        watchlist_lines = await _get_user_watchlist_lines(db, user.id, cache)
+        if watchlist_lines:
+            sections.append(watchlist_lines)
+
+    if "finance" in enabled:
+        finance_lines = await _get_user_finance_lines(db, user.id, _bangkok_today())
+        if finance_lines:
+            sections.append(finance_lines)
+
+    if not has_base and not sections:
+        return ""
+
+    for block in sections:
         lines.append("")
-        lines.extend(finance_lines)
+        lines.extend(block)
 
     return "\n".join(lines)
 
@@ -382,15 +415,76 @@ async def _get_today_air_quality_line(db: AsyncSession) -> Optional[str]:
         return None
 
 
+async def _get_epl_lines(db: AsyncSession, today: date) -> list[str]:
+    """Return recent results or upcoming Premier League fixtures for today/yesterday."""
+    payload: Optional[dict[str, Any]] = None
+    try:
+        payload = await get_latest_for_namespace(db, "football")
+    except Exception as exc:
+        logger.warning("Failed to read football cache for digest: %s", exc)
+    if not payload or not isinstance(payload.get("events"), list):
+        try:
+            payload = await _fetch_epl_events(None)
+        except Exception as exc:
+            logger.warning("Failed to fetch EPL events for digest: %s", exc)
+            return []
+
+    events = payload.get("events") or []
+    yesterday = today - timedelta(days=1)
+    tomorrow = today + timedelta(days=1)
+    match_lines: list[str] = []
+
+    for ev in events:
+        if not isinstance(ev, dict):
+            continue
+        kickoff_raw = ev.get("kickoff")
+        if not isinstance(kickoff_raw, str):
+            continue
+        try:
+            kickoff_bkk = datetime.fromisoformat(kickoff_raw.replace("Z", "+00:00")).astimezone(
+                BANGKOK_TZ
+            )
+        except ValueError:
+            continue
+
+        kick_date = kickoff_bkk.date()
+        completed = bool(ev.get("completed"))
+        home = ev.get("home") or {}
+        away = ev.get("away") or {}
+        h_name = str(home.get("name") or "").strip()
+        a_name = str(away.get("name") or "").strip()
+        if not h_name or not a_name:
+            continue
+
+        if completed and kick_date in (yesterday, today):
+            h_score = home.get("score")
+            a_score = away.get("score")
+            if h_score is not None and a_score is not None:
+                match_lines.append(f"  • FT: {h_name} {h_score}-{a_score} {a_name}")
+        elif not completed and kick_date in (today, tomorrow):
+            hhmm = kickoff_bkk.strftime("%H:%M")
+            day_tag = "วันนี้" if kick_date == today else "พรุ่งนี้"
+            match_lines.append(f"  • {day_tag} {hhmm}: {h_name} vs {a_name}")
+
+        if len(match_lines) >= 5:
+            break
+
+    if not match_lines:
+        return []
+    return ["⚽ พรีเมียร์ลีก:", *match_lines]
+
+
 async def build_daily_digest_context(db: AsyncSession) -> dict[str, Any]:
-    """Load shared daily digest context (date, weather, AQI) once per run."""
+    """Load shared daily digest context (date, weather, AQI, EPL) once per run."""
     today = _bangkok_today()
     weather_line = await _get_today_weather_line(db, today)
     aqi_line = await _get_today_air_quality_line(db)
+    epl_lines = await _get_epl_lines(db, today)
     return {
         "today": today,
         "weather_line": weather_line,
         "aqi_line": aqi_line,
+        "epl_lines": epl_lines,
     }
 
 
@@ -399,108 +493,123 @@ async def build_daily_summary_for_user(
     user: User,
     context: Optional[dict[str, Any]] = None,
 ) -> str:
-    """Format a personalized daily digest for one user."""
+    """Format a personalized daily digest based on the user's enabled dashboard widgets."""
+    enabled = get_enabled_widgets(user)
     ctx = context or await build_daily_digest_context(db)
     today: date = ctx["today"]
     tomorrow = today + timedelta(days=1)
-    holidays = _get_user_today_company_holidays(user, today)
-    weather_line: Optional[str] = ctx["weather_line"]
-    aqi_line: Optional[str] = ctx.get("aqi_line")
 
+    has_any_section = False
     lines: list[str] = [f"☀️ สรุปภารกิจประจำวัน · {today.strftime('%d/%m/%Y')}"]
 
     top_info: list[str] = []
-    if holidays:
-        top_info.append(f"📅 วันหยุด/กิจกรรมบริษัท: {', '.join(holidays)}")
-    if weather_line:
-        top_info.append(weather_line)
-    if aqi_line:
-        top_info.append(aqi_line)
+    if "holidays" in enabled:
+        holidays = _get_user_today_company_holidays(user, today)
+        if holidays:
+            top_info.append(f"📅 วันหยุด/กิจกรรมบริษัท: {', '.join(holidays)}")
+    if "weather" in enabled:
+        weather_line: Optional[str] = ctx.get("weather_line")
+        aqi_line: Optional[str] = ctx.get("aqi_line")
+        if weather_line:
+            top_info.append(weather_line)
+        if aqi_line:
+            top_info.append(aqi_line)
     if top_info:
+        has_any_section = True
         lines.append("")
         lines.extend(top_info)
 
-    # Today's pending reminders
-    rem_res = await db.execute(
-        select(PersonalReminderRow)
-        .where(
-            PersonalReminderRow.user_id == user.id,
-            PersonalReminderRow.reminder_date == today,
-            PersonalReminderRow.done.is_(False),
+    if "calendar" in enabled:
+        has_any_section = True
+        rem_res = await db.execute(
+            select(PersonalReminderRow)
+            .where(
+                PersonalReminderRow.user_id == user.id,
+                PersonalReminderRow.reminder_date == today,
+                PersonalReminderRow.done.is_(False),
+            )
+            .order_by(PersonalReminderRow.position.asc(), PersonalReminderRow.id.asc())
         )
-        .order_by(PersonalReminderRow.position.asc(), PersonalReminderRow.id.asc())
-    )
-    reminders = rem_res.scalars().all()
+        reminders = rem_res.scalars().all()
 
-    lines.append("")
-    if reminders:
-        lines.append(f"📌 นัดหมายวันนี้ ({len(reminders)} รายการ):")
-        for item in reminders[:5]:
-            kind_label = _REMINDER_KIND_LABELS.get(item.kind, item.kind)
-            lines.append(f"  • [{kind_label}] {item.title}")
-        if len(reminders) > 5:
-            lines.append(f"  ...และอีก {len(reminders) - 5} รายการ")
-    else:
-        lines.append("📌 นัดหมายวันนี้: ไม่มีรายการค้าง")
-
-    # Overdue pending reminders
-    overdue_res = await db.execute(
-        select(PersonalReminderRow)
-        .where(
-            PersonalReminderRow.user_id == user.id,
-            PersonalReminderRow.reminder_date < today,
-            PersonalReminderRow.done.is_(False),
-        )
-        .order_by(PersonalReminderRow.reminder_date.desc(), PersonalReminderRow.id.asc())
-    )
-    overdue = overdue_res.scalars().all()
-    if overdue:
         lines.append("")
-        lines.append(f"⚠️ งานค้างเก่า ({len(overdue)} รายการ):")
-        for item in overdue[:3]:
-            lines.append(f"  • ({item.reminder_date.strftime('%d/%m')}) {item.title}")
-        if len(overdue) > 3:
-            lines.append(f"  ...และอีก {len(overdue) - 3} รายการ")
+        if reminders:
+            lines.append(f"📌 นัดหมายวันนี้ ({len(reminders)} รายการ):")
+            for item in reminders[:5]:
+                kind_label = _REMINDER_KIND_LABELS.get(item.kind, item.kind)
+                lines.append(f"  • [{kind_label}] {item.title}")
+            if len(reminders) > 5:
+                lines.append(f"  ...และอีก {len(reminders) - 5} รายการ")
+        else:
+            lines.append("📌 นัดหมายวันนี้: ไม่มีรายการค้าง")
 
-    # Tomorrow's reminders
-    tomorrow_res = await db.execute(
-        select(PersonalReminderRow)
-        .where(
-            PersonalReminderRow.user_id == user.id,
-            PersonalReminderRow.reminder_date == tomorrow,
-            PersonalReminderRow.done.is_(False),
+        overdue_res = await db.execute(
+            select(PersonalReminderRow)
+            .where(
+                PersonalReminderRow.user_id == user.id,
+                PersonalReminderRow.reminder_date < today,
+                PersonalReminderRow.done.is_(False),
+            )
+            .order_by(PersonalReminderRow.reminder_date.desc(), PersonalReminderRow.id.asc())
         )
-        .order_by(PersonalReminderRow.position.asc(), PersonalReminderRow.id.asc())
-    )
-    tomorrow_items = tomorrow_res.scalars().all()
-    if tomorrow_items:
+        overdue = overdue_res.scalars().all()
+        if overdue:
+            lines.append("")
+            lines.append(f"⚠️ งานค้างเก่า ({len(overdue)} รายการ):")
+            for item in overdue[:3]:
+                lines.append(f"  • ({item.reminder_date.strftime('%d/%m')}) {item.title}")
+            if len(overdue) > 3:
+                lines.append(f"  ...และอีก {len(overdue) - 3} รายการ")
+
+        tomorrow_res = await db.execute(
+            select(PersonalReminderRow)
+            .where(
+                PersonalReminderRow.user_id == user.id,
+                PersonalReminderRow.reminder_date == tomorrow,
+                PersonalReminderRow.done.is_(False),
+            )
+            .order_by(PersonalReminderRow.position.asc(), PersonalReminderRow.id.asc())
+        )
+        tomorrow_items = tomorrow_res.scalars().all()
+        if tomorrow_items:
+            lines.append("")
+            lines.append(f"🗓️ พรุ่งนี้ ({len(tomorrow_items)} รายการ):")
+            for item in tomorrow_items[:3]:
+                kind_label = _REMINDER_KIND_LABELS.get(item.kind, item.kind)
+                lines.append(f"  • [{kind_label}] {item.title}")
+            if len(tomorrow_items) > 3:
+                lines.append(f"  ...และอีก {len(tomorrow_items) - 3} รายการ")
+
+    if "notes" in enabled:
+        has_any_section = True
+        note_res = await db.execute(
+            select(QuickNoteRow)
+            .where(
+                QuickNoteRow.user_id == user.id,
+                QuickNoteRow.done.is_(False),
+            )
+            .order_by(QuickNoteRow.position.asc(), QuickNoteRow.id.asc())
+        )
+        notes = note_res.scalars().all()
+
         lines.append("")
-        lines.append(f"🗓️ พรุ่งนี้ ({len(tomorrow_items)} รายการ):")
-        for item in tomorrow_items[:3]:
-            kind_label = _REMINDER_KIND_LABELS.get(item.kind, item.kind)
-            lines.append(f"  • [{kind_label}] {item.title}")
-        if len(tomorrow_items) > 3:
-            lines.append(f"  ...และอีก {len(tomorrow_items) - 3} รายการ")
+        if notes:
+            lines.append(f"✅ To-do ค้างทำ ({len(notes)} รายการ):")
+            for note in notes[:5]:
+                lines.append(f"  • {note.text}")
+            if len(notes) > 5:
+                lines.append(f"  ...และอีก {len(notes) - 5} รายการ")
+        else:
+            lines.append("✅ To-do ค้างทำ: ไม่มีรายการค้าง")
 
-    # Open quick notes / To-do
-    note_res = await db.execute(
-        select(QuickNoteRow)
-        .where(
-            QuickNoteRow.user_id == user.id,
-            QuickNoteRow.done.is_(False),
-        )
-        .order_by(QuickNoteRow.position.asc(), QuickNoteRow.id.asc())
-    )
-    notes = note_res.scalars().all()
+    if "epl" in enabled:
+        epl_lines: list[str] = ctx.get("epl_lines") or []
+        if epl_lines:
+            has_any_section = True
+            lines.append("")
+            lines.extend(epl_lines)
 
-    lines.append("")
-    if notes:
-        lines.append(f"✅ To-do ค้างทำ ({len(notes)} รายการ):")
-        for note in notes[:5]:
-            lines.append(f"  • {note.text}")
-        if len(notes) > 5:
-            lines.append(f"  ...และอีก {len(notes) - 5} รายการ")
-    else:
-        lines.append("✅ To-do ค้างทำ: ไม่มีรายการค้าง")
+    if not has_any_section:
+        return ""
 
     return "\n".join(lines)

@@ -24,11 +24,17 @@ interface NotificationEvents {
   daily_summary: boolean;
 }
 
+interface NotificationSchedule {
+  daily_summary_hour: number;
+  market_alert_hour: number;
+}
+
 interface ExternalNotificationsState {
   telegram_bot_token: string;
   telegram_chat_id: string;
   webhook_url: string;
   events: NotificationEvents;
+  schedule: NotificationSchedule;
 }
 
 const DEFAULT_STATE: ExternalNotificationsState = {
@@ -41,7 +47,16 @@ const DEFAULT_STATE: ExternalNotificationsState = {
     market_alert: true,
     daily_summary: true,
   },
+  schedule: {
+    daily_summary_hour: 8,
+    market_alert_hour: 17,
+  },
 };
+
+const HOUR_OPTIONS = Array.from({ length: 24 }, (_, hour) => ({
+  value: hour,
+  label: `${String(hour).padStart(2, '0')}:00`,
+}));
 
 type ExternalChannel = 'telegram' | 'webhook';
 
@@ -111,6 +126,16 @@ export default function ExternalNotificationCard() {
               market_alert: data.events?.market_alert ?? true,
               daily_summary: data.events?.daily_summary ?? true,
             },
+            schedule: {
+              daily_summary_hour:
+                typeof data.schedule?.daily_summary_hour === 'number'
+                  ? data.schedule.daily_summary_hour
+                  : 8,
+              market_alert_hour:
+                typeof data.schedule?.market_alert_hour === 'number'
+                  ? data.schedule.market_alert_hour
+                  : 17,
+            },
           };
           setConfig(nextState);
           setSavedSnapshot(JSON.stringify(nextState));
@@ -142,6 +167,8 @@ export default function ExternalNotificationCard() {
           telegram_chat_id: config.telegram_chat_id.trim() || null,
           webhook_url: config.webhook_url.trim() || null,
           events: config.events,
+          daily_summary_hour: config.schedule.daily_summary_hour,
+          market_alert_hour: config.schedule.market_alert_hour,
         }),
       });
 
@@ -484,8 +511,8 @@ export default function ExternalNotificationCard() {
             </h3>
             <p className="mt-0.5 text-[11px] leading-snug text-[var(--ink-tertiary)]">
               {tr(
-                'สวิตช์ “ส่งทุกแจ้งเตือนที่เข้าเว็บ” จะส่งต่อแจ้งเตือนในแอปทั้งหมด ส่วนสวิตช์ด้านล่างใช้ควบคุมสรุปอัตโนมัติตามกำหนดเวลาแยกแต่ละประเภท',
-                '“Forward all web alerts” mirrors every in-app alert; the toggles below separately control scheduled digests.',
+                'สวิตช์ “ส่งทุกแจ้งเตือนที่เข้าเว็บ” จะส่งต่อแจ้งเตือนสำคัญในแอป ส่วนสรุปอัตโนมัติจะเลือกส่งเฉพาะหมวดของวิดเจ็ตที่คุณเปิดใช้งาน',
+                '“Forward all web alerts” mirrors key in-app alerts; scheduled digests include only sections for your enabled widgets.',
               )}
             </p>
           </div>
@@ -514,6 +541,61 @@ export default function ExternalNotificationCard() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Digest Schedule Hours */}
+        <div className="space-y-2">
+          <div className="px-1">
+            <h3 className="text-[12px] font-semibold text-[var(--ink-secondary)]">
+              {tr('เวลาส่งสรุปอัตโนมัติ (เวลาประเทศไทย)', 'Digest delivery times (Bangkok time)')}
+            </h3>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex items-center justify-between gap-3 rounded-apple-md border border-[var(--hairline)] bg-[var(--surface-grouped)] px-3.5 py-2.5">
+              <span className="text-[13px] font-medium text-[var(--ink)]">
+                {tr('สรุปประจำวัน', 'Daily summary')}
+              </span>
+              <select
+                aria-label={tr('เวลาส่งสรุปประจำวัน', 'Daily summary delivery hour')}
+                value={config.schedule.daily_summary_hour}
+                onChange={(e) =>
+                  setConfig((prev) => ({
+                    ...prev,
+                    schedule: { ...prev.schedule, daily_summary_hour: Number(e.target.value) },
+                  }))
+                }
+                className="rounded-apple-md border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1 text-[13px] font-semibold tabular-nums text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
+              >
+                {HOUR_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center justify-between gap-3 rounded-apple-md border border-[var(--hairline)] bg-[var(--surface-grouped)] px-3.5 py-2.5">
+              <span className="text-[13px] font-medium text-[var(--ink)]">
+                {tr('สรุปภาพรวมตลาด', 'Market summary')}
+              </span>
+              <select
+                aria-label={tr('เวลาส่งสรุปภาพรวมตลาด', 'Market summary delivery hour')}
+                value={config.schedule.market_alert_hour}
+                onChange={(e) =>
+                  setConfig((prev) => ({
+                    ...prev,
+                    schedule: { ...prev.schedule, market_alert_hour: Number(e.target.value) },
+                  }))
+                }
+                className="rounded-apple-md border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1 text-[13px] font-semibold tabular-nums text-[var(--ink)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
+              >
+                {HOUR_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
         </div>
 

@@ -196,6 +196,8 @@ class ExternalNotificationsUpdate(BaseModel):
     market_alert: bool = True
     daily_summary: bool = True
     events: Optional[dict[str, bool]] = None
+    daily_summary_hour: Optional[int] = Field(None, ge=0, le=23)
+    market_alert_hour: Optional[int] = Field(None, ge=0, le=23)
 
 
 class ExternalNotificationTestRequest(BaseModel):

@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 from sqlalchemy import select
+from sqlalchemy.orm import undefer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -256,12 +257,32 @@ async def dispatch_external_config(
     return sent
 
 
+DEFAULT_SCHEDULE_HOURS: Dict[str, int] = {
+    "daily_summary": 8,
+    "market_alert": 17,
+}
+
+
+def get_scheduled_hour(config: Dict[str, Any], event_type: str) -> Optional[int]:
+    """Return the configured Bangkok hour (0..23) for a scheduled digest event."""
+    default = DEFAULT_SCHEDULE_HOURS.get(event_type)
+    if default is None:
+        return None
+    schedule = config.get("schedule")
+    if isinstance(schedule, dict):
+        raw = schedule.get(f"{event_type}_hour")
+        if isinstance(raw, int) and not isinstance(raw, bool) and 0 <= raw <= 23:
+            return raw
+    return default
+
+
 async def dispatch_event_notifications(
     db: AsyncSession,
     event_type: str,
     message: str = "",
     *,
     message_builder: Optional[Callable[[User], Awaitable[str]]] = None,
+    target_hour: Optional[int] = None,
 ) -> int:
     """Deliver a scheduled event to every active account that wants it.
 
@@ -274,7 +295,11 @@ async def dispatch_event_notifications(
     title, url, log_type = EVENT_PRESENTATION.get(
         event_type, ("การแจ้งเตือน", "/dashboard", "system")
     )
-    stmt = select(User).where(User.is_active.is_(True))
+    stmt = (
+        select(User)
+        .options(undefer(User.dashboard_layout))
+        .where(User.is_active.is_(True))
+    )
     result = await db.execute(stmt)
     users = result.scalars().all()
 
@@ -300,9 +325,16 @@ async def dispatch_event_notifications(
             if not events.get(event_type, True):
                 continue
 
+            if target_hour is not None:
+                expected_hour = get_scheduled_hour(config, event_type)
+                if expected_hour is not None and expected_hour != target_hour:
+                    continue
+
             user_message = (
                 await message_builder(user) if message_builder is not None else message
             )
+            if not (user_message or "").strip():
+                continue
 
             if config:
                 external_sent += await _dispatch_to_user(

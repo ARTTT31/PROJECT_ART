@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { buildHolidayDiff, companyHolidayItems, type CompanyHolidayInput } from '@/utils/holidays';
 import { readPreferences } from '@/hooks/usePreferences';
+import { dashboardLayoutCacheKeys } from '@/hooks/useDashboardLayout';
 import { readWorkspaceSnapshot } from '@/lib/widgetSnapshot';
 import { translateText } from '@/lib/i18n/translate';
 import { pushNotifications, type Notification } from '@/lib/notifications/store';
@@ -67,11 +68,27 @@ export function useSmartAlerts({ userId, role, twoFactorEnabled }: UseSmartAlert
       // Corrupt storage: nothing is treated as dismissed.
     }
 
+    // Respect widgets the user turned off on the dashboard.
+    let enabledWidgets: Set<string> | null = null;
+    try {
+      const visibleRaw = localStorage.getItem(dashboardLayoutCacheKeys().visible);
+      if (visibleRaw) {
+        const parsed: unknown = JSON.parse(visibleRaw);
+        if (Array.isArray(parsed)) {
+          enabledWidgets = new Set(parsed.filter((id): id is string => typeof id === 'string'));
+        }
+      }
+    } catch {
+      // Ignore corrupt cache: fall back to generating alerts normally.
+    }
+    const isWidgetEnabled = (id: string) => enabledWidgets === null || enabledWidgets.has(id);
+
     // 1. Workspace holiday alert — skipped when the account muted holidays in
-    // the notification settings card.
-    const holidaysWithDiff = readPreferences().holidayAlerts
-      ? buildHolidayDiff(companyHolidayItems(today.getFullYear(), companyHolidays), today)
-      : [];
+    // the notification settings card or disabled the holidays widget.
+    const holidaysWithDiff =
+      readPreferences().holidayAlerts && isWidgetEnabled('holidays')
+        ? buildHolidayDiff(companyHolidayItems(today.getFullYear(), companyHolidays), today)
+        : [];
 
     const nextHoliday = holidaysWithDiff.find((h) => h.daysLeft >= 0);
     if (nextHoliday) {
@@ -126,7 +143,7 @@ export function useSmartAlerts({ userId, role, twoFactorEnabled }: UseSmartAlert
     // snapshot resolver the widgets write to, so the cache keys and their
     // parsing live in one place (finding U14).
     try {
-      const weatherSnapshot = readWorkspaceSnapshot().weather;
+      const weatherSnapshot = isWidgetEnabled('weather') ? readWorkspaceSnapshot().weather : null;
       if (weatherSnapshot) {
         const pm25 = weatherSnapshot.pm25;
         const rainProb = weatherSnapshot.rainProb;
@@ -223,7 +240,7 @@ export function useSmartAlerts({ userId, role, twoFactorEnabled }: UseSmartAlert
 
     // 3. Check Oil Price Adjustments Alert — same snapshot resolver as above.
     try {
-      const oilSnapshot = readWorkspaceSnapshot().oil;
+      const oilSnapshot = isWidgetEnabled('oilprice') ? readWorkspaceSnapshot().oil : null;
       if (oilSnapshot) {
         const changed = oilSnapshot.changes;
 

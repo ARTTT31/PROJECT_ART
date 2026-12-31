@@ -11,11 +11,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import get_current_admin_user, get_current_user
+from app.api.dependencies import get_current_admin_user, get_current_user, load_profile_columns
 from app.api.v1.endpoints.profile_shared import _GENERAL_LIMIT
 from app.core.database import get_db
 from app.core.rate_limit import get_real_client_ip, limiter
 from app.core.url_safety import UnsafeURLError, ensure_public_http_url
+from app.domain.dashboard_widgets import get_enabled_widgets
 from app.models.user import User
 from app.services.audit_service import AuditService
 from app.services.notification_dispatcher import absolute_app_link, format_telegram_html
@@ -43,6 +44,13 @@ async def get_external_notifications(
     except Exception:
         data = {}
     events = data.get("events") or {}
+    schedule = data.get("schedule") if isinstance(data.get("schedule"), dict) else {}
+    daily_hour = schedule.get("daily_summary_hour", 8)
+    market_hour = schedule.get("market_alert_hour", 17)
+    if not isinstance(daily_hour, int) or isinstance(daily_hour, bool) or not (0 <= daily_hour <= 23):
+        daily_hour = 8
+    if not isinstance(market_hour, int) or isinstance(market_hour, bool) or not (0 <= market_hour <= 23):
+        market_hour = 17
     return {
         "result": "success",
         "data": {
@@ -56,6 +64,10 @@ async def get_external_notifications(
                 "oil_alert": bool(events.get("oil_alert", data.get("oil_alert", True))),
                 "market_alert": bool(events.get("market_alert", data.get("market_alert", True))),
                 "daily_summary": bool(events.get("daily_summary", data.get("daily_summary", True))),
+            },
+            "schedule": {
+                "daily_summary_hour": daily_hour,
+                "market_alert_hour": market_hour,
             },
         },
     }
@@ -102,6 +114,16 @@ async def update_external_notifications(
                 events[key] = bool(getattr(payload, key))
         data["events"] = events
 
+    schedule_keys = ("daily_summary_hour", "market_alert_hour")
+    if supplied.intersection(schedule_keys):
+        schedule = dict(data.get("schedule") if isinstance(data.get("schedule"), dict) else {})
+        for key in schedule_keys:
+            if key in supplied:
+                val = getattr(payload, key)
+                if val is not None:
+                    schedule[key] = int(val)
+        data["schedule"] = schedule
+
     current_user.external_notifications = json.dumps(data, ensure_ascii=False)
     db.add(current_user)
     # Record which channel fields changed — never the token values themselves.
@@ -139,13 +161,44 @@ async def test_external_notification(
     request: Request,
     payload: ExternalNotificationTestRequest,
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
     import httpx
     channel = payload.channel
     user_name = current_user.display_name or current_user.username or "ผู้ใช้งาน"
     test_msg = f"🔔 ทดสอบการแจ้งเตือนสำหรับคุณ {user_name} สำเร็จเรียบร้อยแล้ว!"
-    # The Test button has to show the real layout: a plain line here would make a
-    # correctly configured channel look different from the alerts it will send.
+    # The Test button shows a preview tailored to the user's enabled widgets so
+    # it matches what scheduled digests will actually deliver.
+    user_with_layout = await load_profile_columns(db, current_user, "dashboard_layout")
+    enabled_widgets = get_enabled_widgets(user_with_layout)
+    preview_items: list[str] = []
+    if "oilprice" in enabled_widgets:
+        preview_items.append("  • ⚠️ แจ้งเตือนราคาน้ำมันล่วงหน้า")
+    if enabled_widgets.intersection({"market", "watchlist", "finance"}):
+        parts = []
+        if "market" in enabled_widgets:
+            parts.append("SET · ค่าเงิน · ทอง")
+        if "watchlist" in enabled_widgets:
+            parts.append("Watchlist")
+        if "finance" in enabled_widgets:
+            parts.append("รายจ่าย")
+        preview_items.append(f"  • 📈 สรุปตลาด ({' · '.join(parts)})")
+    if enabled_widgets.intersection({"weather", "holidays", "calendar", "notes"}):
+        parts = []
+        if "weather" in enabled_widgets:
+            parts.append("อากาศ/PM2.5")
+        if "holidays" in enabled_widgets:
+            parts.append("วันหยุด")
+        if "calendar" in enabled_widgets:
+            parts.append("นัดหมาย")
+        if "notes" in enabled_widgets:
+            parts.append("To-do")
+        preview_items.append(f"  • ☀️ สรุปประจำวัน ({' · '.join(parts)})")
+    if "epl" in enabled_widgets:
+        preview_items.append("  • ⚽ ผล/โปรแกรมพรีเมียร์ลีก")
+    if not preview_items:
+        preview_items.append("  • (ยังไม่ได้เปิดวิดเจ็ตที่รองรับการแจ้งเตือน)")
+
     test_preview = "\n".join(
         [
             "🔔 ทดสอบการแจ้งเตือน",
@@ -153,10 +206,8 @@ async def test_external_notification(
             f"สวัสดีคุณ {user_name}",
             "ช่องทาง Telegram เชื่อมต่อและพร้อมส่งรายงานแล้ว",
             "",
-            "📋 สิ่งที่จะได้รับ:",
-            "  • ⚠️ แจ้งเตือนราคาน้ำมันล่วงหน้า",
-            "  • 📈 สรุปตลาด SET · ค่าเงิน · ทอง",
-            "  • ☀️ สรุปภารกิจและ To-do ประจำวัน",
+            "📋 สิ่งที่จะได้รับ (อิงจากวิดเจ็ตที่เปิดใช้งาน):",
+            *preview_items,
         ]
     )
 

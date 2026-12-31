@@ -12,8 +12,10 @@ from typing import Any, Dict, List, Optional
 from zoneinfo import ZoneInfo
 import httpx
 from sqlalchemy import select
+from sqlalchemy.orm import undefer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.dashboard_widgets import get_enabled_widgets
 from app.services.oil_prices_provider import BANGCHAK_OIL_URL
 from app.models.notification_log import NotificationLog
 from app.models.system_setting import SystemSetting
@@ -178,14 +180,18 @@ async def dispatch_fuel_warning_if_changed(
         body = "\n".join([body, stamp_line])
 
     # 3. Find active users and dispatch
-    stmt = select(User).where(User.is_active.is_(True))
+    stmt = (
+        select(User)
+        .options(undefer(User.dashboard_layout))
+        .where(User.is_active.is_(True))
+    )
     result = await db.execute(stmt)
     users = result.scalars().all()
 
     web_push_count = 0
     external_count = 0
 
-    async with httpx.AsyncClient(timeout=10.0) as http_client:
+    async with httpx.AsyncClient(timeout=10.0, follow_redirects=False) as http_client:
         for user in users:
             config = {}
             if user.external_notifications:
@@ -201,6 +207,9 @@ async def dispatch_fuel_warning_if_changed(
             # used to go to every subscribed phone regardless of the setting.
             events = config.get("events") or {}
             if not events.get("oil_alert", True):
+                continue
+
+            if "oilprice" not in get_enabled_widgets(user):
                 continue
 
             # A) Web Push

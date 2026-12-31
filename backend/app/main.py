@@ -217,8 +217,8 @@ async def _notification_scheduler_loop(check_interval_seconds: int = 60) -> None
     from app.services.digest_service import (
         build_daily_digest_context,
         build_daily_summary_for_user,
+        build_market_summary_data,
         build_market_summary_for_user,
-        build_market_summary_message,
     )
     from app.services.notification_dispatcher import dispatch_event_notifications
     from app.services.scheduler_state import claim_slot
@@ -230,18 +230,18 @@ async def _notification_scheduler_loop(check_interval_seconds: int = 60) -> None
             current_hour = bangkok_now.hour
             day = bangkok_now.date().isoformat()
 
-            # 1. Morning broadcast daily digest at 08:00
-            if current_hour == 8:
-                async with SessionLocal() as db:
-                    if await claim_slot(db, "daily_summary", f"{day}T{current_hour:02d}"):
-                        daily_ctx = await build_daily_digest_context(db)
-                        await dispatch_event_notifications(
-                            db,
-                            "daily_summary",
-                            message_builder=lambda u: build_daily_summary_for_user(
-                                db, u, daily_ctx
-                            ),
-                        )
+            # 1. Personalized morning daily digest (per-user configured hour, default 08:00)
+            async with SessionLocal() as db:
+                if await claim_slot(db, "daily_summary", f"{day}T{current_hour:02d}"):
+                    daily_ctx = await build_daily_digest_context(db)
+                    await dispatch_event_notifications(
+                        db,
+                        "daily_summary",
+                        message_builder=lambda u: build_daily_summary_for_user(
+                            db, u, daily_ctx
+                        ),
+                        target_hour=current_hour,
+                    )
 
             # 2. Fuel price change early warning. Bangchak publishes tomorrow's
             #    retail prices in the evening — usually between 17:00 and 18:00,
@@ -257,19 +257,19 @@ async def _notification_scheduler_loop(check_interval_seconds: int = 60) -> None
                         from app.services.fuel_warning_service import dispatch_fuel_warning_if_changed
                         await dispatch_fuel_warning_if_changed(db)
 
-            # 3. Evening market summary at 17:00
-            if current_hour == 17:
-                async with SessionLocal() as db:
-                    if await claim_slot(db, "market_alert", f"{day}T{current_hour:02d}"):
-                        market_msg = await build_market_summary_message(db)
-                        quote_cache: dict = {}
-                        await dispatch_event_notifications(
-                            db,
-                            "market_alert",
-                            message_builder=lambda u: build_market_summary_for_user(
-                                db, u, market_msg, quote_cache
-                            ),
-                        )
+            # 3. Personalized market summary (per-user configured hour, default 17:00)
+            async with SessionLocal() as db:
+                if await claim_slot(db, "market_alert", f"{day}T{current_hour:02d}"):
+                    market_data = await build_market_summary_data(db)
+                    quote_cache: dict = {}
+                    await dispatch_event_notifications(
+                        db,
+                        "market_alert",
+                        message_builder=lambda u: build_market_summary_for_user(
+                            db, u, quote_cache=quote_cache, market_data=market_data
+                        ),
+                        target_hour=current_hour,
+                    )
         except asyncio.CancelledError:
             raise
         except Exception as exc:

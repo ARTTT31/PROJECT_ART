@@ -341,3 +341,108 @@ async def test_market_summary_for_user_appends_watchlist_and_finance(
     assert "💸 รายจ่ายของคุณ:" in msg
     assert "• วันนี้: 250 บาท" in msg
     assert "• เดือนนี้: 2,000 บาท (20% ของงบ 10,000)" in msg
+
+
+async def test_daily_summary_filters_sections_by_enabled_widgets(
+    monkeypatch, make_user, db_session
+):
+    today = date(2026, 11, 30)
+    monkeypatch.setattr(digest_service, "_bangkok_today", lambda: today)
+
+    user = await make_user(
+        email="widgets-only-weather-epl@example.com",
+        dashboard_layout=json.dumps({"visibleWidgetIds": ["weather", "epl"]}),
+    )
+    ctx = {
+        "today": today,
+        "weather_line": "🌤️ อากาศวันนี้: อุณหภูมิ 25–33°C",
+        "aqi_line": "😷 คุณภาพอากาศ: PM2.5: 20.0 µg/m³ · AQI 68",
+        "epl_lines": ["⚽ พรีเมียร์ลีก:", "  • FT: Arsenal 2-1 Chelsea"],
+    }
+    msg = await digest_service.build_daily_summary_for_user(db_session, user, ctx)
+    assert "อากาศวันนี้" in msg
+    assert "พรีเมียร์ลีก" in msg
+    assert "Arsenal 2-1 Chelsea" in msg
+    assert "นัดหมายวันนี้" not in msg
+    assert "To-do ค้างทำ" not in msg
+
+    empty_user = await make_user(
+        email="widgets-none-daily@example.com",
+        dashboard_layout=json.dumps({"visibleWidgetIds": ["qrcode"]}),
+    )
+    assert await digest_service.build_daily_summary_for_user(db_session, empty_user, ctx) == ""
+
+
+async def test_dispatch_event_respects_target_hour_and_skips_empty_message(
+    monkeypatch, make_user, db_session
+):
+    sent_payloads: list[dict] = []
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, **kwargs):
+            sent_payloads.append({"url": url, **kwargs})
+
+            class Resp:
+                status_code = 200
+
+            return Resp()
+
+    async def fake_push(db, user, title, body, url="/dashboard", commit=False):
+        return False
+
+    monkeypatch.setattr(dispatcher.httpx, "AsyncClient", FakeClient)
+    monkeypatch.setattr(dispatcher, "send_web_push_to_user", fake_push)
+
+    u_match = await make_user(
+        email="hour9@example.com",
+        external_notifications=json.dumps(
+            {
+                "telegram_bot_token": "tok9",
+                "telegram_chat_id": "900",
+                "events": {"daily_summary": True},
+                "schedule": {"daily_summary_hour": 9},
+            }
+        ),
+    )
+    await make_user(
+        email="hour8@example.com",
+        external_notifications=json.dumps(
+            {
+                "telegram_bot_token": "tok8",
+                "telegram_chat_id": "800",
+                "events": {"daily_summary": True},
+                "schedule": {"daily_summary_hour": 8},
+            }
+        ),
+    )
+    u_empty = await make_user(
+        email="empty9@example.com",
+        external_notifications=json.dumps(
+            {
+                "telegram_bot_token": "tokE",
+                "telegram_chat_id": "999",
+                "events": {"daily_summary": True},
+                "schedule": {"daily_summary_hour": 9},
+            }
+        ),
+    )
+
+    async def build_msg(user):
+        return "" if user.id == u_empty.id else f"hi {user.id}"
+
+    sent = await dispatcher.dispatch_event_notifications(
+        db_session, "daily_summary", message_builder=build_msg, target_hour=9
+    )
+    assert sent == 1
+    assert len(sent_payloads) == 1
+    assert sent_payloads[0]["json"]["chat_id"] == "900"
+    assert f"hi {u_match.id}" in sent_payloads[0]["json"]["text"]
