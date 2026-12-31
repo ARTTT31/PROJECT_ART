@@ -16,6 +16,7 @@ import {
   StickyNote,
   Timer,
   TrendingUp,
+  Trophy,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
@@ -48,6 +49,8 @@ const WIDGET_META: Record<string, { icon: LucideIcon; group: WidgetGroupId }> = 
   digest: { icon: Sparkles, group: 'daily' },
   weather: { icon: CloudSun, group: 'daily' },
   oilprice: { icon: Fuel, group: 'daily' },
+  fuelcalc: { icon: Fuel, group: 'daily' },
+  epl: { icon: Trophy, group: 'daily' },
   holidays: { icon: CalendarHeart, group: 'daily' },
   notes: { icon: StickyNote, group: 'work' },
   calendar: { icon: CalendarDays, group: 'work' },
@@ -76,7 +79,7 @@ export interface WidgetManagerDialogProps {
 /**
  * The dashboard's widget manager.
  *
- * Thirteen widgets no longer fit in one flat scroll, so they are grouped by
+ * Fourteen widgets no longer fit in one flat scroll, so they are grouped by
  * area behind a search box and a collapsible preset list. Each row is a real
  * switch (`role="switch"` on the card itself) so the hit target is the whole
  * tile rather than a 36px track.

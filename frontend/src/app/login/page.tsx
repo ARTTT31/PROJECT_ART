@@ -250,7 +250,7 @@ function LoginContent() {
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [toast]);
+  }, []);
 
   // ── Ask the API how this deployment handles sign-ups ──
   // A `closed` deployment shows no sign-up affordance at all; the backend
@@ -792,6 +792,12 @@ function LoginContent() {
                 </span>
                 <span className="login-remember-text">{tr('จดจำฉันไว้', 'Remember me')}</span>
               </label>
+              <Link
+                href="/forgot-password"
+                className="text-[13px] font-semibold text-[var(--accent-text)] transition-opacity hover:underline hover:opacity-85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-sm"
+              >
+                {tr('ลืมรหัสผ่าน?', 'Forgot password?')}
+              </Link>
             </div>
 
             {error && (
@@ -836,24 +842,26 @@ function LoginContent() {
 
             {/* Dedicated prominent registration box */}
             <div className="pt-5 mt-5 border-t border-[var(--hairline)] text-center">
-              <p className="text-[13px] text-[var(--ink-muted)] mb-2.5">
-                {tr('ยังไม่มีบัญชีสำหรับใช้งาน?', "Don't have an account yet?")}
-              </p>
-              <Link
-                href="/register"
-                className="inline-flex items-center justify-center gap-1.5 w-full min-h-[46px] py-2.5 px-4 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft-weak)] text-[var(--accent-text)] font-bold text-[13.5px] hover:bg-[var(--accent-soft)] hover:border-[var(--accent-border)] transition-all active:scale-[0.98]"
-              >
-                <span>{tr('สมัครสมาชิก', 'Sign up')}</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-
-              {registrationMode === 'closed' && (
-                <span className="text-[12px] text-[var(--ink-tertiary)] block mt-1.5">
+              {registrationMode === 'closed' ? (
+                <p className="text-[12.5px] leading-relaxed text-[var(--ink-tertiary)]">
                   {tr(
                     'ระบบปิดรับสมัครสมาชิกใหม่ กรุณาติดต่อผู้ดูแลระบบเพื่อขอสิทธิ์เข้าใช้งาน',
                     'Sign-ups are closed. Contact your administrator to request access',
                   )}
-                </span>
+                </p>
+              ) : (
+                <>
+                  <p className="text-[13px] text-[var(--ink-muted)] mb-2.5">
+                    {tr('ยังไม่มีบัญชีสำหรับใช้งาน?', "Don't have an account yet?")}
+                  </p>
+                  <Link
+                    href="/register"
+                    className="inline-flex items-center justify-center gap-1.5 w-full min-h-[46px] py-2.5 px-4 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft-weak)] text-[var(--accent-text)] font-bold text-[13.5px] hover:bg-[var(--accent-soft)] hover:border-[var(--accent-border)] transition-all active:scale-[0.98]"
+                  >
+                    <span>{tr('สมัครสมาชิก', 'Sign up')}</span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                </>
               )}
             </div>
           </form>
@@ -880,6 +888,7 @@ function LoginContent() {
           setTotpRequired(false);
           setTotpCode('');
           setTotpError('');
+          setIsRecoveryMode(false);
         }}
         onSubmit={handleTotpSubmit}
         onCodeChange={setTotpCode}

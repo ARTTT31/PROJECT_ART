@@ -300,10 +300,23 @@ export default function HlsPlayer({
       callbacks.current.onStatusChange?.('online');
     };
     const onVideoError = () => fail();
+    const onVisibilityChange = () => {
+      if (disposed || document.visibilityState !== 'visible') return;
+      if (failing || autoReconnectTimer !== undefined) {
+        window.clearTimeout(autoReconnectTimer);
+        autoReconnectTimer = undefined;
+        attempt = 0;
+        softRecoveries = 0;
+        mediaRecoveryAttempts = 0;
+        failing = false;
+        void start();
+      }
+    };
 
     media.addEventListener('loadedmetadata', onLoadedMetadata);
     media.addEventListener('playing', onPlaying);
     media.addEventListener('error', onVideoError);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     void start();
 
@@ -315,6 +328,7 @@ export default function HlsPlayer({
       media.removeEventListener('loadedmetadata', onLoadedMetadata);
       media.removeEventListener('playing', onPlaying);
       media.removeEventListener('error', onVideoError);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       destroyPlayer();
     };
   }, [src, enabled, refreshKey, retryKey, compact, sharp, emit]);

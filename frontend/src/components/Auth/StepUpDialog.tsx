@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/Dialog';
 import { verifyStepUp } from '@/lib/api/stepUp';
+import { normalizeRecoveryCode } from '@/components/Auth/LoginSecondFactorDialog';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 
 /**
@@ -43,11 +44,12 @@ export function StepUpDialog({
 
   const submit = async (value: string) => {
     const trimmed = value.trim();
-    if (trimmed.length < 6 || busy) return;
+    const normalized = /^\d+$/.test(trimmed) ? trimmed : normalizeRecoveryCode(trimmed);
+    if (normalized.length < 6 || busy) return;
     setBusy(true);
     setError('');
     try {
-      const result = await verifyStepUp(trimmed);
+      const result = await verifyStepUp(normalized);
       if (!result.ok) {
         setError(result.message || tr('รหัสยืนยันไม่ถูกต้อง', 'Invalid verification code'));
         setCode('');
@@ -108,7 +110,8 @@ export function StepUpDialog({
               maxLength={11}
               value={code}
               onChange={(event) => {
-                const value = event.target.value;
+                const raw = event.target.value;
+                const value = /^\d*$/.test(raw.trim()) ? raw.trim().slice(0, 6) : normalizeRecoveryCode(raw);
                 setCode(value);
                 // Six digits is a complete authenticator code; recovery codes
                 // (10 characters) still use the button.

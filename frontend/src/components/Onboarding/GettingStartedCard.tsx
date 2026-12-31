@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Bell, Check, Lightbulb, Search, Sparkles, X } from 'lucide-react';
 import type { AuthUser } from '@/types';
-import { openCommandPalette } from '@/components/Layout/CommandPalette';
+import { openCommandPalette, PALETTE_OPENED_EVENT } from '@/components/Layout/CommandPalette';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 
 const DISMISS_KEY = 'art_onboarding_dismissed';
@@ -40,6 +40,7 @@ export default function GettingStartedCard({
   const [dismissed, setDismissed] = useState(true);
   const [paletteTried, setPaletteTried] = useState(false);
   const [notificationsGranted, setNotificationsGranted] = useState(false);
+  const [isCoarsePointer, setIsCoarsePointer] = useState(false);
 
   useEffect(() => {
     setDismissed(localStorage.getItem(DISMISS_KEY) === '1');
@@ -47,7 +48,21 @@ export default function GettingStartedCard({
     setNotificationsGranted(
       typeof Notification !== 'undefined' && Notification.permission === 'granted',
     );
+    setIsCoarsePointer(
+      typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches,
+    );
     setReady(true);
+
+    const onPaletteOpened = () => {
+      try {
+        localStorage.setItem(PALETTE_KEY, '1');
+      } catch {
+        // Ignore storage errors in private mode.
+      }
+      setPaletteTried(true);
+    };
+    window.addEventListener(PALETTE_OPENED_EVENT, onPaletteOpened);
+    return () => window.removeEventListener(PALETTE_OPENED_EVENT, onPaletteOpened);
   }, []);
 
   if (!ready || dismissed || !profileLoaded) return null;
@@ -88,7 +103,9 @@ export default function GettingStartedCard({
       id: 'palette',
       done: paletteTried,
       icon: <Search size={16} aria-hidden="true" />,
-      title: tr('ลองใช้ค้นหาด่วน (⌘K / Ctrl K)', 'Try quick search (⌘K / Ctrl K)'),
+      title: isCoarsePointer
+        ? tr('ลองใช้ค้นหาด่วน', 'Try quick search')
+        : tr('ลองใช้ค้นหาด่วน (⌘K / Ctrl K)', 'Try quick search (⌘K / Ctrl K)'),
       description: tr('กระโดดไปหน้า โน้ต หรือรายการติดตามได้ทันที', 'Jump to any page, note, or watchlist item'),
       action: (
         <button

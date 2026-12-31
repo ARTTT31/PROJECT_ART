@@ -60,6 +60,7 @@ export function useIosContextMenu({ items, ariaLabel }: UseIosContextMenuOptions
   const suppressClickRef = useRef(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -69,6 +70,8 @@ export function useIosContextMenu({ items, ariaLabel }: UseIosContextMenuOptions
   }, []);
 
   const openAt = useCallback((x: number, y: number) => {
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     hapticTap();
     suppressClickRef.current = true;
     window.setTimeout(() => {
@@ -77,7 +80,14 @@ export function useIosContextMenu({ items, ariaLabel }: UseIosContextMenuOptions
     setAnchor({ x, y });
   }, []);
 
-  const close = useCallback(() => setAnchor(null), []);
+  const close = useCallback(() => {
+    setAnchor(null);
+    const target = previousFocusRef.current;
+    previousFocusRef.current = null;
+    if (target && target.isConnected) {
+      window.requestAnimationFrame(() => target.focus({ preventScroll: true }));
+    }
+  }, []);
 
   useEffect(() => clearTimer, [clearTimer]);
 
@@ -149,6 +159,8 @@ export function useIosContextMenu({ items, ariaLabel }: UseIosContextMenuOptions
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     if (event.pointerType === 'mouse' || event.button !== 0) return;
     if (isEditable(event.target)) return;
+    // Preserve native touch long-press when the user already has text selected.
+    if (window.getSelection()?.toString()) return;
     clearTimer();
     startRef.current = { x: event.clientX, y: event.clientY };
     timerRef.current = window.setTimeout(() => {

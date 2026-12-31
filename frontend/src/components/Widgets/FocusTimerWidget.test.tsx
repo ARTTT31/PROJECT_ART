@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render as rtlRender, screen, fireEvent, act } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { ToastProvider } from '@/components/Toast/ToastProvider';
 import FocusTimerWidget from './FocusTimerWidget';
+
+const render = (ui: ReactElement) => rtlRender(<ToastProvider>{ui}</ToastProvider>);
 
 describe('FocusTimerWidget', () => {
   beforeEach(() => {
@@ -83,7 +87,11 @@ describe('FocusTimerWidget', () => {
     expect(screen.getByText('เป้าหมายรอบวันนี้')).toBeDefined();
     expect(screen.getByText('เริ่มโฟกัส')).toBeDefined();
 
-    rerender(<FocusTimerWidget width={3} onResize={onResize} />);
+    rerender(
+      <ToastProvider>
+        <FocusTimerWidget width={3} onResize={onResize} />
+      </ToastProvider>,
+    );
     expect(screen.getByText('สรุปผลผลิตวันนี้')).toBeDefined();
     expect(screen.getByText('เลือกโหมดการทำงาน')).toBeDefined();
   });

@@ -34,7 +34,11 @@ const emptyCreateForm = (): CreateUserForm => ({
   pages: AVAILABLE_PAGES.map((p) => p.id),
 });
 
-export default function UserManagement() {
+export default function UserManagement({
+  pendingTabTrigger = 0,
+}: {
+  pendingTabTrigger?: number;
+} = {}) {
   const { locale, tr } = useI18n();
   const { success: showSuccess, error: showError } = useToast();
   // The signed-in admin: deleting your own account is refused by the backend
@@ -88,6 +92,14 @@ export default function UserManagement() {
     const timer = setTimeout(() => setDebouncedQuery(query), 300);
     return () => clearTimeout(timer);
   }, [query]);
+
+  // Switch to the pending tab when triggered from the overview card or `?tab=pending`.
+  useEffect(() => {
+    if (pendingTabTrigger > 0) {
+      setStatusFilter('pending');
+      setPage(0);
+    }
+  }, [pendingTabTrigger]);
 
   // A new search term or filter is a new result set: start it on page 1.
   useEffect(() => {
@@ -574,20 +586,71 @@ export default function UserManagement() {
     }
   };
 
-  /** Approve every request on the current page in one pass. */
+  /** Approve every pending request fetched from the server in one pass. */
   const handleBulkApprove = async () => {
-    if (bulkApproving || pendingInView.length === 0) return;
+    if (bulkApproving) return;
     setBulkApproving(true);
     try {
-      for (const candidate of pendingInView) {
-        await fetchWithAuth(`/api/v1/users/${candidate.id}/approve`, {
-          method: 'POST',
-        });
+      const pendingRes = await fetchWithAuth('/api/v1/users/pending?skip=0&limit=500');
+      const allPending: AdminUser[] = pendingRes.ok
+        ? ((await pendingRes.json()) as AdminUser[])
+        : pendingInView;
+      const targets = Array.isArray(allPending) && allPending.length > 0 ? allPending : pendingInView;
+      if (targets.length === 0) return;
+
+      const confirmed = await showConfirm(
+        tr(
+          `อนุมัติคำขอทั้งหมด ${targets.length} รายการ?`,
+          `Approve all ${targets.length} pending requests?`,
+        ),
+        tr(
+          'บัญชีที่รออนุมัติทั้งหมดจะเปิดใช้งานทันที',
+          'All pending accounts will become active immediately.',
+        ),
+      );
+      if (!confirmed.isConfirmed) return;
+
+      const results = await Promise.allSettled(
+        targets.map((candidate) =>
+          fetchWithAuth(`/api/v1/users/${candidate.id}/approve`, { method: 'POST' }),
+        ),
+      );
+      let okCount = 0;
+      let failCount = 0;
+      for (const result of results) {
+        if (result.status === 'fulfilled' && result.value.ok) {
+          okCount += 1;
+        } else {
+          failCount += 1;
+        }
       }
+
+      if (failCount === 0) {
+        showSuccess(
+          tr('อนุมัติทั้งหมดแล้ว', 'Bulk approval complete'),
+          tr(
+            `อนุมัติสำเร็จ ${okCount} จาก ${targets.length} บัญชี`,
+            `Approved ${okCount} of ${targets.length} accounts`,
+          ),
+        );
+      } else {
+        showError(
+          tr('อนุมัติสำเร็จบางส่วน', 'Partially approved'),
+          tr(
+            `อนุมัติสำเร็จ ${okCount} จาก ${targets.length} บัญชี (ไม่สำเร็จ ${failCount})`,
+            `Approved ${okCount} of ${targets.length} accounts (${failCount} failed)`,
+          ),
+        );
+      }
+      setStatusFilter('pending');
+      await loadUsers();
+    } catch {
+      showError(
+        tr('ไม่สามารถเชื่อมต่อได้', 'Connection failed'),
+        tr('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'Network error'),
+      );
     } finally {
       setBulkApproving(false);
-      // Re-filtering is what refetches the list for this view.
-      setStatusFilter('pending');
     }
   };
 

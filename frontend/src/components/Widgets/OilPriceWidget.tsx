@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Fuel, TrendingUp, TrendingDown } from 'lucide-react';
+import { AlertCircle, Fuel, RefreshCw, TrendingUp, TrendingDown } from 'lucide-react';
 import { WidgetState } from './WidgetState';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import { fetchShared } from './sharedFetch';
@@ -413,7 +413,23 @@ export default function OilPriceWidget({
             </div>
           </div>
 
-          {onResize && <WidgetSizeToggle value={width} onChange={onResize} sizes={[1, 2, 3]} />}
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => fetchPrices({ refresh: true })}
+              disabled={refreshing}
+              aria-label={tr('รีเฟรชราคาน้ำมัน', 'Refresh fuel prices')}
+              title={tr('รีเฟรชข้อมูล', 'Refresh data')}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95] disabled:opacity-50"
+            >
+              <RefreshCw
+                size={15}
+                className={refreshing ? 'animate-spin text-[var(--accent-text)]' : ''}
+                aria-hidden="true"
+              />
+            </button>
+            {onResize && <WidgetSizeToggle value={width} onChange={onResize} sizes={[1, 2, 3]} />}
+          </div>
         </div>
 
         {/* ── Error banner (only when showing cached prices) ───────────── */}
@@ -461,34 +477,34 @@ export default function OilPriceWidget({
                     {item.price.toFixed(2)}
                   </span>
 
-                  {/* Trend indicator */}
-                  {change ? (
-                    <span
-                      className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-bold ${
-                        change.direction === 'up'
-                          ? 'bg-[var(--danger-soft)] text-[var(--danger-ink)]'
-                          : 'bg-[var(--success-soft)] text-[var(--success-ink)]'
-                      }`}
-                      title={tr(
-                        'เดิม {old} → {next}',
-                        'Was {old} → {next}',
-                        { old: change.oldPrice.toFixed(2), next: change.newPrice.toFixed(2) },
-                      )}
-                    >
-                      {change.direction === 'up' ? (
-                        <TrendingUp size={10} aria-hidden="true" />
-                      ) : (
-                        <TrendingDown size={10} aria-hidden="true" />
-                      )}
-                      {change.direction === 'up' ? '+' : ''}
-                      {change.diff.toFixed(2)}
-                    </span>
-                  ) : (
-                    /* Unit */
+                  {/* Unit + optional trend indicator */}
+                  <div className="flex flex-wrap items-center justify-center gap-1">
                     <span className="text-[11px] font-medium text-[var(--ink-secondary)]">
-                      {item.unit === 'บาท/ลิตร' ? tr('บาท/ลิตร', 'THB/litre') : item.unit}
+                      {item.unit === 'บาท/ลิตร' ? tr('บาท/ลิตร', 'THB/L') : item.unit}
                     </span>
-                  )}
+                    {change && (
+                      <span
+                        className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-bold ${
+                          change.direction === 'up'
+                            ? 'bg-[var(--danger-soft)] text-[var(--danger-ink)]'
+                            : 'bg-[var(--success-soft)] text-[var(--success-ink)]'
+                        }`}
+                        title={tr(
+                          'เดิม {old} → {next}',
+                          'Was {old} → {next}',
+                          { old: change.oldPrice.toFixed(2), next: change.newPrice.toFixed(2) },
+                        )}
+                      >
+                        {change.direction === 'up' ? (
+                          <TrendingUp size={10} aria-hidden="true" />
+                        ) : (
+                          <TrendingDown size={10} aria-hidden="true" />
+                        )}
+                        {change.direction === 'up' ? '+' : ''}
+                        {change.diff.toFixed(2)}
+                      </span>
+                    )}
+                  </div>
                 </div>
               );
             })}

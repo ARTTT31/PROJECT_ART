@@ -112,11 +112,11 @@ export default function UserTable({
                     <td className="inline-block pr-2 align-middle md:table-cell md:px-5 md:py-4">
                       {t.role === 'admin' ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[var(--info-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--info-ink)] ring-1 ring-inset ring-[var(--info-soft)]">
-                          <ShieldAlert size={11} aria-hidden="true" /> Admin
+                          <ShieldAlert size={11} aria-hidden="true" /> {tr('ผู้ดูแล', 'Admin')}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-chip)] px-2.5 py-1 text-[11px] font-bold text-[var(--ink-secondary)] ring-1 ring-inset ring-[var(--hairline-strong)]">
-                          <User size={11} aria-hidden="true" /> User
+                          <User size={11} aria-hidden="true" /> {tr('ผู้ใช้', 'User')}
                         </span>
                       )}
                     </td>
@@ -173,11 +173,11 @@ export default function UserTable({
                       <td className="inline-block pr-2 align-middle md:table-cell md:px-5 md:py-4">
                         {p.role === 'admin' ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-[var(--info-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--info-ink)] ring-1 ring-inset ring-[var(--info-soft)]">
-                            <ShieldAlert size={11} aria-hidden="true" /> Admin
+                            <ShieldAlert size={11} aria-hidden="true" /> {tr('ผู้ดูแล', 'Admin')}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-chip)] px-2.5 py-1 text-[11px] font-bold text-[var(--ink-secondary)] ring-1 ring-inset ring-[var(--hairline-strong)]">
-                            <User size={11} aria-hidden="true" /> User
+                            <User size={11} aria-hidden="true" /> {tr('ผู้ใช้', 'User')}
                           </span>
                         )}
                       </td>
@@ -363,7 +363,7 @@ export default function UserTable({
                 ? filteredPending.length === 0 && (
                     <tr>
                       <td
-                        colSpan={4}
+                        colSpan={5}
                         className="px-3 py-10 sm:px-5 text-center text-[13px] font-medium text-[var(--ink-muted)]"
                       >
                         {isFetching ? (
@@ -382,7 +382,7 @@ export default function UserTable({
                 : users.length === 0 && (
                     <tr>
                       <td
-                        colSpan={4}
+                        colSpan={5}
                         className="px-3 py-10 sm:px-5 text-center text-[13px] font-medium text-[var(--ink-muted)]"
                       >
                         {isFetching ? (

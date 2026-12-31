@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Banknote, Coins, Loader2, TrendingDown, TrendingUp } from 'lucide-react';
 import Select from '@/components/ui/Select';
 import WidgetSizeToggle from './WidgetSizeToggle';
@@ -60,11 +60,7 @@ const CACHE_KEY = 'artMarketCacheV2';
 const CACHE_TTL_MS = 10 * 60_000;
 const REFRESH_MS = 10 * 60_000;
 
-const money = new Intl.NumberFormat('th-TH', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-const plain = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 });
+// Module-level fallback replaced by locale-aware formatters inside MarketWidget.
 
 // The backend serves candles only for these instruments; anything else is a
 // 404 there, so the picker offers exactly the supported set.
@@ -138,6 +134,18 @@ export default function MarketWidget({
   onResize?: (size: number) => void;
 }) {
   const { locale, tr } = useI18n();
+  const money = useMemo(
+    () =>
+      new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'th-TH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+    [locale],
+  );
+  const plain = useMemo(
+    () => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'th-TH', { maximumFractionDigits: 2 }),
+    [locale],
+  );
   const [data, setData] = useState<MarketSummary | null>(null);
   const [currencySourceId, setCurrencySourceId] = useState('frankfurter');
   const [currencyCode, setCurrencyCode] = useState('USD');
@@ -287,7 +295,7 @@ export default function MarketWidget({
           </div>
         </div>
 
-        {onResize && <WidgetSizeToggle value={width} onChange={onResize} sizes={[1, 2, 3]} />}
+        {onResize && <WidgetSizeToggle value={width} onChange={onResize} sizes={[2, 3]} />}
       </div>
 
       {error && (

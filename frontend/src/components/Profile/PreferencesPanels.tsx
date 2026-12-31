@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import BrandingCard from './BrandingCard';
 import CompanyHolidayCard from './CompanyHolidayCard';
+import { useI18n } from '@/lib/i18n/I18nProvider';
 import DateFormatCard from './DateFormatCard';
 import ExternalNotificationCard from './ExternalNotificationCard';
 import MainMenuCard from './MainMenuCard';
@@ -36,6 +37,7 @@ export default function PreferencesPanels({
   onDeleteQuickLink: (id: string) => void;
   onMoveQuickLink: (id: string, direction: 'up' | 'down') => void;
 }) {
+  const { tr } = useI18n();
   const [visited, setVisited] = useState<PreferenceSection[]>([section]);
 
   useEffect(() => {
@@ -80,7 +82,10 @@ export default function PreferencesPanels({
         {mounted('workspace') && (
           <>
             <BrandingCard isAdmin={isAdmin} />
-            <div id="settings-holidays" className="scroll-mt-24">
+            <div id="settings-holidays" className="scroll-mt-24 space-y-1.5">
+              <div className="px-1 text-[11px] font-semibold text-[var(--ink-tertiary)]">
+                {tr('ขอบเขต: ส่วนตัว (เฉพาะบัญชีนี้)', 'Scope: This account only')}
+              </div>
               <CompanyHolidayCard />
             </div>
           </>

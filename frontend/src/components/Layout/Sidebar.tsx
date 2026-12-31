@@ -51,6 +51,7 @@ interface SidebarProps {
 }
 
 interface MenuItem {
+  id?: string;
   name: string;
   href: string;
   icon: ReactElement;
@@ -146,6 +147,7 @@ export default function Sidebar({
             const selected = getEnvironment(ql.id);
             const target = resolveQuickLinkUrl(ql, selected);
             return {
+              id: ql.id,
               name: ql.label,
               href: target,
               external: isExternalUrl(target),
@@ -222,28 +224,58 @@ export default function Sidebar({
     return canAccessPage(user, item.id) && enabled;
   });
 
+  // Track desktop breakpoint so hidden drawer/rail gets `inert` + `aria-hidden`
+  // and Tab focus can never jump into off-screen navigation links.
+  const [isDesktop, setIsDesktop] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+  const isSidebarHidden = isDesktop ? isCollapsed : !isOpen;
+
   // Mobile drawer swipe-left-to-dismiss gesture & sliding active pill
   const asideRef = useRef<HTMLElement>(null);
   const navListRef = useRef<HTMLUListElement>(null);
-  const swipeRef = useRef<{ startX: number; deltaX: number; active: boolean }>({
+  const swipeRef = useRef<{
+    startX: number;
+    startY: number;
+    deltaX: number;
+    active: boolean;
+    dragging: boolean;
+  }>({
     startX: 0,
+    startY: 0,
     deltaX: 0,
     active: false,
+    dragging: false,
   });
   const [activePill, setActivePill] = useState<{ top: number; height: number } | null>(null);
 
   const handleTouchStart = (event: React.TouchEvent<HTMLElement>) => {
     if (!isOpen || window.innerWidth >= 1024) return;
+    const touch = event.touches[0];
     swipeRef.current = {
-      startX: event.touches[0]?.clientX ?? 0,
+      startX: touch?.clientX ?? 0,
+      startY: touch?.clientY ?? 0,
       deltaX: 0,
       active: true,
+      dragging: false,
     };
   };
 
   const handleTouchMove = (event: React.TouchEvent<HTMLElement>) => {
     if (!swipeRef.current.active || !asideRef.current) return;
-    const delta = Math.min(0, (event.touches[0]?.clientX ?? 0) - swipeRef.current.startX);
+    const touch = event.touches[0];
+    const rawDeltaX = (touch?.clientX ?? 0) - swipeRef.current.startX;
+    const rawDeltaY = (touch?.clientY ?? 0) - swipeRef.current.startY;
+    if (!swipeRef.current.dragging) {
+      if (Math.abs(rawDeltaX) <= Math.abs(rawDeltaY)) return;
+      swipeRef.current.dragging = true;
+    }
+    const delta = Math.min(0, rawDeltaX);
     swipeRef.current.deltaX = delta;
     asideRef.current.style.transition = 'none';
     asideRef.current.style.transform = `translateX(${delta}px)`;
@@ -251,10 +283,11 @@ export default function Sidebar({
 
   const handleTouchEnd = () => {
     if (!swipeRef.current.active || !asideRef.current) return;
-    const shouldClose = swipeRef.current.deltaX < -65;
+    const shouldClose = swipeRef.current.dragging && swipeRef.current.deltaX < -65;
     asideRef.current.style.transition = '';
     asideRef.current.style.transform = '';
     swipeRef.current.active = false;
+    swipeRef.current.dragging = false;
     swipeRef.current.deltaX = 0;
     if (shouldClose) onClose();
   };
@@ -265,6 +298,7 @@ export default function Sidebar({
       const Icon = MAIN_MENU_ICON_MAP[item.icon] || Sparkles;
       const labelKey = MENU_LABEL_KEYS[item.id];
       return {
+        id: item.id,
         name: labelKey ? t(labelKey) : item.name,
         href: item.href,
         icon: <Icon size={20} aria-hidden="true" />,
@@ -316,6 +350,8 @@ export default function Sidebar({
       id="app-sidebar"
       role={isOpen ? 'dialog' : undefined}
       aria-modal={isOpen ? true : undefined}
+      aria-hidden={isSidebarHidden || undefined}
+      inert={isSidebarHidden || undefined}
       aria-label={t('nav.section.main')}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
@@ -382,7 +418,7 @@ export default function Sidebar({
 
                     return (
                       <li
-                        key={item.name}
+                        key={item.id || item.href || item.name}
                         ref={
                           sectionIdx === 0 && !item.external
                             ? (node: HTMLLIElement | null) => {

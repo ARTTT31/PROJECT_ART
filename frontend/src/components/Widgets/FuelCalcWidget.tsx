@@ -9,6 +9,7 @@ import { useI18n } from '@/lib/i18n/I18nProvider';
 import { scopedStorageKey } from '@/lib/offline/localStore';
 import { readOilPrices, type CachedOilPrice } from '@/lib/widgetSnapshot';
 import { hapticTap } from '@/utils/haptics';
+import { showDeleteConfirm } from '@/utils/sweetalert';
 
 type FuelMode = 'efficiency' | 'trip';
 
@@ -45,16 +46,6 @@ const DEFAULT_STATE: StoredFuelCalc = {
 };
 
 const MAX_HISTORY = 50;
-
-const num2 = new Intl.NumberFormat('th-TH', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-const num1 = new Intl.NumberFormat('th-TH', {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
 
 /** Parse a typed decimal amount; blank and malformed inputs become 0. */
 function toNumber(value: string): number {
@@ -134,6 +125,23 @@ export default function FuelCalcWidget({
   onResize?: (size: number) => void;
 }) {
   const { tr, locale } = useI18n();
+  const intlLocale = locale === 'en' ? 'en-US' : 'th-TH';
+  const num2 = useMemo(
+    () =>
+      new Intl.NumberFormat(intlLocale, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+    [intlLocale],
+  );
+  const num1 = useMemo(
+    () =>
+      new Intl.NumberFormat(intlLocale, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }),
+    [intlLocale],
+  );
   const [state, setState] = useState<StoredFuelCalc>(DEFAULT_STATE);
   const [history, setHistory] = useState<FuelHistoryEntry[]>([]);
   const [oilOptions, setOilOptions] = useState<CachedOilPrice[]>([]);
@@ -441,7 +449,16 @@ export default function FuelCalcWidget({
     });
   };
 
-  const handleClearHistory = () => {
+  const handleClearHistory = async () => {
+    const confirm = await showDeleteConfirm(
+      tr('ล้างประวัติค่าน้ำมันทั้งหมด?', 'Clear all fuel history?'),
+      tr(
+        'รายการที่บันทึกไว้ทั้งหมด ({count} รายการ) จะถูกลบออกจากทุกอุปกรณ์',
+        'All {count} saved entries will be removed from every device',
+        { count: history.length },
+      ),
+    );
+    if (!confirm.isConfirmed) return;
     hapticTap();
     mutatedRef.current = true;
     setHistory([]);

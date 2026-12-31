@@ -143,12 +143,16 @@ export default function CameraShareDialog({
                       aria-hidden="true"
                     />
                   </div>
-                ) : options.length === 0 ? (
+                ) : query.trim().length < 2 ? (
                   <p className="px-3 py-4 text-center text-[12px] text-[var(--ink-muted)]">
                     {tr(
-                      'ไม่พบผู้ใช้ — พิมพ์ชื่อผู้ใช้อย่างน้อย 2 ตัวอักษร',
-                      'No user found — type at least 2 characters of a username',
+                      'พิมพ์ชื่อหรือ username อย่างน้อย 2 ตัวอักษรเพื่อค้นหา',
+                      'Type at least 2 characters of a name or username to search',
                     )}
+                  </p>
+                ) : options.length === 0 ? (
+                  <p className="px-3 py-4 text-center text-[12px] text-[var(--ink-muted)]">
+                    {tr('ไม่พบผู้ใช้', 'No user found')}
                   </p>
                 ) : (
                   <ul className="divide-y divide-[var(--hairline-soft)]">
@@ -214,8 +218,8 @@ export default function CameraShareDialog({
 
             <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
               {tr(
-                'ผู้รับจะได้สำเนาของตัวเอง แก้ไขหรือลบฝั่งหนึ่งไม่กระทบอีกฝั่ง',
-                'They get their own copy; editing or deleting one does not affect the other.',
+                'ผู้รับจะได้รับสิทธิ์ดูภาพอย่างเดียว เจ้าของกล้องยังคงควบคุมและยกเลิกการแชร์ได้ทุกเมื่อ',
+                'Recipients get view-only access. You keep control and can revoke access anytime.',
               )}
             </p>
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Download, Share, PlusSquare, X, Smartphone } from 'lucide-react';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
@@ -111,8 +111,19 @@ export function PwaInstallPrompt() {
   const { isInstallable, isIPad, promptInstall, dismiss } = usePwaInstall();
   const { brandLogoUrl } = useBranding();
   const [showIosGuide, setShowIosGuide] = useState(false);
+  const [offlineBannerActive, setOfflineBannerActive] = useState(false);
 
-  if (!isInstallable) return null;
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    setOfflineBannerActive(document.documentElement.dataset.offlineBanner === 'true');
+    const onOfflineBanner = (event: Event) => {
+      setOfflineBannerActive(Boolean((event as CustomEvent<boolean>).detail));
+    };
+    window.addEventListener('workspace:offline-banner', onOfflineBanner);
+    return () => window.removeEventListener('workspace:offline-banner', onOfflineBanner);
+  }, []);
+
+  if (!isInstallable || offlineBannerActive) return null;
 
   // The banner is the first logo a phone shows, and the old URL had no version
   // tag, so it kept the logo from before the upload until the cache expired.

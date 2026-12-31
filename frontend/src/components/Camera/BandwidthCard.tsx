@@ -36,7 +36,7 @@ function formatGb(value: number): string {
  * other-provider workspace free of a card that would always read zero.
  */
 export default function BandwidthCard() {
-  const { tr } = useI18n();
+  const { tr, locale } = useI18n();
   const [usage, setUsage] = useState<BandwidthUsage | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -68,7 +68,7 @@ export default function BandwidthCard() {
     percent >= 95 ? 'var(--danger)' : percent >= 80 ? 'var(--warning)' : 'var(--accent)';
   const provider = PROVIDER_LABELS[usage.provider] || usage.provider;
   const since = usage.period_start
-    ? new Date(usage.period_start).toLocaleDateString('th-TH', {
+    ? new Date(usage.period_start).toLocaleDateString(locale === 'th' ? 'th-TH' : 'en-GB', {
         day: 'numeric',
         month: 'short',
       })

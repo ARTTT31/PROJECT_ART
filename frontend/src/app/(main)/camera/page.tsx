@@ -346,30 +346,55 @@ export default function CameraPage() {
                   )}
                 </div>
 
-                <CameraPicker
-                  items={wall.pickerItems.filter((item) => {
-                    const q = cameraSearch.trim().toLowerCase();
-                    if (!q) return true;
+                {(() => {
+                  const q = cameraSearch.trim().toLowerCase();
+                  const filteredPickerItems = q
+                    ? wall.pickerItems.filter(
+                        (item) =>
+                          item.name.toLowerCase().includes(q) ||
+                          (item.location ?? '').toLowerCase().includes(q),
+                      )
+                    : wall.pickerItems;
+
+                  if (q && filteredPickerItems.length === 0) {
                     return (
-                      item.name.toLowerCase().includes(q) ||
-                      (item.location ?? '').toLowerCase().includes(q)
+                      <div className="flex flex-col items-center justify-center gap-2 rounded-apple-widget border border-dashed border-[var(--hairline)] bg-[var(--surface-grouped)]/50 px-4 py-8 text-center">
+                        <p className="text-[13px] text-[var(--ink-muted)]">
+                          {tr('ไม่พบกล้องที่ตรงกับ “{query}”', 'No cameras match “{query}”', {
+                            query: cameraSearch.trim(),
+                          })}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setCameraSearch('')}
+                          className="rounded-full bg-[var(--surface-chip)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-grouped)] active:scale-[0.95]"
+                        >
+                          {tr('ล้างคำค้น', 'Clear search')}
+                        </button>
+                      </div>
                     );
-                  })}
-                  onPick={wall.pickCamera}
-                  onEdit={(cameraId) => {
-                    const cam = streams.find((c) => c.id === cameraId);
-                    if (cam) form.openEditDialog(cam);
-                  }}
-                  onDelete={(cameraId) => {
-                    const cam = streams.find((c) => c.id === cameraId);
-                    if (cam) void handleDeleteCamera(cam.id, cam.name);
-                  }}
-                  onShare={(cameraId) => {
-                    const cam = streams.find((c) => c.id === cameraId);
-                    if (cam) shares.openShare(cam);
-                  }}
-                  onReorder={wall.reorderCameras}
-                />
+                  }
+
+                  return (
+                    <CameraPicker
+                      items={filteredPickerItems}
+                      onPick={wall.pickCamera}
+                      onEdit={(cameraId) => {
+                        const cam = streams.find((c) => c.id === cameraId);
+                        if (cam) form.openEditDialog(cam);
+                      }}
+                      onDelete={(cameraId) => {
+                        const cam = streams.find((c) => c.id === cameraId);
+                        if (cam) void handleDeleteCamera(cam.id, cam.name);
+                      }}
+                      onShare={(cameraId) => {
+                        const cam = streams.find((c) => c.id === cameraId);
+                        if (cam) shares.openShare(cam);
+                      }}
+                      onReorder={wall.reorderCameras}
+                    />
+                  );
+                })()}
               </div>
             </div>
 

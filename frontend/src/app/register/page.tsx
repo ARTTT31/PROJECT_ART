@@ -26,23 +26,33 @@ import { useToast } from '@/components/Toast/ToastProvider';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { getApiBaseUrl } from '@/lib/api/apiBase';
 
-/** Thai date, short month (e.g. "วันพฤหัสบดีที่ 9 ต.ค. 2569") */
-const dateFormatter = new Intl.DateTimeFormat('th-TH', {
+/** Date and time formatters matching the active UI locale. */
+const DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
   weekday: 'long',
   day: 'numeric',
   month: 'short',
   year: 'numeric',
-});
+};
 
-const timeFormatter = new Intl.DateTimeFormat('th-TH', {
+const TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
   hour: '2-digit',
   minute: '2-digit',
   second: '2-digit',
   hour12: false,
-});
+};
 
-const formatDate = (date: Date) => dateFormatter.format(date);
-const formatTime = (date: Date) => timeFormatter.format(date);
+const dateFormatters = {
+  th: new Intl.DateTimeFormat('th-TH', DATE_FORMAT_OPTIONS),
+  en: new Intl.DateTimeFormat('en-GB', DATE_FORMAT_OPTIONS),
+} as const;
+
+const timeFormatters = {
+  th: new Intl.DateTimeFormat('th-TH', TIME_FORMAT_OPTIONS),
+  en: new Intl.DateTimeFormat('en-GB', TIME_FORMAT_OPTIONS),
+} as const;
+
+const formatDate = (date: Date, locale: 'th' | 'en') => dateFormatters[locale].format(date);
+const formatTime = (date: Date, locale: 'th' | 'en') => timeFormatters[locale].format(date);
 
 const apiBaseUrl = getApiBaseUrl();
 const REGISTER_ENDPOINT = `${apiBaseUrl}/api/v1/auth/register`;
@@ -53,12 +63,13 @@ type RegistrationMode = 'closed' | 'approval' | 'open';
 export default function RegisterPage() {
   const { status } = useAuth();
   const { companyName, brandLogoUrl } = useBranding();
-  const { t, tr } = useI18n();
+  const { locale, t, tr } = useI18n();
   const toast = useToast();
   const router = useRouter();
 
   const [registrationMode, setRegistrationMode] = useState<RegistrationMode | null>(null);
   const [isCheckingMode, setIsCheckingMode] = useState(true);
+  const [modeError, setModeError] = useState(false);
 
   // Form State
   const [name, setName] = useState('');
@@ -91,7 +102,9 @@ export default function RegisterPage() {
     const timer = window.setInterval(() => {
       setNow((previous) => {
         const next = new Date();
-        return formatTime(next) === formatTime(previous) ? previous : next;
+        return Math.floor(next.getTime() / 1000) === Math.floor(previous.getTime() / 1000)
+          ? previous
+          : next;
       });
     }, 1000);
     return () => window.clearInterval(timer);
@@ -106,38 +119,45 @@ export default function RegisterPage() {
   }, [signUpDone, router]);
 
   // Fetch registration mode from server
-  useEffect(() => {
-    let cancelled = false;
-    const controller = new AbortController();
+  const checkRegistrationMode = useCallback((signal?: AbortSignal) => {
+    setIsCheckingMode(true);
+    setModeError(false);
 
     fetch(REGISTRATION_MODE_ENDPOINT, {
       credentials: 'include',
-      signal: controller.signal,
+      signal,
       headers: { Accept: 'application/json' },
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => {
-        if (!cancelled) {
-          const mode = body?.data?.registration_mode as RegistrationMode | undefined;
-          setRegistrationMode(mode || 'approval');
+        if (signal?.aborted) return;
+        const mode = body?.data?.registration_mode;
+        if (mode === 'closed' || mode === 'approval' || mode === 'open') {
+          setRegistrationMode(mode);
           setIsCheckingMode(false);
           if (mode === 'approval' || mode === 'open') {
             setTimeout(() => nameRef.current?.focus(), 60);
           }
+        } else {
+          setRegistrationMode(null);
+          setModeError(true);
+          setIsCheckingMode(false);
         }
       })
       .catch(() => {
-        if (!cancelled) {
-          setRegistrationMode('approval');
+        if (!signal?.aborted) {
+          setRegistrationMode(null);
+          setModeError(true);
           setIsCheckingMode(false);
         }
       });
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    checkRegistrationMode(controller.signal);
+    return () => controller.abort();
+  }, [checkRegistrationMode]);
 
   const handleCapsLock = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
     if (event.getModifierState) {
@@ -245,12 +265,14 @@ export default function RegisterPage() {
                 className="login-clock-time"
                 dateTime={now.toISOString()}
               >
-                {tr('{time} น.', '{time}', { time: formatTime(now) })}
+                {tr('{time} น.', '{time}', { time: formatTime(now, locale) })}
               </time>
               <span aria-hidden="true" className="login-clock-sep">
                 •
               </span>
-              <span suppressHydrationWarning className="login-clock-date">{formatDate(now)}</span>
+              <span suppressHydrationWarning className="login-clock-date">
+                {formatDate(now, locale)}
+              </span>
             </p>
           </header>
 
@@ -261,6 +283,34 @@ export default function RegisterPage() {
               <p className="text-[13px] text-[var(--ink-tertiary)]">
                 {tr('กำลังตรวจสอบระบบการรับสมัคร...', 'Checking registration status…')}
               </p>
+            </div>
+          ) : modeError ? (
+            <div className="auth-state" role="alert">
+              <span className="auth-state-icon auth-state-icon--neutral" aria-hidden="true">
+                <AlertCircle size={28} />
+              </span>
+              <h2 className="auth-state-title">
+                {tr('ตรวจสอบสถานะการรับสมัครไม่สำเร็จ', 'Could not check registration status')}
+              </h2>
+              <p className="auth-state-text">
+                {tr(
+                  'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง',
+                  'Could not reach the server. Please try again.',
+                )}
+              </p>
+              <div className="auth-actions space-y-2">
+                <button
+                  type="button"
+                  onClick={() => checkRegistrationMode()}
+                  className="login-submit"
+                >
+                  <span>{tr('ลองใหม่อีกครั้ง', 'Try again')}</span>
+                  <ArrowRight size={18} aria-hidden="true" />
+                </button>
+                <Link href="/login" className="login-switch inline-block">
+                  {tr('กลับไปหน้าเข้าสู่ระบบ', 'Back to sign in')}
+                </Link>
+              </div>
             </div>
           ) : isPendingSuccess ? (
             /* Success awaiting approval state */

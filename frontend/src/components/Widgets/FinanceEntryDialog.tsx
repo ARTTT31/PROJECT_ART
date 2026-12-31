@@ -35,9 +35,8 @@ export interface FinanceEntryValues {
 /**
  * Edit dialog for one finance entry.
  *
- * The inline add form can only ever create "today" rows, so this is also how a
- * forgotten expense gets its real date: the date field is editable here and
- * nowhere else.
+ * Allows updating the title, amount, category, or date of an existing row
+ * after it has been created.
  */
 export default function FinanceEntryDialog({
   open,

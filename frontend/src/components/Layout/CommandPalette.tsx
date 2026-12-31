@@ -25,10 +25,10 @@ import { DEFAULT_MAIN_MENU_ITEMS, MAIN_MENU_ICON_MAP } from '@/utils/mainMenu';
 import { useEnabledPages } from '@/hooks/useEnabledPages';
 import { MENU_LABEL_KEYS, type MessageKey } from '@/lib/i18n/messages';
 import { useI18n, type Translate } from '@/lib/i18n/I18nProvider';
-import { translateText } from '@/lib/i18n/translate';
 
 /** Open the palette from anywhere (the header button dispatches this). */
 export const COMMAND_PALETTE_EVENT = 'art:command-palette';
+export const PALETTE_OPENED_EVENT = 'workspace:palette-opened';
 
 export function openCommandPalette() {
   if (typeof window === 'undefined') return;
@@ -103,7 +103,7 @@ function collectLocalResults(t: Translate): CommandResult[] {
       kind: 'note',
       title: note.text.trim(),
       subtitle: t('palette.note.subtitle'),
-      href: '/dashboard',
+      href: '/dashboard?action=notes',
       icon: <StickyNote size={16} aria-hidden="true" />,
       keywords: 'note notes โน้ต',
     });
@@ -129,7 +129,7 @@ function collectLocalResults(t: Translate): CommandResult[] {
       kind: 'watchlist',
       title: symbol,
       subtitle: t('palette.watch.subtitle'),
-      href: '/dashboard',
+      href: '/dashboard?action=watchlist',
       icon: <TrendingUp size={16} aria-hidden="true" />,
       keywords: 'watchlist หุ้น ติดตาม',
     });
@@ -154,7 +154,7 @@ function collectLocalResults(t: Translate): CommandResult[] {
         typeof reminder.date === 'string'
           ? t('palette.reminder.subtitle.dated', { date: reminder.date })
           : t('palette.reminder.subtitle'),
-      href: '/dashboard',
+      href: '/dashboard?action=calendar',
       icon: <CalendarClock size={16} aria-hidden="true" />,
       keywords: 'reminder เตือน ธุระ ลา',
     });
@@ -164,18 +164,31 @@ function collectLocalResults(t: Translate): CommandResult[] {
   const linksPayload = linksCache?.data as unknown[] | undefined;
   const links = Array.isArray(linksPayload) ? linksPayload : [];
   links.slice(0, 20).forEach((entry, index) => {
-    const link = entry as { id?: unknown; title?: unknown; name?: unknown; url?: unknown };
-    const title = typeof link?.title === 'string' ? link.title : typeof link?.name === 'string' ? link.name : '';
+    const link = entry as {
+      id?: unknown;
+      label?: unknown;
+      title?: unknown;
+      name?: unknown;
+      url?: unknown;
+    };
+    const title =
+      typeof link?.label === 'string' && link.label.trim()
+        ? link.label
+        : typeof link?.title === 'string' && link.title.trim()
+          ? link.title
+          : typeof link?.name === 'string'
+            ? link.name
+            : '';
     if (!title.trim()) return;
     results.push({
       id: `link-${typeof link.id === 'string' ? link.id : index}`,
       kind: 'quicklink',
       title: title.trim(),
-      subtitle: typeof link.url === 'string' ? link.url : translateText('ควิกลิ้งค์', 'Quick link'),
+      subtitle: typeof link.url === 'string' ? link.url : t('palette.kind.quicklink'),
       href: typeof link.url === 'string' ? link.url : undefined,
       isExternal: true,
       icon: <ExternalLink size={16} aria-hidden="true" />,
-      keywords: `link quicklink ควิกลิ้งค์ ${title} ${link.url ?? ''}`,
+      keywords: `link quicklink ทางลัด ลิงก์ด่วน ${title} ${link.url ?? ''}`,
     });
   });
 
@@ -193,9 +206,9 @@ export default function CommandPalette() {
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [localResults, setLocalResults] = useState<CommandResult[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
-  // Admin search hits an endpoint that requires 2FA; hide those results until
-  // the account has actually enabled it.
-  const isAdmin = user?.role === 'admin' && user?.two_factor_enabled === true;
+  const itemRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  // Match Sidebar visibility so admins can see Admin/Audit routes consistently.
+  const isAdmin = user?.role === 'admin';
   // The page switches come from the hook so the first render is the server's
   // default list; a direct localStorage read here is the #418 mismatch.
   const enabledPages = useEnabledPages();
@@ -237,6 +250,7 @@ export default function CommandPalette() {
   // palette opens: a stale list would send the search to the wrong page.
   useEffect(() => {
     if (!open) return;
+    window.dispatchEvent(new Event(PALETTE_OPENED_EVENT));
     setLocalResults(collectLocalResults(t));
 
     if (!isAdmin) {
@@ -350,7 +364,7 @@ export default function CommandPalette() {
         kind: 'action' as const,
         title: tr('เริ่มโฟกัส & จับเวลา (Focus Timer)', 'Open Focus Timer'),
         subtitle: tr('ไปที่หน้าแดชบอร์ดเพื่อเริ่มจับเวลา Pomodoro', 'Open the dashboard to start a Pomodoro timer'),
-        href: '/dashboard',
+        href: '/dashboard?action=focustimer',
         icon: <Timer size={16} aria-hidden="true" />,
         keywords: 'pomodoro timer focus โฟกัส จับเวลา นาฬิกา',
       },
@@ -359,7 +373,7 @@ export default function CommandPalette() {
         kind: 'action' as const,
         title: tr('เปิดปฏิทิน & ตารางนัดหมาย (Calendar)', 'Open Calendar & Schedule'),
         subtitle: tr('ดูวันหยุดและนัดหมายในแดชบอร์ด', 'View holidays and reminders on the dashboard'),
-        href: '/dashboard',
+        href: '/dashboard?action=calendar',
         icon: <CalendarClock size={16} aria-hidden="true" />,
         keywords: 'calendar ปฏิทิน นัดหมาย วันหยุด เตือน',
       },
@@ -415,6 +429,11 @@ export default function CommandPalette() {
   useEffect(() => {
     setActive(0);
   }, [query]);
+
+  useEffect(() => {
+    if (!open) return;
+    itemRefs.current[active]?.scrollIntoView?.({ block: 'nearest' });
+  }, [active, open]);
 
   const run = useCallback(
     (result: CommandResult | undefined) => {
@@ -499,6 +518,9 @@ export default function CommandPalette() {
                   return (
                     <button
                       key={result.id}
+                      ref={(node) => {
+                        itemRefs.current[flatIndex] = node;
+                      }}
                       type="button"
                       onMouseEnter={() => setActive(flatIndex)}
                       onClick={() => run(result)}

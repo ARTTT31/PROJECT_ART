@@ -15,7 +15,9 @@ import {
   Upload,
 } from 'lucide-react';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
+import { usePreferences } from '@/hooks/usePreferences';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { showDeleteConfirm } from '@/utils/sweetalert';
 import DatePicker from '@/components/ui/DatePicker';
 
 interface HolidayRow {
@@ -48,7 +50,8 @@ function formatHolidayDate(value: string, locale: 'th' | 'en'): string {
  */
 export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boolean }) {
   const { locale, t, tr } = useI18n();
-  const displayYear = (ce: number) => (locale === 'en' ? ce : thaiYear(ce));
+  const { era } = usePreferences();
+  const displayYear = (ce: number) => (locale === 'en' || era === 'intl' ? ce : thaiYear(ce));
   const [year, setYear] = useState(CURRENT_YEAR);
   const [rows, setRows] = useState<HolidayRow[]>([]);
   const [savedYears, setSavedYears] = useState<Record<number, number>>({});
@@ -140,7 +143,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
       setMessage({
         tone: 'error',
         text: tr(
-          `วันที่ ${wrongYear.date} ไม่ได้อยู่ในปี ${thaiYear(year)}`,
+          `วันที่ ${wrongYear.date} ไม่ได้อยู่ในปี ${displayYear(year)}`,
           `Date ${wrongYear.date} is outside year ${year}`,
         ),
       });
@@ -164,7 +167,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
       setMessage({
         tone: 'ok',
         text: tr(
-          `บันทึกวันหยุดปี ${thaiYear(year)} จำนวน ${cleaned.length} วันแล้ว`,
+          `บันทึกวันหยุดปี ${displayYear(year)} จำนวน ${cleaned.length} วันแล้ว`,
           `Saved ${cleaned.length} holidays for ${year}`,
         ),
       });
@@ -180,6 +183,15 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
   };
 
   const removeYear = async () => {
+    const confirmed = await showDeleteConfirm(
+      tr(`ลบปฏิทินวันหยุดปี ${displayYear(year)}?`, `Delete ${year} holiday calendar?`),
+      tr(
+        'รายการวันหยุดทั้งหมดของปีนี้จะถูกลบออกจากบัญชีของคุณ',
+        'All saved holidays for this year will be deleted from your account.',
+      ),
+    );
+    if (!confirmed.isConfirmed) return;
+
     setSaving(true);
     setMessage(null);
     try {
@@ -188,7 +200,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
       setRows([]);
       setMessage({
         tone: 'ok',
-        text: tr(`ลบปฏิทินปี ${thaiYear(year)} แล้ว`, `Deleted ${year} holiday calendar`),
+        text: tr(`ลบปฏิทินปี ${displayYear(year)} แล้ว`, `Deleted ${year} holiday calendar`),
       });
       await loadCalendar();
     } catch {
@@ -297,7 +309,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
               </span>
               <span className="max-w-md text-[12px] leading-relaxed text-[var(--ink-muted)]">
                 {tr(
-                  'ลากไฟล์มาวาง หรือคลิกเพื่อเลือก — PDFที่มีข้อความ รูปถ่าย หรือสแกน (JPG, PNG, WebP) ระบบอ่านวันที่ให้ตรวจก่อนบันทึกทุกครั้ง',
+                  'ลากไฟล์มาวาง หรือคลิกเพื่อเลือก — PDF ที่มีข้อความ รูปถ่าย หรือสแกน (JPG, PNG, WebP) ระบบอ่านวันที่ให้ตรวจก่อนบันทึกทุกครั้ง',
                   'Drop a file here or click to choose — text PDFs, photos or scans (JPG, PNG, WebP). Dates are always a draft you review first.',
                 )}
               </span>
@@ -378,7 +390,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
           <div className="flex flex-col items-center justify-center gap-1.5 rounded-apple-widget border border-dashed border-[var(--hairline)] bg-[var(--surface-subtle)] px-5 py-8 text-center">
             <p className="text-[13px] font-semibold text-[var(--ink)]">
               {tr(
-                `ยังไม่มีวันหยุดของปี ${thaiYear(year)}`,
+                `ยังไม่มีวันหยุดของปี ${displayYear(year)}`,
                 `No holidays saved for ${year}`,
               )}
             </p>
@@ -508,7 +520,7 @@ export default function CompanyHolidayCard({ canEdit = true }: { canEdit?: boole
                 ].join(' ')}
               >
                 {tr(
-                  `${thaiYear(entry.year)} · ${entry.count} วัน`,
+                  `${displayYear(entry.year)} · ${entry.count} วัน`,
                   `${entry.year} · ${entry.count} days`,
                 )}
               </button>

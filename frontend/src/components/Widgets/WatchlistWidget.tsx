@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Plus, RefreshCw, Trash2, TrendingUp } from 'lucide-react';
+import { Loader2, Plus, RefreshCw, RotateCcw, Trash2, TrendingUp } from 'lucide-react';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import {
@@ -67,6 +67,8 @@ export default function WatchlistWidget({
     () => readPending(WATCHLIST_OFFLINE_KEY) !== null,
   );
   const [draft, setDraft] = useState('');
+  const [removedItem, setRemovedItem] = useState<{ item: WatchlistSymbol; index: number } | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const online = useOnlineStatus();
   // A slow PUT must not land after a newer one and resurrect a removed symbol.
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -224,11 +226,37 @@ export default function WatchlistWidget({
   };
 
   const removeSymbol = (symbol: string) => {
+    const index = symbols.findIndex((item) => item.symbol === symbol);
+    const removed = symbols[index];
+    if (!removed) return;
     const next = symbols.filter((item) => item.symbol !== symbol);
     setSymbols(next);
     symbolsRef.current = next;
     void persist(next);
+    setRemovedItem({ item: removed, index });
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    undoTimerRef.current = setTimeout(() => setRemovedItem(null), 8000);
   };
+
+  const undoRemove = () => {
+    if (!removedItem) return;
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    const { item, index } = removedItem;
+    setRemovedItem(null);
+    if (symbolsRef.current.some((s) => s.symbol === item.symbol)) return;
+    const next = [...symbolsRef.current];
+    next.splice(Math.min(index, next.length), 0, item);
+    setSymbols(next);
+    symbolsRef.current = next;
+    void persist(next);
+    void loadQuotes(next);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    };
+  }, []);
 
   const up = useMemo(
     () => symbols.filter((item) => (quotes[item.symbol]?.change ?? 0) >= 0).length,
@@ -311,6 +339,25 @@ export default function WatchlistWidget({
         <p role="alert" className="mt-2.5 rounded-apple-md bg-[var(--danger-soft)] px-3 py-1.5 text-[12px] text-[var(--danger-ink)]">
           {error}
         </p>
+      )}
+
+      {removedItem && (
+        <div
+          role="status"
+          className="mt-2.5 flex items-center justify-between gap-2 rounded-apple-md bg-[var(--surface-grouped)] px-3 py-1.5 text-[12px] text-[var(--ink-secondary)]"
+        >
+          <span className="truncate">
+            {tr(`เลิกติดตาม ${removedItem.item.symbol} แล้ว`, `Removed ${removedItem.item.symbol}`)}
+          </span>
+          <button
+            type="button"
+            onClick={undoRemove}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)] hover:text-white active:scale-[0.95]"
+          >
+            <RotateCcw size={11} aria-hidden="true" />
+            {tr('เลิกทำ', 'Undo')}
+          </button>
+        </div>
       )}
 
       <ul

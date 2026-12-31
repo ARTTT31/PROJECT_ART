@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw, Trophy } from 'lucide-react';
 import WidgetSizeToggle from './WidgetSizeToggle';
+import { WidgetState } from './WidgetState';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import DatePicker from '@/components/ui/DatePicker';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { MatchGroup, MatchRow } from './premierLeague/MatchRow';
 import { StandingsTable } from './premierLeague/StandingsTable';
@@ -45,6 +47,7 @@ export default function PremierLeagueWidget({
   const [data, setData] = useState<FootballData | null>(null);
   const [standingsData, setStandingsData] = useState<StandingsData | null>(null);
   const [standingsLoading, setStandingsLoading] = useState(false);
+  const [standingsError, setStandingsError] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -100,21 +103,28 @@ export default function PremierLeagueWidget({
     }
 
     setStandingsLoading(true);
+    setStandingsError(null);
     try {
       const res = await fetchWithAuth('/api/v1/football/standings');
-      if (res.ok) {
-        const result = (await res.json()) as StandingsData;
-        if (result.success && Array.isArray(result.standings)) {
-          setStandingsData(result);
-          saveCache(STANDINGS_CACHE_KEY, result);
-        }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const result = (await res.json()) as StandingsData;
+      if (result.success && Array.isArray(result.standings)) {
+        setStandingsData(result);
+        saveCache(STANDINGS_CACHE_KEY, result);
+      } else {
+        throw new Error('invalid standings payload');
       }
     } catch (err) {
       console.warn('Standings fetch failed:', err);
+      setStandingsError(
+        tr('โหลดตารางคะแนนไม่สำเร็จ', 'Failed to load standings'),
+      );
     } finally {
       setStandingsLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     const key = `${CACHE_PREFIX}:${selectedDate ?? 'latest'}`;
@@ -191,7 +201,7 @@ export default function PremierLeagueWidget({
                     : data?.is_stale
                       ? tr('ข้อมูลอาจไม่เป็นปัจจุบัน', 'Data may be outdated')
                       : activeTab === 'standings'
-                        ? tr('ตารางคะแนนฤดูกาล 2026/27', '2026/27 Standings')
+                        ? tr('ตารางคะแนน', 'Standings')
                         : tr('{finished} ผล · {upcoming} โปรแกรม', '{finished} results · {upcoming} upcoming', {
                             finished: finished.length,
                             upcoming: upcoming.length,
@@ -224,29 +234,17 @@ export default function PremierLeagueWidget({
         </div>
       </div>
 
-      <div className="mt-2.5 flex rounded-apple-md bg-[var(--surface-grouped)] p-0.5 border border-[var(--hairline)]">
-        <button
-          type="button"
-          onClick={() => setActiveTab('matches')}
-          className={`flex-1 rounded-full py-1 text-center text-xs font-semibold transition-all ${
-            activeTab === 'matches'
-              ? 'bg-[var(--surface)] text-[var(--ink)]'
-              : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
-          }`}
-        >
-          {tr('ผล & โปรแกรม', 'Matches')}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('standings')}
-          className={`flex-1 rounded-full py-1 text-center text-xs font-semibold transition-all ${
-            activeTab === 'standings'
-              ? 'bg-[var(--surface)] text-[var(--ink)]'
-              : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
-          }`}
-        >
-          {tr('ตารางคะแนน', 'Standings')}
-        </button>
+      <div className="mt-2.5">
+        <SegmentedControl
+          label={tr('สลับมุมมองพรีเมียร์ลีก', 'Switch Premier League view')}
+          value={activeTab}
+          onChange={setActiveTab}
+          fullWidth
+          options={[
+            { value: 'matches', label: tr('ผล & โปรแกรม', 'Matches') },
+            { value: 'standings', label: tr('ตารางคะแนน', 'Standings') },
+          ]}
+        />
       </div>
 
       {activeTab === 'matches' && (
@@ -355,9 +353,18 @@ export default function PremierLeagueWidget({
         </>
       )}
 
-      {activeTab === 'standings' && (
-        <StandingsTable standingsData={standingsData} loading={standingsLoading} />
-      )}
+      {activeTab === 'standings' &&
+        (standingsError && !standingsData ? (
+          <div className="mt-3">
+            <WidgetState
+              kind="error"
+              title={standingsError}
+              onRetry={() => void loadStandings({ refresh: true })}
+            />
+          </div>
+        ) : (
+          <StandingsTable standingsData={standingsData} loading={standingsLoading} />
+        ))}
     </section>
   );
 }

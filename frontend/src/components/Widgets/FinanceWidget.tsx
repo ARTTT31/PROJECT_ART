@@ -76,9 +76,11 @@ export default function FinanceWidget({
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [editing, setEditing] = useState<FinanceEntry | null>(null);
   const [undo, setUndo] = useState<FinanceEntry | null>(null);
+  const [backdateNotice, setBackdateNotice] = useState<string | null>(null);
 
   const pendingRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const backdateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestRef = useRef<FinanceEntry[]>(initial.cached?.data.entries ?? []);
   const latestBudgetRef = useRef<number | null>(initial.cached?.data.budget ?? null);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -287,6 +289,7 @@ export default function FinanceWidget({
         void persist(latestRef.current, latestBudgetRef.current);
       }
       if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      if (backdateTimerRef.current) clearTimeout(backdateTimerRef.current);
     };
   }, [load, persist]);
 
@@ -356,22 +359,32 @@ export default function FinanceWidget({
       );
       return;
     }
+    const currentToday = todayKey();
+    const entryDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : currentToday;
     setError(null);
     setAmount('');
     setLabel('');
     setCategory('');
-    setDate(todayKey());
+    setDate(currentToday);
     update([
       {
         id: newFinanceId(),
         type,
         label: label.trim().slice(0, MAX_FINANCE_LABEL),
         amount: value,
-        date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : todayKey(),
+        date: entryDate,
         ...(category.trim() ? { category: category.trim().slice(0, 40) } : {}),
       },
       ...latestRef.current,
     ]);
+    if (entryDate !== currentToday) {
+      setBackdateNotice(entryDate);
+      if (backdateTimerRef.current) clearTimeout(backdateTimerRef.current);
+      backdateTimerRef.current = setTimeout(() => {
+        backdateTimerRef.current = null;
+        setBackdateNotice(null);
+      }, 8000);
+    }
   };
 
   const applyEdit = (values: FinanceEntryValues) => {
@@ -542,6 +555,27 @@ export default function FinanceWidget({
             className="shrink-0 rounded-full bg-[var(--glass-20)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--ink-inverse)] transition-colors hover:bg-[var(--glass-40)]"
           >
             {tr('เลิกทำ', 'Undo')}
+          </button>
+        </div>
+      )}
+
+      {backdateNotice && (
+        <div
+          role="status"
+          className="mt-2.5 flex items-center justify-between gap-2 rounded-apple-md bg-[var(--info-soft)] px-3 py-1.5 text-[12px] text-[var(--info-ink)]"
+        >
+          <span className="min-w-0 truncate">
+            {tr('บันทึกไปยังวันที่ {date} แล้ว', 'Saved to {date}', { date: backdateNotice })}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setBackdateNotice(null);
+              setSummaryOpen(true);
+            }}
+            className="shrink-0 rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--accent-text)] transition-colors hover:bg-[var(--surface-chip)]"
+          >
+            {tr('เปิดภาพรวม', 'Open summary')}
           </button>
         </div>
       )}

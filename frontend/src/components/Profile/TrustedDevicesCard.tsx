@@ -151,10 +151,10 @@ export function TrustedDevicesCard() {
       iconRing="ring-[var(--accent-ring)]"
       title={tr('อุปกรณ์ที่จดจำไว้', 'Trusted devices')}
       subtitle={tr(
-        'เบราว์เซอร์เหล่านี้ข้ามการกรอกรหัส 2FA จนกว่าจะหมดอายุ — เพิกถอนได้ทุกเมื่อ',
-        'These browsers skip the 2FA prompt until expiry — revoke anytime',
+        'เฉพาะการข้ามรหัส 2FA — การเพิกถอนจะไม่ทำให้อุปกรณ์นั้นออกจากระบบ',
+        '2FA bypass only — revoking does not sign out the device',
       )}
-      badge={devices.length > 0 ? `${devices.length}` : undefined}
+      badge={tr('ข้าม 2FA เท่านั้น', '2FA bypass only')}
       action={
         <div className="flex items-center gap-2">
           {devices.length > 0 && (

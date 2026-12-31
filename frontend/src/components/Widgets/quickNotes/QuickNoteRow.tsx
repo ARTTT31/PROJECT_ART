@@ -80,7 +80,7 @@ export function QuickNoteRow({
           }}
           maxLength={MAX_NOTE_LENGTH}
           aria-label={tr('แก้ไข {text}', 'Edit {text}', { text: note.text })}
-          className="min-w-0 flex-1 rounded-apple-md border border-[var(--accent)]/40 bg-[var(--surface)] px-2 py-[3px] text-[13px] text-[var(--ink)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+          className="min-w-0 flex-1 rounded-apple-md border border-[var(--accent)]/40 bg-[var(--surface)] px-2 py-[3px] text-[16px] sm:text-[13px] text-[var(--ink)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
         />
       ) : (
         <button

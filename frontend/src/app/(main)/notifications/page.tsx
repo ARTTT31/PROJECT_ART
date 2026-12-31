@@ -12,6 +12,7 @@ import {
   Info,
   Loader2,
   Palmtree,
+  RotateCcw,
   Smartphone,
   ShieldAlert,
   Sparkles,
@@ -157,6 +158,7 @@ function fromServer(items: ServerNotification[]): {
  */
 export default function NotificationsPage() {
   const { t, tr, locale } = useI18n();
+  const [undoDismissedId, setUndoDismissedId] = useState<string | null>(null);
   const [entries, setEntries] = useState<StoredNotification[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
@@ -259,24 +261,47 @@ export default function NotificationsPage() {
     return buckets;
   }, [visible, locale]);
 
-  const dismissEntry = useCallback(
-    (id: string) => {
-      setDismissedIds((prev) => {
-        const next = new Set(prev);
-        next.add(id);
-        try {
-          window.localStorage.setItem(
-            scopedStorageKey(DISMISSED_STORAGE_KEY),
-            JSON.stringify(Array.from(next)),
-          );
-        } catch {
-          // Private mode: hide for this session only.
-        }
-        return next;
-      });
-    },
-    [],
-  );
+  const dismissEntry = useCallback((id: string) => {
+    setDismissedIds((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      try {
+        window.localStorage.setItem(
+          scopedStorageKey(DISMISSED_STORAGE_KEY),
+          JSON.stringify(Array.from(next)),
+        );
+      } catch {
+        // Private mode: hide for this session only.
+      }
+      return next;
+    });
+    setUndoDismissedId(id);
+  }, []);
+
+  const undoDismiss = useCallback(() => {
+    if (!undoDismissedId) return;
+    const id = undoDismissedId;
+    setUndoDismissedId(null);
+    setDismissedIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      try {
+        window.localStorage.setItem(
+          scopedStorageKey(DISMISSED_STORAGE_KEY),
+          JSON.stringify(Array.from(next)),
+        );
+      } catch {
+        // Private mode
+      }
+      return next;
+    });
+  }, [undoDismissedId]);
+
+  useEffect(() => {
+    if (!undoDismissedId) return;
+    const timer = setTimeout(() => setUndoDismissedId(null), 8000);
+    return () => clearTimeout(timer);
+  }, [undoDismissedId]);
 
   const markRead = (id: string) => {
     if (readIds.has(id)) return;
@@ -294,9 +319,9 @@ export default function NotificationsPage() {
         title={tr('ประวัติการแจ้งเตือน', 'Notification history')}
         subtitle={
           <>
-            {entries.length} {tr('รายการ', entries.length === 1 ? 'item' : 'items')}
+            {activeEntries.length} {tr('รายการ', activeEntries.length === 1 ? 'item' : 'items')}
             {unread > 0
-              ? ` · ${tr('ยังไม่ได้อ่าน', 'Unread')} ${unread}`
+              ? ` · ${tr('ยังไม่อ่าน', 'Unread')} ${unread}`
               : ` · ${tr('อ่านครบแล้ว', 'All read')}`}{' '}
             ·{' '}
             {source === 'server'
@@ -342,7 +367,7 @@ export default function NotificationsPage() {
                 setEntries([]);
                 setReadIds(new Set());
               }}
-              disabled={entries.length === 0}
+              disabled={activeEntries.length === 0}
               aria-label={tr('ล้างประวัติการแจ้งเตือน', 'Clear notification history')}
               title={tr('ล้างประวัติการแจ้งเตือน', 'Clear notification history')}
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-semibold text-[var(--danger-ink)] transition-colors duration-150 hover:bg-[var(--danger-soft)] disabled:opacity-40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--danger)] focus-visible:ring-offset-2 active:scale-[0.95]"
@@ -357,11 +382,28 @@ export default function NotificationsPage() {
           value={filter}
           onChange={setFilter}
           options={[
-            { value: 'all', label: `${tr('ทั้งหมด', 'All')} (${entries.length})` },
+            { value: 'all', label: `${tr('ทั้งหมด', 'All')} (${activeEntries.length})` },
             { value: 'unread', label: `${tr('ยังไม่อ่าน', 'Unread')} (${unread})` },
           ]}
         />
       </PageHeader>
+
+      {undoDismissedId && (
+        <div
+          role="status"
+          className="ios-grouped-list flex items-center justify-between gap-3 px-4 py-2.5 text-[13px] text-[var(--ink-secondary)]"
+        >
+          <span>{tr('ซ่อนรายการแจ้งเตือนแล้ว', 'Notification dismissed')}</span>
+          <button
+            type="button"
+            onClick={undoDismiss}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[12px] font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)] hover:text-white active:scale-[0.95]"
+          >
+            <RotateCcw size={12} aria-hidden="true" />
+            {tr('เลิกทำ', 'Undo')}
+          </button>
+        </div>
+      )}
 
       {/* The scheduled events (oil price, market, daily digest) reach the phone
           through Web Push, but nothing in the app created a subscription after
@@ -437,12 +479,12 @@ export default function NotificationsPage() {
             <Bell size={20} aria-hidden="true" />
           </span>
           <p className="text-[13px] font-semibold text-[var(--ink-secondary)]">
-            {entries.length === 0
+            {activeEntries.length === 0
               ? tr('ยังไม่มีการแจ้งเตือน', 'No notifications yet')
-              : tr('ไม่มีการแจ้งเตือนที่ยังไม่ได้อ่าน', 'No unread notifications')}
+              : tr('ไม่มีการแจ้งเตือนที่ยังไม่อ่าน', 'No unread notifications')}
           </p>
           <p className="max-w-[42ch] text-[12px] leading-relaxed text-[var(--ink-tertiary)]">
-            {entries.length === 0
+            {activeEntries.length === 0
               ? tr(
                   'ระบบจะเก็บการแจ้งเตือนใหม่ไว้ที่นี่ พร้อมซิงก์กับบัญชีของคุณ',
                   'New alerts are stored here and synced with your account',
@@ -539,7 +581,7 @@ export default function NotificationsPage() {
                           {entry.body}
                         </span>
 
-                        <span className="mt-1.5 flex items-center gap-2">
+                        <span className="mt-1.5 flex flex-wrap items-center gap-2">
                           <span
                             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${level.className}`}
                           >
@@ -550,6 +592,18 @@ export default function NotificationsPage() {
                             <TypeIcon size={11} aria-hidden="true" />
                             {tr(type.th, type.en)}
                           </span>
+                          {entry.id.startsWith('camera-share-') && (
+                            <Link
+                              href="/camera"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                markRead(entry.id);
+                              }}
+                              className="inline-flex items-center rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--surface)]"
+                            >
+                              {tr('เปิดหน้ากล้อง', 'Open cameras')}
+                            </Link>
+                          )}
                         </span>
                       </span>
 

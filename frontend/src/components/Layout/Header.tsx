@@ -20,14 +20,26 @@ import {
 interface HeaderProps {
   user?: AuthUser | null;
   onMenuClick: () => void;
+  sidebarOpen?: boolean;
   sidebarCollapsed?: boolean;
 }
 
-function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
+function Header({ user, onMenuClick, sidebarOpen = false, sidebarCollapsed = false }: HeaderProps) {
   const pathname = usePathname();
   const { t, tr } = useI18n();
   const [scrolled, setScrolled] = useState(false);
   const [shortcutLabel, setShortcutLabel] = useState('Ctrl K');
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  const isSidebarExpanded = isDesktop ? !sidebarCollapsed : sidebarOpen;
 
   useEffect(() => {
     const isApple = /Mac|iPhone|iPad|iPod/i.test(
@@ -114,8 +126,8 @@ function Header({ user, onMenuClick, sidebarCollapsed = false }: HeaderProps) {
           <button
             onClick={onMenuClick}
             className="liquid-glass-pill flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--ink)] transition-all duration-150 hover:text-[var(--accent-text)] active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-            aria-label={t(sidebarCollapsed ? 'nav.menuToggle.open' : 'nav.menuToggle.close')}
-            aria-pressed={!sidebarCollapsed}
+            aria-label={t(isSidebarExpanded ? 'nav.menuToggle.close' : 'nav.menuToggle.open')}
+            aria-pressed={isSidebarExpanded}
           >
             <Menu size={18} aria-hidden="true" />
           </button>

@@ -82,6 +82,7 @@ vi.mock('@dnd-kit/sortable', () => ({
     transition: null,
     isDragging: false,
   }),
+  rectSortingStrategy: {},
   verticalListSortingStrategy: {},
 }));
 

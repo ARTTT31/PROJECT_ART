@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Barcode, Copy, Download, Printer, QrCode, Check, AlertCircle } from 'lucide-react';
+import { Barcode, Copy, Download, Printer, QrCode, Check, AlertCircle, X } from 'lucide-react';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import { QRCodeCanvas } from 'qrcode.react';
 import JsBarcode from 'jsbarcode';
-import { showToast } from '@/utils/sweetalert';
-import { useTheme } from '@/context/ThemeContext';
+import { useToast } from '@/components/Toast/ToastProvider';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { scopedStorageKey } from '@/lib/offline/localStore';
 
@@ -15,9 +14,9 @@ import { scopedStorageKey } from '@/lib/offline/localStore';
 
 type BarcodeFormat = 'code128' | 'qrcode';
 
-const formatOptions: { value: BarcodeFormat; label: string; icon: typeof QrCode }[] = [
-  { value: 'code128', label: 'Code 128 (Barcode)', icon: Barcode },
-  { value: 'qrcode', label: 'QR Code', icon: QrCode },
+const formatOptions: { value: BarcodeFormat; labelTh: string; labelEn: string; icon: typeof QrCode }[] = [
+  { value: 'qrcode', labelTh: 'QR Code', labelEn: 'QR Code', icon: QrCode },
+  { value: 'code128', labelTh: 'Code 128 (บาร์โค้ด)', labelEn: 'Code 128 (Barcode)', icon: Barcode },
 ];
 
 const STORAGE_KEY_NAME = 'qr-widget';
@@ -64,22 +63,20 @@ export default function QRCodeWidget({
   onResize?: (size: number) => void;
 }) {
   const { tr } = useI18n();
-  const { resolvedMode } = useTheme();
-  // Canvas-based libraries (JsBarcode, QRCodeCanvas) accept only hex/named
-  // colors — CSS custom properties do not work. Read the resolved values from
-  // the document root at render time so they flip with the theme.
-  const inkColor = resolvedMode === 'dark' ? '#f5f5f7' : '#1d1d1f';
-  const surfaceColor = resolvedMode === 'dark' ? '#1c1c1e' : '#ffffff';
+  const toast = useToast();
+  const showToast = (message: string, type: 'success' | 'error' | 'warning' | 'info' = 'info') => {
+    toast.addToast({ type, title: message });
+  };
+  // Scanners require high-contrast dark-on-light regardless of dark mode.
+  const inkColor = '#000000';
+  const surfaceColor = '#ffffff';
 
   // ── Persisted state ─────────────────────────────────────────────────────────
   const [format, setFormat] = useState<BarcodeFormat>(() =>
-    readStorage('format', 'code128', (v) => v === 'qrcode' || v === 'code128'),
+    readStorage('format', 'qrcode', (v) => v === 'qrcode' || v === 'code128'),
   );
   const [text, setText] = useState<string>(() =>
     readStorage('text', '', (v) => typeof v === 'string' && v.trim().length > 0),
-  );
-  const [qrSize, setQrSize] = useState<number>(() =>
-    readStorage('qrSize', 160, (v) => Number.isFinite(+v) && +v >= 120 && +v <= 320),
   );
 
   // ── Ephemeral state ─────────────────────────────────────────────────────────
@@ -115,9 +112,9 @@ export default function QRCodeWidget({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      localStorage.setItem(qrStorageKey(), JSON.stringify({ format, text, qrSize }));
+      localStorage.setItem(qrStorageKey(), JSON.stringify({ format, text }));
     } catch {}
-  }, [format, text, qrSize]);
+  }, [format, text]);
 
   // ── Render Barcode directly on Canvas (High performance & Reliable) ─────────
   useEffect(() => {
@@ -398,15 +395,15 @@ export default function QRCodeWidget({
             setFormat(val);
             setError(null);
           }}
-          options={formatOptions.map(({ value: val, label, icon: Icon }) => ({
+          options={formatOptions.map(({ value: val, labelTh, labelEn, icon: Icon }) => ({
             value: val,
-            label,
+            label: tr(labelTh, labelEn),
             icon: <Icon size={14} aria-hidden="true" />,
           }))}
         />
 
         {/* ── Text input ───────────────────────────────────────────────── */}
-        <div className="mt-3">
+        <div className="relative mt-3">
           <input
             type="text"
             value={text}
@@ -425,9 +422,22 @@ export default function QRCodeWidget({
                     'Enter code e.g. ART-10023, 12345678 (ASCII/digits)...',
                   )
             }
-            className="liquid-glass-well w-full rounded-apple-widget px-3.5 py-2.5 text-[16px] sm:text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] transition-all duration-150 focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent)]"
+            className="liquid-glass-well w-full rounded-apple-widget px-3.5 py-2.5 pr-9 text-[16px] sm:text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] transition-all duration-150 focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent)]"
             aria-label={tr('ข้อความสำหรับสร้างโค้ด', 'Text to encode')}
           />
+          {text && (
+            <button
+              type="button"
+              onClick={() => {
+                setText('');
+                setError(null);
+              }}
+              aria-label={tr('ล้างข้อความ', 'Clear text')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]"
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         {/* ── Error Banner ─────────────────────────────────────────────── */}
@@ -451,7 +461,7 @@ export default function QRCodeWidget({
                 {format === 'qrcode' ? (
                   <div
                     ref={qrWrapRef}
-                    className="rounded-apple-widget bg-[var(--surface)] p-3 ring-1 ring-[var(--hairline)]"
+                    className="rounded-apple-widget bg-white p-3 ring-1 ring-[var(--hairline)]"
                   >
                     <QRCodeCanvas
                       value={generatedText}
@@ -463,7 +473,7 @@ export default function QRCodeWidget({
                     />
                   </div>
                 ) : (
-                  <div className="flex w-full items-center justify-center overflow-x-auto rounded-apple-widget bg-[var(--surface)] p-3 ring-1 ring-[var(--hairline)]">
+                  <div className="flex w-full items-center justify-center overflow-x-auto rounded-apple-widget bg-white p-3 ring-1 ring-[var(--hairline)]">
                     <canvas ref={barcodeCanvasRef} className="max-w-full" />
                   </div>
                 )}

@@ -48,33 +48,6 @@ export default function WeatherWidget({
 
   const WeatherIcon = weatherMeta.icon;
 
-  if (error && !weather && !loading) {
-    return (
-      <section
-        className="flex h-full flex-col justify-center rounded-apple-lg bg-[var(--surface)] p-5 border border-[var(--hairline)]"
-        aria-labelledby="weather-title"
-      >
-        <div className="flex items-start gap-3">
-          <AlertCircle size={20} className="mt-0.5 shrink-0 text-[var(--danger)]" aria-hidden="true" />
-          <div className="min-w-0">
-            <h2 id="weather-title" className="text-[16px] font-semibold tracking-tight text-[var(--ink)]">
-              {tr('สภาพอากาศ & PM 2.5', 'Weather & PM 2.5')}
-            </h2>
-            <p className="mt-1 text-[13px] leading-relaxed text-[var(--ink-muted)]">{error}</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => fetchWeatherData(selectedCity, true)}
-          className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-[13px] font-semibold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2"
-        >
-          <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
-          {refreshing ? tr('กำลังลองใหม่…', 'Trying again…') : tr('ลองอีกครั้ง', 'Try again')}
-        </button>
-      </section>
-    );
-  }
-
   return (
     <section
       className="flex h-full flex-col justify-between rounded-apple-lg bg-[var(--surface)] p-5 border border-[var(--hairline)] transition-all duration-200 ios-tabular"
@@ -137,48 +110,67 @@ export default function WeatherWidget({
           </div>
         </div>
 
-        {error && (
-          <div className="mt-3 flex items-center justify-between gap-2 rounded-apple-md bg-[var(--danger-soft)] px-3.5 py-2.5 text-[12px] font-medium text-[var(--danger-ink)]">
-            <div className="flex items-center gap-2 min-w-0">
-              <AlertCircle size={14} className="shrink-0 text-[var(--danger-ink)]" aria-hidden="true" />
-              <span className="truncate">{error}</span>
+        {error && !weather && !loading ? (
+          <div className="mt-5 flex flex-col items-start gap-3 rounded-apple-widget bg-[var(--danger-soft)] p-4">
+            <div className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[var(--danger-ink)]">
+              <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
             </div>
             <button
               type="button"
               onClick={() => fetchWeatherData(selectedCity, true)}
-              className="shrink-0 font-bold underline hover:text-[var(--danger-ink)]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-1.5 text-[12px] font-semibold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2"
             >
-              {tr('ลองใหม่', 'Try again')}
+              <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
+              {refreshing ? tr('กำลังลองใหม่…', 'Trying again…') : tr('ลองอีกครั้ง', 'Try again')}
             </button>
           </div>
-        )}
+        ) : (
+          <>
+            {error && (
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-apple-md bg-[var(--danger-soft)] px-3.5 py-2.5 text-[12px] font-medium text-[var(--danger-ink)]">
+                <div className="flex items-center gap-2 min-w-0">
+                  <AlertCircle size={14} className="shrink-0 text-[var(--danger-ink)]" aria-hidden="true" />
+                  <span className="truncate">{error}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fetchWeatherData(selectedCity, true)}
+                  className="shrink-0 font-bold underline hover:text-[var(--danger-ink)]"
+                >
+                  {tr('ลองใหม่', 'Try again')}
+                </button>
+              </div>
+            )}
 
-        {!error && staleNotice && (
-          <div className="mt-3 flex items-center justify-between gap-2 rounded-apple-md bg-[var(--warning-soft)] px-3.5 py-2.5 text-[12px] font-medium text-[var(--warning-ink)]">
-            <div className="flex items-center gap-2 min-w-0">
-              <AlertCircle size={14} className="shrink-0 text-[var(--warning-ink)]" aria-hidden="true" />
-              <span className="truncate">{staleNotice}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => fetchWeatherData(selectedCity, true)}
-              className="shrink-0 font-bold underline hover:text-[var(--warning-ink)]"
-            >
-              {tr('ลองใหม่', 'Try again')}
-            </button>
-          </div>
-        )}
+            {!error && staleNotice && (
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-apple-md bg-[var(--warning-soft)] px-3.5 py-2.5 text-[12px] font-medium text-[var(--warning-ink)]">
+                <div className="flex items-center gap-2 min-w-0">
+                  <AlertCircle size={14} className="shrink-0 text-[var(--warning-ink)]" aria-hidden="true" />
+                  <span className="truncate">{staleNotice}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fetchWeatherData(selectedCity, true)}
+                  className="shrink-0 font-bold underline hover:text-[var(--warning-ink)]"
+                >
+                  {tr('ลองใหม่', 'Try again')}
+                </button>
+              </div>
+            )}
 
-        {weather && airQuality && (
-          <WeatherMetrics
-            weather={weather}
-            airQuality={airQuality}
-            weatherLabel={weatherMeta.label}
-            pm25Meta={pm25Meta}
-            unit={unit}
-            width={width}
-            displayTemp={displayTemp}
-          />
+            {weather && airQuality && (
+              <WeatherMetrics
+                weather={weather}
+                airQuality={airQuality}
+                weatherLabel={weatherMeta.label}
+                pm25Meta={pm25Meta}
+                unit={unit}
+                width={width}
+                displayTemp={displayTemp}
+              />
+            )}
+          </>
         )}
       </div>
 
@@ -189,7 +181,6 @@ export default function WeatherWidget({
             time: lastUpdated.toLocaleTimeString(locale === 'en' ? 'en-US' : 'th-TH', {
               hour: '2-digit',
               minute: '2-digit',
-              second: '2-digit',
             }),
           })}
         </span>

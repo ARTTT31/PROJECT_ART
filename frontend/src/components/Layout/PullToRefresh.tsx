@@ -26,6 +26,21 @@ const DONE_HOLD_MS = 900;
  * it both hid content and looked detached from the gesture. Growing the row
  * also means the indicator can never cover a control the user is aiming at.
  */
+/**
+ * Ignore pull-to-refresh gestures starting inside dialogs, popovers, or any
+ * inner scrollable element that is not at its top.
+ */
+function shouldIgnoreTouch(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target.closest('[role="dialog"], [data-radix-popper-content-wrapper]')) return true;
+  let node: Element | null = target;
+  while (node && node !== document.documentElement && node !== document.body) {
+    if (node.scrollTop > 0) return true;
+    node = node.parentElement;
+  }
+  return false;
+}
+
 export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
   const { tr } = useI18n();
   const [pullY, setPullY] = useState(0);
@@ -45,8 +60,8 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
     if (typeof window === 'undefined') return;
 
     const handleTouchStart = (e: TouchEvent) => {
-      // Only allow pull-down when scrolled to the very top
-      if (window.scrollY <= 0 && !isRefreshingRef.current) {
+      // Only allow pull-down when scrolled to the very top and outside modals/scrollable ancestors
+      if (window.scrollY <= 0 && !isRefreshingRef.current && !shouldIgnoreTouch(e.target)) {
         startYRef.current = e.touches[0].clientY;
         hasTriggeredHapticRef.current = false;
       } else {
@@ -56,6 +71,13 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
 
     const handleTouchMove = (e: TouchEvent) => {
       if (startYRef.current === null || isRefreshingRef.current) return;
+      if (shouldIgnoreTouch(e.target)) {
+        startYRef.current = null;
+        pullYRef.current = 0;
+        hasTriggeredHapticRef.current = false;
+        setPullY(0);
+        return;
+      }
 
       const currentY = e.touches[0].clientY;
       const diff = currentY - startYRef.current;

@@ -1,6 +1,7 @@
 'use client';
 
-import { AtSign, CheckCircle2, Lock, Mail, ShieldAlert, User, UserPlus } from 'lucide-react';
+import { useState } from 'react';
+import { AtSign, CheckCircle2, Eye, EyeOff, Lock, Mail, ShieldAlert, User, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import {
   Dialog,
@@ -30,6 +31,7 @@ export default function UserCreatePanel({
   onCancel: () => void;
 }) {
   const { tr } = useI18n();
+  const [showPassword, setShowPassword] = useState(false);
   return (
     <Dialog
       open
@@ -99,12 +101,22 @@ export default function UserCreatePanel({
               />
               <InsetField
                 id="create-password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 label={tr('รหัสผ่าน *', 'Password *')}
                 value={form.password}
                 onChange={(password) => onFormChange({ password })}
                 placeholder={tr('อย่างน้อย 8 ตัวอักษร', 'At least 8 characters')}
                 icon={<Lock size={16} aria-hidden="true" />}
+                trailing={
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={tr(showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน', showPassword ? 'Hide password' : 'Show password')}
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]"
+                  >
+                    {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                  </button>
+                }
                 autoComplete="new-password"
                 required
               />

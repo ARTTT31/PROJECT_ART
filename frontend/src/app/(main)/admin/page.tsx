@@ -53,9 +53,14 @@ export default function AdminPage() {
   // Suspense boundary for its static shell. `null` means "not read yet": the
   // device card waits for the value so its first request already has the filter.
   const [sessionsQuery, setSessionsQuery] = useState<string | null>(null);
+  const [pendingTabRequest, setPendingTabRequest] = useState(0);
 
   useEffect(() => {
-    setSessionsQuery(new URLSearchParams(window.location.search).get('sessions')?.trim() ?? '');
+    const params = new URLSearchParams(window.location.search);
+    setSessionsQuery(params.get('sessions')?.trim() ?? '');
+    if (params.get('tab') === 'pending') {
+      setPendingTabRequest((n) => n + 1);
+    }
   }, []);
   // Admin endpoints answer 403 while the account has no second factor; the
   // message is the backend's, so the page never invents its own rule.
@@ -216,6 +221,7 @@ export default function AdminPage() {
 
           <Link
             href="#approval-queue"
+            onClick={() => setPendingTabRequest((n) => n + 1)}
             className="group flex items-center justify-between gap-3 rounded-apple-widget border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-3 transition-colors duration-150 hover:border-[var(--accent-border)]"
           >
             <div className="min-w-0">
@@ -262,7 +268,7 @@ export default function AdminPage() {
 
       {/* ── People ───────────────────────────────────────────────── */}
       <div id="approval-queue" className="scroll-mt-4">
-        <UserManagement />
+        <UserManagement pendingTabTrigger={pendingTabRequest} />
       </div>
     </div>
     </PullToRefresh>

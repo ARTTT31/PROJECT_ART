@@ -419,46 +419,58 @@ export default function QuickNotesWidget({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          {deletedAt !== null && (
+          {completed > 0 && clearedAt === null && (
             <button
               type="button"
-              onClick={undoDelete}
-              aria-label={tr('เลิกทำการลบโน้ต', 'Undo deleting the note')}
-              title={tr('เลิกทำการลบโน้ต', 'Undo deleting the note')}
-              className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
+              onClick={clearCompleted}
+              aria-label={tr('ล้างที่เสร็จแล้ว {count} รายการ', 'Clear {count} completed items', { count: completed })}
+              title={tr('ล้างที่เสร็จแล้ว ({count})', 'Clear completed ({count})', { count: completed })}
+              className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold tabular-nums text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
             >
-              <RotateCcw size={14} aria-hidden="true" />
-              {tr('เลิกทำ', 'Undo')}
+              <CheckCheck size={14} aria-hidden="true" />
+              {tr('ล้าง {count}', 'Clear {count}', { count: completed })}
             </button>
-          )}
-          {clearedAt !== null ? (
-            <button
-              type="button"
-              onClick={undoClear}
-              aria-label={tr('เลิกทำการล้างรายการ', 'Undo clearing the list')}
-              title={tr('เลิกทำการล้างรายการ', 'Undo clearing the list')}
-              className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
-            >
-              <RotateCcw size={14} aria-hidden="true" />
-              {tr('เลิกทำ', 'Undo')}
-            </button>
-          ) : (
-            completed > 0 && (
-              <button
-                type="button"
-                onClick={clearCompleted}
-                aria-label={tr('ล้างที่เสร็จแล้ว {count} รายการ', 'Clear {count} completed items', { count: completed })}
-                title={tr('ล้างที่เสร็จแล้ว ({count})', 'Clear completed ({count})', { count: completed })}
-                className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold tabular-nums text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
-              >
-                <CheckCheck size={14} aria-hidden="true" />
-                {tr('ล้าง {count}', 'Clear {count}', { count: completed })}
-              </button>
-            )
           )}
           {onResize && <WidgetSizeToggle value={width} onChange={onResize} sizes={[1, 2, 3]} />}
         </div>
       </div>
+
+      {(deletedAt !== null || clearedAt !== null) && (
+        <div
+          role="status"
+          className="mt-2.5 flex items-center justify-between gap-2 rounded-apple-md bg-[var(--surface-grouped)] px-3 py-1.5 text-[12px] text-[var(--ink-secondary)]"
+        >
+          <span className="min-w-0 truncate">
+            {clearedAt !== null
+              ? tr('ล้างรายการที่เสร็จแล้ว', 'Cleared completed items')
+              : tr('ลบโน้ตแล้ว', 'Note deleted')}
+          </span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {deletedAt !== null && (
+              <button
+                type="button"
+                onClick={undoDelete}
+                aria-label={tr('เลิกทำการลบโน้ต', 'Undo deleting the note')}
+                className="inline-flex items-center gap-1 rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
+              >
+                <RotateCcw size={12} aria-hidden="true" />
+                {tr('เลิกทำ', 'Undo')}
+              </button>
+            )}
+            {clearedAt !== null && (
+              <button
+                type="button"
+                onClick={undoClear}
+                aria-label={tr('เลิกทำการล้างรายการ', 'Undo clearing the list')}
+                className="inline-flex items-center gap-1 rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
+              >
+                <RotateCcw size={12} aria-hidden="true" />
+                {tr('เลิกทำ', 'Undo')}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {error && (
         <div role="alert" className="mt-3 flex items-start justify-between gap-3 rounded-apple-widget border border-[var(--danger-soft)] bg-[var(--danger-soft)] px-3.5 py-3 text-[12px] font-medium leading-relaxed text-[var(--danger-ink)]">
@@ -501,7 +513,7 @@ export default function QuickNotesWidget({
           maxLength={MAX_NOTE_LENGTH}
           placeholder={tr('พิมพ์รายการที่ต้องทำ...', 'Type a to-do...')}
           aria-label={tr('รายการที่ต้องทำใหม่', 'New to-do')}
-          className="min-w-0 flex-1 rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+          className="min-w-0 flex-1 rounded-apple-widget border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 py-2 text-[16px] sm:text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
         />
         <button
           type="submit"

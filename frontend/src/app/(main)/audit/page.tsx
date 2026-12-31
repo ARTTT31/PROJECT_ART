@@ -561,11 +561,11 @@ export default function AuditPage() {
               setAction(value);
               setPage(1);
             }}
-            ariaLabel="กรองตามประเภทกิจกรรม"
+            ariaLabel={tr('กรองตามประเภทกิจกรรม', 'Filter by activity type')}
             size="md"
             pill
             options={[
-              { value: '', label: 'ทุกประเภทกิจกรรม' },
+              { value: '', label: tr('ทุกประเภทกิจกรรม', 'All activity types') },
               ...ACTION_OPTIONS.map((key) => ({
                 value: key,
                 label: tr(ACTION_LABELS[key].th, ACTION_LABELS[key].en),
@@ -582,7 +582,7 @@ export default function AuditPage() {
               setDateTo(range.to);
               setPage(1);
             }}
-            ariaLabel="กรองตามช่วงวันที่"
+            ariaLabel={tr('กรองตามช่วงวันที่', 'Filter by date range')}
             className="w-full sm:w-64"
           />
 
@@ -663,14 +663,14 @@ export default function AuditPage() {
         ) : items.length === 0 ? (
           <div className="flex min-h-[200px] flex-col items-center justify-center rounded-apple-widget border border-dashed border-[var(--hairline)] bg-[var(--surface-subtle)] px-4 text-center text-[13px] text-[var(--ink-tertiary)]">
             <FileText size={22} className="mb-2 text-[var(--ink-faint)]" aria-hidden="true" />
-            <span>ไม่พบบันทึกกิจกรรมที่ตรงกับเงื่อนไข</span>
+            <span>{tr('ไม่พบบันทึกกิจกรรมที่ตรงกับเงื่อนไข', 'No activity logs match these filters')}</span>
             {(search || action || dateFrom || dateTo) && (
               <button
                 type="button"
                 onClick={clearFilters}
                 className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--surface)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--accent-text)] ring-1 ring-[var(--hairline)] hover:bg-[var(--accent)]/10 transition-colors active:scale-[0.95]"
               >
-                ล้างตัวกรองทั้งหมด
+                {tr('ล้างตัวกรองทั้งหมด', 'Clear all filters')}
               </button>
             )}
           </div>
@@ -690,7 +690,7 @@ export default function AuditPage() {
                       {actionLabel(entry.action)}
                     </span>
                     <span className="text-[12px] font-semibold text-[var(--ink)]">
-                      {entry.user?.name || entry.user?.email || 'ระบบ'}
+                      {entry.user?.name || entry.user?.email || tr('ระบบ', 'System')}
                     </span>
                     {entry.user?.email && entry.user.email !== entry.user.name && (
                       <span className="truncate text-[12px] text-[var(--ink-tertiary)]">
@@ -758,10 +758,10 @@ export default function AuditPage() {
               disabled={!hasPrev || loading}
               className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-3.5 py-2 font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] disabled:opacity-40"
             >
-              <ChevronLeft size={14} aria-hidden="true" /> ก่อนหน้า
+              <ChevronLeft size={14} aria-hidden="true" /> {tr('ก่อนหน้า', 'Previous')}
             </button>
             <span className="tabular-nums">
-              หน้า {page}/{lastPage}
+              {tr('หน้า {page}/{lastPage}', 'Page {page}/{lastPage}', { page, lastPage })}
             </span>
             <button
               type="button"
@@ -769,7 +769,7 @@ export default function AuditPage() {
               disabled={!hasNext || loading}
               className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[var(--surface-grouped)] px-3.5 py-2 font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-chip)] disabled:opacity-40"
             >
-              ถัดไป <ChevronRight size={14} aria-hidden="true" />
+              {tr('ถัดไป', 'Next')} <ChevronRight size={14} aria-hidden="true" />
             </button>
           </div>
         </div>

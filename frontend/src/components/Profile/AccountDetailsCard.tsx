@@ -37,19 +37,25 @@ export default function AccountDetailsCard({
     setEmail(user?.email || '');
   }, [user?.id, user?.name, user?.email]);
 
+  const trimmedName = name.trim();
+  const trimmedEmail = email.trim();
+  const isDirty =
+    trimmedName !== (user?.name || '').trim() ||
+    trimmedEmail !== (user?.email || '').trim();
+
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || !isDirty) return;
     setIsSavingProfile(true);
     try {
       const response = await fetchWithAuth('/api/v1/profile/me', {
         method: 'PUT',
-        body: JSON.stringify({ name: name.trim(), email: email.trim() }),
+        body: JSON.stringify({ name: trimmedName, email: trimmedEmail }),
       });
       const data = await response.json();
       if (response.ok) {
-        updateUser({ name, email });
-        onUpdated({ name, email });
+        updateUser({ name: trimmedName, email: trimmedEmail });
+        onUpdated({ name: trimmedName, email: trimmedEmail });
         window.dispatchEvent(new Event('user-profile-updated'));
         showSuccess(
           tr('สำเร็จ', 'Success'),
@@ -114,7 +120,7 @@ export default function AccountDetailsCard({
             size="md"
             pill
             loading={isSavingProfile}
-            disabled={isSavingProfile}
+            disabled={isSavingProfile || !isDirty}
             className="w-full px-6 font-bold sm:w-auto"
           >
             {!isSavingProfile && <Check size={14} aria-hidden="true" />}

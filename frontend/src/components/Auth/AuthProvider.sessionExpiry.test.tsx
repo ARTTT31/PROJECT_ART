@@ -172,7 +172,9 @@ describe('dashboard page load with an expired access token', () => {
 
     await renderDashboard();
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/login'));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/^\/login(\?next=.*)?$/)),
+    );
 
     // A dead session is not worth a request: the widgets answer themselves with
     // the same 401 the API would have sent, so the console stays quiet.

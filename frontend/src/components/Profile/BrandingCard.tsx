@@ -250,6 +250,9 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
   };
 
   const isBusyLogo = isUploadingBrandLogo || isSavingBranding;
+  const isDirty =
+    formCompanyName.trim() !== initialName.trim() ||
+    formCompanyTagline.trim() !== initialTagline.trim();
 
   return (
     <SectionCard
@@ -259,7 +262,16 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
       iconRing="ring-[var(--warning-soft)]"
       title={tr(copy.title, copy.titleEn)}
       subtitle={tr(copy.subtitle, copy.subtitleEn)}
+      badge={isAdmin ? tr('ทั้งระบบ', 'Workspace-wide') : tr('ส่วนตัว', 'This account')}
     >
+      {isAdmin && (
+        <p className="mb-4 rounded-apple-md bg-[var(--warning-soft)] px-3.5 py-2.5 text-[12px] font-medium leading-relaxed text-[var(--warning-ink)]">
+          {tr(
+            'การเปลี่ยนแปลงในส่วนนี้มีผลกับทุกคนในระบบ หน้าเข้าสู่ระบบ และค่าเริ่มต้นของบัญชีใหม่',
+            'Changes here apply workspace-wide, including the sign-in page and default branding for new accounts.',
+          )}
+        </p>
+      )}
       <form
         onSubmit={handleSaveBranding}
         onDragOver={(e) => {
@@ -377,22 +389,29 @@ export function BrandingCard({ isAdmin = false }: { isAdmin?: boolean }) {
               </button>
             )}
             <span className="hidden text-[11px] text-[var(--ink-tertiary)] sm:inline">
-              {tr('PNG, JPG, GIF, WebP ≤ 1MB', 'PNG, JPG, GIF, WebP ≤ 1 MB')}
+              {tr('PNG, JPG, GIF, WebP ≤ 1MB · บันทึกทันทีเมื่ออัปโหลด', 'PNG, JPG, GIF, WebP ≤ 1 MB · Saves immediately on upload')}
             </span>
           </div>
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            pill
-            loading={isSavingBranding}
-            disabled={isSavingBranding}
-            className="w-full px-5 py-2 font-bold sm:w-auto"
-          >
-            {!isSavingBranding && <Save size={14} aria-hidden="true" />}
-            <span>{isSavingBranding ? tr('กำลังบันทึก...', 'Saving...') : tr(copy.saveLabel, copy.saveLabelEn)}</span>
-          </Button>
+          <div className="flex w-full flex-col gap-1.5 sm:w-auto sm:items-end">
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              pill
+              loading={isSavingBranding}
+              disabled={isSavingBranding || !isDirty || !formCompanyName.trim()}
+              className="w-full px-5 py-2 font-bold sm:w-auto"
+            >
+              {!isSavingBranding && <Save size={14} aria-hidden="true" />}
+              <span>{isSavingBranding ? tr('กำลังบันทึก...', 'Saving...') : tr(copy.saveLabel, copy.saveLabelEn)}</span>
+            </Button>
+            <span className="text-[11px] text-[var(--ink-tertiary)]">
+              {isDirty
+                ? tr('มีการเปลี่ยนแปลงชื่อหรือคำโปรยที่ยังไม่บันทึก', 'Unsaved text changes')
+                : tr('ข้อความจะบันทึกเมื่อกดปุ่มบันทึก', 'Text fields save on button press')}
+            </span>
+          </div>
         </div>
 
         {/* ── Compact Preset Strip (no heavy tiles) ── */}

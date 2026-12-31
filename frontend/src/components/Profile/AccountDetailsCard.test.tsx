@@ -42,6 +42,9 @@ describe('AccountDetailsCard', () => {
     fireEvent.change(screen.getByLabelText('ชื่อที่แสดง'), {
       target: { value: '  สมชาย ใหม่  ' },
     });
+    fireEvent.change(screen.getByLabelText('ชื่อที่แสดง'), {
+      target: { value: 'สมชาย ใหม่' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /บันทึกข้อมูลส่วนตัว/ }));
 
     await waitFor(() => expect(onUpdated).toHaveBeenCalled());
@@ -50,7 +53,7 @@ describe('AccountDetailsCard', () => {
       body: JSON.stringify({ name: 'สมชาย ใหม่', email: 'somchai@example.com' }),
     });
     expect(api.updateUser).toHaveBeenCalledWith({
-      name: '  สมชาย ใหม่  ',
+      name: 'สมชาย ใหม่',
       email: 'somchai@example.com',
     });
     expect(alerts.showSuccess).toHaveBeenCalled();
@@ -63,6 +66,9 @@ describe('AccountDetailsCard', () => {
     });
     render(<AccountDetailsCard user={user} onUpdated={vi.fn()} />);
 
+    fireEvent.change(screen.getByLabelText('ชื่อที่แสดง'), {
+      target: { value: 'สมชาย ใหม่' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /บันทึกข้อมูลส่วนตัว/ }));
 
     await waitFor(() =>

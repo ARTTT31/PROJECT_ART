@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Bell, CheckCheck, Trash2 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { showDeleteConfirm } from '@/utils/sweetalert';
 import type { Notification } from '@/lib/notifications/store';
 import NotificationItem from './NotificationItem';
 
@@ -76,11 +77,21 @@ export default function NotificationPanel({
                 title={tr('ทำเครื่องหมายว่าอ่านแล้วทั้งหมด', 'Mark all as read')}
               >
                 <CheckCheck size={14} />
-                <span>{tr('อ่านแล้ว', 'Mark read')}</span>
+                <span>{tr('อ่านทั้งหมด', 'Mark all read')}</span>
               </button>
               <button
                 type="button"
-                onClick={onClearAll}
+                onClick={async () => {
+                  const confirmed = await showDeleteConfirm(
+                    tr('ล้างการแจ้งเตือนทั้งหมด?', 'Clear all notifications?'),
+                    tr(
+                      'รายการแจ้งเตือนที่แสดงอยู่จะถูกล้างทั้งหมด',
+                      'All currently visible notifications will be cleared.',
+                    ),
+                  );
+                  if (!confirmed.isConfirmed) return;
+                  onClearAll();
+                }}
                 className="relative inline-flex items-center justify-center rounded-full h-8 w-8 text-[var(--ink-tertiary)] hover:text-[var(--danger-ink)] hover:bg-[var(--danger-soft)] transition-colors after:absolute after:-inset-1"
                 title={tr('ล้างการแจ้งเตือนทั้งหมด', 'Clear all notifications')}
                 aria-label={tr('ล้างทั้งหมด', 'Clear all')}

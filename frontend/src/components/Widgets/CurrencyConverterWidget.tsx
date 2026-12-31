@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, Loader2, RefreshCw, Wallet } from 'lucide-react';
+import { ArrowLeftRight, Check, Copy, Loader2, RefreshCw, Wallet } from 'lucide-react';
 import Select from '@/components/ui/Select';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
@@ -58,10 +58,16 @@ export default function CurrencyConverterWidget({
   const [amount, setAmount] = useState('100');
   const [from, setFrom] = useState('THB');
   const [to, setTo] = useState('USD');
+  const [refreshing, setRefreshing] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (forceRefresh = false) => {
     // A saved snapshot is already on screen, so the refresh happens silently.
-    setLoading(!ratesCache && !readRatesCache());
+    if (forceRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(!ratesCache && !readRatesCache());
+    }
     setError(null);
     try {
       const res = await fetchWithAuth('/api/v1/market/summary');
@@ -83,6 +89,7 @@ export default function CurrencyConverterWidget({
       }
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [tr]);
 
@@ -118,6 +125,16 @@ export default function CurrencyConverterWidget({
     setTo(from);
   };
 
+  const copyResult = async () => {
+    try {
+      await navigator.clipboard.writeText(`${numberFormat.format(converted)} ${to}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
   return (
     <section
       className="flex h-full flex-col rounded-apple-lg border border-[var(--hairline)] bg-[var(--surface)] p-5"
@@ -136,12 +153,28 @@ export default function CurrencyConverterWidget({
               {tr('แปลงสกุลเงิน', 'Currency converter')}
             </h3>
             <p className="mt-0.5 truncate text-[12px] text-[var(--ink-tertiary)]">
-              {tr('ใช้อัตราอ้างอิงรายวันจากธนาคารกลาง', 'Daily central bank reference rates')}
+              {tr('อัตราอ้างอิงรายวันจาก Frankfurter', 'Daily reference rates from Frankfurter')}
             </p>
           </div>
         </div>
 
-        {onResize && <WidgetSizeToggle value={width} onChange={onResize} sizes={[1, 2, 3]} />}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => void load(true)}
+            disabled={refreshing}
+            aria-label={tr('รีเฟรชอัตราแลกเปลี่ยน', 'Refresh exchange rates')}
+            title={tr('รีเฟรชข้อมูล', 'Refresh data')}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95] disabled:opacity-50"
+          >
+            <RefreshCw
+              size={15}
+              className={refreshing ? 'animate-spin text-[var(--accent-text)]' : ''}
+              aria-hidden="true"
+            />
+          </button>
+          {onResize && <WidgetSizeToggle value={width} onChange={onResize} sizes={[1, 2, 3]} />}
+        </div>
       </div>
 
       <div className="mt-4 space-y-3">
@@ -169,7 +202,10 @@ export default function CurrencyConverterWidget({
               onChange={setFrom}
               ariaLabel={tr('สกุลเงินต้นทาง', 'Source currency')}
               size="md"
-              options={options.map((option) => ({ value: option.code, label: option.code }))}
+              options={options.map((option) => ({
+                value: option.code,
+                label: `${option.code} · ${option.name}`,
+              }))}
               className="w-full"
             />
           </div>
@@ -192,7 +228,10 @@ export default function CurrencyConverterWidget({
               onChange={setTo}
               ariaLabel={tr('สกุลเงินปลายทาง', 'Target currency')}
               size="md"
-              options={options.map((option) => ({ value: option.code, label: option.code }))}
+              options={options.map((option) => ({
+                value: option.code,
+                label: `${option.code} · ${option.name}`,
+              }))}
               className="w-full"
             />
           </div>
@@ -214,13 +253,30 @@ export default function CurrencyConverterWidget({
           </button>
         ) : (
           <>
-            <span className="text-[12px] font-medium text-[var(--ink-muted)]">
-              {numberFormat.format(numericAmount)} {from} =
-            </span>
-            <span className="mt-0.5 tabular-nums text-[22px] font-extrabold leading-tight text-[var(--ink)]">
-              {numberFormat.format(converted)}{' '}
-              <span className="text-[13px] font-semibold text-[var(--ink-muted)]">{to}</span>
-            </span>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="block text-[12px] font-medium text-[var(--ink-muted)]">
+                  {numberFormat.format(numericAmount)} {from} =
+                </span>
+                <span className="mt-0.5 block tabular-nums text-[22px] font-extrabold leading-tight text-[var(--ink)]">
+                  {numberFormat.format(converted)}{' '}
+                  <span className="text-[13px] font-semibold text-[var(--ink-muted)]">{to}</span>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void copyResult()}
+                aria-label={tr('คัดลอกผลลัพธ์', 'Copy converted amount')}
+                title={tr('คัดลอกผลลัพธ์', 'Copy result')}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)] active:scale-[0.95]"
+              >
+                {copied ? (
+                  <Check size={14} className="text-[var(--success)]" aria-hidden="true" />
+                ) : (
+                  <Copy size={14} aria-hidden="true" />
+                )}
+              </button>
+            </div>
             <span className="mt-1 text-[11px] text-[var(--ink-tertiary)]">
               1 {to} ≈ {numberFormat.format(toRate / (fromRate || 1))} {from}
             </span>

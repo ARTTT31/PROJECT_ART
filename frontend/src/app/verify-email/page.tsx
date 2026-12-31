@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Mail } from 'lucide-react';
 import AuthPageShell from '@/components/Auth/AuthPageShell';
 import { getApiBaseUrl } from '@/lib/api/apiBase';
 import { useI18n } from '@/lib/i18n/I18nProvider';
@@ -10,6 +10,7 @@ import '@/styles/auth.css';
 
 const apiBaseUrl = getApiBaseUrl();
 const VERIFY_ENDPOINT = `${apiBaseUrl}/api/v1/auth/verify-email`;
+const RESEND_ENDPOINT = `${apiBaseUrl}/api/v1/auth/resend-verification`;
 
 type VerifyState = 'checking' | 'verifying' | 'success' | 'error';
 
@@ -17,7 +18,43 @@ export default function VerifyEmailPage() {
   const { tr } = useI18n();
   const [state, setState] = useState<VerifyState>('checking');
   const [message, setMessage] = useState('');
+  const [resendEmail, setResendEmail] = useState('');
+  const [resending, setResending] = useState(false);
+  const [resendDone, setResendDone] = useState(false);
+  const [resendError, setResendError] = useState('');
   const startedRef = useRef(false);
+
+  const handleResend = async (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = resendEmail.trim();
+    if (!trimmed || resending) return;
+    setResending(true);
+    setResendError('');
+    try {
+      const response = await fetch(RESEND_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email: trimmed }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(
+          body.detail ||
+            tr('ส่งอีเมลยืนยันไม่สำเร็จ กรุณาลองใหม่', 'Could not send verification email. Please try again.'),
+        );
+      }
+      setResendDone(true);
+    } catch (err) {
+      setResendError(
+        err instanceof Error
+          ? err.message
+          : tr('ส่งอีเมลยืนยันไม่สำเร็จ กรุณาลองใหม่', 'Could not send verification email. Please try again.'),
+      );
+    } finally {
+      setResending(false);
+    }
+  };
 
   useEffect(() => {
     if (startedRef.current) return;
@@ -108,16 +145,63 @@ export default function VerifyEmailPage() {
         ) : (
           state === 'error' && (
             <>
-              <Link href="/login" className="login-submit" style={{ textDecoration: 'none' }}>
-                <span>{tr('กลับไปหน้าเข้าสู่ระบบ', 'Back to sign in')}</span>
-                <ArrowRight size={18} aria-hidden="true" />
+              {resendDone ? (
+                <div className="login-notice" role="status" aria-live="polite">
+                  <span className="login-notice-title">
+                    <CheckCircle2 size={16} aria-hidden="true" style={{ verticalAlign: '-2px' }} />{' '}
+                    {tr('ส่งลิงก์ใหม่แล้ว', 'Link sent')}
+                  </span>
+                  {tr(
+                    'หากอีเมลนี้ยังไม่ได้ยืนยัน เราได้ส่งลิงก์ยืนยันฉบับใหม่ให้แล้ว กรุณาตรวจกล่องจดหมาย',
+                    'If this email is still unverified, we sent a new verification link. Please check your inbox.',
+                  )}
+                </div>
+              ) : (
+                <form onSubmit={handleResend} className="space-y-3 border-t border-[var(--hairline)] pt-4">
+                  <label htmlFor="resend-verify-email" className="login-field">
+                    <span>{tr('ขอลิงก์ยืนยันอีเมลใหม่', 'Request a new verification link')}</span>
+                    <div className="login-input-wrap">
+                      <Mail size={18} aria-hidden="true" />
+                      <input
+                        id="resend-verify-email"
+                        type="email"
+                        value={resendEmail}
+                        onChange={(event) => setResendEmail(event.target.value)}
+                        placeholder="name@example.com"
+                        required
+                        autoComplete="email"
+                        disabled={resending}
+                      />
+                    </div>
+                  </label>
+                  {resendError && (
+                    <div role="alert" aria-live="polite" className="login-error">
+                      <AlertCircle size={16} aria-hidden="true" className="login-error-icon" />
+                      {resendError}
+                    </div>
+                  )}
+                  <button type="submit" disabled={resending || !resendEmail.trim()} className="login-submit">
+                    {resending ? (
+                      <>
+                        <Loader2 size={18} className="login-submit-spinner" aria-hidden="true" />
+                        <span>{tr('กำลังส่ง...', 'Sending…')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>{tr('ส่งลิงก์ยืนยันอีกครั้ง', 'Resend verification email')}</span>
+                        <ArrowRight size={18} aria-hidden="true" />
+                      </>
+                    )}
+                  </button>
+                </form>
+              )}
+              <Link
+                href="/login"
+                className="login-switch"
+                style={{ textAlign: 'center', textDecoration: 'none' }}
+              >
+                {tr('กลับไปหน้าเข้าสู่ระบบ', 'Back to sign in')}
               </Link>
-              <p className="login-switch" style={{ textAlign: 'center', margin: 0 }}>
-                {tr(
-                  'หากลิงก์หมดอายุ กรุณาติดต่อผู้ดูแลระบบเพื่อขออีเมลยืนยันฉบับใหม่',
-                  'If the link has expired, contact your administrator for a new verification email',
-                )}
-              </p>
             </>
           )
         )}

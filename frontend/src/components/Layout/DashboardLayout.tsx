@@ -213,6 +213,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             <Header
               user={user}
               onMenuClick={handleMenuClick}
+              sidebarOpen={sidebarOpen}
               sidebarCollapsed={sidebarCollapsed}
             />
 

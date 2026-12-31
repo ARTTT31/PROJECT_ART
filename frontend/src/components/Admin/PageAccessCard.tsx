@@ -36,6 +36,12 @@ export default function PageAccessCard() {
     return key ? t(key) : page.label;
   };
   const [pages, setPages] = useState<PageSwitch[]>(DEFAULT_PAGE_SWITCHES);
+  const [savedEnabledKey, setSavedEnabledKey] = useState<string>(() =>
+    DEFAULT_PAGE_SWITCHES.filter((p) => p.enabled)
+      .map((p) => p.id)
+      .sort()
+      .join(','),
+  );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   // The audience of a page lives on each account (`accessible_pages`), so the
@@ -80,6 +86,13 @@ export default function PageAccessCard() {
             enabled: Boolean(p.enabled),
           }));
           setPages(mapped);
+          setSavedEnabledKey(
+            mapped
+              .filter((p) => p.enabled)
+              .map((p) => p.id)
+              .sort()
+              .join(','),
+          );
         }
       } catch {
         // The defaults above keep the card usable.
@@ -131,7 +144,24 @@ export default function PageAccessCard() {
         throw new Error(body.detail || `HTTP ${res.status}`);
       }
       const body = (await res.json()) as { pages?: PageSwitch[] };
-      if (Array.isArray(body.pages)) setPages(body.pages);
+      if (Array.isArray(body.pages)) {
+        setPages(body.pages);
+        setSavedEnabledKey(
+          body.pages
+            .filter((p) => p.enabled)
+            .map((p) => p.id)
+            .sort()
+            .join(','),
+        );
+      } else {
+        setSavedEnabledKey(
+          pages
+            .filter((p) => p.enabled)
+            .map((p) => p.id)
+            .sort()
+            .join(','),
+        );
+      }
       await refreshPageSwitches();
 
       showSuccess(
@@ -159,6 +189,12 @@ export default function PageAccessCard() {
   // Admin-only pages are always open and invisible to members, so they are not
   // part of this list at all.
   const visiblePages = pages.filter((page) => !isPageAdminOnly(page));
+  const currentEnabledKey = pages
+    .filter((p) => p.enabled)
+    .map((p) => p.id)
+    .sort()
+    .join(',');
+  const isDirty = currentEnabledKey !== savedEnabledKey;
 
   return (
     <section className="ios-grouped-list">
@@ -183,7 +219,7 @@ export default function PageAccessCard() {
         <button
           type="button"
           onClick={() => void save()}
-          disabled={saving}
+          disabled={saving || !isDirty}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-[13px] font-bold text-white transition-all hover:bg-[var(--accent-hover)] active:scale-95 disabled:opacity-50"
         >
           {saving ? (

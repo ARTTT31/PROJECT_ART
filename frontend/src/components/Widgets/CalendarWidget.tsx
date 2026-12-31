@@ -1,11 +1,13 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Calendar as CalendarIcon, Check, ChevronLeft, ChevronRight, Plus, RotateCcw } from 'lucide-react';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { clearPending, isOffline, readCached, readPending, writeCached, writePending } from '@/lib/offline/localStore';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { usePreferences } from '@/hooks/usePreferences';
+import { formatLongDate } from '@/utils/dateFormat';
 import {
   MONTH_NAMES_EN,
   THAI_MONTH_NAMES,
@@ -18,6 +20,10 @@ import { CalendarDayInspector, CalendarMonthSummary } from './calendar/CalendarD
 
 export type { CalendarEvent } from './calendar/model';
 
+function createReminderId(): string {
+  return `rem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
 export default function CalendarWidget({
   width = 1,
   onResize,
@@ -26,6 +32,7 @@ export default function CalendarWidget({
   onResize?: (size: number) => void;
 }) {
   const { locale, tr } = useI18n();
+  const preferences = usePreferences();
   const today = useMemo(() => new Date(), []);
   const [currentYear, setCurrentYear] = useState<number>(() => today.getFullYear());
   const [currentMonth, setCurrentMonth] = useState<number>(() => today.getMonth());
@@ -36,6 +43,10 @@ export default function CalendarWidget({
   const [newReminderTitle, setNewReminderTitle] = useState('');
   const [newReminderKind, setNewReminderKind] = useState<'errand' | 'leave' | 'other'>('errand');
   const [isAddingReminder, setIsAddingReminder] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<'saved' | 'offline' | 'error' | null>(null);
+  const [undoReminder, setUndoReminder] = useState<CalendarEvent | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -126,6 +137,8 @@ export default function CalendarWidget({
     loadData();
     return () => {
       isMounted = false;
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
     };
   }, []);
 
@@ -176,6 +189,15 @@ export default function CalendarWidget({
 
   const selectedEvents = eventsByDate[selectedDate] || [];
 
+  const flashSyncStatus = (status: 'saved' | 'offline' | 'error') => {
+    setSyncStatus(status);
+    if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    statusTimerRef.current = setTimeout(() => {
+      statusTimerRef.current = null;
+      setSyncStatus(null);
+    }, 3000);
+  };
+
   const persistReminders = async (nextReminders: CalendarEvent[]) => {
     const serialized = nextReminders.map((r) => ({
       id: r.id,
@@ -187,6 +209,7 @@ export default function CalendarWidget({
     writeCached('profile/reminders', { reminders: serialized });
     if (isOffline()) {
       writePending('profile/reminders', { reminders: serialized });
+      flashSyncStatus('offline');
       return;
     }
     try {
@@ -197,11 +220,14 @@ export default function CalendarWidget({
       });
       if (!res.ok) {
         writePending('profile/reminders', { reminders: serialized });
+        flashSyncStatus('error');
         return;
       }
       clearPending('profile/reminders');
+      flashSyncStatus('saved');
     } catch {
       writePending('profile/reminders', { reminders: serialized });
+      flashSyncStatus('error');
     }
   };
 
@@ -211,7 +237,7 @@ export default function CalendarWidget({
     const nextReminders: CalendarEvent[] = [
       ...reminders,
       {
-        id: `rem-${Date.now()}`,
+        id: createReminderId(),
         date: selectedDate,
         title: newReminderTitle.trim(),
         type: 'reminder',
@@ -232,10 +258,37 @@ export default function CalendarWidget({
   };
 
   const handleDeleteReminder = async (id: string) => {
+    const target = reminders.find((r) => r.id === id) ?? null;
     const nextReminders = reminders.filter((r) => r.id !== id);
+    setReminders(nextReminders);
+    if (target) {
+      setUndoReminder(target);
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = setTimeout(() => {
+        undoTimerRef.current = null;
+        setUndoReminder(null);
+      }, 6000);
+    }
+    await persistReminders(nextReminders);
+  };
+
+  const handleUndoDelete = async () => {
+    if (!undoReminder) return;
+    if (undoTimerRef.current) {
+      clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    const nextReminders = [...reminders, undoReminder];
+    setUndoReminder(null);
     setReminders(nextReminders);
     await persistReminders(nextReminders);
   };
+
+  const formattedSelectedDate = useMemo(() => {
+    const parsed = new Date(`${selectedDate}T12:00:00`);
+    if (Number.isNaN(parsed.getTime())) return selectedDate;
+    return formatLongDate(parsed, preferences);
+  }, [selectedDate, preferences]);
 
   return (
     <div
@@ -299,16 +352,70 @@ export default function CalendarWidget({
             />
 
             <div className="mt-1 rounded-apple-md border border-[var(--hairline)] bg-[var(--surface-grouped)] px-2.5 py-1.5 text-xs">
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <span className="truncate text-[11px] font-semibold text-[var(--ink-secondary)]">
+                  {formattedSelectedDate}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsAddingReminder((prev) => !prev)}
+                  aria-label={tr('เพิ่มการแจ้งเตือน', 'Add reminder')}
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--surface-chip)] text-[var(--accent)] transition-colors hover:bg-[var(--accent-soft)] active:scale-[0.95]"
+                >
+                  <Plus className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </div>
+              {isAddingReminder && (
+                <form onSubmit={handleAddReminder} className="mb-1.5 flex items-center gap-1">
+                  <input
+                    type="text"
+                    value={newReminderTitle}
+                    onChange={(e) => setNewReminderTitle(e.target.value)}
+                    placeholder={tr('เพิ่มนัดหมาย...', 'Add reminder...')}
+                    aria-label={tr('ชือนัดหมายใหม่', 'New reminder title')}
+                    className="min-w-0 flex-1 rounded-apple-md border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1 text-[16px] sm:text-[11px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:outline-hidden"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!newReminderTitle.trim()}
+                    className="shrink-0 rounded-full bg-[var(--accent)] px-2 py-1 text-[11px] font-semibold text-white disabled:opacity-40"
+                  >
+                    {tr('เพิ่ม', 'Add')}
+                  </button>
+                </form>
+              )}
               {selectedEvents.length > 0 ? (
                 <div className="space-y-0.5">
                   {selectedEvents.slice(0, 2).map((ev) => (
                     <div key={ev.id} className="flex items-center gap-1.5 truncate">
+                      {ev.type === 'reminder' ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleDone(ev.id)}
+                          aria-pressed={Boolean(ev.done)}
+                          aria-label={
+                            ev.done
+                              ? tr('ยกเลิกเสร็จสิ้น {title}', 'Mark {title} incomplete', { title: ev.title })
+                              : tr('ทำเสร็จแล้ว {title}', 'Mark {title} complete', { title: ev.title })
+                          }
+                          className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                            ev.done
+                              ? 'border-[var(--success)] bg-[var(--success)] text-white'
+                              : 'border-[var(--hairline-strong)] bg-[var(--surface)]'
+                          }`}
+                        >
+                          {ev.done && <Check className="h-2.5 w-2.5" aria-hidden="true" />}
+                        </button>
+                      ) : (
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--danger)]" />
+                      )}
                       <span
-                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                          ev.type === 'holiday' ? 'bg-[var(--danger)]' : 'bg-[var(--accent)]'
+                        className={`truncate font-medium ${
+                          ev.done ? 'text-[var(--ink-tertiary)] line-through' : 'text-[var(--ink)]'
                         }`}
-                      />
-                      <span className="truncate font-medium text-[var(--ink)]">{ev.title}</span>
+                      >
+                        {ev.title}
+                      </span>
                     </div>
                   ))}
                   {selectedEvents.length > 2 && (
@@ -367,13 +474,38 @@ export default function CalendarWidget({
         )}
       </div>
 
+      {undoReminder && (
+        <div
+          role="status"
+          className="mb-2 flex items-center justify-between gap-2 rounded-apple-md bg-[var(--surface-grouped)] px-3 py-1.5 text-[11px] text-[var(--ink-secondary)]"
+        >
+          <span className="min-w-0 truncate">
+            {tr('ลบ “{title}” แล้ว', 'Deleted “{title}”', { title: undoReminder.title })}
+          </span>
+          <button
+            type="button"
+            onClick={() => void handleUndoDelete()}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-bold text-[var(--accent-text)] transition-colors hover:bg-[var(--surface-chip)]"
+          >
+            <RotateCcw className="h-3 w-3" aria-hidden="true" />
+            {tr('เลิกทำ', 'Undo')}
+          </button>
+        </div>
+      )}
+
       <div className="flex items-center justify-between border-t border-[var(--hairline)] pt-2 text-[11px] text-[var(--ink-muted)]">
-        <span>{tr(`เลือกวันที่: ${selectedDate}`, `Selected: ${selectedDate}`)}</span>
-        <span>
-          {tr(
-            `${selectedEvents.length} รายการ (${selectedEvents.filter((e) => e.type === 'holiday').length} วันหยุด / ${selectedEvents.filter((e) => e.type === 'reminder').length} เตือน)`,
-            `${selectedEvents.length} items (${selectedEvents.filter((e) => e.type === 'holiday').length} holiday / ${selectedEvents.filter((e) => e.type === 'reminder').length} reminder)`,
-          )}
+        <span className="truncate">{formattedSelectedDate}</span>
+        <span className="shrink-0">
+          {syncStatus === 'saved'
+            ? tr('บันทึกแล้ว', 'Saved')
+            : syncStatus === 'offline'
+              ? tr('บันทึกในเครื่องแล้ว', 'Saved offline')
+              : syncStatus === 'error'
+                ? tr('ซิงก์ไม่สำเร็จ', 'Sync failed')
+                : tr(
+                    `${selectedEvents.length} รายการ (${selectedEvents.filter((e) => e.type === 'holiday').length} วันหยุด / ${selectedEvents.filter((e) => e.type === 'reminder').length} เตือน)`,
+                    `${selectedEvents.length} items (${selectedEvents.filter((e) => e.type === 'holiday').length} holiday / ${selectedEvents.filter((e) => e.type === 'reminder').length} reminder)`,
+                  )}
         </span>
       </div>
     </div>

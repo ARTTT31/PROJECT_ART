@@ -6,6 +6,8 @@ import {
   AlertTriangle,
   Check,
   Copy,
+  Eye,
+  EyeOff,
   Loader2,
   ShieldCheck,
   Smartphone,
@@ -69,6 +71,7 @@ export function SecurityCard() {
   const [code, setCode] = useState('');
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const loadStatus = useCallback(async () => {
     try {
@@ -91,6 +94,7 @@ export function SecurityCard() {
     setSetup(null);
     setCode('');
     setPassword('');
+    setShowPassword(false);
     setRecoveryCodes([]);
     setError('');
   };
@@ -239,6 +243,7 @@ export function SecurityCard() {
             onChange={setCode}
             placeholder="123456"
             icon={<ShieldCheck size={16} aria-hidden="true" />}
+            inputMode="numeric"
             autoComplete="one-time-code"
             hint={tr('รหัสจะเปลี่ยนทุก 30 วินาที', 'Code refreshes every 30s')}
           />
@@ -336,11 +341,21 @@ export function SecurityCard() {
               <InsetField
                 id="totp-disable-password"
                 label={tr('รหัสผ่านปัจจุบัน', 'Current password')}
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={setPassword}
                 placeholder={tr('กรอกรหัสผ่าน', 'Enter password')}
                 icon={<ShieldCheck size={16} aria-hidden="true" />}
+                trailing={
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={tr(showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน', showPassword ? 'Hide password' : 'Show password')}
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]"
+                  >
+                    {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                  </button>
+                }
                 autoComplete="current-password"
               />
               <InsetField
@@ -350,6 +365,7 @@ export function SecurityCard() {
                 onChange={setCode}
                 placeholder="123456"
                 icon={<Smartphone size={16} aria-hidden="true" />}
+                inputMode="numeric"
                 autoComplete="one-time-code"
               />
               {error && (

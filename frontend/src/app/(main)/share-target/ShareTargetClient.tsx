@@ -16,6 +16,8 @@ interface ShareTargetClientProps {
   initialUrl?: string;
 }
 
+const MAX_NOTE_LENGTH = 200;
+
 export default function ShareTargetClient({
   initialTitle = '',
   initialText = '',
@@ -31,9 +33,12 @@ export default function ShareTargetClient({
     .join(' - ');
 
   const [noteText, setNoteText] = useState(combinedInitial);
+  const noteLength = noteText.length;
+  const isOverLimit = noteLength > MAX_NOTE_LENGTH;
 
   const handleSaveToNotes = async () => {
-    if (!noteText.trim()) return;
+    const trimmed = noteText.trim();
+    if (!trimmed || isOverLimit) return;
     setIsSaving(true);
     hapticTap();
 
@@ -61,7 +66,7 @@ export default function ShareTargetClient({
           typeof crypto !== 'undefined' && 'randomUUID' in crypto
             ? crypto.randomUUID()
             : `note-${Date.now()}`,
-        text: noteText.trim().slice(0, 200),
+        text: trimmed,
         done: false,
       };
 
@@ -99,7 +104,7 @@ export default function ShareTargetClient({
       writeCached('profile/quick-notes', { notes: updated });
       hapticSuccess();
       showToast(tr('บันทึกลงโน้ตด่วนเรียบร้อยแล้ว', 'Saved to Quick Notes'), 'success');
-      router.push('/dashboard');
+      router.push('/dashboard?action=quick-note');
     } catch {
       showToast(tr('เกิดข้อผิดพลาดในการบันทึกข้อมูล', 'Failed to save data'), 'error');
     } finally {
@@ -136,9 +141,38 @@ export default function ShareTargetClient({
               rows={4}
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
-              className="liquid-glass-well w-full rounded-apple-widget p-3.5 text-[16px] sm:text-[13.5px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-ring)]"
+              aria-invalid={isOverLimit || undefined}
+              aria-describedby="shared-content-counter"
+              className={`liquid-glass-well w-full rounded-apple-widget p-3.5 text-[16px] sm:text-[13.5px] text-[var(--ink)] placeholder:text-[var(--ink-tertiary)] focus:bg-[var(--surface)] focus:outline-hidden focus:ring-2 ${
+                isOverLimit
+                  ? 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[var(--danger-soft)]'
+                  : 'focus:border-[var(--accent)] focus:ring-[var(--accent-ring)]'
+              }`}
               placeholder={tr('พิมพ์ข้อความที่ต้องการบันทึก...', 'Type the text you want to save...')}
             />
+            <div
+              id="shared-content-counter"
+              className="mt-1.5 flex items-center justify-between gap-2 text-[12px]"
+            >
+              <span className={isOverLimit ? 'font-medium text-[var(--danger-ink)]' : 'text-[var(--ink-muted)]'}>
+                {isOverLimit
+                  ? tr(
+                      'เกินขีดจำกัด {max} ตัวอักษร กรุณาย่อข้อความก่อนบันทึก',
+                      'Exceeds the {max}-character limit. Please shorten before saving.',
+                      { max: MAX_NOTE_LENGTH },
+                    )
+                  : tr('รองรับสูงสุด {max} ตัวอักษร', 'Maximum {max} characters', {
+                      max: MAX_NOTE_LENGTH,
+                    })}
+              </span>
+              <span
+                className={`shrink-0 tabular-nums font-semibold ${
+                  isOverLimit ? 'text-[var(--danger-ink)]' : 'text-[var(--ink-muted)]'
+                }`}
+              >
+                {noteLength} / {MAX_NOTE_LENGTH}
+              </span>
+            </div>
           </div>
 
           {/* Details breakdown if title/url separate */}
@@ -176,7 +210,7 @@ export default function ShareTargetClient({
             size="md"
             pill
             loading={isSaving}
-            disabled={isSaving || !noteText.trim()}
+            disabled={isSaving || !noteText.trim() || isOverLimit}
             onClick={handleSaveToNotes}
             className="px-5 text-[13px] font-semibold"
           >

@@ -1,14 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Calculator } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Calculator, Check, Copy, RotateCcw } from 'lucide-react';
 import WidgetSizeToggle from './WidgetSizeToggle';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { scopedStorageKey } from '@/lib/offline/localStore';
 
-const money = new Intl.NumberFormat('th-TH', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+const PRICE_CALC_STORAGE_KEY = 'artPriceCalcV1';
 
 /** Parse a typed amount; blank and malformed input both mean "not filled in". */
 function toNumber(value: string): number {
@@ -25,10 +23,50 @@ export default function PriceCalcWidget({
   width?: number;
   onResize?: (size: number) => void;
 }) {
-  const { tr } = useI18n();
+  const { locale, tr } = useI18n();
+  const money = useMemo(
+    () =>
+      new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'th-TH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+    [locale],
+  );
   const [cost, setCost] = useState('');
   const [price, setPrice] = useState('');
   const [discount, setDiscount] = useState('');
+  const [includeVat, setIncludeVat] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(scopedStorageKey(PRICE_CALC_STORAGE_KEY));
+      if (!raw) return;
+      const saved = JSON.parse(raw) as {
+        cost?: string;
+        price?: string;
+        discount?: string;
+        includeVat?: boolean;
+      };
+      if (typeof saved.cost === 'string') setCost(saved.cost);
+      if (typeof saved.price === 'string') setPrice(saved.price);
+      if (typeof saved.discount === 'string') setDiscount(saved.discount);
+      if (typeof saved.includeVat === 'boolean') setIncludeVat(saved.includeVat);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        scopedStorageKey(PRICE_CALC_STORAGE_KEY),
+        JSON.stringify({ cost, price, discount, includeVat }),
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [cost, price, discount, includeVat]);
 
   const result = useMemo(() => {
     const costValue = toNumber(cost);
@@ -37,13 +75,36 @@ export default function PriceCalcWidget({
     // negative selling price.
     const discountValue = Math.min(100, Math.max(0, toNumber(discount)));
 
-    const net = priceValue * (1 - discountValue / 100);
+    const discounted = priceValue * (1 - discountValue / 100);
+    const net = includeVat ? discounted * 1.07 : discounted;
     const profit = net - costValue;
     const margin = net > 0 ? (profit / net) * 100 : 0;
     const hasInput = costValue > 0 || priceValue > 0;
 
     return { net, profit, margin, hasInput, costValue, priceValue };
-  }, [cost, price, discount]);
+  }, [cost, price, discount, includeVat]);
+
+  const handleReset = () => {
+    setCost('');
+    setPrice('');
+    setDiscount('');
+    setIncludeVat(false);
+  };
+
+  const handleCopy = async () => {
+    if (!result.hasInput) return;
+    const text = tr(
+      `ราคาสุทธิ ${money.format(result.net)} บาท · กำไร ${money.format(result.profit)} บาท (${result.margin.toFixed(1)}%)`,
+      `Net ${money.format(result.net)} THB · Profit ${money.format(result.profit)} THB (${result.margin.toFixed(1)}%)`,
+    );
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // clipboard blocked
+    }
+  };
 
   const profitPositive = result.profit >= 0;
 
@@ -70,7 +131,31 @@ export default function PriceCalcWidget({
           </div>
         </div>
 
-        {onResize && <WidgetSizeToggle value={width} onChange={onResize} sizes={[1, 2, 3]} />}
+        <div className="flex shrink-0 items-center gap-1">
+          {result.hasInput && (
+            <>
+              <button
+                type="button"
+                onClick={() => void handleCopy()}
+                aria-label={tr('คัดลอกผลลัพธ์', 'Copy result')}
+                title={tr('คัดลอกผลลัพธ์', 'Copy result')}
+                className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] active:scale-[0.95]"
+              >
+                {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              </button>
+              <button
+                type="button"
+                onClick={handleReset}
+                aria-label={tr('ล้างค่า', 'Clear')}
+                title={tr('ล้างค่า', 'Clear')}
+                className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-tertiary)] transition-colors hover:bg-[var(--surface-grouped)] hover:text-[var(--ink)] active:scale-[0.95]"
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+              </button>
+            </>
+          )}
+          {onResize && <WidgetSizeToggle value={width} onChange={onResize} sizes={[1, 2, 3]} />}
+        </div>
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -120,7 +205,22 @@ export default function PriceCalcWidget({
         </label>
       </div>
 
-      <div className="mt-4 grid flex-1 grid-cols-3 gap-2.5">
+      <div className="mt-2.5 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setIncludeVat((v) => !v)}
+          aria-pressed={includeVat}
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors active:scale-[0.95] ${
+            includeVat
+              ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+              : 'bg-[var(--surface-grouped)] text-[var(--ink-muted)] hover:text-[var(--ink)]'
+          }`}
+        >
+          {includeVat ? tr('รวม VAT 7% แล้ว', 'VAT 7% included') : tr('+ รวม VAT 7%', '+ Add VAT 7%')}
+        </button>
+      </div>
+
+      <div className="mt-3 grid flex-1 grid-cols-3 gap-2.5">
         <div className="flex flex-col items-center justify-center rounded-apple-lg bg-[var(--surface-grouped)] px-2 py-3 text-center">
           <span className="text-[11px] font-medium text-[var(--ink-muted)]">
             {tr('ราคาหลังหักส่วนลด', 'Net Price')}

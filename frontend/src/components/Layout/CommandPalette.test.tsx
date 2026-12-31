@@ -62,6 +62,6 @@ describe('CommandPalette', () => {
     const item = screen.getByText('เริ่มโฟกัส & จับเวลา (Focus Timer)');
     fireEvent.click(item);
 
-    expect(mockPush).toHaveBeenCalledWith('/dashboard');
+    expect(mockPush).toHaveBeenCalledWith('/dashboard?action=focustimer');
   });
 });

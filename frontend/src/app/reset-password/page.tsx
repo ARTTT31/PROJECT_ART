@@ -1,8 +1,8 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, KeyboardEvent, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Lock } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
 import AuthPageShell from '@/components/Auth/AuthPageShell';
 import { getApiBaseUrl } from '@/lib/api/apiBase';
 import { useI18n } from '@/lib/i18n/I18nProvider';
@@ -30,9 +30,18 @@ export default function ResetPasswordPage() {
   }, []);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
+
+  const handleCapsLock = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.getModifierState) {
+      setCapsLock(event.getModifierState('CapsLock'));
+    }
+  }, []);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -103,41 +112,68 @@ export default function ResetPasswordPage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="login-form" aria-busy={submitting}>
-          <label htmlFor="reset-password" className="login-field">
-            <span>{tr('รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)', 'New password (at least 8 characters)')}</span>
+          <div className="login-field">
+            <label htmlFor="reset-password" className="m-0 font-inherit text-inherit">
+              {tr('รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)', 'New password (at least 8 characters)')}
+            </label>
             <div className="login-input-wrap">
               <Lock size={18} aria-hidden="true" />
               <input
                 id="reset-password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
+                onKeyDown={handleCapsLock}
+                onKeyUp={handleCapsLock}
                 placeholder="••••••••"
                 required
                 minLength={8}
                 autoComplete="new-password"
                 disabled={submitting}
               />
+              {capsLock && <span className="login-caps">Caps Lock</span>}
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={tr(showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน', showPassword ? 'Hide password' : 'Show password')}
+                className="login-eye"
+                disabled={submitting}
+              >
+                {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+              </button>
             </div>
-          </label>
+          </div>
 
-          <label htmlFor="reset-confirm" className="login-field">
-            <span>{tr('ยืนยันรหัสผ่านใหม่', 'Confirm new password')}</span>
+          <div className="login-field">
+            <label htmlFor="reset-confirm" className="m-0 font-inherit text-inherit">
+              {tr('ยืนยันรหัสผ่านใหม่', 'Confirm new password')}
+            </label>
             <div className="login-input-wrap">
               <Lock size={18} aria-hidden="true" />
               <input
                 id="reset-confirm"
-                type="password"
+                type={showConfirm ? 'text' : 'password'}
                 value={confirm}
                 onChange={(event) => setConfirm(event.target.value)}
+                onKeyDown={handleCapsLock}
+                onKeyUp={handleCapsLock}
                 placeholder="••••••••"
                 required
                 minLength={8}
                 autoComplete="new-password"
                 disabled={submitting}
               />
+              <button
+                type="button"
+                onClick={() => setShowConfirm((prev) => !prev)}
+                aria-label={tr(showConfirm ? 'ซ่อนรหัสผ่านยืนยัน' : 'แสดงรหัสผ่านยืนยัน', showConfirm ? 'Hide confirm password' : 'Show confirm password')}
+                className="login-eye"
+                disabled={submitting}
+              >
+                {showConfirm ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+              </button>
             </div>
-          </label>
+          </div>
 
           {error && (
             <div role="alert" aria-live="polite" className="login-error">
@@ -159,6 +195,14 @@ export default function ResetPasswordPage() {
               </>
             )}
           </button>
+
+          <Link
+            href="/login"
+            className="login-switch"
+            style={{ textAlign: 'center', textDecoration: 'none' }}
+          >
+            {tr('กลับไปเข้าสู่ระบบ', 'Back to sign in')}
+          </Link>
         </form>
       )}
     </AuthPageShell>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -30,10 +30,10 @@ import {
 } from '@dnd-kit/core';
 import {
   arrayMove,
+  rectSortingStrategy,
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
-  verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
@@ -108,6 +108,7 @@ const PremierLeagueWidget = dynamic(() => import('@/components/Widgets/PremierLe
 
 import { useDashboardLayout, widgetNames, widgetDescriptions, DASHBOARD_VIEWS, VIEW_WIDGET_PRESETS } from '@/hooks/useDashboardLayout';
 import { useAuth } from '@/hooks/useAuth';
+import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { WIDGET_DESCRIPTION_KEYS, WIDGET_NAME_KEYS } from '@/lib/i18n/messages';
 import { widgetColSpan } from '@/utils/widgetGrid';
@@ -264,7 +265,7 @@ function SortableWidget({
     >
       <div
         ref={contentRef}
-        {...contextMenu.triggerProps}
+        onContextMenu={contextMenu.triggerProps.onContextMenu}
         className={`${hasEdited ? '' : 'widget-enter '}h-full ${editMode && !isDragging ? 'ios-jiggle' : ''}`}
         style={
           hasEdited && !editMode
@@ -470,7 +471,7 @@ function SortableWidget({
 // ── Dashboard page ───────────────────────────────────────────────────────────
 
 export default function DashboardPage() {
-  const { profileLoaded } = useAuth();
+  const { profileLoaded, updateUser } = useAuth();
   const {
     widgets,
     visibleWidgetIds,
@@ -506,31 +507,60 @@ export default function DashboardPage() {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const action = params.get('action');
-    if (action === 'quick-note') {
-      // The widget owns its input ref and focuses it on this event. Matching a
-      // placeholder string here broke as soon as the copy was translated.
-      setTimeout(() => {
-        document
-          .querySelector('[data-widget-id="notes"]')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        window.dispatchEvent(new Event('workspace:focus-quick-note'));
-      }, 400);
-    } else if (action === 'oil-prices') {
-      setTimeout(() => {
-        const oilCard = document.querySelector('[data-widget-id="oilprice"]');
-        if (oilCard) {
-          oilCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (!action) return;
+
+    const actionWidgetMap: Record<string, string> = {
+      'quick-note': 'notes',
+      'oil-prices': 'oilprice',
+      'fuel-calc': 'fuelcalc',
+    };
+    const widgetId = actionWidgetMap[action] ?? action;
+    const shouldFocusNote = widgetId === 'notes';
+
+    let attempts = 0;
+    const maxAttempts = 12;
+    let timer: number | null = null;
+
+    const tryScroll = () => {
+      const safeId =
+        typeof window.CSS?.escape === 'function'
+          ? window.CSS.escape(widgetId)
+          : widgetId.replace(/[^a-zA-Z0-9_-]/g, '');
+      const target = safeId ? document.querySelector(`[data-widget-id="${safeId}"]`) : null;
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (shouldFocusNote) {
+          window.dispatchEvent(new Event('workspace:focus-quick-note'));
         }
-      }, 400);
-    } else if (action === 'fuel-calc') {
-      setTimeout(() => {
-        const fuelCard = document.querySelector('[data-widget-id="fuelcalc"]');
-        if (fuelCard) {
-          fuelCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      }, 400);
-    }
+        return;
+      }
+      attempts += 1;
+      if (attempts < maxAttempts) {
+        timer = window.setTimeout(tryScroll, 150);
+      }
+    };
+
+    timer = window.setTimeout(tryScroll, 150);
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+    };
   }, []);
+
+  const handleRefresh = useCallback(async () => {
+    window.dispatchEvent(new CustomEvent('workspace:refresh'));
+    try {
+      const res = await fetchWithAuth('/api/v1/profile/me');
+      if (res.ok) {
+        const fresh = await res.json();
+        if (fresh && typeof fresh === 'object') {
+          updateUser?.(fresh);
+        }
+      }
+    } catch {
+      // Offline or transient error: widgets still refresh via the event above.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 350));
+  }, [updateUser]);
 
   // Only the hour matters to the greeting, so the timer just refreshes the pair;
   // `tr()` picks the language at render time.
@@ -570,7 +600,7 @@ export default function DashboardPage() {
   // saved order and the user's name fill in once the profile resolves.
 
   return (
-    <PullToRefresh>
+    <PullToRefresh onRefresh={handleRefresh}>
       {/* ── Apple HIG Hero Welcome Banner ───────────────────────────────── */}
       <section
         aria-label={tr('การทักทายและสถานะประจำวัน', 'Greeting and daily overview')}
@@ -657,7 +687,7 @@ export default function DashboardPage() {
             as two cards in one. */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           {/* Horizontal scrollable pill strip on narrow phones; sliding SegmentedControl on sm+ */}
-          <div className="liquid-glass-well flex w-full items-center gap-1 overflow-x-auto rounded-full p-1 sm:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="liquid-glass-well flex w-full items-center gap-1 overflow-x-auto rounded-full p-1 pr-6 sm:hidden [mask-image:linear-gradient(to_right,black_0%,black_88%,transparent_100%)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {DASHBOARD_VIEWS.map((v) => {
               const active = currentView === v.id;
               return (
@@ -668,7 +698,7 @@ export default function DashboardPage() {
                     if (!active) hapticTap();
                     setCurrentView(v.id);
                   }}
-                  className={`inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-all duration-150 active:scale-[0.95] ${
+                  className={`inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-semibold transition-all duration-150 active:scale-[0.95] ${
                     active
                       ? 'liquid-glass-pill text-[var(--accent-text)]'
                       : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -698,17 +728,20 @@ export default function DashboardPage() {
 
       <GettingStartedCard user={user} profileLoaded={profileLoaded} />
 
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-tertiary)]">
-          {tr('วิดเจ็ต', 'Widgets')}
-        </h2>
-      </div>
+      {editMode && (
+        <p className="mb-3 rounded-apple-md border border-[var(--accent-border)] bg-[var(--accent-soft-weak)] px-3.5 py-2 text-[12px] font-medium text-[var(--accent-text)]">
+          {tr(
+            'ลากที่มุมการ์ดเพื่อจัดลำดับ หรือแตะปุ่มตาเพื่อซ่อน',
+            'Drag the edge grip to reorder, or tap the eye icon to hide.',
+          )}
+        </p>
+      )}
 
       {/* ── Widget grid ─────────────────────────────────────────────────── */}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext
           items={visibleWidgets.map((w) => w.id)}
-          strategy={verticalListSortingStrategy}
+          strategy={rectSortingStrategy}
         >
           {/* No `auto-rows-fr`: that forced every row to match the tallest one
               (the market widget with its chart), stretching the short cards far

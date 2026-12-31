@@ -111,8 +111,23 @@ export function AuthProvider({
       // Offline mirrors hold this session's data; the next account on this
       // browser must not inherit them.
       clearOfflineData();
+      // Preserve current path+search so login can return the user where they were.
+      const publicAuthPaths = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'];
+      const currentPath = window.location.pathname;
+      const isPublicAuthPage = publicAuthPaths.some(
+        (p) => currentPath === p || currentPath.startsWith(`${p}/`),
+      );
+      if (isPublicAuthPage) {
+        if (currentPath !== '/login') return;
+        return;
+      }
+      const next = `${currentPath}${window.location.search}`;
+      const loginUrl =
+        next && next.startsWith('/') && !next.startsWith('//')
+          ? `/login?next=${encodeURIComponent(next)}`
+          : '/login';
       // Use router.replace for smooth navigation
-      router.replace('/login');
+      router.replace(loginUrl);
     };
 
     window.addEventListener('auth-logout', handle401);

@@ -76,6 +76,16 @@ export function MyDevicesCard() {
 
   const revoke = useCallback(
     async (session: MySession) => {
+      const label = describeDevice(session.user_agent, session.device_label);
+      const confirmed = await showConfirm(
+        tr('ออกจากอุปกรณ์นี้?', 'Sign out this device?'),
+        tr(
+          `เซสชันบน “${label}” จะถูกออกจากระบบทันทีและต้องเข้าสู่ระบบใหม่`,
+          `The active session on “${label}” will be signed out immediately and must sign in again.`,
+        ),
+      );
+      if (!confirmed.isConfirmed) return;
+
       setBusyId(session.session_id);
       try {
         const response = await fetchWithAuth(
@@ -149,10 +159,10 @@ export function MyDevicesCard() {
       iconRing="ring-[var(--accent-ring)]"
       title={tr('อุปกรณ์ที่เข้าสู่ระบบ', 'Signed-in devices')}
       subtitle={tr(
-        'ตรวจสอบว่ามีอุปกรณ์ใดบ้างที่ใช้บัญชีของคุณอยู่ และออกจากอุปกรณ์ที่ไม่คุ้นเคย',
-        'Review which devices are signed into your account and revoke unfamiliar ones',
+        'เซสชันที่กำลังเข้าสู่ระบบอยู่ — การออกจากระบบจะมีผลให้อุปกรณ์นั้นหลุดทันที',
+        'Active signed-in sessions — revoking signs out that device immediately',
       )}
-      badge={sessions.length > 0 ? `${sessions.length}` : undefined}
+      badge={tr('เซสชันใช้งานจริง', 'Active sessions')}
       action={
         <div className="flex items-center gap-2">
           <button

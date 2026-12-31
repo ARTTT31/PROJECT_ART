@@ -133,19 +133,33 @@ export default function RtspFields({
                 type="number"
                 min={1}
                 max={65535}
-                value={port}
-                onChange={(e) => onPortChange(Number(e.target.value))}
+                value={port > 0 ? port : ''}
+                onChange={(e) => {
+                  const raw = e.target.value.trim();
+                  onPortChange(raw === '' ? 0 : Number(raw));
+                }}
                 placeholder="15554"
                 className="liquid-glass-well mt-1 block w-full rounded-apple-widget px-3 py-2 font-mono text-[16px] sm:text-xs text-[var(--ink)]"
               />
             </div>
           </div>
-          <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
-            {tr(
-              'ใช้พอร์ตภายนอกที่เปิด Port Forward / DDNS ไว้ (เช่น 15554, 15555) ไม่ใช่ 554 ภายในวง LAN',
-              'Use the forwarded external port (e.g. 15554, 15555), not the internal LAN port 554.',
-            )}
-          </p>
+          <details className="rounded-apple-md border border-[var(--hairline-soft)] bg-[var(--surface)]/60 px-2.5 py-1.5 text-[11px] text-[var(--ink-muted)]">
+            <summary className="cursor-pointer font-semibold text-[var(--ink-secondary)]">
+              {tr('เคล็ดลับการตั้งค่าพอร์ต', 'Port & stream setup tips')}
+            </summary>
+            <p className="mt-1 leading-relaxed">
+              {tr(
+                'ใช้พอร์ตภายนอกที่เปิด Port Forward / DDNS ไว้ (เช่น 15554, 15555) ไม่ใช่พอร์ต 554 ภายในวง LAN',
+                'Use the forwarded external port (e.g. 15554, 15555), not the internal LAN port 554.',
+              )}
+            </p>
+            <p className="mt-1 leading-relaxed">
+              {tr(
+                'ระบบจะเข้ารหัส @ และอักขระพิเศษให้อัตโนมัติ แนะนำสตรีม H.264 (/stream2 หรือ H.264 /stream1)',
+                'Special characters are auto-encoded. H.264 (/stream2 or H.264 /stream1) is recommended.',
+              )}
+            </p>
+          </details>
 
           <div className="grid grid-cols-2 gap-2">
             <div>
@@ -153,7 +167,7 @@ export default function RtspFields({
                 htmlFor="camera-rtsp-user"
                 className="block text-xs font-semibold text-[var(--ink)]"
               >
-                Username
+                {tr('ชื่อผู้ใช้ (Username)', 'Username')}
               </label>
               <input
                 id="camera-rtsp-user"
@@ -175,7 +189,7 @@ export default function RtspFields({
                 htmlFor="camera-rtsp-pass"
                 className="block text-xs font-semibold text-[var(--ink)]"
               >
-                Password
+                {tr('รหัสผ่าน (Password)', 'Password')}
               </label>
               <input
                 id="camera-rtsp-pass"
@@ -211,8 +225,8 @@ export default function RtspFields({
             />
             <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">
               {tr(
-                'ระบบจะเข้ารหัส @ และอักขระพิเศษให้อัตโนมัติ (แนะนำ H.264: /stream2 หรือ /stream1 ถ้ากล้องตั้งเป็น H.264 จะคมชัดกว่าโดยไม่กินสเปค)',
-                'Special characters are auto-encoded. H.264 (/stream2 or H.264 /stream1) is recommended.',
+                'ระบบจะเข้ารหัสอักขระพิเศษให้อัตโนมัติ',
+                'Special characters are auto-encoded.',
               )}
             </p>
           </div>

@@ -334,9 +334,10 @@ export default function CameraTile({
                 setFailed(false);
                 onRefresh();
               }}
-              className="liquid-glass-control-dark rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-black/65 active:scale-[0.95]"
+              className={`inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] font-semibold text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white active:scale-[0.95] ${compact ? 'px-2.5 py-1 text-[11px]' : 'px-4 py-2 text-[12px]'}`}
             >
-              {tr('ลองใหม่', 'Retry')}
+              <RefreshCw size={compact ? 11 : 13} aria-hidden="true" />
+              {tr('ลองใหม่', 'Try again')}
             </button>
           )}
         </div>
@@ -437,7 +438,7 @@ export default function CameraTile({
               setFailed(false);
               onRefresh();
             }}
-            className="liquid-glass-control-dark pointer-events-auto rounded-full p-1 text-white/90 transition-colors hover:bg-black/70 hover:text-white active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+            className="liquid-glass-control-dark pointer-events-auto inline-flex h-7 w-7 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-black/70 hover:text-white active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
             aria-label={tr('รีเฟรชกล้องนี้', 'Refresh this camera')}
           >
             <RefreshCw size={12} aria-hidden="true" />
@@ -451,7 +452,7 @@ export default function CameraTile({
               hapticTap();
               onToggleMaximize();
             }}
-            className="liquid-glass-control-dark pointer-events-auto rounded-full p-1 text-white/90 transition-colors hover:bg-black/70 hover:text-white active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+            className="liquid-glass-control-dark pointer-events-auto inline-flex h-7 w-7 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-black/70 hover:text-white active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
             aria-label={
               isMaximized
                 ? tr('กลับไปมุมรวม', 'Back to grid')
@@ -472,7 +473,7 @@ export default function CameraTile({
               event.stopPropagation();
               onRemove();
             }}
-            className="liquid-glass-control-dark pointer-events-auto rounded-full p-1 text-white/90 transition-colors hover:bg-black/70 hover:text-white active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+            className="liquid-glass-control-dark pointer-events-auto inline-flex h-7 w-7 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-black/70 hover:text-white active:scale-[0.95] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
             aria-label={tr('เอากล้องออกจากช่องนี้', 'Remove this camera from the wall')}
           >
             <X size={12} aria-hidden="true" />
@@ -498,7 +499,7 @@ export default function CameraTile({
                     event.stopPropagation();
                     onEdit();
                   }}
-                  className="liquid-glass-control-dark pointer-events-auto hidden rounded-full p-1.5 text-white transition-colors hover:bg-black/65 active:scale-[0.95] sm:inline-flex"
+                  className="liquid-glass-control-dark pointer-events-auto inline-flex rounded-full p-1.5 text-white transition-colors hover:bg-black/65 active:scale-[0.95]"
                   aria-label={tr('แก้ไขข้อมูลกล้องนี้', 'Edit this camera')}
                 >
                   <Pencil size={12} aria-hidden="true" />

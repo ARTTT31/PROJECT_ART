@@ -83,7 +83,25 @@ export default function OfflineBanner() {
     if (queued > 0) sessionStorage.setItem('artOfflineHadQueue', '1');
   }, [queued]);
 
-  if (!isOffline && queued === 0 && !justSynced) return null;
+  const visible = isOffline || queued > 0 || justSynced;
+
+  // Broadcast visibility so floating mobile banners (e.g. PwaInstallPrompt)
+  // hide instead of overlapping this status pill.
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (visible) {
+      document.documentElement.dataset.offlineBanner = 'true';
+    } else {
+      delete document.documentElement.dataset.offlineBanner;
+    }
+    window.dispatchEvent(new CustomEvent('workspace:offline-banner', { detail: visible }));
+    return () => {
+      delete document.documentElement.dataset.offlineBanner;
+      window.dispatchEvent(new CustomEvent('workspace:offline-banner', { detail: false }));
+    };
+  }, [visible]);
+
+  if (!visible) return null;
 
   // A tinted card rather than a full-width bar: the bar sat above the app shell
   // and pushed the whole page down every time the connection flapped, and it was

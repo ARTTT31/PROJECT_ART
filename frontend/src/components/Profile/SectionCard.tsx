@@ -88,6 +88,7 @@ interface InsetFieldProps {
   trailing?: React.ReactNode;
   required?: boolean;
   autoComplete?: string;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
   readOnly?: boolean;
   hint?: string;
 }
@@ -103,6 +104,7 @@ export function InsetField({
   trailing,
   required,
   autoComplete,
+  inputMode,
   readOnly,
   hint,
 }: InsetFieldProps) {
@@ -131,6 +133,7 @@ export function InsetField({
           placeholder={placeholder}
           required={required}
           autoComplete={autoComplete}
+          inputMode={inputMode}
           readOnly={readOnly}
           className={[
             'relative z-0 w-full rounded-apple-widget py-3 text-[16px] sm:text-[14px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-faint)] transition-all duration-150',

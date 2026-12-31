@@ -29,19 +29,29 @@ export default function NotificationItem({
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit',
   });
 
   return (
     <div
+      role={!isRead ? 'button' : undefined}
+      tabIndex={!isRead ? 0 : undefined}
+      onClick={() => {
+        if (!isRead) onMarkRead(n.id);
+      }}
+      onKeyDown={(event) => {
+        if (!isRead && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          onMarkRead(n.id);
+        }
+      }}
       className={`relative flex gap-3 rounded-apple-lg border p-3.5 transition-all duration-150 ${
         meta.itemClass
-      } ${isRead ? 'opacity-60' : 'ring-1 ring-[var(--hairline)]'}`}
+      } ${isRead ? 'opacity-60' : 'cursor-pointer ring-1 ring-[var(--hairline)] hover:ring-[var(--accent-border)]'}`}
     >
       {!isRead && (
         <span
-          className="absolute right-3.5 top-3.5 h-2 w-2 rounded-full bg-[var(--accent)]"
-          aria-label={tr('ยังไม่ได้อ่าน', 'Unread')}
+          className="absolute right-4 top-3.5 h-2 w-2 rounded-full bg-[var(--accent)]"
+          aria-label={tr('ยังไม่อ่าน', 'Unread')}
         />
       )}
 
@@ -51,7 +61,7 @@ export default function NotificationItem({
         {levelIcon[n.level]}
       </div>
 
-      <div className="min-w-0 flex-1 pr-6">
+      <div className="min-w-0 flex-1 pr-8">
         <div className="mb-1 flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface)] px-2 py-0.5 text-[11px] font-bold text-[var(--ink)] ring-1 ring-[var(--hairline)]">
             {typeIcon[n.type]}
@@ -73,7 +83,8 @@ export default function NotificationItem({
           {n.id.startsWith('camera-share-') && (
             <Link
               href="/camera"
-              onClick={() => {
+              onClick={(event) => {
+                event.stopPropagation();
                 onMarkRead(n.id);
                 onClose();
               }}
@@ -87,8 +98,11 @@ export default function NotificationItem({
 
       <button
         type="button"
-        onClick={() => onDismiss(n.id)}
-        className="absolute right-2.5 top-8 rounded-full p-1 text-[var(--ink-tertiary)] hover:text-[var(--ink)] hover:bg-[var(--surface-chip)] transition-colors"
+        onClick={(event) => {
+          event.stopPropagation();
+          onDismiss(n.id);
+        }}
+        className="absolute right-2 top-9 inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-tertiary)] hover:text-[var(--ink)] hover:bg-[var(--surface-chip)] transition-colors active:scale-[0.95]"
         aria-label={tr('ปิดการแจ้งเตือนนี้', 'Dismiss this notification')}
       >
         <X size={14} />

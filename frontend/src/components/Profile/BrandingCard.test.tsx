@@ -82,11 +82,13 @@ describe('BrandingCard', () => {
   it('saves the workspace-wide branding through the global endpoint for an admin', async () => {
     renderCard(true);
 
+    const [nameInput] = screen.getAllByRole('textbox');
+    fireEvent.change(nameInput, { target: { value: 'Workspace Pro' } });
     fireEvent.click(screen.getByRole('button', { name: /^บันทึก$/ }));
 
     await waitFor(() =>
       expect(updateBranding).toHaveBeenCalledWith({
-        company_name: 'Workspace',
+        company_name: 'Workspace Pro',
         company_tagline: 'จัดการวันทำงานของคุณให้ง่ายขึ้น',
       }),
     );
@@ -98,6 +100,8 @@ describe('BrandingCard', () => {
     mockBranding({ workspaceName: 'ทีมเก่า', workspaceTagline: 'สโลแกนเก่า' });
     renderCard(true);
 
+    const [nameInput] = screen.getAllByRole('textbox');
+    fireEvent.change(nameInput, { target: { value: 'Workspace New' } });
     fireEvent.click(screen.getByRole('button', { name: /^บันทึก$/ }));
 
     await waitFor(() =>

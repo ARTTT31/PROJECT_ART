@@ -54,7 +54,7 @@ describe('ShareTargetClient', () => {
       expect(fetchSpy).toHaveBeenCalledWith('/api/v1/profile/quick-notes', expect.objectContaining({
         method: 'PUT',
       }));
-      expect(mockPush).toHaveBeenCalledWith('/dashboard');
+      expect(mockPush).toHaveBeenCalledWith('/dashboard?action=quick-note');
     });
   });
 

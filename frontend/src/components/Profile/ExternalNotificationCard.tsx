@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { SiTelegram } from '@icons-pack/react-simple-icons';
-import { BellRing, Check, Globe, Loader2, Send } from 'lucide-react';
+import { BellRing, Check, Eye, EyeOff, Globe, Loader2, Send } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { fetchWithAuth } from '@/lib/api/fetchWithAuth';
 import { apiMessage } from '@/lib/api/apiMessage';
@@ -85,6 +85,8 @@ const SUBSCRIPTION_ITEMS: Array<{
 export default function ExternalNotificationCard() {
   const { tr } = useI18n();
   const [config, setConfig] = useState<ExternalNotificationsState>(DEFAULT_STATE);
+  const [savedSnapshot, setSavedSnapshot] = useState<string>(() => JSON.stringify(DEFAULT_STATE));
+  const [showBotToken, setShowBotToken] = useState(false);
   const [activeChannel, setActiveChannel] = useState<ExternalChannel>('telegram');
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -99,7 +101,7 @@ export default function ExternalNotificationCard() {
         if (res.ok && isMounted) {
           const resJson = await res.json();
           const data = resJson.data || resJson;
-          setConfig({
+          const nextState: ExternalNotificationsState = {
             telegram_bot_token: data.telegram_bot_token || '',
             telegram_chat_id: data.telegram_chat_id || '',
             webhook_url: data.webhook_url || '',
@@ -109,7 +111,9 @@ export default function ExternalNotificationCard() {
               market_alert: data.events?.market_alert ?? true,
               daily_summary: data.events?.daily_summary ?? true,
             },
-          });
+          };
+          setConfig(nextState);
+          setSavedSnapshot(JSON.stringify(nextState));
         }
       } catch (err) {
         console.error('Failed to load external notifications settings:', err);
@@ -143,6 +147,7 @@ export default function ExternalNotificationCard() {
 
       const data = await res.json();
       if (res.ok) {
+        setSavedSnapshot(JSON.stringify(config));
         showSuccess(
           tr('บันทึกสำเร็จ', 'Saved'),
           tr('อัปเดตการตั้งค่าการแจ้งเตือนภายนอกเรียบร้อยแล้ว', 'External notification settings updated'),
@@ -180,10 +185,16 @@ export default function ExternalNotificationCard() {
 
       const data = await res.json();
       if (res.ok && (data.success || data.data?.success || data.result === 'success')) {
+        const unsavedNote =
+          JSON.stringify(config) !== savedSnapshot
+            ? tr(' — อย่าลืมกด “บันทึกการตั้งค่า” เพื่อเก็บค่าใหม่', ' — remember to click “Save settings” to keep these changes')
+            : '';
         showSuccess(
           tr('ทดสอบสำเร็จ', 'Test sent'),
-          data.message ||
-            tr(`ส่งข้อความทดสอบไปยัง ${channel} สำเร็จแล้ว`, `Test message sent to ${channel}`),
+          `${
+            data.message ||
+            tr(`ส่งข้อความทดสอบไปยัง ${channel} สำเร็จแล้ว`, `Test message sent to ${channel}`)
+          }${unsavedNote}`,
         );
       } else {
         showError(
@@ -231,6 +242,7 @@ export default function ExternalNotificationCard() {
   const isTelegramConnected = Boolean(config.telegram_bot_token && config.telegram_chat_id);
   const isWebhookConnected = Boolean(config.webhook_url);
   const hasAnyChannel = isTelegramConnected || isWebhookConnected;
+  const isDirty = JSON.stringify(config) !== savedSnapshot;
 
   return (
     <SectionCard
@@ -385,11 +397,21 @@ export default function ExternalNotificationCard() {
             <div className="grid gap-3 sm:grid-cols-2">
               <InsetField
                 label="Bot Token"
-                type="password"
+                type={showBotToken ? 'text' : 'password'}
                 placeholder="123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ"
                 value={config.telegram_bot_token}
                 onChange={(v) => setConfig((prev) => ({ ...prev, telegram_bot_token: v }))}
                 icon={<SiTelegram className="h-4 w-4" aria-hidden="true" />}
+                trailing={
+                  <button
+                    type="button"
+                    onClick={() => setShowBotToken((prev) => !prev)}
+                    aria-label={tr(showBotToken ? 'ซ่อน Bot Token' : 'แสดง Bot Token', showBotToken ? 'Hide Bot Token' : 'Show Bot Token')}
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-chip)] hover:text-[var(--ink)]"
+                  >
+                    {showBotToken ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                  </button>
+                }
                 hint={tr('สร้างได้จาก @BotFather', 'Create via @BotFather')}
               />
               <InsetField
@@ -456,9 +478,17 @@ export default function ExternalNotificationCard() {
 
         {/* Subscription Topics */}
         <div className="space-y-2">
-          <h3 className="px-1 text-[12px] font-semibold text-[var(--ink-secondary)]">
-            {tr('รายการที่ต้องการส่งต่อ', 'Events to forward')}
-          </h3>
+          <div className="px-1">
+            <h3 className="text-[12px] font-semibold text-[var(--ink-secondary)]">
+              {tr('รายการที่ต้องการส่งต่อ', 'Events to forward')}
+            </h3>
+            <p className="mt-0.5 text-[11px] leading-snug text-[var(--ink-tertiary)]">
+              {tr(
+                'สวิตช์ “ส่งทุกแจ้งเตือนที่เข้าเว็บ” จะส่งต่อแจ้งเตือนในแอปทั้งหมด ส่วนสวิตช์ด้านล่างใช้ควบคุมสรุปอัตโนมัติตามกำหนดเวลาแยกแต่ละประเภท',
+                '“Forward all web alerts” mirrors every in-app alert; the toggles below separately control scheduled digests.',
+              )}
+            </p>
+          </div>
           <div className="ios-grouped-list divide-y divide-[var(--hairline-soft)]">
             {SUBSCRIPTION_ITEMS.map((item) => (
               <div key={item.key} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
@@ -501,7 +531,7 @@ export default function ExternalNotificationCard() {
             size="sm"
             pill
             loading={isSaving}
-            disabled={isSaving}
+            disabled={isSaving || !isDirty}
             className="self-end px-4 py-2 font-semibold sm:self-auto"
           >
             {!isSaving && <Check size={14} aria-hidden="true" />}

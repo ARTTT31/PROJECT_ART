@@ -12,7 +12,9 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import WidgetSizeToggle from './WidgetSizeToggle';
+import { useToast } from '@/components/Toast/ToastProvider';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { scopedStorageKey } from '@/lib/offline/localStore';
 
 export type TimerMode = 'focus' | 'shortBreak' | 'longBreak';
 
@@ -86,6 +88,52 @@ function playGentleChime() {
   }
 }
 
+const FOCUS_STORAGE_NAME = 'focus-timer-state';
+
+function focusStorageKey(): string {
+  return scopedStorageKey(FOCUS_STORAGE_NAME);
+}
+
+function todayStamp(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+interface StoredFocusState {
+  mode: TimerMode;
+  targetEndTime: number | null;
+  timeLeft: number;
+  completedSessions: number;
+  sessionsDate: string;
+}
+
+function readStoredFocusState(): StoredFocusState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(focusStorageKey());
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredFocusState>;
+    const validMode: TimerMode =
+      parsed.mode === 'shortBreak' || parsed.mode === 'longBreak' ? parsed.mode : 'focus';
+    const today = todayStamp();
+    return {
+      mode: validMode,
+      targetEndTime: typeof parsed.targetEndTime === 'number' ? parsed.targetEndTime : null,
+      timeLeft: typeof parsed.timeLeft === 'number' ? parsed.timeLeft : MODES[validMode].duration,
+      completedSessions:
+        parsed.sessionsDate === today && typeof parsed.completedSessions === 'number'
+          ? parsed.completedSessions
+          : 0,
+      sessionsDate: today,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export default function FocusTimerWidget({
   width = 1,
   onResize,
@@ -94,11 +142,13 @@ export default function FocusTimerWidget({
   onResize?: (size: number) => void;
 }) {
   const { tr } = useI18n();
+  const toast = useToast();
   const [mode, setMode] = useState<TimerMode>('focus');
   const [timeLeft, setTimeLeft] = useState<number>(MODES.focus.duration);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [completedSessions, setCompletedSessions] = useState<number>(0);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [hydrated, setHydrated] = useState<boolean>(false);
 
   const activeDuration = MODES[mode].duration;
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -106,6 +156,46 @@ export default function FocusTimerWidget({
   const timeLeftRef = useRef(timeLeft);
   const modeRef = useRef(mode);
   const soundEnabledRef = useRef(soundEnabled);
+  const toastRef = useRef(toast);
+  const trRef = useRef(tr);
+
+  useEffect(() => {
+    toastRef.current = toast;
+    trRef.current = tr;
+  }, [toast, tr]);
+
+  useEffect(() => {
+    const stored = readStoredFocusState();
+    if (stored) {
+      setMode(stored.mode);
+      setCompletedSessions(stored.completedSessions);
+      if (stored.targetEndTime && stored.targetEndTime > Date.now()) {
+        const remaining = Math.max(0, Math.ceil((stored.targetEndTime - Date.now()) / 1000));
+        targetEndTimeRef.current = stored.targetEndTime;
+        setTimeLeft(remaining);
+        setIsRunning(remaining > 0);
+      } else {
+        setTimeLeft(stored.timeLeft >= 0 ? stored.timeLeft : MODES[stored.mode].duration);
+      }
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated || typeof window === 'undefined') return;
+    try {
+      const payload: StoredFocusState = {
+        mode,
+        targetEndTime: isRunning ? targetEndTimeRef.current : null,
+        timeLeft,
+        completedSessions,
+        sessionsDate: todayStamp(),
+      };
+      window.localStorage.setItem(focusStorageKey(), JSON.stringify(payload));
+    } catch {
+      // Private mode
+    }
+  }, [hydrated, mode, isRunning, timeLeft, completedSessions]);
 
   useEffect(() => {
     timeLeftRef.current = timeLeft;
@@ -149,8 +239,12 @@ export default function FocusTimerWidget({
           if (soundEnabledRef.current) {
             playGentleChime();
           }
-          if (modeRef.current === 'focus') {
+          const completedMode = modeRef.current;
+          if (completedMode === 'focus') {
             setCompletedSessions((s) => s + 1);
+            toastRef.current.success(trRef.current('จบรอบโฟกัสแล้ว! พักสักครู่', 'Focus session complete! Take a break'));
+          } else {
+            toastRef.current.info(trRef.current('หมดเวลาพักแล้ว พร้อมเริ่มรอบถัดไป', 'Break finished! Ready for the next round'));
           }
         }
       };

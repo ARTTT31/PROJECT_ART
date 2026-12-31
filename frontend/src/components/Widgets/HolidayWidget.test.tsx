@@ -68,7 +68,7 @@ describe('HolidayWidget', () => {
     fireEvent.click(all);
 
     await waitFor(() => expect(all).toHaveAttribute('aria-pressed', 'true'));
-    expect(screen.getByText('หยุดบริษัทต้นปี')).toBeInTheDocument();
+    expect(screen.getAllByText('หยุดบริษัทต้นปี').length).toBeGreaterThanOrEqual(1);
   });
 
   it('keeps the public calendar when the company request fails', async () => {

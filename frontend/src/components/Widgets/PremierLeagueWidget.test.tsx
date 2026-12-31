@@ -211,7 +211,7 @@ describe('PremierLeagueWidget', () => {
     await screen.findByText('Brighton');
 
     // Switch tab
-    fireEvent.click(screen.getByRole('button', { name: 'ตารางคะแนน' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'ตารางคะแนน' }));
 
     // Verify standings table is fetched and displayed
     expect(await screen.findByText('Arsenal')).toBeTruthy();

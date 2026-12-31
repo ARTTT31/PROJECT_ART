@@ -83,9 +83,9 @@ describe('LoginPage', () => {
     expect(registerLink).toBeDefined();
     expect(registerLink.getAttribute('href')).toBe('/register');
 
-    // Google sign-in and forgot-password link are hidden on the login screen.
+    // Google sign-in stays hidden; forgot-password link is available.
     expect(screen.queryByRole('button', { name: /google/i })).toBeNull();
-    expect(screen.queryByRole('link', { name: /ลืมรหัสผ่าน/ })).toBeNull();
+    expect(screen.getByRole('link', { name: /ลืมรหัสผ่าน/ }).getAttribute('href')).toBe('/forgot-password');
 
     // Wait for on-mount fetches (branding + registration-mode) to settle
     await waitFor(() => {
