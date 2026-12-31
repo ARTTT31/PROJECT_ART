@@ -19,6 +19,8 @@ interface HlsPlayerProps {
   compact?: boolean;
   /** Keep the full resolution even in a small tile — sharper, more bandwidth. */
   sharp?: boolean;
+  /** Fill the whole tile edge-to-edge without black letterbox bars. */
+  fill?: boolean;
   onStateChange?: (state: HlsPlayerState) => void;
   onStatusChange?: (status: 'online' | 'offline') => void;
   /** How many renditions the manifest offers (1 = nothing left to trade for). */
@@ -67,6 +69,7 @@ export default function HlsPlayer({
   poster,
   compact = false,
   sharp = false,
+  fill = false,
   onStateChange,
   onStatusChange,
   onLevels,
@@ -323,7 +326,7 @@ export default function HlsPlayer({
     <div className="relative h-full w-full bg-black">
       <video
         ref={videoRef}
-        className="h-full w-full object-contain"
+        className={`h-full w-full ${fill ? 'object-cover' : 'object-contain'}`}
         muted
         playsInline
         autoPlay

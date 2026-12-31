@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type TouchEvent as ReactTouchEvent } from 'react';
+import { useEffect, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react';
 import { Camera, ChevronLeft, ChevronRight, Grid2x2, Minimize2 } from 'lucide-react';
 import CameraTile from '@/components/Camera/CameraTile';
 import { CAMERA_VIEW_COUNTS, getCameraGridClasses } from '@/lib/camera/helpers';
@@ -55,6 +55,33 @@ export default function CameraWall({
   } = wall;
 
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const [fsBarVisible, setFsBarVisible] = useState(true);
+  const fsHideTimerRef = useRef<number | null>(null);
+
+  const revealFsBar = () => {
+    setFsBarVisible(true);
+    if (fsHideTimerRef.current !== null) {
+      window.clearTimeout(fsHideTimerRef.current);
+      fsHideTimerRef.current = null;
+    }
+    if (isFullscreen) {
+      fsHideTimerRef.current = window.setTimeout(() => {
+        setFsBarVisible(false);
+        fsHideTimerRef.current = null;
+      }, 3000);
+    }
+  };
+
+  useEffect(() => {
+    revealFsBar();
+    return () => {
+      if (fsHideTimerRef.current !== null) {
+        window.clearTimeout(fsHideTimerRef.current);
+        fsHideTimerRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFullscreen]);
   const maximizedCamera = maximizedCameraId
     ? streams.find((cam) => cam.id === maximizedCameraId) ?? null
     : null;
@@ -86,17 +113,27 @@ export default function CameraWall({
     <section className="w-full">
       <div
         ref={videoContainerRef}
-        onTouchStart={handleTouchStart}
+        onPointerMove={isFullscreen ? revealFsBar : undefined}
+        onPointerDown={isFullscreen ? revealFsBar : undefined}
+        onTouchStart={(event) => {
+          if (isFullscreen) revealFsBar();
+          handleTouchStart(event);
+        }}
         onTouchEnd={handleTouchEnd}
         className={
           isFullscreen
-            ? 'fixed inset-0 z-[100] flex h-dvh w-screen flex-col bg-black'
+            ? 'fixed inset-0 z-[100] h-dvh w-screen overflow-hidden bg-black'
             : 'relative w-full'
         }
       >
         {isFullscreen && (
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-black/90 px-3 py-2 text-white">
-            <div className="flex items-center gap-1 overflow-x-auto">
+          <div
+            className={[
+              'pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-2 bg-gradient-to-b from-black/75 to-transparent px-3 py-2 text-white transition-opacity duration-300',
+              fsBarVisible ? 'opacity-100' : 'opacity-0 hover:opacity-100 focus-within:opacity-100',
+            ].join(' ')}
+          >
+            <div className="pointer-events-auto flex items-center gap-1 overflow-x-auto">
               {maximizedCamera && (
                 <button
                   type="button"
@@ -104,7 +141,7 @@ export default function CameraWall({
                     hapticTap();
                     toggleMaximizeCamera(maximizedCamera.id);
                   }}
-                  className="mr-1 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-white/25 active:scale-[0.95]"
+                  className="mr-1 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-[12px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-black/75 active:scale-[0.95]"
                 >
                   <Grid2x2 size={13} aria-hidden="true" />
                   <span>{tr('กลับมุมรวม', 'Back to grid')}</span>
@@ -122,10 +159,10 @@ export default function CameraWall({
                     }}
                     aria-pressed={active}
                     className={[
-                      'shrink-0 rounded-full px-3 py-1 text-[12px] font-semibold transition-colors active:scale-[0.95]',
+                      'shrink-0 rounded-full px-3 py-1 text-[12px] font-semibold backdrop-blur-sm transition-colors active:scale-[0.95]',
                       active
                         ? 'bg-[var(--accent)] text-white'
-                        : 'bg-white/10 text-white/80 hover:bg-white/20 hover:text-white',
+                        : 'bg-black/45 text-white/85 hover:bg-black/70 hover:text-white',
                     ].join(' ')}
                   >
                     {count}
@@ -141,7 +178,7 @@ export default function CameraWall({
                 toggleFullscreen();
               }}
               aria-label={tr('ย่อหน้าจอ', 'Exit full screen')}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-white/25 active:scale-[0.95]"
+              className="pointer-events-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-[12px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-black/75 active:scale-[0.95]"
             >
               <Minimize2 size={14} aria-hidden="true" />
               <span className="hidden sm:inline">{tr('ออกจากเต็มจอ', 'Exit')}</span>
@@ -152,7 +189,7 @@ export default function CameraWall({
         <div
           className={[
             'transition-all duration-300 ease-[var(--ease-ios-standard)]',
-            isFullscreen ? 'min-h-0 flex-1' : '',
+            isFullscreen ? 'h-full w-full' : '',
             getCameraGridClasses(effectiveViewCount, isFullscreen),
           ].join(' ')}
         >

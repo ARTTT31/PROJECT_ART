@@ -87,11 +87,38 @@ export default function CameraTile({
   const [snapshotTick, setSnapshotTick] = useState(0);
   const [failed, setFailed] = useState(false);
   const [hlsState, setHlsState] = useState<HlsPlayerState>('idle');
+  const [controlsVisible, setControlsVisible] = useState(true);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
+  const hideTimerRef = useRef<number | null>(null);
   const dragOrigin = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
   const pinchStart = useRef<{ dist: number; zoom: number } | null>(null);
+
+  const revealControls = () => {
+    setControlsVisible(true);
+    if (hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+    if (playing && !failed) {
+      hideTimerRef.current = window.setTimeout(() => {
+        setControlsVisible(false);
+        hideTimerRef.current = null;
+      }, 3000);
+    }
+  };
+
+  useEffect(() => {
+    revealControls();
+    return () => {
+      if (hideTimerRef.current !== null) {
+        window.clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, failed, camera.id]);
 
   const touchDistance = (touches: React.TouchList) => {
     const a = touches[0];
@@ -245,6 +272,7 @@ export default function CameraTile({
       : live || hlsBusy
         ? null
         : tr('หยุด', 'Paused');
+  const showOverlay = controlsVisible || Boolean(badge) || !playing || failed;
   const label = camera.name || tr('กล้อง', 'Camera');
 
   return (
@@ -259,11 +287,20 @@ export default function CameraTile({
             ? () => onFullscreen()
             : undefined
       }
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
+      onPointerMove={(event) => {
+        revealControls();
+        handlePointerMove(event);
+      }}
+      onPointerDown={(event) => {
+        revealControls();
+        handlePointerDown(event);
+      }}
       onPointerUp={handlePointerUp}
       onPointerLeave={handlePointerUp}
-      onTouchStart={handleTouchStart}
+      onTouchStart={(event) => {
+        revealControls();
+        handleTouchStart(event);
+      }}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
@@ -330,6 +367,7 @@ export default function CameraTile({
             label={label}
             compact={compact}
             sharp={sharp}
+            fill={isFullscreen}
             onStateChange={(state) => {
               setHlsState(state);
               onHlsState?.(camera.id, state);
@@ -348,7 +386,7 @@ export default function CameraTile({
         <img
           src={snapshotUrl}
           alt={label}
-          className="h-full w-full object-contain"
+          className={`h-full w-full ${isFullscreen ? 'object-cover' : 'object-contain'}`}
           onError={goOffline}
         />
       ) : camera.streamType === 'mjpeg' && camera.url ? (
@@ -357,7 +395,7 @@ export default function CameraTile({
           key={`${camera.id}-${refreshKey}`}
           src={camera.url}
           alt={label}
-          className="h-full w-full object-contain"
+          className={`h-full w-full ${isFullscreen ? 'object-cover' : 'object-contain'}`}
           onError={goOffline}
         />
       ) : (
@@ -373,12 +411,13 @@ export default function CameraTile({
         </div>
       )}
 
-      {/* Name plate: grid tiles only — the focused tile names itself in the
-          control bar below, so printing it twice would be noise. */}
+      {/* Name plate: fades out after 3s of idle while playing, returns on move/tap/focus. */}
       <div
-        className={`pointer-events-none absolute inset-x-0 top-0 flex items-center gap-1.5 bg-gradient-to-b from-black/70 to-transparent ${
-          compact ? 'px-2 py-1.5' : 'justify-end px-3 py-2.5'
-        }`}
+        className={[
+          'pointer-events-none absolute inset-x-0 top-0 flex items-center gap-1.5 bg-gradient-to-b from-black/70 to-transparent transition-opacity duration-300',
+          compact ? 'px-2 py-1.5' : 'justify-end px-3 py-2.5',
+          showOverlay ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
+        ].join(' ')}
       >
         {compact && (
           <p className="mr-auto truncate text-[12px] font-semibold text-white drop-shadow">
@@ -441,12 +480,12 @@ export default function CameraTile({
         )}
       </div>
 
-      {/* Full controls only for the focused tile: fade out on desktop until hover/focus. */}
+      {/* Full controls only for the focused tile: auto-fade after 3s of idle while playing. */}
       {!compact && !failed && (
         <div
           className={[
-            'pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-3 pb-2.5 pt-8 transition-opacity duration-200 sm:px-4 sm:pb-3 sm:pt-10',
-            playing ? 'sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100' : 'opacity-100',
+            'pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-3 pb-2.5 pt-8 transition-opacity duration-300 sm:px-4 sm:pb-3 sm:pt-10',
+            showOverlay ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
           ].join(' ')}
         >
           <div className="min-w-0">
