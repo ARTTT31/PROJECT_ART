@@ -2400,3 +2400,21 @@ a,
     transform: none;
   }
 }
+
+/* Camera fullscreen: release containing blocks (.page-enter / .art-shell-stage)
+   and hide shell chrome (left sidebar, top header, scroll-edge strips, mobile
+   tab bar) so the camera wall covers the entire viewport without remounting
+   the video elements. */
+html[data-camera-fullscreen='true'] .art-shell-stage,
+html[data-camera-fullscreen='true'] .page-enter {
+  transform: none !important;
+  animation: none !important;
+  filter: none !important;
+}
+
+html[data-camera-fullscreen='true'] #app-sidebar,
+html[data-camera-fullscreen='true'] .art-app-shell header,
+html[data-camera-fullscreen='true'] .liquid-scroll-edge-top,
+html[data-camera-fullscreen='true'] .liquid-scroll-edge-bottom {
+  display: none !important;
+}

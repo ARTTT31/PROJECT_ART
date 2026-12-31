@@ -122,7 +122,7 @@ export default function CameraWall({
         onTouchEnd={handleTouchEnd}
         className={
           isFullscreen
-            ? 'fixed inset-0 z-[100] h-dvh w-screen overflow-hidden bg-black'
+            ? 'fixed inset-0 z-[9999] h-dvh w-screen overflow-hidden bg-black'
             : 'relative w-full'
         }
       >

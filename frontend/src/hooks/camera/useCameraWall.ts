@@ -340,6 +340,8 @@ export function useCameraWall({
 
   useEffect(() => {
     if (!isFullscreen) return;
+    const root = document.documentElement;
+    root.setAttribute('data-camera-fullscreen', 'true');
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKeyDown = (event: KeyboardEvent) => {
@@ -356,6 +358,7 @@ export function useCameraWall({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      root.removeAttribute('data-camera-fullscreen');
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
